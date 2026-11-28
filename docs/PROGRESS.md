@@ -366,3 +366,14 @@
 - 限制：學習曲線仍上升、未收斂；3 種子 t 區間寬；SACBC 未納入多種子比較。
 - 下一步：6 組續訓（`PYTHONPATH=. python3 scripts/t205_train.py --resume sac_rand_demo_s0 sac_rand_demo_s1 sac_rand_demo_s2`，下次再跑無 DR 三組），
   各組等量後跑 `t205_seeds.py` 與 `t205_report.py`（最終，寫 models/T205_best.txt，`t205_write_md.py` 需加入新模型名）標 [x]。
+
+## 2026-11-29（台北 02:37 排程，開發執行）｜T205 隨機化物件位置與姿態＋domain randomization（進行中 [~]，第三輪）
+- 續訓 DR 三組 `sac_rand_demo_s0/1/2`（`t205_train.py --resume`，3 組各 1 核 2100 s；累計 ≈ 70.5 分鐘、27.1–28.2 萬步；評估集最佳 76 %／82 %／86 %）。
+- 新增 `scripts/t205_round3.py`：DR 三模型 × DR／標稱環境 × 200 組測試（種子 1000–1199），與第二輪逐種子配對比較、學習曲線、分組成功率、動畫。
+- 結果：DR 測試成功 72.0／76.5／80.5 %（Wilson 區間約 ± 6 pp），3 種子 **76.3 ± 4.3 %**（t 區間 [65.8, 86.9]），標稱環境 77.5 ± 5.6 %；
+  配對進步 +39.5 ± 4.0 pp（DR）／+44.5 ± 6.1 pp（標稱）；泛化落差 +1.2 ± 2.9 pp；掉落 0.5 %；成功者放置誤差 10.9 mm、首次成功 1.95 s（腳本 100 %、1.6 mm、4.23 s）。
+  分組：|Δ₀| 0–60° 79–88 %、60–75° 68 %、75–90° 52 %；長度／質量／摩擦各組 73–79 %（不敏感）。無 DR 組仍為 35 分鐘預算，與其比較（+14.5 pp, p = 0.28）不作結論。
+- 測試：全套 300 passed、1 skipped（339 s）、`ruff check` 通過。
+- 報告：docs/test-reports/2026-11-29_T205.md；動畫 docs/media/2026-11-29_T205.gif/.mp4（DR s2，|Δ₀| = 89.8° 任務）；資料 data/2026-11-29_T205_round3.json；新增媒體約 2.3 MB；模型 best/last 覆寫（大小不變）。
+- 下一步：續訓無 DR 三組（`PYTHONPATH=. python3 scripts/t205_train.py --resume sac_rand_nodr_demo_s0 sac_rand_nodr_demo_s1 sac_rand_nodr_demo_s2`）到 ≈ 70 分鐘，
+  再以 `t205_seeds.py`（更新 TAG）做等預算交叉評估、`t205_report.py` 最終報告（寫 models/T205_best.txt）標 [x]；若學習曲線仍明顯上升可考慮兩組再各續訓一輪。
