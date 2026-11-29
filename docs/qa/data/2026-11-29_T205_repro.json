@@ -1,0 +1,35 @@
+{
+ "sac_rand_demo_s2:test": {
+  "rate_new": 0.805,
+  "rate_ref": 0.805,
+  "exy_new": 9.897788486741495,
+  "exy_ref": 9.897788486741495,
+  "n": 200,
+  "mismatch": []
+ },
+ "sac_rand_nodr_demo_s0:test": {
+  "rate_new": 0.825,
+  "rate_ref": 0.825,
+  "exy_new": 10.226379619059626,
+  "exy_ref": 10.226379619059626,
+  "n": 200,
+  "mismatch": []
+ },
+ "sac_rand_nodr_demo_s0:test_nodr": {
+  "rate_new": 0.79,
+  "rate_ref": 0.79,
+  "exy_new": 10.74309577292782,
+  "exy_ref": 10.74309577292782,
+  "n": 200,
+  "mismatch": []
+ },
+ "scripted:test": {
+  "rate_new": 1.0,
+  "rate_ref": 1.0,
+  "exy_new": 1.6108248363375182,
+  "exy_ref": 1.6108248363375182,
+  "n": 200,
+  "mismatch": []
+ },
+ "runtime_s": 82.70686364173889
+}

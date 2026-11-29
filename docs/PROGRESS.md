@@ -390,3 +390,13 @@
 - 報告：docs/test-reports/2026-11-29_T205_final.md；動畫 docs/media/2026-11-29_T205_final.gif/.mp4；資料 data/2026-11-29_T205_final.json。
 - Repo：T205 已完成，移除 7 個 `*_rand_*_last.zip`（只保留 best）；新增二進位：3 個無 DR best 模型 ≈ 10.5 MB＋媒體 ≈ 4.5 MB。
 - 下一步：T206a 有障礙環境（工作台隨機 1–3 立柱／牆、觀測含障礙物資訊、碰撞終止、T110 規劃器腳本基準）。
+
+## 2026-11-29（台北 18:37 排程，驗證與整備執行）｜QA
+- 全套測試：`ruff check` 通過；pytest **301 passed**（369.9 s，含已訓練模型門檻）；最慢 test_insertion::test_miss_then_spiral_search 34.9 s。
+- 抽查重現（已抽查：2026-11-29_T205_final）：新增 `scripts/qa_t205_repro.py`，重跑 4 組 × 200 回合（最終模型 DR 80.5 %、無 DR s0 82.5 %／79.0 %、腳本 100 %），
+  與報告 JSON 逐回合 800/800 一致；Welch p = 0.108／0.303 與 Wilson 區間經 scipy 驗算一致。
+- 審查：T205 數值、統計與結論用語皆有據；補充 3 種子檢定力僅足以偵測 ≳ 10 pp 差異、RL 力矩使用率 1.00 應於 T207 報飽和時間比例。無新增 Fxxx。
+- 整備：移除已完成 T202–T204 的 14 個 `*_last.zip`（≈ 38.8 MB；可由 `git show 3067670:models/<name>_last.zip` 取回），RL 測試 61 passed。
+- Repo：.git 286 MB、models 100 → ≈ 65 MB、docs/media 159 MB；今日開發新增二進位 ≈ 23.7 MB（02:37）／15.4 MB（10:37），超過 15 MB 目標，主因模型 last 檔。
+- 報告：docs/qa/2026-11-29.md。
+- 下一步：T206a 有障礙環境。
