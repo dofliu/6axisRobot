@@ -58,6 +58,9 @@ imageio/ffmpeg（GIF/MP4）、matplotlib；Phase 3 加入 Gymnasium + Stable-Bas
 * `sixaxis/rlrand.py`：T205 Gymnasium `RandPlaceEnv(PlaceEnv)`（`gym.make("SixAxisRandPlace-v0")`，需先 `import sixaxis.rlrand`）：物件 yaw 隨機＋長方塊（長邊可 > 開口 80 mm）、
   5 維動作（TCP 速度＋繞 z 轉速 ψ̇＋夾爪）、42 維觀測（含 cos/sin 2Δ、尺寸、ψ_ref）、domain randomization（尺寸/質量/摩擦/夾持力/伺服頻寬＋物件位姿觀測雜訊；`dr=False` 只隨機位姿）；
   `ScriptedRandPlacePolicy`（含方位對齊；`k_psi=0` 為不轉夾爪）、夾持幾何 `effective_width`/`strip_extent`/`clear_misalignment`。`rltrain.train(task="randplace")`；訓練 `scripts/t205_train.py`。可平行
+* `sixaxis/rlobst.py`：T206a Gymnasium `ObstPlaceEnv(PlaceEnv)`（`gym.make("SixAxisObstPlace-v0")`，需先 `import sixaxis.rlobst`）：物件→目標走廊上 1–3 個立柱/矮牆（`sample_obstacles`，拒絕取樣）、
+  64 維觀測（36＋3 槽×8 障礙物幾何＋最近間隙/方向）、障礙物碰撞終止＋排斥塑形；`set_joint_target` 供規劃基準直接給 q_ref；`PlannedPlacePolicy`（T110 規劃＋T204 FSM，RRT* 以迭代數為上限可重現）、
+  `run_obst_episode`（間隙/能耗/規劃統計）。報告 `scripts/t206a_report.py`。可平行
 * `sixaxis/stats.py`：多種子統計（Wilson 成功率區間、種子間平均 ± 標準差與 t 區間、Welch 檢定）；T205 多種子交叉評估 `scripts/t205_seeds.py`（最終等預算版 `scripts/t205_final.py`，最佳模型 `models/T205_best.txt`；T205 的 `_last.zip` 已移除）
 * `tests/`、`scripts/`（報告/動畫產生）、`docs/`（ROADMAP、PROGRESS、test-reports、media）
 

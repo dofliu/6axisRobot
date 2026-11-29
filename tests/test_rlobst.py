@@ -1,0 +1,172 @@
+"""T206a：有障礙物取放環境（障礙物取樣、觀測、間隙、碰撞終止、避障塑形）與 T110 規劃基準。"""
+
+import gymnasium as gym
+import numpy as np
+import pytest
+
+from sixaxis.planning import Box
+from sixaxis.rlobst import (
+    D_OBS,
+    ObstPlaceEnv,
+    PlannedPlacePolicy,
+    footprint_corners,
+    rect_distance,
+    run_obst_episode,
+    sample_obstacles,
+)
+from sixaxis.rlpick import TABLE_C, TABLE_HALF, TABLE_TOP
+from sixaxis.rlplace import ScriptedPlacePolicy
+
+
+@pytest.fixture(scope="module")
+def env():
+    e = ObstPlaceEnv()
+    yield e
+    e.close()
+
+
+def test_check_env_and_make():
+    from gymnasium.utils.env_checker import check_env
+
+    import sixaxis.rlobst  # noqa: F401
+
+    e = gym.make("SixAxisObstPlace-v0")
+    check_env(e.unwrapped, skip_render_check=True)
+    obs, _ = e.reset(seed=0)
+    assert obs.shape == (64,) and e.action_space.shape == (4,)
+    e.close()
+
+
+def test_rect_distance_analytic():
+    b = Box((0.5, 0.0, 0.2), (0.02, 0.10, 0.1), "wall", np.pi / 2)  # 轉 90°：x 半長 0.10、y 半長 0.02
+    assert rect_distance([0.5, 0.0], b) == 0.0
+    assert rect_distance([0.65, 0.0], b) == pytest.approx(0.05, abs=1e-12)
+    assert rect_distance([0.5, 0.07], b) == pytest.approx(0.05, abs=1e-12)
+    assert rect_distance([0.63, 0.06], b) == pytest.approx(np.hypot(0.03, 0.04), abs=1e-12)
+    c = footprint_corners(b)
+    assert np.allclose(np.sort(c[:, 0]), [0.4, 0.4, 0.6, 0.6]) and np.allclose(np.abs(c[:, 1]), 0.02)
+
+
+def test_sample_obstacles_constraints():
+    rng = np.random.default_rng(3)
+    counts = []
+    for _ in range(200):
+        o = rng.uniform([0.35, -0.2], [0.6, 0.2])
+        g = rng.uniform([0.35, -0.2], [0.6, 0.2])
+        if np.linalg.norm(g - o) < 0.2:
+            continue
+        bs = sample_obstacles(rng, o, g)
+        counts.append(len(bs))
+        for b in bs:
+            assert min(rect_distance(o, b), rect_distance(g, b)) >= 0.085
+            assert np.all(np.abs(footprint_corners(b) - TABLE_C) <= TABLE_HALF + 1e-12)
+            assert b.center[2] - b.half[2] == pytest.approx(TABLE_TOP)  # 立在台面上
+            assert b.name[:4] in ("post", "wall")
+        for i in range(len(bs)):
+            for j in range(i):
+                assert np.linalg.norm(np.subtract(bs[i].center[:2], bs[j].center[:2])) >= 0.07
+    assert min(counts) >= 1 and max(counts) <= 3 and len(set(counts)) == 3
+
+
+def test_reset_obs_slots_and_start_clearance(env):
+    for s in range(15):
+        obs, info = env.reset(seed=100 + s)
+        n = len(env.obstacles)
+        assert 1 <= n <= 3 and np.linalg.norm(info["goal"][:2] - info["obj_xy"]) >= env.d_min
+        slots = obs[36:60].reshape(3, 8)
+        assert slots[:, 0].sum() == n and np.all(slots[n:] == 0)
+        p = env.last["p"]
+        for j, i in enumerate(env.slot):
+            b = env.obstacles[i]
+            assert np.allclose(slots[j, 1:3], np.array(b.center[:2]) - p[:2], atol=1e-6)
+            assert slots[j, 3] == pytest.approx(b.center[2] + b.half[2] - p[2], abs=1e-6)
+            assert slots[j, 4] >= slots[j, 5]
+            assert slots[j, 6] ** 2 + slots[j, 7] ** 2 == pytest.approx(1, abs=1e-6)
+        assert env.arm_clearance() >= env.q0_clear  # 拒絕取樣：起始姿態不貼近障礙物
+        assert 0.0 <= obs[60] <= D_OBS and np.linalg.norm(obs[61:64]) == pytest.approx(1.0, abs=1e-5)
+
+
+def test_deterministic(env):
+    a = np.array([0.3, -0.2, -0.5, 1.0])
+    out = []
+    for _ in range(2):
+        _, info = env.reset(seed=11)
+        for _ in range(10):
+            obs, r, *_ = env.step(a)
+        out.append((obs.copy(), r, [b.center for b in info["obstacles"]]))
+    assert np.array_equal(out[0][0], out[1][0]) and out[0][1] == out[1][1] and out[0][2] == out[1][2]
+
+
+def test_clearance_matches_geometry(env):
+    """把立柱放在 TCP 正側方已知距離：間隙觀測 ≤ 夾爪外緣到立柱面的幾何距離，且隨靠近單調減少。"""
+    post = Box((0.45, 0.20, TABLE_TOP + 0.15), (0.02, 0.02, 0.15), "post0")
+    env.reset(seed=0, options={"obj_xy": [0.40, -0.15], "goal_xy": [0.60, 0.15], "obstacles": [post],
+                               "q0": env.q_home})
+    d = []
+    for _ in range(6):
+        obs, r, term, trunc, info = env.step(np.array([0.0, 0.5, 0.0, -1.0]))
+        d.append(info["clearance"])
+        if term:
+            break
+    assert all(b < a for a, b in zip(d[:-1], d[1:], strict=False))
+    # 夾爪最外緣（指外側）離 TCP 的 y 距離 < 0.07 m → 間隙 ≥ (立柱面 y − TCP y) − 0.07
+    p = info["tcp"]
+    assert info["clearance"] >= (0.18 - p[1]) - 0.07 - 1e-3
+
+
+def test_collision_with_obstacle_terminates(env):
+    post = Box((0.45, 0.12, TABLE_TOP + 0.15), (0.02, 0.02, 0.15), "post0")
+    env.reset(seed=0, options={"obj_xy": [0.40, -0.15], "goal_xy": [0.60, 0.15], "obstacles": [post],
+                               "q0": env.q_home})
+    for _ in range(60):
+        obs, r, term, trunc, info = env.step(np.array([0.0, 1.0, 0.0, -1.0]))
+        if term:
+            break
+    assert term and info["collision"] and info["obstacle_hit"] and info["clearance"] <= 1e-3
+    assert r < -env.r_collision + 1.0  # 碰撞懲罰＋避障塑形
+
+
+def test_hazard_shaping_term():
+    """同一動作序列，c_clear = 0 與 0.5 的獎勵差 = 0.5·max(0, 1 − d/d_safe)。"""
+    post = Box((0.45, 0.12, TABLE_TOP + 0.15), (0.02, 0.02, 0.15), "post0")
+    rs = []
+    for c in (0.0, 0.5):
+        e = ObstPlaceEnv(c_clear=c)
+        e.reset(seed=0, options={"obj_xy": [0.40, -0.15], "goal_xy": [0.60, 0.15], "obstacles": [post],
+                                 "q0": e.q_home})
+        rr, dd = [], []
+        for _ in range(12):
+            _, r, term, _, info = e.step(np.array([0.0, 0.6, 0.0, -1.0]))
+            rr.append(r)
+            dd.append(info["clearance"])
+            if term:
+                break
+        rs.append((np.array(rr), np.array(dd)))
+        e.close()
+    (r0, d0), (r1, d1) = rs
+    assert np.array_equal(d0, d1)
+    expect = 0.5 * np.maximum(0.0, 1.0 - d0 / 0.03)
+    assert np.allclose(r0 - r1, expect, atol=1e-9) and expect.max() > 0
+
+
+def test_joint_target_mode(env):
+    env.reset(seed=1)
+    q_t = env.q_ref + np.array([0.02, -0.02, 0.01, 0.0, 0.0, 0.01])
+    env.set_joint_target(q_t)
+    env.step(np.array([1.0, 1.0, 1.0, -1.0]))  # 線速度部分被忽略
+    assert np.allclose(env.q_ref, q_t, atol=1e-12)
+    env.set_joint_target(None)
+
+
+def test_planner_baseline_avoids_where_naive_collides(env):
+    """T110 規劃基準在障礙物擋路的情境成功且全程無碰撞、間隙 > 0；T204 直線 FSM 在同情境撞上障礙物。"""
+    pol, naive = PlannedPlacePolicy(env), ScriptedPlacePolicy(env)
+    blocked = 0
+    for s in (1000, 1002, 1005):
+        r = run_obst_episode(env, pol, s)
+        assert r["success"] and not r["collision"] and r["clear_min"] > 0.0
+        assert r["plan"]["plan_fail"] == 0 and r["e_xy_final"] < 5e-3
+        rn = run_obst_episode(env, naive, s)
+        blocked += rn["obstacle_hit"]
+    pol.close()
+    assert blocked >= 1
