@@ -377,3 +377,16 @@
 - 報告：docs/test-reports/2026-11-29_T205.md；動畫 docs/media/2026-11-29_T205.gif/.mp4（DR s2，|Δ₀| = 89.8° 任務）；資料 data/2026-11-29_T205_round3.json；新增媒體約 2.3 MB；模型 best/last 覆寫（大小不變）。
 - 下一步：續訓無 DR 三組（`PYTHONPATH=. python3 scripts/t205_train.py --resume sac_rand_nodr_demo_s0 sac_rand_nodr_demo_s1 sac_rand_nodr_demo_s2`）到 ≈ 70 分鐘，
   再以 `t205_seeds.py`（更新 TAG）做等預算交叉評估、`t205_report.py` 最終報告（寫 models/T205_best.txt）標 [x]；若學習曲線仍明顯上升可考慮兩組再各續訓一輪。
+
+## 2026-11-29（台北 10:37 排程，開發執行）｜T205 隨機化物件位置與姿態＋domain randomization（完成 [x]，最終）
+- 續訓無 DR 三組 `sac_rand_nodr_demo_s0/1/2`（`t205_train.py --resume`，3 組各 1 核 2100 s；累計 ≈ 70.6 分鐘、26.4–28.4 萬步；評估集最佳 90 %／84 %／94 %），與 DR 三組同預算。
+- 新增 `scripts/t205_final.py`（沿用 `t205_seeds.py` 管線＋輪次配對比較、2×2 交互作用、與第三輪逐回合重現檢查、寫 `models/T205_best.txt`）與 `scripts/t205_final_md.py`。
+- 結果（200 組測試種子 1000–1199 × DR／標稱環境）：DR 訓練 **76.3 ± 4.3 %**（t 區間 [65.8, 86.9]）／77.5 ± 5.6 %；無 DR 訓練 **82.7 ± 1.8 %**（[78.3, 87.0]）／82.3 ± 4.2 %；腳本 100 %／100 %。
+  Welch（DR − 無 DR）−6.3 pp（p = 0.11）／−4.8 pp（p = 0.30）；交互作用 −1.5 ± 3.6 pp；兩組泛化落差皆 ≈ 0 → 本 DR 範圍內 DR 無可量測穩健度增益，也未顯著降低效能。
+  無 DR 組相對第二輪配對進步 +20.8 ± 15.3 pp（DR 環境）；DR 三模型重新評估與第三輪 200/200 回合一致（確定性）。
+  其他：成功者放置誤差 10.9／9.4 mm（腳本 1.6）、掉落 0.5／1.2 %、|Δ₀| 75–90° 成功 52／62 %。
+- 最終模型 `models/T205_best.txt` = `sac_rand_demo_s2 0.6`（DR 組最佳 80.5 %；無 DR s2 84.5 % 數值較高但依既定規則選 DR 組），`test_trained_randplace_model` 啟用並通過。
+- 測試：全套 301 passed（359 s）、`ruff check` 通過。
+- 報告：docs/test-reports/2026-11-29_T205_final.md；動畫 docs/media/2026-11-29_T205_final.gif/.mp4；資料 data/2026-11-29_T205_final.json。
+- Repo：T205 已完成，移除 7 個 `*_rand_*_last.zip`（只保留 best）；新增二進位：3 個無 DR best 模型 ≈ 10.5 MB＋媒體 ≈ 4.5 MB。
+- 下一步：T206a 有障礙環境（工作台隨機 1–3 立柱／牆、觀測含障礙物資訊、碰撞終止、T110 規劃器腳本基準）。
