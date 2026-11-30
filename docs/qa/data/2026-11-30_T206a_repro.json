@@ -1,0 +1,93 @@
+{
+ "planned": {
+  "n": 200,
+  "scenario_xy_maxdiff": 0.0,
+  "obstacle_geom_maxdiff": 0.0,
+  "n_obstacles_mismatch": [],
+  "success_mismatch": [],
+  "collision_mismatch": [],
+  "t_success_maxdiff": 0.0,
+  "t_success_over_tol": 0,
+  "clear_min_maxdiff": 0.0,
+  "clear_min_over_tol": 0,
+  "success_rate": {
+   "new": 0.99,
+   "ref": 0.99
+  },
+  "collision_rate": {
+   "new": 0.01,
+   "ref": 0.01
+  },
+  "t_success_mean": {
+   "new": 4.472222222222222,
+   "ref": 4.472222222222222
+  },
+  "e_xy_succ_mean_mm": {
+   "new": 0.38909710119814483,
+   "ref": 0.38909710119814483
+  },
+  "clear_min_p05_mm": {
+   "new": 15.160347019164561,
+   "ref": 15.160347019164561
+  },
+  "energy_succ_mean": {
+   "new": 27.13913625686622,
+   "ref": 27.13913625686622
+  },
+  "tau_ratio_max": {
+   "new": 0.624823583084199,
+   "ref": 0.624823583084199
+  },
+  "path_len_maxdiff": 0.0,
+  "path_len_over_tol": 0,
+  "rrt_frac": {
+   "new": 0.3,
+   "ref": 0.3
+  },
+  "t_plan_mean": {
+   "new": 2.161623233229994,
+   "ref": 2.2035195686050018
+  }
+ },
+ "naive": {
+  "n": 200,
+  "scenario_xy_maxdiff": 0.0,
+  "obstacle_geom_maxdiff": 0.0,
+  "n_obstacles_mismatch": [],
+  "success_mismatch": [],
+  "collision_mismatch": [],
+  "t_success_maxdiff": 0.0,
+  "t_success_over_tol": 0,
+  "clear_min_maxdiff": 0.0,
+  "clear_min_over_tol": 0,
+  "success_rate": {
+   "new": 0.19,
+   "ref": 0.19
+  },
+  "collision_rate": {
+   "new": 0.81,
+   "ref": 0.81
+  },
+  "t_success_mean": {
+   "new": 4.207894736842106,
+   "ref": 4.207894736842106
+  },
+  "e_xy_succ_mean_mm": {
+   "new": 0.31036847737570744,
+   "ref": 0.31036847737570744
+  },
+  "clear_min_p05_mm": {
+   "new": 1.3647628389994135,
+   "ref": 1.3647628389994135
+  },
+  "energy_succ_mean": {
+   "new": 18.24273380960809,
+   "ref": 18.24273380960809
+  },
+  "tau_ratio_max": {
+   "new": 0.5187508160127929,
+   "ref": 0.5187508160127929
+  }
+ },
+ "runtime_s": 159.05373072624207
+}

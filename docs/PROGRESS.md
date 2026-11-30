@@ -424,3 +424,13 @@
 - 報告：docs/test-reports/2026-11-30_T206b.md；動畫 docs/media/2026-11-30_T206b.gif/.mp4（RL s0 vs 規劃基準，seed 1014）；資料 data/2026-11-30_T206b.json。
 - Repo：新增 3 組 best＋last 模型 ≈ 22.5 MB（續訓需要 last）＋媒體 ≈ 3.2 MB，超過 15 MB 目標；T206b 完成後移除 last。
 - 下一步：續訓 `PYTHONPATH=. python3 scripts/t206b_train.py --resume`（3 種子到 ≈ 70 分鐘）→ `t206b_report.py`（TAG 改日期）；若仍 < 30 % 改 SACBC／課程（先 1 個障礙物）。
+
+## 2026-11-30（台北 18:37 排程，驗證與整備執行）｜QA
+- 全套測試：`ruff check` 通過；pytest **318 passed、1 skipped**（398.2 s；skip 為 T206 最終模型門檻）；最慢 test_insertion::test_miss_then_spiral_search 35.4 s。
+- 抽查重現（已抽查：2026-11-29_T205_final、2026-11-30_T206a）：新增 `scripts/qa_t206a_repro.py`，重跑規劃基準＋不避障 FSM 各 200 回合，
+  與報告 JSON 逐位元一致 400/400（情境幾何、成敗、時間、間隙、路徑長；僅規劃 CPU 時間 2.16 vs 2.20 s）。
+- 審查：T206a/T206b 數值與統計經獨立驗算一致、引用齊全、T206b 階段結論用語適當。發現 `test_demos_are_action_consistent` 無法攔下
+  T206a 的錯誤示範（只測形狀/範圍）→ 新增 `test_demo_actions_replay_transitions`（同種子重播動作須重現軌跡與成敗；`PlannedPlacePolicy` 為負對照，重播發散）。無新增 Fxxx。
+- Repo：.git 309 MB、models 83 MB、docs/media 163 MB；今日新增二進位 ≈ 3.5 MB（02:37）／25.4 MB（10:37，best＋last 模型 22.5 MB，超過 15 MB 目標）。
+- 報告：docs/qa/2026-11-30.md。
+- 下一步：T206b 續訓（`PYTHONPATH=. python3 scripts/t206b_train.py --resume`）→ 評估；續訓輪注意模型檔增量。

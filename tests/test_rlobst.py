@@ -229,6 +229,42 @@ def test_demos_are_action_consistent():
     e.close()
 
 
+def _replay_gap(e, pol, seed):
+    """執行 pol 一回合並記錄 (a, o')；再以同種子 reset、逐步重播記錄的動作（float32，與回放緩衝相同），
+    回傳（原回合成功, 重播成功, 觀測最大差）。"""
+    obs, _ = e.reset(seed=seed)
+    pol.reset()
+    A, O, done, info = [], [], False, {}
+    while not done:
+        a = pol(obs)
+        obs, _, te, tr, info = e.step(a)
+        A.append(np.asarray(a, np.float32))
+        O.append(obs)
+        done = te or tr
+    ok = bool(info.get("success"))
+    e.reset(seed=seed)
+    gap, info = 0.0, {}
+    for a, o in zip(A, O, strict=True):
+        obs, _, te, tr, info = e.step(a)
+        gap = max(gap, float(np.max(np.abs(obs - o))))
+        if te or tr:
+            break
+    return ok, bool(info.get("success")), gap
+
+
+def test_demo_actions_replay_transitions():
+    """QA 2026-11-30 回歸：示範的動作標籤必須「重播即重現」——同種子下逐步重播記錄的動作，
+    軌跡與成敗與原回合一致（off-policy 示範 (o, a, o′) 的必要條件）。對照：PlannedPlacePolicy
+    以關節目標執行、記錄的動作是 [0,0,0,grip]，重播會發散而失敗（T206b 發現的問題）。"""
+    e = ObstPlaceEnv()
+    for seed in (20_000, 20_001):
+        ok, ok_re, gap = _replay_gap(e, ViaPointPlacePolicy(e, noise=0.15, seed=seed), seed)
+        assert ok and ok_re and gap < 0.05
+    ok, ok_re, gap = _replay_gap(e, PlannedPlacePolicy(e), 20_000)
+    assert ok and not ok_re and gap > 0.5
+    e.close()
+
+
 def test_train_smoke_obstplace(tmp_path: Path):
     from sixaxis.rltrain import train
 
