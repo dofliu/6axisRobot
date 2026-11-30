@@ -7,6 +7,7 @@
 PYTHONPATH=. python3 scripts/t206b_train.py                 # 從頭訓練 3 種子（預設每組 2100 s）
 PYTHONPATH=. python3 scripts/t206b_train.py --resume        # 由 models/<name>_last.zip 接續
 PYTHONPATH=. python3 scripts/t206b_train.py --budget 600 sac_obst_demo_s0
+PYTHONPATH=. python3 scripts/t206b_train.py --group sacbc   # 第三輪：SACBC＋200 示範 3 種子（續訓加 --resume）
 """
 
 from __future__ import annotations
@@ -16,6 +17,11 @@ from multiprocessing import Pool
 
 COMMON = dict(total_timesteps=1_000_000, eval_freq=10_000, demo_episodes=100)
 CONFIGS = {f"sac_obst_demo_s{s}": dict(algo="sac", seed=s, **COMMON) for s in range(3)}
+# 第三輪（2026-12-01 起）：SAC＋示範預填兩輪 ≈ 71 分鐘停在 5.5 ± 2.3 %（放置段瓶頸）→ 改 T204 SACBC
+# （示範專屬緩衝＋Q-filter BC，sixaxis/sacbc.py；Nair et al. 2018）並把示範加到 200 回合
+CONFIGS.update({f"sacbc_obst_demo_s{s}": dict(algo="sacbc", seed=s, total_timesteps=1_000_000, eval_freq=10_000,
+                                              demo_episodes=200) for s in range(3)})
+GROUPS = {"sac": [f"sac_obst_demo_s{s}" for s in range(3)], "sacbc": [f"sacbc_obst_demo_s{s}" for s in range(3)]}
 
 
 def run(args):
@@ -31,7 +37,8 @@ if __name__ == "__main__":
     argv = sys.argv[1:]
     resume = "--resume" in argv
     budget = float(argv[argv.index("--budget") + 1]) if "--budget" in argv else 2100.0
-    names = [a for a in argv if a in CONFIGS] or list(CONFIGS)
+    group = argv[argv.index("--group") + 1] if "--group" in argv else "sac"
+    names = [a for a in argv if a in CONFIGS] or GROUPS[group]
     with Pool(len(names)) as pool:
         for name, steps, wall, best in pool.imap_unordered(run, [(n, budget, resume) for n in names]):
             print(f"== {name}: {steps} steps, {wall:.0f} s, best succ {best['success_rate']:.2f} "

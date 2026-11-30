@@ -434,3 +434,13 @@
 - Repo：.git 309 MB、models 83 MB、docs/media 163 MB；今日新增二進位 ≈ 3.5 MB（02:37）／25.4 MB（10:37，best＋last 模型 22.5 MB，超過 15 MB 目標）。
 - 報告：docs/qa/2026-11-30.md。
 - 下一步：T206b 續訓（`PYTHONPATH=. python3 scripts/t206b_train.py --resume`）→ 評估；續訓輪注意模型檔增量。
+
+## 2026-12-01（台北 02:37 排程，開發執行）｜T206b 有障礙物取放 RL 訓練與評估（進行中 [~]，第二輪）
+- SAC＋示範 3 種子由第一輪 checkpoint 續訓（`t206b_train.py --resume`，各再 2100 s）→ 累計 ≈ 70.8 分鐘、≈ 26 萬步；評估集最佳 4／4／8 %，回報與成功率已停滯。
+- 測試集 200 組：RL **5.5 ± 2.3 %**（3.5／5.0／8.0 %；合併 Wilson [3.9, 7.6] %）、碰撞 16.2 ± 5.2 %、最小間隙 p5 5.1 mm；與第一輪配對 +1.7 ± 4.8 pp（無顯著進步）；
+  兩輪成功情境幾乎不重疊；抓取 ≈ 53 %、提起 ≈ 42 %、放置 7–13.5 % → 瓶頸在帶物越障放置段。規劃基準 99.0 %、示範策略 91.5 %。
+- `t206b_report.py` 加 `T206B_TAG` 新標籤（不覆寫第一輪資料）；`t206b_train.py` 加 `--group sacbc`（SACBC＋200 示範，已煙霧測試 obstplace×sacbc）。
+- 測試：全套 319 passed、1 skipped（381 s）、`ruff check` 通過。
+- 報告：docs/test-reports/2026-12-01_T206b.md；動畫 docs/media/2026-12-01_T206b.gif/.mp4（RL s2 vs 規劃基準，seed 1014）；資料 data/2026-12-01_T206b.json。
+- Repo：更新 3 個 best 模型 11.2 MB＋媒體 2.7 MB ≈ 13.9 MB（≤ 15 MB）；SAC 組不再續訓，移除 3 個 `_last.zip`。
+- 下一步：第三輪 `PYTHONPATH=. python3 scripts/t206b_train.py --group sacbc`（3 種子 × 35 分鐘）→ 評估（`T206B_ALGO=sacbc T206B_TAG=<日期>_T206b` 跑報告）；仍無進步則改課程（先 1 個障礙物）。

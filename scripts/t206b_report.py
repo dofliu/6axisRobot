@@ -9,11 +9,13 @@
 
 PYTHONPATH=. python3 scripts/t206b_report.py            # 全部（≈ 6 分鐘）
 PYTHONPATH=. python3 scripts/t206b_report.py --anim     # 只重做圖/動畫（讀既有 JSON）
+T206B_TAG=2026-12-01_T206b PYTHONPATH=.:scripts python3 scripts/t206b_report.py   # 續訓輪（新標籤，不覆寫舊報告）
 """
 
 from __future__ import annotations
 
 import json
+import os
 import sys
 import time
 from multiprocessing import Pool
@@ -38,13 +40,14 @@ from sixaxis.rlobst import (  # noqa: E402
 from sixaxis.stats import seed_summary  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-TAG = "2026-11-30_T206b"
+TAG = os.environ.get("T206B_TAG", "2026-11-30_T206b")  # 續訓輪以環境變數指定新日期標籤
 A_TAG = "2026-11-30_T206a"
 MEDIA, DATA, MODELS = ROOT / "docs/media", ROOT / "docs/test-reports/data", ROOT / "models"
 SEEDS = list(range(1000, 1200))
-RL = [f"sac_obst_demo_s{s}" for s in range(3)]
+RL_ALGO = os.environ.get("T206B_ALGO", "sac")  # 第三輪：T206B_ALGO=sacbc
+RL = [f"{RL_ALGO}_obst_demo_s{s}" for s in range(3)]
 LABEL = {"via": "via-point FSM (demo policy)", "planned": "T110 planner + FSM", "naive": "T204 FSM (no avoidance)",
-         **{n: f"SAC+demo s{n[-1]}" for n in RL}}
+         **{n: f"{RL_ALGO.upper()}+demo s{n[-1]}" for n in RL}}
 COL = {"via": "#8e44ad", "planned": "#1b7f3b", "naive": "#c0392b", RL[0]: "#1f6fb4", RL[1]: "#2e86c1",
        RL[2]: "#5dade2", "rl": "#1f6fb4"}
 
