@@ -411,3 +411,16 @@
 - 測試：全套 311 passed（377 s）、`ruff check` 通過。
 - 報告：docs/test-reports/2026-11-30_T206a.md；動畫 docs/media/2026-11-30_T206a.gif/.mp4；資料 data/2026-11-30_T206a.json；新增媒體 ≈ 2.7 MB、無模型檔。
 - 下一步：T206b 有障礙環境訓練與評估（rltrain 加 task="obstplace"、SAC＋規劃基準示範、3 種子、與規劃＋執行週期時間比較；情境分布偏矮牆需分組報告）。
+
+## 2026-11-30（台北 10:37 排程，開發執行）｜T206b 有障礙物取放 RL 訓練與評估（進行中 [~]，第一輪）
+- 發現 T206a 的 `demo_policy = PlannedPlacePolicy` 以關節目標執行、記錄的動作為 [0,0,0,grip]，不能當 off-policy 示範；新增 `ViaPointPlacePolicy`
+  （RL 同一 4 維動作空間：越矮牆安全高度＋2D 可視圖最短路徑繞立柱 `visibility_path`，起訖點靠近障礙物時縮小外擴而非豁免）並設為示範策略。
+- `rltrain.train(task="obstplace")`、`scripts/t206b_train.py`（3 種子、`--resume`）、`scripts/t206b_report.py`；`tests/test_rlobst.py` 新增 5 項（可視圖幾何、via 策略避障、示範動作一致性、訓練煙霧、已訓練模型門檻（待選定，skip））、
+  `tests/test_rltrain.py` 加 obst 模型載入分支。
+- 訓練：SAC＋100 示範預填，3 種子各 1 核 2100 s（≈ 13.0–13.1 萬步）；評估集最佳 4 %／4 %／4 %，回報與抓取率（40–56 %）仍上升。
+- 測試集 200 組（種子 1000–1199）：RL **3.8 ± 2.5 %**（6.5／3.5／1.5 %）、碰撞 18.0 ± 9.6 %、最小間隙 p5 7.5 mm；via-point 示範策略 91.5 %（含立柱 73 %，手臂掃到立柱）；
+  T110 規劃＋FSM 99.0 %（T206a）。RL 成功回合比規劃基準快 ≈ 1 s 但僅限簡單情境（選擇偏差）；RL 推論 0.33 ms/步 vs 規劃 CPU 平均 2.2 s/回合。
+- 測試：全套 318 passed、1 skipped（387 s）、`ruff check` 通過。
+- 報告：docs/test-reports/2026-11-30_T206b.md；動畫 docs/media/2026-11-30_T206b.gif/.mp4（RL s0 vs 規劃基準，seed 1014）；資料 data/2026-11-30_T206b.json。
+- Repo：新增 3 組 best＋last 模型 ≈ 22.5 MB（續訓需要 last）＋媒體 ≈ 3.2 MB，超過 15 MB 目標；T206b 完成後移除 last。
+- 下一步：續訓 `PYTHONPATH=. python3 scripts/t206b_train.py --resume`（3 種子到 ≈ 70 分鐘）→ `t206b_report.py`（TAG 改日期）；若仍 < 30 % 改 SACBC／課程（先 1 個障礙物）。

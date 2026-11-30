@@ -1,4 +1,7 @@
-"""T206a：有障礙物取放環境（障礙物取樣、觀測、間隙、碰撞終止、避障塑形）與 T110 規劃基準。"""
+"""T206a：有障礙物取放環境（障礙物取樣、觀測、間隙、碰撞終止、避障塑形）與 T110 規劃基準；
+T206b：可視圖避障示範策略、示範動作標籤一致性、訓練煙霧測試與已訓練模型門檻。"""
+
+from pathlib import Path
 
 import gymnasium as gym
 import numpy as np
@@ -9,10 +12,12 @@ from sixaxis.rlobst import (
     D_OBS,
     ObstPlaceEnv,
     PlannedPlacePolicy,
+    ViaPointPlacePolicy,
     footprint_corners,
     rect_distance,
     run_obst_episode,
     sample_obstacles,
+    visibility_path,
 )
 from sixaxis.rlpick import TABLE_C, TABLE_HALF, TABLE_TOP
 from sixaxis.rlplace import ScriptedPlacePolicy
@@ -170,3 +175,80 @@ def test_planner_baseline_avoids_where_naive_collides(env):
         blocked += rn["obstacle_hit"]
     pol.close()
     assert blocked >= 1
+
+
+# ---------------------------------------------------------------- T206b
+def _seg_clear(path, p0, box):
+    pts = [np.asarray(p0, float), *path]
+    d = np.inf
+    for a, b in zip(pts[:-1], pts[1:], strict=True):
+        for t in np.linspace(0, 1, 200):
+            d = min(d, rect_distance(a + t * (b - a), box))
+    return d
+
+
+def test_visibility_path_geometry():
+    """無障礙 → 直線；障礙物擋在中間 → 繞行且全程離足印 ≥ r（容差 1 mm）、長度 ≥ 直線；
+    起點太靠近障礙物時外擴量縮小但仍繞行（不直穿）。"""
+    p0, p1 = np.array([0.0, 0.0]), np.array([0.4, 0.0])
+    assert len(visibility_path(p0, p1, [], 0.08)) == 1
+    box = Box((0.2, 0.01, 0.1), (0.03, 0.02, 0.1), "post0", 0.3)
+    path = visibility_path(p0, p1, [box], 0.08)
+    assert np.allclose(path[-1], p1) and len(path) >= 2
+    assert _seg_clear(path, p0, box) >= 0.08 - 1e-3
+    L = np.sum(np.linalg.norm(np.diff(np.array([p0, *path]), axis=0), axis=1))
+    assert L > 0.4
+    near = Box((0.09, 0.0, 0.1), (0.02, 0.02, 0.1), "post0")  # 起點離足印 0.07 < r
+    path = visibility_path(p0, p1, [near], 0.08)
+    assert _seg_clear(path, p0, near) >= 0.07 - 0.002 - 1e-3
+
+
+def test_via_policy_avoids_where_naive_collides(env):
+    """動作空間內的避障 FSM（T206b 示範策略）在不避障 FSM 撞上障礙物的情境成功且無碰撞。"""
+    pol, naive = ViaPointPlacePolicy(env), ScriptedPlacePolicy(env)
+    n_blocked = 0
+    for s in (1000, 1002, 1005, 1007):
+        r = run_obst_episode(env, pol, s)
+        assert r["success"] and not r["collision"] and r["clear_min"] > 0.0 and r["e_xy_final"] < 5e-3
+        n_blocked += run_obst_episode(env, naive, s)["obstacle_hit"]
+    assert n_blocked >= 1
+
+
+def test_demos_are_action_consistent():
+    """示範策略預設為 ViaPointPlacePolicy（動作 = 實際執行的 TCP 速度指令，非關節目標模式），
+    且收集到的示範只含成功回合、動作在 [−1, 1]。"""
+    from sixaxis.rlplace import collect_demos
+
+    e = ObstPlaceEnv()
+    assert e.demo_policy is ViaPointPlacePolicy
+    trans, n_ok, n_try = collect_demos(e, 2, noise=0.15, seed0=20_000)
+    assert n_ok == 2 and n_try >= 2 and e._q_target is None
+    A = np.array([t[1] for t in trans])
+    assert A.shape[1] == 4 and np.all(np.abs(A) <= 1.0)
+    assert trans[-1][4] or trans[-1][5]
+    e.close()
+
+
+def test_train_smoke_obstplace(tmp_path: Path):
+    from sixaxis.rltrain import train
+
+    log = train(algo="sac", task="obstplace", name="t", total_timesteps=300, eval_freq=10_000,
+                eval_seeds=[5000], demo_episodes=1, models_dir=tmp_path)
+    assert log["timesteps"] >= 300 and log["demo"]["episodes"] == 1 and log["task"] == "obstplace"
+    assert (tmp_path / "t_best.zip").exists()
+
+
+BEST = Path(__file__).resolve().parents[1] / "models" / "T206_best.txt"
+
+
+@pytest.mark.skipif(not BEST.exists(), reason="T206b 最終模型尚未選定")
+def test_trained_obstplace_model():
+    """已訓練模型門檻回歸：測試種子 1000–1019 成功率 ≥ 門檻。"""
+    from sixaxis.rltrain import SB3Policy, load
+
+    name, thr = BEST.read_text().split()
+    e = ObstPlaceEnv()
+    pol = SB3Policy(load(BEST.parent / f"{name}_best.zip"))
+    rate = np.mean([run_obst_episode(e, pol, s)["success"] for s in range(1000, 1020)])
+    e.close()
+    assert rate >= float(thr)

@@ -116,7 +116,8 @@ class ObstPlaceEnv(PlaceEnv):
         self.slot: list[int] = []
         self.last_clear = D_OBS
         self._q_target = None
-        self.demo_policy = PlannedPlacePolicy
+        # 示範用動作空間內的避障 FSM（T206b）：PlannedPlacePolicy 走關節目標，動作標籤與執行不一致
+        self.demo_policy = ViaPointPlacePolicy
 
     # ------------------------------------------------------------ 障礙物
     def set_obstacles(self, boxes: list[Box]):
@@ -426,7 +427,125 @@ def run_obst_episode(env: ObstPlaceEnv, policy, seed: int, record: bool = False,
     return out
 
 
+# ---------------------------------------------------------------- T206b：動作空間內的避障示範策略
+def visibility_path(p0_xy, p1_xy, boxes: list[Box], r: float, eps: float = 0.004) -> list[np.ndarray]:
+    """2D 可視圖最短路徑（Lozano-Pérez & Wesley 1979）：障礙物足印外擴 r（Minkowski 和以外擴矩形近似，
+    頂點再外推 eps），節點＝起點、終點、外擴矩形 4 角；邊＝線段不穿過任何外擴矩形（以 5 mm 取樣、
+    rect_distance ≥ r − 1 mm 判定）；Dijkstra。起訖點離障礙物 < r 時該障礙物外擴量縮小到起訖點距離 − 2 mm。
+    回傳不含起點、含終點的路徑點；無解時退回直線 [p1]。"""
+    p0, p1 = np.asarray(p0_xy, float), np.asarray(p1_xy, float)
+    if not boxes:
+        return [p1]
+    # 起訖點離某障礙物 < r 時，該障礙物的外擴量縮為 min(r, 起訖點距離) − 2 mm（仍繞行，只是餘裕較小）
+    rs = [max(min(r, rect_distance(p0, b), rect_distance(p1, b)) - 0.002, 0.0) for b in boxes]
+    nodes = [p0, p1]
+    for b, rb in zip(boxes, rs, strict=True):
+        grown = Box(b.center, (b.half[0] + rb + eps, b.half[1] + rb + eps, b.half[2]), b.name, b.yaw)
+        nodes.extend(footprint_corners(grown))
+
+    def free(i, j):
+        a, c = nodes[i], nodes[j]
+        n = max(int(np.linalg.norm(c - a) / 0.005), 1)
+        for b, rb in zip(boxes, rs, strict=True):
+            for t in np.linspace(0.0, 1.0, n + 1):
+                if rect_distance(a + t * (c - a), b) < rb - 1e-3:
+                    return False
+        return True
+
+    N = len(nodes)
+    dist = np.full(N, np.inf)
+    prev = [-1] * N
+    dist[0] = 0.0
+    done = np.zeros(N, bool)
+    for _ in range(N):
+        i = int(np.argmin(np.where(done, np.inf, dist)))
+        if not np.isfinite(dist[i]) or i == 1:
+            break
+        done[i] = True
+        for j in range(N):
+            if not done[j]:
+                d = dist[i] + float(np.linalg.norm(nodes[j] - nodes[i]))
+                if d < dist[j] and free(i, j):
+                    dist[j], prev[j] = d, i
+    if not np.isfinite(dist[1]):
+        return [p1]
+    out, i = [], 1
+    while i != 0:
+        out.append(nodes[i])
+        i = prev[i]
+    return out[::-1]
+
+
+class ViaPointPlacePolicy(ScriptedPlacePolicy):
+    """T206b 示範／基準：在 RL 的 4 維 TCP 速度動作空間內避障的取放 FSM（與 RL 同一動作介面，
+    示範轉移 (o, a, r, o′) 的動作標籤與實際執行一致）。
+    APPROACH 與 CARRY 兩段改為「先升到安全高度 → 沿可視圖路徑（繞立柱）水平移動 → 到目標上方」：
+      安全高度 z_safe：越過所有矮牆（牆頂 + dz_wall，搬運段以物件底面計），且不低於 T204 的 z_app／h_carry；
+      立柱足印外擴 r_app（張開指外緣 ≈ 52 mm＋餘裕）／r_carry（再加物件半對角線）。
+    其餘段（DESCEND/CLOSE/LIFT/LOWER/OPEN/RETREAT）同 T204。"""
+
+    def __init__(self, env: ObstPlaceEnv, r_app: float = 0.08, r_carry: float = 0.09, dz_wall: float = 0.035,
+                 tol_via: float = 0.02, **kw):
+        kw.setdefault("h_carry", 0.08)
+        super().__init__(env, **kw)
+        self.r_app, self.r_carry, self.dz_wall, self.tol_via = r_app, r_carry, dz_wall, tol_via
+        self.h_carry0 = self.h_carry
+
+    def reset(self):
+        super().reset()
+        e = self.env
+        walls = [b.center[2] + b.half[2] for b in e.obstacles if b.name.startswith("wall")]
+        self.posts = [b for b in e.obstacles if b.name.startswith("post")]
+        half_z = e.part.size[2] / 2
+        self.h_carry = self.h_carry0
+        self.z_app_abs = e.z_obj0 + self.z_app
+        if walls:
+            self.h_carry = max(self.h_carry0, max(walls) + self.dz_wall + half_z - e.z_obj0)
+            self.z_app_abs = max(self.z_app_abs, max(walls) + self.dz_wall + 0.03)
+        self.via, self.via_phase = [], None
+
+    def _vias(self, p, tgt, r):
+        z = tgt[2]
+        pts = [np.array([*p[:2], max(p[2], z)])]
+        pts += [np.array([*xy, z]) for xy in visibility_path(p[:2], tgt[:2], self.posts, r)]
+        return pts
+
+    def _p_action(self, tgt, p, grip):
+        e = self.env
+        v = self.kp * (tgt - p)
+        n = np.linalg.norm(v)
+        if n > e.v_max:
+            v *= e.v_max / n
+        a = np.clip(v / e.v_max, -1, 1)
+        if self.noise > 0:
+            a = np.clip(a + self.rng.normal(0.0, self.noise, 3), -1, 1)
+        return np.array([*a, grip])
+
+    def __call__(self, obs):
+        e = self.env
+        m = e.last
+        p = m["p"]
+        if self.phase in ("approach", "carry") and self.via_phase != self.phase:
+            self.via_phase = self.phase
+            if self.phase == "approach":
+                tgt = np.array([*m["po"][:2], self.z_app_abs])
+                self.via = self._vias(p, tgt, self.r_app)
+            else:
+                g = e.goal
+                tgt = np.array([*(g[:2] + self.off[:2]), e.z_obj0 + self.h_carry])
+                self.via = self._vias(p, tgt, self.r_carry)
+            self.via = self.via[:-1]  # 最後一點交給父類別（同一目標，含原本的到達判據）
+        if self.phase in ("approach", "carry") and self.via:
+            grip = -1.0 if self.phase == "approach" else 1.0
+            if np.linalg.norm(self.via[0] - p) < self.tol_via:
+                self.via.pop(0)
+            if self.via:
+                return self._p_action(self.via[0], p, grip)
+        return super().__call__(obs)
+
+
 gym.register(id="SixAxisObstPlace-v0", entry_point="sixaxis.rlobst:ObstPlaceEnv", max_episode_steps=None)
 
 __all__ = ["D_OBS", "N_OBS", "ObstPlaceEnv", "PlannedPlacePolicy", "RandomObstPolicy", "TABLE_BOX",
-           "footprint_corners", "pose", "rect_distance", "run_obst_episode", "sample_obstacles"]
+           "ViaPointPlacePolicy", "footprint_corners", "pose", "rect_distance", "run_obst_episode",
+           "sample_obstacles", "visibility_path"]
