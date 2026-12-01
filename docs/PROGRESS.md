@@ -444,3 +444,13 @@
 - 報告：docs/test-reports/2026-12-01_T206b.md；動畫 docs/media/2026-12-01_T206b.gif/.mp4（RL s2 vs 規劃基準，seed 1014）；資料 data/2026-12-01_T206b.json。
 - Repo：更新 3 個 best 模型 11.2 MB＋媒體 2.7 MB ≈ 13.9 MB（≤ 15 MB）；SAC 組不再續訓，移除 3 個 `_last.zip`。
 - 下一步：第三輪 `PYTHONPATH=. python3 scripts/t206b_train.py --group sacbc`（3 種子 × 35 分鐘）→ 評估（`T206B_ALGO=sacbc T206B_TAG=<日期>_T206b` 跑報告）；仍無進步則改課程（先 1 個障礙物）。
+
+## 2026-12-01（台北 10:37 排程，開發執行）｜T206b 有障礙物取放 RL 訓練與評估（進行中 [~]，第三輪）
+- SACBC（示範專屬緩衝＋Q-filter BC、TD3+BC 尺度）＋200 加噪 via-point 示範，3 種子各 1 核 2100 s（`t206b_train.py --group sacbc`）→ ≈ 10.6 萬步（同預算比 SAC 少 ≈ 19 %）；評估集最佳 2／0／2 %。
+- 測試集 200 組：RL **0.3 ± 0.6 %**（0／0／1.0 %；合併 Wilson [0.1, 1.2] %）、碰撞 18.5 ± 6.1 %、未碰撞最小間隙 p5 10.7 ± 4.0 mm；兩個成功情境皆只有矮牆，含立柱 0/189。
+- 新增 `scripts/t206b_compare.py`（兩輪 3 種子各階段率＋Welch＋成功情境重疊）與 `tests/test_t206b_compare.py`：對同預算第一輪 SAC 成功 −3.5 pp（p = 0.13）、抓取 −15.8 pp（p = 0.11）；
+  對第二輪 −5.2 pp（p = 0.052）→ SACBC 沒有突破帶物越障放置瓶頸（s0 放置率 19 % 但成功 0：收尾段未學會）。
+- 測試：全套 323 passed、1 skipped（385 s）、`ruff check` 通過。
+- 報告：docs/test-reports/2026-12-01_T206b_r3.md；動畫 docs/media/2026-12-01_T206b_r3.gif/.mp4（RL s2 vs 規劃基準，seed 1158）；資料 data/2026-12-01_T206b_r3*.json。
+- Repo：新增 3 個 SACBC best 模型 11.2 MB＋媒體 2.3 MB ≈ 13.5 MB（≤ 15 MB）；SACBC 不再續訓，`_last.zip` 未提交。
+- 下一步：第四輪課程學習（`ObstPlaceEnv` 加課程參數：1 道矮牆 → 1 個任意障礙物 → 1–3 個，依評估成功率升級；SAC＋示範 3 種子；同 200 組測試集）；仍 < 30 % 即寫 T206b 最終報告收尾並標 [x]。

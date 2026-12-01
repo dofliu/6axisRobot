@@ -7,7 +7,7 @@
 PYTHONPATH=. python3 scripts/t206b_train.py                 # 從頭訓練 3 種子（預設每組 2100 s）
 PYTHONPATH=. python3 scripts/t206b_train.py --resume        # 由 models/<name>_last.zip 接續
 PYTHONPATH=. python3 scripts/t206b_train.py --budget 600 sac_obst_demo_s0
-PYTHONPATH=. python3 scripts/t206b_train.py --group sacbc   # 第三輪：SACBC＋200 示範 3 種子（續訓加 --resume）
+PYTHONPATH=. python3 scripts/t206b_train.py --group sacbc   # 第三輪：SACBC＋200 示範 3 種子（2026-12-01 結果 0.3 ± 0.6 %，不再續訓）
 """
 
 from __future__ import annotations
