@@ -1,0 +1,240 @@
+{
+ "sacbc_obst_demo_s0": {
+  "n": 200,
+  "keys_compared": [
+   "success",
+   "collision",
+   "drop",
+   "tipped",
+   "t_grasp",
+   "t_lift",
+   "t_place",
+   "t_success",
+   "steps",
+   "return",
+   "e_xy_final",
+   "tau_ratio",
+   "obj_xy",
+   "goal_xy",
+   "dist",
+   "clear_min",
+   "obstacle_hit",
+   "energy",
+   "n_obstacles",
+   "kinds"
+  ],
+  "mismatch": {},
+  "maxdiff": {
+   "t_grasp": 0.0,
+   "t_lift": 0.0,
+   "t_place": 0.0,
+   "steps": 0.0,
+   "return": 0.0,
+   "e_xy_final": 0.0,
+   "tau_ratio": 0.0,
+   "obj_xy": 0.0,
+   "goal_xy": 0.0,
+   "dist": 0.0,
+   "clear_min": 0.0,
+   "energy": 0.0,
+   "n_obstacles": 0.0
+  },
+  "success_rate": {
+   "new": 0.0,
+   "ref": 0.0
+  },
+  "collision_rate": {
+   "new": 0.14,
+   "ref": 0.14
+  },
+  "obstacle_hit_rate": {
+   "new": 0.12,
+   "ref": 0.12
+  },
+  "drop_rate": {
+   "new": 0.02,
+   "ref": 0.02
+  },
+  "clear_min_p05_mm": {
+   "new": 10.516286597333906,
+   "ref": 10.516286597333906
+  },
+  "runtime_s": 32.58676218986511
+ },
+ "sacbc_obst_demo_s1": {
+  "n": 200,
+  "keys_compared": [
+   "success",
+   "collision",
+   "drop",
+   "tipped",
+   "t_grasp",
+   "t_lift",
+   "t_place",
+   "t_success",
+   "steps",
+   "return",
+   "e_xy_final",
+   "tau_ratio",
+   "obj_xy",
+   "goal_xy",
+   "dist",
+   "clear_min",
+   "obstacle_hit",
+   "energy",
+   "n_obstacles",
+   "kinds"
+  ],
+  "mismatch": {},
+  "maxdiff": {
+   "t_grasp": 0.0,
+   "steps": 0.0,
+   "return": 0.0,
+   "e_xy_final": 0.0,
+   "tau_ratio": 0.0,
+   "obj_xy": 0.0,
+   "goal_xy": 0.0,
+   "dist": 0.0,
+   "clear_min": 0.0,
+   "energy": 0.0,
+   "n_obstacles": 0.0,
+   "t_lift": 0.0,
+   "t_place": 0.0
+  },
+  "success_rate": {
+   "new": 0.0,
+   "ref": 0.0
+  },
+  "collision_rate": {
+   "new": 0.255,
+   "ref": 0.255
+  },
+  "obstacle_hit_rate": {
+   "new": 0.18,
+   "ref": 0.18
+  },
+  "drop_rate": {
+   "new": 0.06,
+   "ref": 0.06
+  },
+  "clear_min_p05_mm": {
+   "new": 14.818717658905836,
+   "ref": 14.818717658905836
+  },
+  "runtime_s": 26.742907524108887
+ },
+ "sacbc_obst_demo_s2": {
+  "n": 200,
+  "keys_compared": [
+   "success",
+   "collision",
+   "drop",
+   "tipped",
+   "t_grasp",
+   "t_lift",
+   "t_place",
+   "t_success",
+   "steps",
+   "return",
+   "e_xy_final",
+   "tau_ratio",
+   "obj_xy",
+   "goal_xy",
+   "dist",
+   "clear_min",
+   "obstacle_hit",
+   "energy",
+   "n_obstacles",
+   "kinds"
+  ],
+  "mismatch": {},
+  "maxdiff": {
+   "t_grasp": 0.0,
+   "t_lift": 0.0,
+   "steps": 0.0,
+   "return": 0.0,
+   "e_xy_final": 0.0,
+   "tau_ratio": 0.0,
+   "obj_xy": 0.0,
+   "goal_xy": 0.0,
+   "dist": 0.0,
+   "clear_min": 0.0,
+   "energy": 0.0,
+   "n_obstacles": 0.0,
+   "t_place": 0.0,
+   "t_success": 0.0
+  },
+  "success_rate": {
+   "new": 0.01,
+   "ref": 0.01
+  },
+  "collision_rate": {
+   "new": 0.16,
+   "ref": 0.16
+  },
+  "obstacle_hit_rate": {
+   "new": 0.13,
+   "ref": 0.13
+  },
+  "drop_rate": {
+   "new": 0.02,
+   "ref": 0.02
+  },
+  "clear_min_p05_mm": {
+   "new": 6.779520035140996,
+   "ref": 6.779520035140996
+  },
+  "runtime_s": 24.255241870880127
+ },
+ "aggregate": {
+  "new": {
+   "success_rate": [
+    0.0033333333333333335,
+    0.005773502691896258
+   ],
+   "collision_rate": [
+    0.18500000000000003,
+    0.06144102863722254
+   ],
+   "clear_min_p05_mm": [
+    10.704841430460247,
+    4.022914279761382
+   ],
+   "pooled_success": [
+    2,
+    600,
+    [
+     0.0009145966868046472,
+     0.012071359653471395
+    ]
+   ],
+   "fail": {
+    "collision_obstacle": 86,
+    "collision_other": 25,
+    "drop": 20,
+    "timeout": 467
+   }
+  },
+  "ref": {
+   "success_rate": [
+    0.0033333333333333335,
+    0.005773502691896258
+   ],
+   "collision_rate": [
+    0.18500000000000003,
+    0.06144102863722254
+   ],
+   "clear_min_p05_mm": [
+    10.704841430460247,
+    4.022914279761382
+   ],
+   "fail": {
+    "collision_obstacle": 86,
+    "collision_other": 25,
+    "drop": 20,
+    "timeout": 467
+   }
+  }
+ },
+ "runtime_s": 83.61620950698853
+}

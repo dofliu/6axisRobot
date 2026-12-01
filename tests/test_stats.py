@@ -44,3 +44,16 @@ def test_seed_summary_t_interval():
 def test_welch_detects_difference():
     assert welch([0.9, 0.92, 0.88], [0.3, 0.35, 0.32])["p"] < 0.01
     assert welch([0.5, 0.6, 0.4], [0.5, 0.45, 0.55])["p"] > 0.5
+
+
+def test_welch_zero_variance_is_degenerate_not_significant():
+    """QA 2026-12-01：兩組皆零變異（例 [1 %]×3 vs [0 %]×3）時 scipy 給 t=∞、p=0，不得被當成顯著。"""
+    import math
+
+    r = welch([0.01, 0.01, 0.01], [0.0, 0.0, 0.0])
+    assert r["degenerate"] and math.isnan(r["p"]) and r["diff"] == pytest.approx(0.01)
+    assert welch([0.0] * 3, [0.0] * 3)["degenerate"]
+    # 只有一組零變異仍可檢定（與 scipy 一致）
+    r1 = welch([0.25, 0.25], [0.5, 0.75])
+    assert not r1["degenerate"] and r1["p"] == pytest.approx(stats.ttest_ind([0.25, 0.25], [0.5, 0.75],
+                                                                             equal_var=False).pvalue)

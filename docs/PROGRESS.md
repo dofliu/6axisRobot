@@ -454,3 +454,14 @@
 - 報告：docs/test-reports/2026-12-01_T206b_r3.md；動畫 docs/media/2026-12-01_T206b_r3.gif/.mp4（RL s2 vs 規劃基準，seed 1158）；資料 data/2026-12-01_T206b_r3*.json。
 - Repo：新增 3 個 SACBC best 模型 11.2 MB＋媒體 2.3 MB ≈ 13.5 MB（≤ 15 MB）；SACBC 不再續訓，`_last.zip` 未提交。
 - 下一步：第四輪課程學習（`ObstPlaceEnv` 加課程參數：1 道矮牆 → 1 個任意障礙物 → 1–3 個，依評估成功率升級；SAC＋示範 3 種子；同 200 組測試集）；仍 < 30 % 即寫 T206b 最終報告收尾並標 [x]。
+
+## 2026-12-01（台北 18:37 排程，驗證與整備執行）｜QA
+- 全套測試：`ruff check` 通過；pytest **323 passed、1 skipped**（396.3 s；skip 為 T206 最終模型門檻）；修正後 **324 passed、1 skipped**（402.6 s）。最慢 test_insertion::test_miss_then_spiral_search 35.8 s。
+- 抽查重現（已抽查：2026-11-29_T205_final、2026-11-30_T206a、2026-12-01_T206b_r3）：新增 `scripts/qa_t206b_r3_repro.py`，以提交的 SACBC 3 個 best 模型重跑 3 × 200 回合，
+  與報告 JSON 逐位元一致 600/600（成敗、各階段時間、間隙、能耗、回報）；彙總 0.3 ± 0.6 %、2/600 Wilson [0.1, 1.2] %、失敗型態 86/25/20/467 全同。
+- 審查：T206b 第二/三輪統計經 scipy 獨立驗算一致（Wilson、Welch p = 0.131／0.052／0.079、成功情境 1158/1191 皆 2 道矮牆、訓練 log 示範數與步數），結論用語適當。
+  發現 `sixaxis.stats.welch` 兩組皆零變異時回傳 t = ±∞、p = 0（如 [1 %]×3 vs [0 %]×3 會被讀成極顯著）→ 改回傳 NaN＋`degenerate=True`，新增回歸測試；
+  既有 5 份含 Welch 的資料 JSON 皆非退化情形，報告數值不受影響。無新增 Fxxx。
+- Repo：.git 332 MB、models 84 MB、docs/media 168 MB；今日新增二進位 14.6 MB（02:37）／14.2 MB（10:37），皆 ≤ 15 MB；每輪 RL 仍 +11 MB 模型歷史（約 15 天到 800 MB 門檻）。
+- 報告：docs/qa/2026-12-01.md。
+- 下一步：T206b 第四輪課程學習（1 道矮牆 → 1 個任意 → 1–3 個）；收尾時啟用 `test_trained_obstplace_model` 並整理 models/（僅保留報告引用的 best）。

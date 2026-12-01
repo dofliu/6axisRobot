@@ -45,6 +45,16 @@ def seed_summary(x, conf: float = 0.95) -> dict:
 
 
 def welch(a, b) -> dict:
-    """兩組種子平均的 Welch t 檢定（雙尾）。"""
-    r = stats.ttest_ind(np.asarray(a, float), np.asarray(b, float), equal_var=False)
-    return {"t": float(r.statistic), "p": float(r.pvalue), "diff": float(np.mean(a) - np.mean(b))}
+    """兩組種子平均的 Welch t 檢定（雙尾）。
+
+    退化情形（QA 2026-12-01）：兩組樣本變異數皆為 0（例如各種子成功率都是 0 % 對都是 1 %）時，
+    Welch 標準誤 √(s_a²/m_a + s_b²/m_b) = 0，scipy 回傳 t = ±∞、p = 0，會被誤讀成「極顯著」；
+    但每個種子的成功率本身帶二項抽樣誤差，3 個相同值不代表沒有變異。
+    此時回傳 t = p = NaN 並標 degenerate=True，由呼叫端改看合併 Wilson 區間。
+    """
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    diff = float(a.mean() - b.mean())
+    if len(a) >= 2 and len(b) >= 2 and np.ptp(a) == 0 and np.ptp(b) == 0:
+        return {"t": float("nan"), "p": float("nan"), "diff": diff, "degenerate": True}
+    r = stats.ttest_ind(a, b, equal_var=False)
+    return {"t": float(r.statistic), "p": float(r.pvalue), "diff": diff, "degenerate": False}
