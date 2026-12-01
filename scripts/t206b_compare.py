@@ -24,7 +24,7 @@ STAGES = {"success": lambda r: bool(r["success"]), "grasp": lambda r: r["t_grasp
 
 
 def rl_runs(M: dict) -> dict:
-    return {k: v for k, v in M["results"].items() if k != "via"}
+    return {k: v for k, v in M["results"].items() if k != "via" and "@" not in k}  # "@k"＝課程階段分佈
 
 
 def stage_rates(runs: dict) -> dict:

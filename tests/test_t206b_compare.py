@@ -21,7 +21,8 @@ def test_compare_rates_and_overlap(tmp_path, monkeypatch):
     # A：兩個種子，各 4 回合；B：兩個種子
     A = {"results": {"m_s0": [_rec(0, True, True), _rec(1), _rec(2, collision=True), _rec(3)],
                      "m_s1": [_rec(0), _rec(1, True, True), _rec(2), _rec(3)],
-                     "via": [_rec(0, True, True)] * 4}}
+                     "via": [_rec(0, True, True)] * 4,
+                     "m_s0@0": [_rec(0, True, True)] * 4, "via@1": [_rec(0)] * 4}}  # 課程階段分佈不計入
     B = {"results": {"n_s0": [_rec(0, True, True), _rec(1, True, True), _rec(2, grasp=True), _rec(3)],
                      "n_s1": [_rec(0, True, True), _rec(1, True, True), _rec(2, True, True), _rec(3)]}}
     (tmp_path / "a.json").write_text(json.dumps(A))

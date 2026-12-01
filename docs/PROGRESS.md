@@ -465,3 +465,15 @@
 - Repo：.git 332 MB、models 84 MB、docs/media 168 MB；今日新增二進位 14.6 MB（02:37）／14.2 MB（10:37），皆 ≤ 15 MB；每輪 RL 仍 +11 MB 模型歷史（約 15 天到 800 MB 門檻）。
 - 報告：docs/qa/2026-12-01.md。
 - 下一步：T206b 第四輪課程學習（1 道矮牆 → 1 個任意 → 1–3 個）；收尾時啟用 `test_trained_obstplace_model` 並整理 models/（僅保留報告引用的 best）。
+
+## 2026-12-02（台北 02:37 排程，開發執行）｜T206b 有障礙物取放 RL 訓練與評估（完成 [x]，第四輪課程學習＋最終報告）
+- 課程學習：`rlobst.CURRICULUM`（1 道矮牆 → 1 個任意 → 1–3 個）、`ObstPlaceEnv.set_stage`；`rltrain.train(curriculum={})`：階段評估集（種子 6000–6029）成功 ≥ 50 % 升級，
+  否則 30 %／60 % 預算強制升級，續訓保留階段；`t206b_train.py --group cur`；`t206b_report.py` 加 `T206B_PREFIX` 與課程階段分佈評估；`t206b_compare.py` 排除階段結果。
+- 訓練：SAC＋100 示範＋課程，3 種子各 2100 s（11.5–11.9 萬步）；三種子階段 0 皆未學會（0 %），兩次升級皆為強制；標準評估集成功全程 0 %。
+- 測試集 200 組：RL **0.0 ± 0.0 %**（0/600，Wilson [0, 0.6] %）、碰撞 25.5 ± 5.7 %；單一矮牆分佈 0.3 ± 0.3 %、1 個任意 0 %（via-point 100 %／96 %）。
+  對同預算第一輪：放置率 −6.5 pp（p = 0.039），課程反而減少了標準分佈的訓練量。
+- T206b 最終結論：四輪最佳為第二輪 SAC＋示範 5.5 ± 2.3 %（Wilson [3.9, 7.6] %），vs T110 規劃＋FSM 99.0 %；最終模型 `models/T206_best.txt` = sac_obst_demo_s2（門檻 0.05，回歸測試已啟用）。
+- 測試：新增 `test_curriculum_stages_change_obstacle_distribution`、`test_train_curriculum_switch_and_resume`，擴充 compare 測試；全套 330 passed（402 s）、`ruff check` 通過。
+- 報告：docs/test-reports/2026-12-02_T206b.md（四輪總結）；動畫 docs/media/2026-12-02_T206b_r4.gif/.mp4（RL 課程 s2 vs 規劃基準，seed 1000，RL 失敗）；資料 docs/test-reports/data/2026-12-02_T206b_r4*.json。
+- Repo：新增 3 個課程 best 模型 11.2 MB＋媒體 2.6 MB ≈ 13.8 MB（≤ 15 MB）；`_last.zip` 未提交。
+- 下一步：T207 傳統 vs RL 比較報告（同一組 200 測試情境；T206b 結論已備）。

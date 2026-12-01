@@ -274,6 +274,44 @@ def test_train_smoke_obstplace(tmp_path: Path):
     assert (tmp_path / "t_best.zip").exists()
 
 
+def test_curriculum_stages_change_obstacle_distribution():
+    """T206b 第四輪課程：第 0 階恰 1 道矮牆、第 1 階恰 1 個（立柱與矮牆皆出現）、第 2 階＝標準 1–3 個；
+    觀測維度不變（同一網路可沿課程接續）。"""
+    from sixaxis.rlobst import CURRICULUM
+
+    e = ObstPlaceEnv()
+    seen = []
+    for k in range(len(CURRICULUM)):
+        e.set_stage(k)
+        kinds = []
+        for s in range(12):
+            obs, info = e.reset(seed=7000 + s)
+            assert obs.shape == e.observation_space.shape
+            kinds.append([b.name[:4] for b in info["obstacles"]])
+        seen.append(kinds)
+    e.close()
+    assert all(k == ["wall"] for k in seen[0])
+    assert all(len(k) == 1 for k in seen[1]) and {k[0] for k in seen[1]} == {"wall", "post"}
+    assert max(len(k) for k in seen[2]) >= 2 and min(len(k) for k in seen[2]) >= 1
+    assert e.n_obstacles == (1, 3) and e.p_wall == 0.35  # 最後一階＝建構子預設分佈
+
+
+def test_train_curriculum_switch_and_resume(tmp_path: Path):
+    """課程升級邏輯：門檻 0 → 每次評估升一階；force_frac 0 → 不論成功率都升；續訓沿用已達階段；
+    學習曲線記錄 stage。"""
+    from sixaxis.rltrain import train
+
+    kw = dict(algo="sac", task="obstplace", name="c", eval_freq=200, eval_seeds=[5000], models_dir=tmp_path)
+    cur = {"eval_seeds": [6000], "threshold": 2.0, "force_frac": [0.0, 1e9]}
+    log = train(total_timesteps=200, curriculum=cur, **kw)
+    sw = log["curriculum"]["switches"]
+    assert [s["to"] for s in sw] == [1] and sw[0]["forced"] and log["curriculum"]["stage"] == 1
+    assert [c["stage"] for c in log["curve"]] == [0, 1]
+    log = train(total_timesteps=400, resume=True, curriculum={"eval_seeds": [6000], "threshold": 0.0}, **kw)
+    assert log["curriculum"]["stage"] == 2 and [s["to"] for s in log["curriculum"]["switches"]] == [1, 2]
+    assert not log["curriculum"]["switches"][1]["forced"]
+
+
 BEST = Path(__file__).resolve().parents[1] / "models" / "T206_best.txt"
 
 

@@ -7,6 +7,7 @@
 PYTHONPATH=. python3 scripts/t206b_train.py                 # 從頭訓練 3 種子（預設每組 2100 s）
 PYTHONPATH=. python3 scripts/t206b_train.py --resume        # 由 models/<name>_last.zip 接續
 PYTHONPATH=. python3 scripts/t206b_train.py --budget 600 sac_obst_demo_s0
+PYTHONPATH=. python3 scripts/t206b_train.py --group cur     # 第四輪：課程學習 SAC＋100 示範 3 種子
 PYTHONPATH=. python3 scripts/t206b_train.py --group sacbc   # 第三輪：SACBC＋200 示範 3 種子（2026-12-01 結果 0.3 ± 0.6 %，不再續訓）
 """
 
@@ -21,7 +22,11 @@ CONFIGS = {f"sac_obst_demo_s{s}": dict(algo="sac", seed=s, **COMMON) for s in ra
 # （示範專屬緩衝＋Q-filter BC，sixaxis/sacbc.py；Nair et al. 2018）並把示範加到 200 回合
 CONFIGS.update({f"sacbc_obst_demo_s{s}": dict(algo="sacbc", seed=s, total_timesteps=1_000_000, eval_freq=10_000,
                                               demo_episodes=200) for s in range(3)})
-GROUPS = {"sac": [f"sac_obst_demo_s{s}" for s in range(3)], "sacbc": [f"sacbc_obst_demo_s{s}" for s in range(3)]}
+# 第四輪（2026-12-02 起）：課程學習（rlobst.CURRICULUM：1 道矮牆 → 1 個任意 → 1–3 個），SAC＋100 示範預填（同第一輪），
+# 階段評估集 6000–6029 成功率 ≥ 50 % 升級，否則累計 30 % / 60 % 預算時強制升級（保證最後 ≥ 40 % 時間在標準分佈）
+CONFIGS.update({f"sac_obst_cur_s{s}": dict(algo="sac", seed=s, curriculum={}, **COMMON) for s in range(3)})
+GROUPS = {"sac": [f"sac_obst_demo_s{s}" for s in range(3)], "sacbc": [f"sacbc_obst_demo_s{s}" for s in range(3)],
+          "cur": [f"sac_obst_cur_s{s}" for s in range(3)]}
 
 
 def run(args):

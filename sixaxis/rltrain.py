@@ -117,7 +117,7 @@ def evaluate(model, env, seeds) -> dict:
     }
 
 
-def _make_callback(eval_env, eval_seeds, eval_freq, budget_s, name, models_dir, log, t_start):
+def _make_callback(eval_env, eval_seeds, eval_freq, budget_s, name, models_dir, log, t_start, cur=None):
     from stable_baselines3.common.callbacks import BaseCallback
 
     class EvalBudget(BaseCallback):
@@ -137,6 +137,8 @@ def _make_callback(eval_env, eval_seeds, eval_freq, budget_s, name, models_dir, 
                 "train_success": float(np.mean([e.get("success", 0.0) for e in eps])) if eps else None,
                 "train_return": float(np.mean([e["r"] for e in eps])) if eps else None,
             })
+            if cur is not None:
+                self._curriculum(m)
             log["curve"].append(m)
             key = (m["success_rate"], m["return_mean"])
             if key > self.best:
@@ -147,6 +149,27 @@ def _make_callback(eval_env, eval_seeds, eval_freq, budget_s, name, models_dir, 
                   f"ret={m['return_mean']:8.2f} d={m['d_final_mean_mm']:6.1f}mm "
                   f"h={m.get('h_final_mean_mm', 0):6.1f}mm",
                   flush=True)
+
+        def _curriculum(self, m):
+            """課程升級：階段評估集（確定性）成功率 ≥ threshold，
+            或 wall 時間超過 force_frac[k]·預算 → 下一階。"""
+            k = cur["stage"]
+            m["stage"] = k
+            if k >= len(cur["stages"]) - 1:
+                return
+            cur["stage_env"].set_stage(k, cur["stages"])
+            ms = evaluate(self.model, cur["stage_env"], cur["eval_seeds"])
+            m["stage_success"] = ms["success_rate"]
+            frac = (m["wall_s"] - cur["wall0"]) / max(cur["budget"], 1e-9)
+            if ms["success_rate"] >= cur["threshold"] or frac >= cur["force_frac"][k]:
+                cur["stage"] = k + 1
+                cur["train_env"].set_stage(k + 1, cur["stages"])
+                forced = bool(ms["success_rate"] < cur["threshold"])
+                sw = {"to": k + 1, "timesteps": m["timesteps"], "wall_s": m["wall_s"],
+                      "stage_success": ms["success_rate"], "forced": forced}
+                log["curriculum"]["switches"].append(sw)
+                print(f"[{name}] curriculum -> stage {k + 1} (succ {ms['success_rate']:.2f})", flush=True)
+            log["curriculum"]["stage"] = cur["stage"]
 
         def _on_step(self) -> bool:
             if self.model.num_timesteps >= self.next_eval:
@@ -178,6 +201,7 @@ def train(
     task: str = "reach",
     demo_episodes: int = 0,
     demo_noise: float = 0.15,
+    curriculum: dict | None = None,
 ) -> dict:
     """訓練一個組態並回傳紀錄（學習曲線、最佳評估、耗時、超參數）。
 
@@ -186,6 +210,10 @@ def train(
     （隨機姿態＋domain randomization）；task="obstplace" 用 T206 `ObstPlaceEnv`（走廊障礙物）。
     demo_episodes > 0（僅 SAC、非續訓）：學習前以加噪腳本示範（成功回合）預填回放緩衝
     （DDPGfD／Nair et al. 2018），learning_starts 歸零，示範轉移與自身經驗同等抽樣。
+    curriculum（僅 obstplace）：{"threshold": 0.5, "eval_seeds": [...], "force_frac": [0.3, 0.6]}，
+    訓練環境由 `rlobst.CURRICULUM` 第 0 階開始，每次評估時在該階段評估集確定性評估，成功率 ≥ threshold
+    或累計 wall 時間 ≥ force_frac[k]·wall_budget_s 即升下一階；學習曲線（eval_seeds）始終在標準分佈上評估，
+    示範一律在標準分佈上收集。
     resume=True 時讀 models/<name>_last.zip 接續（num_timesteps 累加，學習曲線附加到既有 <name>_log.json）。
     """
     import torch
@@ -223,9 +251,20 @@ def train(
         def make_env():
             return ReachEnv(action_mode=action_mode, **env_kwargs)
     env = Monitor(make_env(), info_keywords=("success",))
+    log_path = models_dir / f"{name}_log.json"
+    cur = None
+    if curriculum is not None:
+        from .rlobst import CURRICULUM
+        prev = json.loads(log_path.read_text()).get("curriculum") if resume and log_path.exists() else None
+        cur = {"stages": CURRICULUM, "threshold": 0.5, "eval_seeds": list(range(6000, 6030)),
+               "force_frac": [0.3, 0.6], **curriculum}
+        cur["stage"] = prev["stage"] if prev else 0
+        cur["train_env"] = env.unwrapped
+        cur["stage_env"] = make_env()
+        cur["budget"] = wall_budget_s
+        env.unwrapped.set_stage(cur["stage"], cur["stages"])
     env.reset(seed=seed)
     eval_env = make_env()
-    log_path = models_dir / f"{name}_log.json"
     cls = _algo(algo)
     last = models_dir / f"{name}_last.zip"
     if resume and last.exists():
@@ -239,12 +278,21 @@ def train(
         log, wall0 = {"curve": []}, 0.0
     if demo_episodes > 0:  # 續訓時回放緩衝未存檔 → 重新收集示範（同種子，決定性）
         log["demo"] = _prefill(model, make_env, demo_episodes, demo_noise, seed, separate=algo == "sacbc")
+    if cur is not None:
+        log.setdefault("curriculum", {"switches": []})
+        log["curriculum"].update({"stage": cur["stage"], "threshold": cur["threshold"],
+                                  "force_frac": list(cur["force_frac"]),
+                                  "eval_seeds": [int(x) for x in cur["eval_seeds"]],
+                                  "stages": [{k: list(v) if isinstance(v, tuple) else v
+                                              for k, v in st.items()} for st in cur["stages"]]})
     log.update({"task": task, "algo": algo, "action_mode": action_mode, "seed": seed,
                 "hparams": _jsonable(hp), "env_kwargs": env_kwargs,
                 "eval_seeds": [int(s) for s in eval_seeds]})
     t_start = time.perf_counter() - wall0
     budget = wall0 + wall_budget_s
-    cb = _make_callback(eval_env, eval_seeds, eval_freq, budget, name, models_dir, log, t_start)
+    if cur is not None:
+        cur["wall0"] = wall0
+    cb = _make_callback(eval_env, eval_seeds, eval_freq, budget, name, models_dir, log, t_start, cur)
     if resume and log["curve"]:
         cb.best = (log["best"]["success_rate"], log["best"]["return_mean"])
         cb.next_eval = log["curve"][-1]["timesteps"] + eval_freq
@@ -259,6 +307,8 @@ def train(
     log_path.write_text(json.dumps(log, indent=1))
     env.close()
     eval_env.close()
+    if cur is not None:
+        cur["stage_env"].close()
     return log
 
 

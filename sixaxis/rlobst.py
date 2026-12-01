@@ -30,6 +30,11 @@
 經 `set_joint_target` 直接給 q_ref（同一個計算力矩內環執行），
 其餘下降/閉合/抬升/放下/鬆爪/退離仍為笛卡兒比例控制。
 搬運段把夾持中的方塊以 `attach` 併入手臂幾何。
+
+課程學習（T206b 第四輪，Bengio et al. 2009 "Curriculum Learning"；Narvekar et al. 2020 JMLR 綜述）：
+`CURRICULUM` 依序為 (0) 1 道矮牆、(1) 1 個任意障礙物（p_wall = 0.35）、(2) 1–3 個（＝標準分佈）。
+`set_stage(k)` 只改變障礙物取樣的 (n_obstacles, p_wall)，觀測/動作/獎勵不變 → 同一策略網路可沿課程接續訓練；
+升級規則在 `rltrain.train(curriculum=...)`（階段評估集成功率 ≥ 門檻，或時間到強制升級）。
 """
 
 from __future__ import annotations
@@ -49,6 +54,12 @@ from .rlplace import PlaceEnv, ScriptedPlacePolicy
 N_OBS = 3
 OBS_SLOT = 8
 D_OBS = 0.30  # 間隙觀測上限 [m]
+# 課程階段（T206b 第四輪）：(n_obstacles 範圍, p_wall)；最後一階＝標準分佈
+CURRICULUM = (
+    {"n_obstacles": (1, 1), "p_wall": 1.0},
+    {"n_obstacles": (1, 1), "p_wall": 0.35},
+    {"n_obstacles": (1, 3), "p_wall": 0.35},
+)
 TABLE_BOX = Box((float(TABLE_C[0]), float(TABLE_C[1]), TABLE_TOP / 2),
                 (float(TABLE_HALF[0]), float(TABLE_HALF[1]), TABLE_TOP / 2), "table")
 
@@ -118,6 +129,13 @@ class ObstPlaceEnv(PlaceEnv):
         self._q_target = None
         # 示範用動作空間內的避障 FSM（T206b）：PlannedPlacePolicy 走關節目標，動作標籤與執行不一致
         self.demo_policy = ViaPointPlacePolicy
+
+    # ------------------------------------------------------------ 課程
+    def set_stage(self, k: int, stages=CURRICULUM):
+        """切換課程階段 k（只改障礙物取樣分佈；下一次 reset 生效）。"""
+        st = stages[int(k)]
+        self.stage = int(k)
+        self.n_obstacles, self.p_wall = tuple(st["n_obstacles"]), float(st["p_wall"])
 
     # ------------------------------------------------------------ 障礙物
     def set_obstacles(self, boxes: list[Box]):
@@ -546,6 +564,6 @@ class ViaPointPlacePolicy(ScriptedPlacePolicy):
 
 gym.register(id="SixAxisObstPlace-v0", entry_point="sixaxis.rlobst:ObstPlaceEnv", max_episode_steps=None)
 
-__all__ = ["D_OBS", "N_OBS", "ObstPlaceEnv", "PlannedPlacePolicy", "RandomObstPolicy", "TABLE_BOX",
-           "ViaPointPlacePolicy", "footprint_corners", "pose", "rect_distance", "run_obst_episode",
-           "sample_obstacles", "visibility_path"]
+__all__ = ["CURRICULUM", "D_OBS", "N_OBS", "ObstPlaceEnv", "PlannedPlacePolicy", "RandomObstPolicy",
+           "TABLE_BOX", "ViaPointPlacePolicy", "footprint_corners", "pose", "rect_distance",
+           "run_obst_episode", "sample_obstacles", "visibility_path"]

@@ -62,7 +62,7 @@ imageio/ffmpeg（GIF/MP4）、matplotlib；Phase 3 加入 Gymnasium + Stable-Bas
   64 維觀測（36＋3 槽×8 障礙物幾何＋最近間隙/方向）、障礙物碰撞終止＋排斥塑形；`set_joint_target` 供規劃基準直接給 q_ref；`PlannedPlacePolicy`（T110 規劃＋T204 FSM，RRT* 以迭代數為上限可重現）、
   `run_obst_episode`（間隙/能耗/規劃統計）。報告 `scripts/t206a_report.py`。可平行
   T206b：示範策略 `ViaPointPlacePolicy`（動作空間內可視圖 `visibility_path` 繞立柱＋越牆高度；`PlannedPlacePolicy` 走關節目標，動作標籤不可當示範）；
-  `rltrain.train(task="obstplace")`；訓練 `scripts/t206b_train.py`（`--resume`）、評估 `scripts/t206b_report.py`（需 `PYTHONPATH=.:scripts`；`T206B_ALGO`/`T206B_TAG` 指定演算法與新標籤）、各輪比較 `scripts/t206b_compare.py`
+  `rltrain.train(task="obstplace", curriculum={})`（課程 `rlobst.CURRICULUM`/`set_stage`）；訓練 `scripts/t206b_train.py`（`--resume`、`--group sac|sacbc|cur`）；最終模型 `models/T206_best.txt`、評估 `scripts/t206b_report.py`（需 `PYTHONPATH=.:scripts`；`T206B_ALGO`/`T206B_TAG` 指定演算法與新標籤）、各輪比較 `scripts/t206b_compare.py`
 * `sixaxis/stats.py`：多種子統計（Wilson 成功率區間、種子間平均 ± 標準差與 t 區間、Welch 檢定）；T205 多種子交叉評估 `scripts/t205_seeds.py`（最終等預算版 `scripts/t205_final.py`，最佳模型 `models/T205_best.txt`；T205 的 `_last.zip` 已移除）
 * `tests/`、`scripts/`（報告/動畫產生）、`docs/`（ROADMAP、PROGRESS、test-reports、media）
 
