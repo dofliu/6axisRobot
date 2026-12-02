@@ -120,6 +120,10 @@ class PickEnv(gym.Env):
         self.grip_cmd = 0.0
         self.k = 0
         self.substep_cb = None
+        # T207b：關節設定點傳輸延遲（物理子步數；0 = 無延遲，與先前逐位元相同）。
+        # 延遲 D 子步時第 s 子步的內環使用 D 子步前產生的 (q_d, q̇_d)，夾爪指令不延遲。
+        self.cmd_delay = 0
+        self._cmd_buf: list = []
 
     # ------------------------------------------------------------ 狀態
     def tcp(self):
@@ -189,6 +193,7 @@ class PickEnv(gym.Env):
         self.obj = self.g.spawn(self.part, [xy[0], xy[1], self.z_obj0],
                                 pb.getQuaternionFromEuler([0.0, 0.0, yaw]))
         self.q_ref = q0.copy()
+        self._cmd_buf = [(q0.copy(), np.zeros(6))] * self.cmd_delay
         self.grip_cmd = 0.0
         self.k = 0
         self.ep_tau_ratio = 0.0
@@ -230,9 +235,13 @@ class PickEnv(gym.Env):
         tau_ratio = 0.0
         for s in range(self.n_sub):
             q_d = q_prev + u_eff * (s + 1) * self.dt
+            qd_d = u_eff
+            if self.cmd_delay > 0:  # FIFO：取 D 子步前的設定點
+                self._cmd_buf.append((q_d, u_eff))
+                q_d, qd_d = self._cmd_buf.pop(0)
             q, qd = self.pbr.get_state()
             js = pb.getJointStates(self.body, FINGER_LINKS, physicsClientId=self.cid)
-            acc = self.kp * (q_d - q) + self.kd * (u_eff - qd)
+            acc = self.kp * (q_d - q) + self.kd * (qd_d - qd)
             tau = pb.calculateInverseDynamics(
                 self.body, [*q.tolist(), js[0][0], js[1][0]], [*qd.tolist(), js[0][1], js[1][1]],
                 [*acc.tolist(), 0.0, 0.0], physicsClientId=self.cid)

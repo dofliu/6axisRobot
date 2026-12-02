@@ -64,6 +64,8 @@ imageio/ffmpeg（GIF/MP4）、matplotlib；Phase 3 加入 Gymnasium + Stable-Bas
   T206b：示範策略 `ViaPointPlacePolicy`（動作空間內可視圖 `visibility_path` 繞立柱＋越牆高度；`PlannedPlacePolicy` 走關節目標，動作標籤不可當示範）；
   `rltrain.train(task="obstplace", curriculum={})`（課程 `rlobst.CURRICULUM`/`set_stage`）；訓練 `scripts/t206b_train.py`（`--resume`、`--group sac|sacbc|cur`）；最終模型 `models/T206_best.txt`、評估 `scripts/t206b_report.py`（需 `PYTHONPATH=.:scripts`；`T206B_ALGO`/`T206B_TAG` 指定演算法與新標籤）、各輪比較 `scripts/t206b_compare.py`
 * `sixaxis/compare.py`：T207 傳統 vs RL 統一比較（`make(task, name)`、`run_compare_episode`：逐子步能耗 `EnergyMeter`（有號功供功–能定理驗證）、`TimedPolicy` 運算計時、精度/週期/力矩使用率；`summarize`、`paired_stats`（McNemar＋配對 t/Wilcoxon））；報告 `scripts/t207a_report.py`（4 行程 ≈ 8.5 分鐘）。可平行
+* `sixaxis/robust.py`：T207b 單因子擾動注入 `Perturbation(env, kind, level)`（push 物件中途位移／obs_noise 物件位置觀測雜訊（`wrap_policy` 讓腳本 FSM 看到同一份雜訊）／mass／friction／wn 伺服頻寬／delay 設定點延遲 `PickEnv.cmd_delay`）；
+  標稱值不安裝 hook（逐位元相同），擾動亂數 `default_rng([seed, 207])` 不動 env.np_random；`run_robust_episode`；掃描 `scripts/t207b_report.py`（8 方法 × 19 條件 × 200 情境 ≈ 80 分鐘/4 行程）。可平行
 * `sixaxis/stats.py`：多種子統計（Wilson 成功率區間、種子間平均 ± 標準差與 t 區間、Welch 檢定）；T205 多種子交叉評估 `scripts/t205_seeds.py`（最終等預算版 `scripts/t205_final.py`，最佳模型 `models/T205_best.txt`；T205 的 `_last.zip` 已移除）
 * `tests/`、`scripts/`（報告/動畫產生）、`docs/`（ROADMAP、PROGRESS、test-reports、media）
 

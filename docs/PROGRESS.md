@@ -504,3 +504,16 @@
 - Repo：.git 348 MB、models 94 MB、docs/media 174 MB；今日新增二進位 13.9 MB（02:37）／3.0 MB（10:37），皆 ≤ 15 MB。
 - 報告：docs/qa/2026-12-02.md。
 - 下一步：T207b 擾動與參數誤差穩健度（物件中途位移、觀測雜訊、負載質量、摩擦、伺服頻寬、控制延遲；同 200 情境，傳統 vs RL 成功率曲線）。
+
+## 2026-12-03（台北 02:37 排程，開發執行）｜T207b 擾動與參數誤差穩健度（完成 [x]；T207 仍 [~]，剩 T207c）
+- 新增 `sixaxis/robust.py`：`Perturbation`（push 物件中途瞬移／obs_noise 物件位置觀測雜訊（`_NoisyView` 讓腳本 FSM 與 RL 看到同一份雜訊）／mass／friction／wn／delay），
+  標稱不安裝 hook、擾動亂數 `default_rng([seed, 207])` 不動 env.np_random；`PickEnv.cmd_delay`（關節設定點 FIFO 延遲，預設 0 逐位元不變）；`mu_min`、`velocity_step_error`。
+- 評估 `scripts/t207b_report.py`：place（腳本 vs T204 最佳 s1）＋randplace 標稱（腳本 vs DR s0–s2、無 DR s0–s2）× 19 條件 × 200 情境＝34 200 回合（4 行程 5 684 s）。
+  標稱與 T207a 逐回合 200/200 一致、randplace 標稱與 T205 最終無 DR 測試逐模型相同。
+- 結果：傳統在位移 8 cm／ω_n 5 rad/s／延遲 100 ms 下 98.5–100 %；RL 延遲 100 ms 保留 43–60 %、ω_n 5 保留 67–69 %、μ 0.04 保留 38–59 %、4 kg 保留 38–61 %。
+  摩擦 50 % 邊界：腳本 μ ≈ 0.030（Coulomb μ_min = 0.0245）、RL 0.044–0.072；未建模 4 kg 負載使腳本卡在 LOWER，腕關節偏差 e_q = M̂⁻¹τ_ext/ω_n² 預測 0.239／0.196 vs 實測 0.245／0.195 rad。
+  唯一 RL 勝出：place σ = 20 mm 雜訊 33.5 % vs 未濾波 FSM 5.0 %（McNemar p = 4e-13）；有低通的 T205 FSM 62.5 % 仍勝 RL。DR vs 無 DR 19 條件 Welch 皆 p ≥ 0.06。
+- 測試：新增 `tests/test_robust.py` 7 項（標稱逐位元、延遲 FIFO、位移只一次且情境不變、雜訊兩策略一致且可重現、參數套用、摩擦門檻、步階誤差公式）；全套 **343 passed**（575 s）、`ruff check` 通過。
+- 報告：docs/test-reports/2026-12-03_T207b.md；圖 docs/media/2026-12-03_T207b_{curves,metrics,joint_curves}.png；動畫 2026-12-03_T207b.mp4/.gif；資料 data/2026-12-03_T207b.json（緊湊 JSON 5.3 MB）。
+- Repo：新增媒體 ≈ 2.5 MB＋JSON 5.3 MB（皆 ≤ 15 MB）。注意：評估 95 分鐘超出單次建議預算，之後類似掃描應降方法數或拆子項。
+- 下一步：T207c 成本與結論（開發/訓練成本、運算成本、Phase 2 製程無 RL 對應說明、「何時用哪一種」結論表與 T207 總報告）。
