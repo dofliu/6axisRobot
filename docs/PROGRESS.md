@@ -477,3 +477,18 @@
 - 報告：docs/test-reports/2026-12-02_T206b.md（四輪總結）；動畫 docs/media/2026-12-02_T206b_r4.gif/.mp4（RL 課程 s2 vs 規劃基準，seed 1000，RL 失敗）；資料 docs/test-reports/data/2026-12-02_T206b_r4*.json。
 - Repo：新增 3 個課程 best 模型 11.2 MB＋媒體 2.6 MB ≈ 13.8 MB（≤ 15 MB）；`_last.zip` 未提交。
 - 下一步：T207 傳統 vs RL 比較報告（同一組 200 測試情境；T206b 結論已備）。
+
+## 2026-12-02（台北 10:37 排程，開發執行）｜T207a 傳統規劃控制 vs RL：標稱條件統一指標比較（T207 拆為 a/b/c，T207a 完成 [x]）
+- 新增 `sixaxis/compare.py`：五任務（reach/pick/place/randplace(DR)/obstplace）× 傳統基準與已訓練 RL 的統一回合量測——成功、碰撞、週期、精度、最大力矩使用率、
+  逐 2 ms 子步能耗 ∫|τ·q̇|dt（`EnergyMeter`，另記 Σ|τ_i q̇_i| 與有號功）、每決策步運算時間；`paired_stats`（精確 McNemar、配對 t／Wilcoxon）。
+  能耗以功–能定理驗證：W = 3.647 J vs ΔU+ΔT = 3.659 J（0.3 %）。
+- 評估（`scripts/t207a_report.py`，19 組 × 200 情境＝3800 回合，4 行程 8.5 分鐘）：傳統成功率 100/100/100/100/99.0 %；RL 最佳 100/94.0/87.5/80.5/7.5 %，
+  McNemar n01 全為 0（RL 沒有解出任何傳統失敗的情境）。兩者皆成功時 RL 週期為傳統的 0.37–0.75 倍；精度傳統 0.3–3 mm vs RL 9–14 mm；
+  RL 力矩使用率高 1.2–3.1 倍（pick 以後每個 RL 模型整回合都觸及飽和 1.00，傳統 ≤ 0.63）；能耗 RL/傳統 0.83–1.25 無一致贏家；
+  運算 RL ≈ 0.45 ms/步、FSM 0.02 ms/步、T110 規劃平均 13 ms/步但最壞單步 25 s。
+- 重現：3799/3800 回合與原報告逐回合成敗一致（obstplace sac_obst_demo_s2 1 回合翻轉，8.0 → 7.5 %，推測執行環境浮點差）；
+  T206a 能耗近似（每控制週期最後子步）平均低估 ≈ 9 %（p5 低估 34 %），之後一律用逐子步積分。
+- 測試：新增 `tests/test_compare.py` 6 項；全套 336 passed（469 s）、`ruff check` 通過。
+- 報告：docs/test-reports/2026-12-02_T207a.md；圖 docs/media/2026-12-02_T207a_{success,metrics,paired,curves}.png；動畫 docs/media/2026-12-02_T207a.mp4/.gif（3 任務 × 傳統/RL）；資料 data/2026-12-02_T207a.json。
+- 環境備註：`pip install -r requirements.txt` 會從 PyPI 下載 CUDA 版 torch（數 GB、極慢），本次改為先排除 torch/pybullet 再以 CPU index 安裝 torch。
+- 下一步：T207b 擾動與參數誤差穩健度（物件中途位移、觀測雜訊、負載質量、摩擦、伺服頻寬、控制延遲；同 200 情境，傳統 vs RL 成功率曲線）。
