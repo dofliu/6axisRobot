@@ -265,11 +265,13 @@ def paired_stats(trad: list[dict], rl: list[dict]) -> dict:
     for key in ("t_cycle", "E_cycle", "acc_mm", "tau_max_cycle"):
         d = np.array([B[s][key] - A[s][key] for s in both
                       if B[s][key] is not None and A[s][key] is not None], float)
+        # 配對 t：差值零變異時 t 無定義（NaN）。Wilcoxon 只要有非零差值即有定義：
+        # 差值全相同且非零（例如每情境都恰好多 2 J）是最一致的差異，不應回報為「未檢定」。
+        pt = pw = float("nan")
         if d.size >= 2 and np.ptp(d) > 0:
             pt = float(stats.ttest_1samp(d, 0.0).pvalue)
+        if d.size >= 2 and np.any(d != 0):
             pw = float(stats.wilcoxon(d).pvalue)
-        else:
-            pt = pw = float("nan")
         ratio = None
         if d.size:
             base = np.array([A[s][key] for s in both if A[s][key] is not None and B[s][key] is not None])

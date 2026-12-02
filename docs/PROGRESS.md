@@ -492,3 +492,15 @@
 - 報告：docs/test-reports/2026-12-02_T207a.md；圖 docs/media/2026-12-02_T207a_{success,metrics,paired,curves}.png；動畫 docs/media/2026-12-02_T207a.mp4/.gif（3 任務 × 傳統/RL）；資料 data/2026-12-02_T207a.json。
 - 環境備註：`pip install -r requirements.txt` 會從 PyPI 下載 CUDA 版 torch（數 GB、極慢），本次改為先排除 torch/pybullet 再以 CPU index 安裝 torch。
 - 下一步：T207b 擾動與參數誤差穩健度（物件中途位移、觀測雜訊、負載質量、摩擦、伺服頻寬、控制延遲；同 200 情境，傳統 vs RL 成功率曲線）。
+
+## 2026-12-02（台北 18:37 排程，驗證與整備執行）｜QA
+- 全套測試：`ruff check` 通過；pytest **336 passed、0 skipped**（479.8 s，後半與重現腳本並行；T206 模型門檻首次啟用）。最慢 test_insertion::test_miss_then_spiral_search 38.1 s。
+- 抽查重現（已抽查：2026-11-29_T205_final、2026-11-30_T206a、2026-12-01_T206b_r3、2026-12-02_T207a）：新增 `scripts/qa_t207a_repro.py`，
+  重跑 T207a 的 pick／place／randplace × 傳統＋RL 10 組 × 200 回合，**2000/2000 回合成敗、週期、精度、力矩使用率、能耗逐位元一致**（3 行程 343 s）。
+- 審查：T206b 第四輪 14 項 Welch p 值經 scipy 獨立驗算一致；T207a 能耗索引與 t_success 對齊已核對。
+  修正 `compare.paired_stats`：配對差全相同且非零時 Wilcoxon 也回傳 NaN → 改為有非零差即計算（t 檢定照舊），擴充回歸測試；T207a 既有數值不受影響。
+  T207a 報告「每個 RL 模型整回合最大值達 1.00」補註飽和回合比例僅 0.5–16 %（1–32／200）、平均 0.39–0.59。
+  注意事項（不列 F 項）：T207a McNemar n01 = 0 在傳統 100 % 的四任務為必然，T207c 結論表引用時需說明；T206b 第四輪 p = 0.039 未做多重比較校正。
+- Repo：.git 348 MB、models 94 MB、docs/media 174 MB；今日新增二進位 13.9 MB（02:37）／3.0 MB（10:37），皆 ≤ 15 MB。
+- 報告：docs/qa/2026-12-02.md。
+- 下一步：T207b 擾動與參數誤差穩健度（物件中途位移、觀測雜訊、負載質量、摩擦、伺服頻寬、控制延遲；同 200 情境，傳統 vs RL 成功率曲線）。

@@ -106,7 +106,14 @@ def test_summarize_and_paired():
     assert P["n_both"] == 30 and P["mcnemar"]["n10"] == 10 and P["mcnemar"]["n01"] == 0
     assert P["t_cycle"]["diff_mean"] < -0.3 and P["t_cycle"]["p_t"] < 1e-6
     assert P["E_cycle"]["ratio_of_means"] == pytest.approx(1.2)
-    assert np.isnan(P["E_cycle"]["p_t"])  # 差值全相同 → 不做檢定
+    assert np.isnan(P["E_cycle"]["p_t"])  # 差值全相同 → t 檢定無定義
+    # 但 Wilcoxon 仍有定義：30 個同號非零差值 → 極顯著（QA 2026-12-02 回歸）
+    assert P["E_cycle"]["p_wilcoxon"] < 1e-6
+    # 差值全為 0 → 兩種檢定皆不做
+    same = [_fake(s, True, 2.0, 10.0) for s in range(10)]
+    Z = C.paired_stats(same, same)
+    assert np.isnan(Z["E_cycle"]["p_t"]) and np.isnan(Z["E_cycle"]["p_wilcoxon"])
+    assert Z["E_cycle"]["diff_mean"] == 0.0
 
 
 def test_make_all_traditional_baselines():
