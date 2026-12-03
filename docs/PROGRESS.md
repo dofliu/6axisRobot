@@ -541,3 +541,18 @@
 - Repo：.git 352 MB、models 94 MB、docs/media 177 MB；今日新增 7.8 MB（02:37，含 5.3 MB JSON）／0.8 MB（10:37），皆 ≤ 15 MB。
 - 報告：docs/qa/2026-12-03.md。
 - 下一步：T208a 任務層狀態機／行為樹（由場景觀測決定任務順序，調用既有技能 pick/place/sort/tend）。全套 pytest 已近 10 分鐘，可考慮在 RL 空檔插入 T401 測試分層。
+
+## 2026-12-04（台北 02:37 排程，開發執行）｜T208a 任務層狀態機／行為樹（完成 [x]）
+- 新增 `sixaxis/bt.py`：反應式（無記憶）行為樹 Sequence/Fallback/Condition/Action/Inverter（Colledanchise & Ögren 2018），`Action(progress=True)` 技能成功回 RUNNING
+  （動作完成 ≠ 任務完成）、`run_tree`、`Tracer` 決策軌跡。
+- 新增 `sixaxis/taskcell.py`：`TaskCell(TendCell)` 整合工作站＝T112 加工機/料盤/輸送帶＋T111 取料區散置物件與俯視相機＋移位料箱 `BINS`（原位置與機殼重疊）；
+  觀測＝PLC 信號（EMPTY/STARTING/BUSY/DONE＋剩餘時間 t_rem）＋料盤垂直光束存在感測器＋相機；技能 load（料盤優先，否則取料區紅方塊）/unload→輸送帶/sort→料箱/refill→料盤空格/wait；
+  派工判據 T̂ = Σ PTP 最短時間＋C_kind（指數平滑線上校正）≤ t_rem，`bt` 另加前瞻 W > K（剩餘側工作 > 剩餘加工窗時照做）；基準 `bt_strict`/`greedy`/`tend_first`/`sort_first`。
+- 評估 `scripts/t208a_report.py`：5 策略 × T_m 15/30 s × seed 1–10＝100 回合（4 行程 1586 s；seed 0 只做時間先驗校正）。
+  行為樹 20/20 完成 7 件混合工作；完工時間 bt 111.9 ± 1.8／150.5 ± 0.2 s vs 固定順序 144.7／189.6 s（−32.8／−39.2 s，10/10 情境較快）；
+  距下界 max(手臂工作, 機台鏈) 7.0／0.6 %；bt 比 greedy 快 2.9／2.6 s、T_m 15 比 bt_strict 快 4.0 s（T_m 30 前瞻未觸發，兩者逐回合相同）。
+  分類時間估計誤差中位 0.14 s（p95 0.28 s）；補料先驗誤取平滑值而一致高估 1.76 s（從未處於判據邊界，不影響決策，已記於報告）。
+- 修正：固定腳本最初選第一個偵測物件，seed 9 被擋住物件抓取失敗 → 改為與 T111 相同只挑可抓者，重跑受影響 4 回合（JSON 記 rerun_note）。
+- 測試：新增 `tests/test_taskcell.py` 18 項（BT 語意、反應式搶先、12 例決策表（替身工作站，含 W/K 前瞻邊界）、時間模型 EMA、料箱幾何不重疊、物理實跑：加工中分類重疊且機台等待 < 1 s）；全套 **370 passed**（431 s）、`ruff check` 通過。
+- 報告：docs/test-reports/2026-12-04_T208a.md；圖 docs/media/2026-12-04_T208a_{metrics,gantt,estimate,joint_curves,key_*}.png；動畫 2026-12-04_T208a.mp4/.gif；資料 data/2026-12-04_T208a{,_summary,_demo}.json。
+- 下一步：T208b 失敗偵測（抓取失敗、物件滑落、位置偏移、碰撞、力矩飽和偵測器，量測誤報率／漏報率）。
