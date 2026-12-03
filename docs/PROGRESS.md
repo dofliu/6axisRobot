@@ -517,3 +517,15 @@
 - 報告：docs/test-reports/2026-12-03_T207b.md；圖 docs/media/2026-12-03_T207b_{curves,metrics,joint_curves}.png；動畫 2026-12-03_T207b.mp4/.gif；資料 data/2026-12-03_T207b.json（緊湊 JSON 5.3 MB）。
 - Repo：新增媒體 ≈ 2.5 MB＋JSON 5.3 MB（皆 ≤ 15 MB）。注意：評估 95 分鐘超出單次建議預算，之後類似掃描應降方法數或拆子項。
 - 下一步：T207c 成本與結論（開發/訓練成本、運算成本、Phase 2 製程無 RL 對應說明、「何時用哪一種」結論表與 T207 總報告）。
+
+## 2026-12-03（台北 10:37 排程，開發執行）｜T207c 傳統 vs RL：開發成本、運算成本與結論（完成 [x]；T207 完成 [x]）
+- 新增 `sixaxis/cost.py`：方法專屬邏輯行數（tokenize＋ast，排除註解與 docstring）、`training_ledger`（30 個 `models/*_log.json` 的步數、單核牆鐘＋示範收集、首次達 50/90 %）、
+  `dev_sessions`（PROGRESS 開發筆數）、`policy_footprint`（SB3 zip 參數量／乘加數）、`effective_throughput`、`break_even_success`（p* = R·T_f/(1 − R·t + R·T_f)）、`hybrid_throughput`。
+- 結果：RL 合計 24.5 核·時（採用模型 12.1）、740 萬步、14 次開發執行；傳統 0 算力、T101–T112 每項 1 次。方法專屬 SLOC 傳統 17–63（obstplace 含 T110 588）vs RL 353–523，
+  有示範的 RL 本身需要腳本策略。運算重測 20 情境：RL 0.41–0.45 ms/步、FSM 0.015–0.022 ms、T110 規劃平均 8.5 ms 但最壞 12.1 s（佔回合牆鐘 75 %），成敗與 T207a 20/20 一致。
+  有效產能（失敗計整回合）：最佳 RL 為傳統的 2.10/1.53/1.62/1.13/0.04 倍；損益平衡成功率 76–86 %；RL 主＋傳統退路 1.09–1.49 倍（逾時偵測）到 1.65–2.09 倍（理想偵測），需 T208b/c 的偵測與恢復。
+  Phase 2 T103–T112 無 RL 對應說明表；T207a/b/c「何時用哪一種」結論表：傳統為主幹、RL 為可選快速路徑＋失敗偵測退路。
+- 測試：新增 `tests/test_cost.py` 9 項（SLOC 定義、成本帳彙總、PROGRESS 解析不把 T206a 當 T206、產能與損益平衡解析一致、混合策略、actor 參數量對 torch 計數）；全套 352 passed、`ruff check` 通過。
+- 報告：docs/test-reports/2026-12-03_T207c.md；圖 docs/media/2026-12-03_T207c_{cost,throughput,curves}.png；動畫（學習曲線隨訓練時間展開）2026-12-03_T207c.mp4/.gif；資料 data/2026-12-03_T207c.json。
+- Repo：新增媒體與資料 ≈ 0.8 MB（≤ 15 MB），無新模型。
+- 下一步：T208a 任務層狀態機／行為樹（由場景觀測決定任務順序，調用既有技能 pick/place/sort/tend）。
