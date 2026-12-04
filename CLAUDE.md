@@ -72,6 +72,10 @@ imageio/ffmpeg（GIF/MP4）、matplotlib；Phase 3 加入 Gymnasium + Stable-Bas
   `TaskCell(TendCell)` 整合工作站（T112 加工機＋料盤＋輸送帶＋T111 取料區散置物件與俯視相機＋移位料箱 `BINS`），觀測＝PLC 信號＋料盤存在感測器＋相機；
   技能 load/unload/sort/refill/wait；`build_tree` 優先序（下料 > 上料 > 加工中「放得進剩餘時間」的補料/分類 > 等待），`DurationModel` 線上校正時間估計；
   policy `bt`（含前瞻 W > K）/`bt_strict`/`greedy`/`tend_first`/`sort_first`；評估 `scripts/t208a_report.py`（4 行程 ≈ 30 分鐘）、圖與動畫 `scripts/t208a_media.py`。用私有暫存 URDF，可平行
+* `sixaxis/detect.py`：T208b 失敗偵測（只讀感測器）：`FailureMonitor`（包住 `pbr.apply_torques` 逐子步：廣義動量觀測器 `MomentumObserver` 碰撞＋負載消失、驅動器飽和旗標去彈跳；
+  逐控制步：指開口抓取判定/滑落；回合末 `TopCamera` 俯視深度放置驗證，手臂先移到 `park_q`）、`GroundTruth`（模擬真值事件）、`Fault`（perception/slip(夾持力下降)/bump/obstacle/torque，
+  亂數 `[seed, 208]` 不動 env.np_random）、`run_detect_episode`、`confusion`；評估 `scripts/t208b_report.py`（校正種子 0–99 → 門檻，測試 1000–1199，4 行程 ≈ 25 分鐘）、
+  分析/圖/動畫 `scripts/t208b_analyse.py`（需 `PYTHONPATH=.:scripts`）。不改寫 robots/，可平行
 * `sixaxis/stats.py`：多種子統計（Wilson 成功率區間、種子間平均 ± 標準差與 t 區間、Welch 檢定）；T205 多種子交叉評估 `scripts/t205_seeds.py`（最終等預算版 `scripts/t205_final.py`，最佳模型 `models/T205_best.txt`；T205 的 `_last.zip` 已移除）
 * `tests/`、`scripts/`（報告/動畫產生）、`docs/`（ROADMAP、PROGRESS、test-reports、media）
 

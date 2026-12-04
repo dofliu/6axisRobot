@@ -556,3 +556,19 @@
 - 測試：新增 `tests/test_taskcell.py` 18 項（BT 語意、反應式搶先、12 例決策表（替身工作站，含 W/K 前瞻邊界）、時間模型 EMA、料箱幾何不重疊、物理實跑：加工中分類重疊且機台等待 < 1 s）；全套 **370 passed**（431 s）、`ruff check` 通過。
 - 報告：docs/test-reports/2026-12-04_T208a.md；圖 docs/media/2026-12-04_T208a_{metrics,gantt,estimate,joint_curves,key_*}.png；動畫 2026-12-04_T208a.mp4/.gif；資料 data/2026-12-04_T208a{,_summary,_demo}.json。
 - 下一步：T208b 失敗偵測（抓取失敗、物件滑落、位置偏移、碰撞、力矩飽和偵測器，量測誤報率／漏報率）。
+
+## 2026-12-04（台北 10:37 排程，開發執行）｜T208b 失敗偵測（完成 [x]）
+- 新增 `sixaxis/detect.py`：只讀感測器的線上偵測器 `FailureMonitor`（包住 `apply_torques` 逐子步）——grasp（閉合 0.25 s 後指開口 < 45 mm）、
+  slip（開口再縮 3 mm，或負載消失：觀測器末端力 vs 負載動態模型 −m(g + a_z) 失配 > ½ m g 持續 50 ms）、collision（廣義動量觀測器 ṙ = K_O(τ_ext − r)，
+  De Luca & Mattone 2003，扣除已知負載，門檻由校正種子 0–99 取 1.5·max + 0.3 N·m）、offset（回合末俯視深度相機量頂面中心）、saturation（電流限制旗標去彈跳 20 ms）；
+  感測雜訊模型、`GroundTruth` 模擬真值、`Fault` 故障注入（perception 偏差／夾持力下降／碰移／未建模障礙物／力矩降額，亂數 [seed, 208] 不動 env.np_random）。
+- 評估 `scripts/t208b_report.py`＋`t208b_analyse.py`：T204 取放 × 腳本 FSM／RL SAC＋示範 × 6 條件 × 種子 1000–1199＝2400 回合（4 行程 1027 s）。
+  grasp 漏報 0.9 %／誤報 0.8 %、collision 1.0／2.6 %（延遲中位 2 ms）、offset 1.3／2.6 %、saturation 8.8／5.4 %、slip 42.8／3.4 %（腳本致失敗滑落 122/125 偵測；RL 只 32/80，且 117 次漏報中 69 次為良性指間位移）。
+  任務失敗判據（grasp/slip/offset＋回合末仍閉爪）漏報 1.3 %、誤報 4.7 %（標稱成功回合誤報 腳本 0/200、RL 1/175）；「五類任一」對 RL 標稱 100 % 誤報——RL 閉合時把物件壓向台面（校正 98/100 回合 > 10 N），屬真實外力。
+  理論：觀測器越過一半延遲 28.0 ms vs ln2/K_O = 27.7 ms；夾持力下降滑落 335/370 與 Coulomb F_min = 1.23 N 一致（例外對應抬升加速度 ≤ 2.3 m/s²）；視覺 σ_v = 1.30 mm 的 Rice 模型，誤判全在容差 ±2 mm 內。
+- 過程修正：真值「壓台面」需持續 10 ms（指墊撞上物件瞬間有單一子步 30–40 N 接觸尖峰）；負載法原為碰撞報警後整回合停用，使 RL 全程失效 → 改為殘差過門檻後 0.2 s 內停用並全部重跑；
+  滑落以改摩擦注入無效（PyBullet 既有接觸點保留建立時摩擦係數）→ 改為夾持力下降；評估行程內 torque 設單執行緒（4 行程超額訂閱使第一次跑慢 1.8 倍）。
+- 測試：新增 `tests/test_detect.py` 11 項（延遲公式、Rice 機率對 Monte Carlo、門檻校正、觀測器階躍收斂與延遲、標稱無報警＋相機 < 3 mm、故障不改情境且可重現、
+  Coulomb 滑落邊界兩側、感知偏差夾空、障礙物碰撞延遲）；全套 **381 passed**（407 s）、`ruff check` 通過。
+- 報告：docs/test-reports/2026-12-04_T208b.md；圖 docs/media/2026-12-04_T208b_{rates,roc,theory,delay,joint_curves,start,mid,end}.png；動畫 2026-12-04_T208b.mp4/.gif；資料 data/2026-12-04_T208b{,_summary}.json（新增 ≈ 7.3 MB）。
+- 下一步：依相依，T208c 需 T301 → 先做 T301 故障注入測試平台（把 `detect.Fault` 與 T207b `Perturbation` 擴充為共用平台：中途移動、夾持滑脫、雜訊突增、20–60 ms 延遲、力矩上限 −30 %、夾爪故障）。
