@@ -584,3 +584,20 @@
 - Repo：.git 361 MB、models 94 MB、docs/media 185 MB；今日新增 5.6 MB（02:37）／7.8 MB（10:37），皆 ≤ 15 MB。
 - 報告：docs/qa/2026-12-04.md。
 - 下一步：T301 故障注入測試平台（T208c 相依）。
+
+## 2026-12-05（台北 02:37 排程，開發執行）｜T301 故障注入測試平台（完成 [x]）
+- 新增 `sixaxis/faults.py`：`FaultSpec(kind, level, trigger, t_on, duration, mode)`＋`FaultInjector(env, specs)`（實例屬性 hook、`close()` 還原、無故障不安裝），
+  六類可組合故障 move（最後下降段物件位移）/slip（夾持力降為 F_low）/noise（物件位置雜訊突增窗，`wrap_policy`）/delay（`cmd_delay` 20–60 ms）/torque（τ_max 降額）/
+  gripper（no_close/no_open/drop）；觸發 reset/time/approach/lifted/close_cmd/open_cmd/released；第 i 個故障亂數 [seed, 301, i] 不動 env.np_random；`catalogue()` 9 命名情境；
+  理論 `slip_force_min`、`ramp_lag`、`derate_margin`。
+- 評估 `scripts/t301_report.py`＋`t301_analyse.py`：9 情境 × 腳本 FSM／RL（sac_place_demo_s1）× 種子 1000–1199＝3600 回合（367 s）。
+  腳本：標稱/move/delay/torque/no_open 100 %、noise 91.5 %、slip/no_close/drop **0 %**（無抓取確認與重抓）；RL：標稱 87.5 %、move 83.5、noise 88.5、delay 84.5、torque 87.0、
+  no_open 78.5、no_close **34.0 %**（會重試）、slip 5.5、drop 4.5 %。重現性 180/180 逐位元相同、情境 180/180 不變。
+  理論：滑脫轉折 1.2–1.3 N vs Coulomb F_min = 1.226 N；延遲斜坡落後 4.46/9.49/14.56 mrad，扣無延遲基準後與 q̇_d T_d 差 < 0.2 %；降額 30 % 在輕負載下裕度 18.9 N·m（不構成有效故障）。
+- 發現：no_open 腳本 200/200 「成功」實為夾著物件退離到 ≈ 85 mm 才鬆開落下（PlaceEnv 判據不罰落下）→ 隱性失敗，交 T208c 偵測處理。
+- 修正（開發中）：approach 觸發原沿用 T207b（< 10 cm），home 姿態第一步即成立 → 收窄為最後下降段（< 3 cm、頂面上 1–5 cm）。
+- 測試：新增 `tests/test_faults.py` 19 項（規格驗證、理論函式、無故障/還原逐位元、8 情境重現且情境不變、層級抽樣對應亂數流、move 位移量、Coulomb 滑脫邊界兩側、
+  雜訊窗統計、延遲斜坡落後 vs q̇_d T_d、降額時窗與還原、夾爪三模式、組合故障）；全套 **400 passed**（486 s）、`ruff check` 通過。
+- 報告：docs/test-reports/2026-12-05_T301.md；圖 docs/media/2026-12-05_T301_{matrix,theory,joint_curves,slip_views,start,mid,end}.png；動畫 2026-12-05_T301.mp4/.gif；資料 data/2026-12-05_T301{,_summary}.json（新增 ≈ 6.1 MB）。
+- 環境：sb3 會從 PyPI 拉 CUDA 版 torch（數 GB），須先 `pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu` 再裝其他套件。
+- 下一步：T208c 恢復策略（以 T301 注入 slip/no_close/drop/move 等，T208b 偵測 → 重抓／重新規劃／腳本退路，量化恢復率；並修正 `GroundTruth.final` 在手中定義）。
