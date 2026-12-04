@@ -572,3 +572,15 @@
   Coulomb 滑落邊界兩側、感知偏差夾空、障礙物碰撞延遲）；全套 **381 passed**（407 s）、`ruff check` 通過。
 - 報告：docs/test-reports/2026-12-04_T208b.md；圖 docs/media/2026-12-04_T208b_{rates,roc,theory,delay,joint_curves,start,mid,end}.png；動畫 2026-12-04_T208b.mp4/.gif；資料 data/2026-12-04_T208b{,_summary}.json（新增 ≈ 7.3 MB）。
 - 下一步：依相依，T208c 需 T301 → 先做 T301 故障注入測試平台（把 `detect.Fault` 與 T207b `Perturbation` 擴充為共用平台：中途移動、夾持滑脫、雜訊突增、20–60 ms 延遲、力矩上限 −30 %、夾爪故障）。
+
+## 2026-12-04（台北 18:37 排程，驗證與整備執行）｜QA
+- 全套測試：`ruff check` 通過；pytest **381 passed、0 skipped**（572.0 s，前段與重現並行）。最慢 test_insertion::test_miss_then_spiral_search 42.4 s。
+- 抽查重現（已抽查：2026-11-29_T205_final、2026-11-30_T206a、2026-12-01_T206b_r3、2026-12-02_T207a、2026-12-03_T207b、2026-12-03_T207c、2026-12-04_T208a、2026-12-04_T208b）：
+  新增 `scripts/qa_t208_repro.py`：T208b 2 策略 × 6 條件 × 種子 1000–1024＝300 回合，真值/報警/成功 300/300 一致、連續量逐位元相同；
+  T208a bt/greedy/tend_first × T_m 15 × seed 1–2：完工時間與決策序列逐位元相同（3 行程 377 s）。
+- 審查：T208b offset 誤報 48 次中 38 次（真誤差 45–435 mm、回合皆失敗）是 `GroundTruth.final` 把「張爪但物件貼指」算成在手中的真值定義缺口，
+  純視覺誤報 ≈ 0.5 %；「視覺誤判全在 ±2 mm 帶內」只對排除相機誤差 ≥ 20 mm 的子集成立 → 報告 §5.5/§5.6/§5.7/結論 1 補註，ROADMAP T208c 註記真值修正。量測值不變，不新增 Fxxx。
+- 環境：系統 setuptools（Debian 68.1.2）編譯 pybullet 失敗，需 `pip install --ignore-installed "setuptools<70" wheel`。
+- Repo：.git 361 MB、models 94 MB、docs/media 185 MB；今日新增 5.6 MB（02:37）／7.8 MB（10:37），皆 ≤ 15 MB。
+- 報告：docs/qa/2026-12-04.md。
+- 下一步：T301 故障注入測試平台（T208c 相依）。
