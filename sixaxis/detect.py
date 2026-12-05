@@ -510,7 +510,9 @@ class GroundTruth:
 
     def final(self, info: dict):
         e = self.env
-        in_hand = e.grip_cmd > 0 or any(f > 0.5 for f in e.finger_contacts())
+        # 「在手中」以夾爪指令為準（T208c 修正，QA 2026-12-04）：張爪但物件仍貼著指墊（卡在指間/靠在指上）
+        # 不是受控持握，未達目標即記 offset（原定義把它當在手中，造成 T208b 偏移「誤報」38/48 次）。
+        in_hand = e.grip_cmd > 0
         if not in_hand and not info.get("at_goal", False):
             self._ev("offset", e_xy=float(info.get("e_xy", np.nan)), e_z=float(info.get("e_z", np.nan)))
 

@@ -21,6 +21,9 @@
   有延遲時穩態落後 e = q̇_d · T_d（`ramp_lag`）。
 * torque：關節力矩上限下降（驅動器過熱降額）；level = 下降比例 r（τ_max ← (1 − r) τ_max，預設 0.3）。
   重力負載下靜力平衡需 |g_i(q)| ≤ (1 − r) τ_max,i（`derate_margin`）。
+* obstacle（T208c 新增）：未建模障礙物（人員放置的料箱/治具，地圖未更新）；level = 高度 h [m]，
+  35×35 mm 方塊放在物件起點→目標的中點（同 T208b `detect.Fault("obstacle")`）；預設觸發 reset。
+  搬運時物件底面高度 z_b < h 即會撞上（T208c 以重新規劃抬高搬運高度恢復）。
 * gripper：夾爪故障（mode）——no_close：閉合指令被忽略（指保持張開，代表電磁閥/驅動器無回應）；
   no_open：張開指令被忽略（卡死在閉合，放不下）；drop：觸發時夾爪突然張開（失電）且之後閉合無效。
   duration 有限時故障結束後恢復，並重新套用控制器當前的夾爪指令。
@@ -43,16 +46,18 @@ import numpy as np
 import pybullet as pb
 
 from .gripper import PAD_L
+from .rlpick import TABLE_TOP
 
-KINDS = ("move", "slip", "noise", "delay", "torque", "gripper")
+KINDS = ("move", "slip", "noise", "delay", "torque", "gripper", "obstacle")
 TRIGGERS = ("reset", "time", "approach", "lifted", "close_cmd", "open_cmd", "released")
 GRIPPER_MODES = ("no_close", "no_open", "drop")
 DEFAULT_TRIGGER = {"move": "approach", "slip": "lifted", "noise": "time", "delay": "reset",
-                   "torque": "reset", "gripper": "close_cmd"}
+                   "torque": "reset", "gripper": "close_cmd", "obstacle": "reset"}
 # 預設 level（範圍則每回合均勻抽樣；slip 以對數均勻抽樣）
 DEFAULT_LEVEL = {"move": (0.02, 0.06), "slip": 0.5, "noise": 0.01, "delay": (0.02, 0.06),
-                 "torque": 0.3, "gripper": 0.0}
-UNITS = {"move": "m", "slip": "N", "noise": "m", "delay": "s", "torque": "-", "gripper": "-"}
+                 "torque": 0.3, "gripper": 0.0, "obstacle": (0.02, 0.16)}
+UNITS = {"move": "m", "slip": "N", "noise": "m", "delay": "s", "torque": "-", "gripper": "-", "obstacle": "m"}
+OBST_HALF = 0.0175  # 障礙物半寬 [m]
 NEAR_R, CLEAR, CLEAR_HI = 0.03, 0.01, 0.05  # approach 觸發幾何（最後下降段）
 LIFT_ARM, RELEASE_RISE = 0.02, 0.02
 G = 9.81
@@ -137,6 +142,7 @@ class FaultInjector:
         self.t = 0.0
         self._hold_seen = False
         self._z_open = None
+        self.obstacles: list[int] = []
         self.installed = bool(self.specs)
         if not self.installed:  # 無故障：不安裝任何 hook（與原環境逐位元相同）
             return
@@ -194,6 +200,7 @@ class FaultInjector:
         self.noisy = None
         self.t = 0.0
         self._hold_seen, self._z_open = False, None
+        self._remove_obstacles()
         obs, info = self._reset(seed=seed, options=options)
         # env.reset 內 g.open() 已經過攔截（此時無故障生效）
         changed = False
@@ -293,7 +300,23 @@ class FaultInjector:
             e.robot.tau_max = self.tau0 * (1.0 - s.level)
         elif k == "gripper" and s.spec.mode == "drop":
             self._g_open()
+        elif k == "obstacle":
+            h = s.level
+            mid = 0.5 * (np.asarray(e.obj_xy0, float) + e.goal[:2])
+            he = [OBST_HALF, OBST_HALF, h / 2]
+            col = pb.createCollisionShape(pb.GEOM_BOX, halfExtents=he, physicsClientId=e.cid)
+            vis = pb.createVisualShape(pb.GEOM_BOX, halfExtents=he, rgbaColor=[0.85, 0.2, 0.15, 1],
+                                       physicsClientId=e.cid)
+            b = pb.createMultiBody(0, col, vis, [mid[0], mid[1], TABLE_TOP + h / 2], physicsClientId=e.cid)
+            self.obstacles.append(b)
+            s.info["xy"] = mid.tolist()
+            s.info["body"] = b
         return k == "noise"
+
+    def _remove_obstacles(self):
+        for b in self.obstacles:
+            pb.removeBody(b, physicsClientId=self.env.cid)
+        self.obstacles = []
 
     def _end(self, s: _State):
         e, k = self.env, s.spec.kind
@@ -320,6 +343,7 @@ class FaultInjector:
 
     def close(self):
         e = self.env
+        self._remove_obstacles()
         for k in ("reset", "step", "_obs"):
             e.__dict__.pop(k, None)
         e.g.__dict__.pop("open", None)

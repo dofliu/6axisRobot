@@ -601,3 +601,33 @@
 - 報告：docs/test-reports/2026-12-05_T301.md；圖 docs/media/2026-12-05_T301_{matrix,theory,joint_curves,slip_views,start,mid,end}.png；動畫 2026-12-05_T301.mp4/.gif；資料 data/2026-12-05_T301{,_summary}.json（新增 ≈ 6.1 MB）。
 - 環境：sb3 會從 PyPI 拉 CUDA 版 torch（數 GB），須先 `pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu` 再裝其他套件。
 - 下一步：T208c 恢復策略（以 T301 注入 slip/no_close/drop/move 等，T208b 偵測 → 重抓／重新規劃／腳本退路，量化恢復率；並修正 `GroundTruth.final` 在手中定義）。
+
+## 2026-12-05（台北 10:37 排程，開發執行）｜T208c 恢復策略（完成 [x]）
+- 新增 `sixaxis/recovery.py`：
+  - `RecoveryPlacePolicy`：T204 腳本 FSM 超集，`recover=False` 與標稱時與 `ScriptedPlacePolicy` 關節軌跡逐位元相同。
+    偵測：指開口 grasp_miss/no_close/slip/drop/no_open、手–物視覺一致性、追蹤誤差碰撞 e_col = 0.05 rad（標稱峰值 Δq̇/(e ω_n) ≈ 26.8 mrad）＋4 s 看門狗、退離後放置驗證。
+    恢復：重抓、停止（q_ref 重設）→ 退離 4 cm → 搬運/接近高度 +6 cm 的 via-point 重新規劃、等待張開（≤ 4 s）、重放。
+    超過上限則升級（安全停止；持握中原地保持夾持，否則張爪上升）。
+  - `FallbackPolicy`：RL 主策略＋同一組偵測＋逾時 T_rl = 7 s → 腳本 FSM 無擾接手（續搬／原地等張開／重抓）。
+  - `run_recovery_episode`（T301 注入、320 步 = 16 s）、`scenarios()`。
+  - 理論函式：`close_fails`（no_close 窗模型）、`raises_needed`（k* = ⌈(h + c − z_b0)/Δh⌉）、`impact_speed`。
+- T301 `faults.py` 新增 kind `obstacle`（起點–目標中點未建模方塊，reset/close 時移除）；`detect.GroundTruth.final` 在手中改以夾爪指令為準（QA 2026-12-04 建議）。
+- 評估 `scripts/t208c_report.py`＋`t208c_analyse.py`：10 情境 × 4 方法（腳本/腳本＋恢復/RL/RL＋退路）× 種子 1000–1199 = 8000 回合（4 行程 1327 s）＋D/h 掃描。
+  - 腳本：暫態 7 情境 45.9 % → **97.9 %**（1370/1400）；永久 slip/drop **400/400 升級**；靜默失敗 1158 → 7。
+  - RL：暫態 60.6 % → **91.4 %**、標稱 87.5 → 95.0 %（McNemar 皆顯著）；永久 375/400 升級。
+  - 障礙物：腳本＋恢復 88.5 % vs 86.0 %（n.s.），但 0 靜默失敗（23 升級）vs 28。
+  - 時間代價中位：重抓 1.3–2.5 s、重放 3.6 s、重新規劃 1.0 s。
+  - 理論：no_close 閉合成敗 937/937 與窗模型一致（T_chk 0.25 s、t_cl 6 ms 實測）；D ≤ 3.5 s 全部恢復（失敗閉合 1/2/3 次與模型一致）；
+    抬高次數 k*（c = 5 mm）7/7 高度與眾數相符；F_low 0.5 < F_min 1.226 N 預測不可恢復 → 200/200 升級；腳本 no_open 鬆放 71.6 mm（1.19 m/s）→ 恢復版 0 次。
+- 過程修正（已重跑）：
+  - 接手/碰撞反應時重設 q_ref（RL 壓台面使 q_ref 偏離 0.77 rad 造成連串誤碰撞）；
+  - 升級時持握中不放掉物件；
+  - RL no_open 接手改為原地等待（第一輪 148 回合把物件帶起才落下，最高 0.51 m）→ `--rerun rl_fb` 重跑 2000 回合；
+  - e_col 0.03 → 0.05 rad。
+- 限制：slip_tr 腳本＋恢復 7 次靜默失敗（D = 1.22–1.30 s，重抓與故障結束重疊，偏移量測錯 → lower 段反覆判碰撞）；
+  位置誤差法碰撞接觸力 62 N 中位（高障礙物 240–270 N），實機需動量觀測器；物件緊鄰障礙物需夾爪轉向，只能升級。
+- 測試：新增 `tests/test_recovery.py` 11 項（理論、障礙物故障清理且情境不變、標稱逐位元同 T204、no_close 窗模型、永久滑落升級、no_open 等待、
+  抬高次數、碰移重放、逾時退路、升級保持夾持、退路 no_open 原地等待）；全套 **411 passed**、`ruff check` 通過。
+- 報告：docs/test-reports/2026-12-05_T208c.md；圖 docs/media/2026-12-05_T208c_{rates,outcomes,theory,overhead,joint_curves,collision_views,start,mid,end}.png；
+  動畫 2026-12-05_T208c.mp4/.gif；資料 data/2026-12-05_T208c{,_summary}.json（新增 ≈ 9.6 MB）。
+- 下一步：T208d 主動判斷整合示範與報告（T208a 行為樹＋T208b 偵測＋T208c 恢復＋T301 故障）。

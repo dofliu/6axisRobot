@@ -1,0 +1,1987 @@
+{
+ "matrix": {
+  "none": {
+   "scripted": {
+    "n": 200,
+    "k": 200,
+    "rate": 1.0,
+    "ci": [
+     0.9811546736227335,
+     1.0
+    ],
+    "fired": 200,
+    "succ_given_fired": 1.0,
+    "escalated": 0,
+    "silent_fail": 0,
+    "high_release": 0,
+    "high_release_success": 0,
+    "h_release_max": null,
+    "drop": 0,
+    "table_collision": 0,
+    "fallback": 0,
+    "triggers": {},
+    "events": {},
+    "reasons": {},
+    "latency_med": null,
+    "latency_p90": null,
+    "n_latency": 0,
+    "t_done_mean": 4.056,
+    "overhead_med": 0.0,
+    "overhead_p90": 0.0,
+    "obst_fmax_med": null,
+    "obst_hit": null
+   },
+   "scripted_rec": {
+    "n": 200,
+    "k": 200,
+    "rate": 1.0,
+    "ci": [
+     0.9811546736227335,
+     1.0
+    ],
+    "fired": 200,
+    "succ_given_fired": 1.0,
+    "escalated": 0,
+    "silent_fail": 0,
+    "high_release": 0,
+    "high_release_success": 0,
+    "h_release_max": null,
+    "drop": 0,
+    "table_collision": 0,
+    "fallback": 0,
+    "triggers": {},
+    "events": {
+     "verified": 200
+    },
+    "reasons": {},
+    "latency_med": null,
+    "latency_p90": null,
+    "n_latency": 0,
+    "t_done_mean": 4.056,
+    "overhead_med": 0.0,
+    "overhead_p90": 0.0,
+    "obst_fmax_med": null,
+    "obst_hit": null,
+    "trk_max": {
+     "max": 0.026811968052402158,
+     "p99": 0.02601786048989925,
+     "median": 0.019266696595171662,
+     "e_col": 0.05
+    }
+   },
+   "rl": {
+    "n": 200,
+    "k": 175,
+    "rate": 0.875,
+    "ci": [
+     0.8219857499741765,
+     0.9138802552428735
+    ],
+    "fired": 200,
+    "succ_given_fired": 0.875,
+    "escalated": 0,
+    "silent_fail": 25,
+    "high_release": 1,
+    "high_release_success": 0,
+    "h_release_max": 0.06774041877955286,
+    "drop": 2,
+    "table_collision": 4,
+    "fallback": 0,
+    "triggers": {},
+    "events": {},
+    "reasons": {},
+    "latency_med": null,
+    "latency_p90": null,
+    "n_latency": 0,
+    "t_done_mean": 1.4982857142857142,
+    "overhead_med": 0.0,
+    "overhead_p90": 0.0,
+    "obst_fmax_med": null,
+    "obst_hit": null
+   },
+   "rl_fb": {
+    "n": 200,
+    "k": 190,
+    "rate": 0.95,
+    "ci": [
+     0.9104218518612239,
+     0.972617354399236
+    ],
+    "fired": 200,
+    "succ_given_fired": 0.95,
+    "escalated": 4,
+    "silent_fail": 6,
+    "high_release": 1,
+    "high_release_success": 1,
+    "h_release_max": 0.04838755415455265,
+    "drop": 1,
+    "table_collision": 3,
+    "fallback": 38,
+    "triggers": {
+     "grasp_miss": 8,
+     "timeout": 29,
+     "misplaced": 1
+    },
+    "events": {
+     "grasp_miss": 8,
+     "takeover": 38,
+     "verified": 31,
+     "timeout": 29,
+     "collision": 16,
+     "no_close": 14,
+     "escalate": 4,
+     "misplaced": 1
+    },
+    "reasons": {
+     "no_close:max_grasp": 4
+    },
+    "latency_med": null,
+    "latency_p90": null,
+    "n_latency": 0,
+    "t_done_mean": 2.7252631578947364,
+    "overhead_med": 0.0,
+    "overhead_p90": 0.0,
+    "obst_fmax_med": null,
+    "obst_hit": null
+   }
+  },
+  "move": {
+   "scripted": {
+    "n": 200,
+    "k": 200,
+    "rate": 1.0,
+    "ci": [
+     0.9811546736227335,
+     1.0
+    ],
+    "fired": 200,
+    "succ_given_fired": 1.0,
+    "escalated": 0,
+    "silent_fail": 0,
+    "high_release": 0,
+    "high_release_success": 0,
+    "h_release_max": null,
+    "drop": 0,
+    "table_collision": 0,
+    "fallback": 0,
+    "triggers": {},
+    "events": {},
+    "reasons": {},
+    "latency_med": null,
+    "latency_p90": null,
+    "n_latency": 0,
+    "t_done_mean": 4.198250000000001,
+    "overhead_med": 0.15000000000000036,
+    "overhead_p90": 0.3500000000000001,
+    "obst_fmax_med": null,
+    "obst_hit": null
+   },
+   "scripted_rec": {
+    "n": 200,
+    "k": 200,
+    "rate": 1.0,
+    "ci": [
+     0.9811546736227335,
+     1.0
+    ],
+    "fired": 200,
+    "succ_given_fired": 1.0,
+    "escalated": 0,
+    "silent_fail": 0,
+    "high_release": 0,
+    "high_release_success": 0,
+    "h_release_max": null,
+    "drop": 0,
+    "table_collision": 0,
+    "fallback": 0,
+    "triggers": {},
+    "events": {
+     "verified": 200
+    },
+    "reasons": {},
+    "latency_med": null,
+    "latency_p90": null,
+    "n_latency": 0,
+    "t_done_mean": 4.198250000000001,
+    "overhead_med": 0.15000000000000036,
+    "overhead_p90": 0.3500000000000001,
+    "obst_fmax_med": null,
+    "obst_hit": null
+   },
+   "rl": {
+    "n": 200,
+    "k": 167,
+    "rate": 0.835,
+    "ci": [
+     0.7773421846094045,
+     0.8800314467178268
+    ],
+    "fired": 183,
+    "succ_given_fired": 0.8743169398907104,
+    "escalated": 0,
+    "silent_fail": 33,
+    "high_release": 3,
+    "high_release_success": 0,
+    "h_release_max": 0.30775851642633556,
+    "drop": 1,
+    "table_collision": 4,
+    "fallback": 0,
+    "triggers": {},
+    "events": {},
+    "reasons": {},
+    "latency_med": null,
+    "latency_p90": null,
+    "n_latency": 0,
+    "t_done_mean": 1.5550898203592813,
+    "overhead_med": 0.04999999999999982,
+    "overhead_p90": 0.25,
+    "obst_fmax_med": null,
+    "obst_hit": null
+   },
+   "rl_fb": {
+    "n": 200,
+    "k": 188,
+    "rate": 0.94,
+    "ci": [
+     0.8980683070423372,
+     0.9653478057456681
+    ],
+    "fired": 193,
+    "succ_given_fired": 0.9481865284974094,
+    "escalated": 5,
+    "silent_fail": 7,
+    "high_release": 5,
+    "high_release_success": 3,
+    "h_release_max": 0.04367355729018943,
+    "drop": 2,
+    "table_collision": 4,
+    "fallback": 49,
+    "triggers": {
+     "grasp_miss": 9,
+     "timeout": 36,
+     "misplaced": 3,
+     "no_close": 1
+    },
+    "events": {
+     "grasp_miss": 9,
+     "takeover": 49,
+     "no_close": 24,
+     "collision": 17,
+     "verified": 40,
+     "timeout": 36,
+     "escalate": 5,
+     "misplaced": 5
+    },
+    "reasons": {
+     "no_close:max_grasp": 5
+    },
+    "latency_med": 6.3,
+    "latency_p90": 6.65,
+    "n_latency": 49,
+    "t_done_mean": 3.214893617021277,
+    "overhead_med": 0.050000000000000044,
+    "overhead_p90": 3.8400000000000003,
+    "obst_fmax_med": null,
+    "obst_hit": null
+   }
+  },
+  "slip_tr": {
+   "scripted": {
+    "n": 200,
+    "k": 0,
+    "rate": 0.0,
+    "ci": [
+     1.734723475976807e-18,
+     0.018845326377266575
+    ],
+    "fired": 200,
+    "succ_given_fired": 0.0,
+    "escalated": 0,
+    "silent_fail": 200,
+    "high_release": 0,
+    "high_release_success": 0,
+    "h_release_max": null,
+    "drop": 0,
+    "table_collision": 0,
+    "fallback": 0,
+    "triggers": {},
+    "events": {},
+    "reasons": {},
+    "latency_med": null,
+    "latency_p90": null,
+    "n_latency": 0,
+    "t_done_mean": null,
+    "overhead_med": null,
+    "overhead_p90": null,
+    "obst_fmax_med": null,
+    "obst_hit": null
+   },
+   "scripted_rec": {
+    "n": 200,
+    "k": 193,
+    "rate": 0.965,
+    "ci": [
+     0.9295293884777092,
+     0.9829444579914328
+    ],
+    "fired": 200,
+    "succ_given_fired": 0.965,
+    "escalated": 0,
+    "silent_fail": 7,
+    "high_release": 0,
+    "high_release_success": 0,
+    "h_release_max": null,
+    "drop": 0,
+    "table_collision": 0,
+    "fallback": 0,
+    "triggers": {},
+    "events": {
+     "slip": 294,
+     "verified": 193,
+     "collision": 28
+    },
+    "reasons": {},
+    "latency_med": 0.19999999999999996,
+    "latency_p90": 0.20000000000000018,
+    "n_latency": 200,
+    "t_done_mean": 5.989378238341968,
+    "overhead_med": 1.4,
+    "overhead_p90": 2.65,
+    "obst_fmax_med": null,
+    "obst_hit": null
+   },
+   "rl": {
+    "n": 200,
+    "k": 94,
+    "rate": 0.47,
+    "ci": [
+     0.40204754873265425,
+     0.5390831708499817
+    ],
+    "fired": 175,
+    "succ_given_fired": 0.4857142857142857,
+    "escalated": 0,
+    "silent_fail": 106,
+    "high_release": 11,
+    "high_release_success": 4,
+    "h_release_max": 0.028773623469358967,
+    "drop": 4,
+    "table_collision": 12,
+    "fallback": 0,
+    "triggers": {},
+    "events": {},
+    "reasons": {},
+    "latency_med": null,
+    "latency_p90": null,
+    "n_latency": 0,
+    "t_done_mean": 2.852127659574468,
+    "overhead_med": 1.15,
+    "overhead_p90": 1.9500000000000002,
+    "obst_fmax_med": null,
+    "obst_hit": null
+   },
+   "rl_fb": {
+    "n": 200,
+    "k": 175,
+    "rate": 0.875,
+    "ci": [
+     0.8219857499741765,
+     0.9138802552428735
+    ],
+    "fired": 185,
+    "succ_given_fired": 0.9081081081081082,
+    "escalated": 16,
+    "silent_fail": 9,
+    "high_release": 11,
+    "high_release_success": 9,
+    "h_release_max": 0.028773623469358967,
+    "drop": 2,
+    "table_collision": 5,
+    "fallback": 153,
+    "triggers": {
+     "slip": 16,
+     "grasp_miss": 22,
+     "timeout": 55,
+     "no_close": 40,
+     "drop": 18,
+     "misplaced": 2
+    },
+    "events": {
+     "slip": 48,
+     "takeover": 153,
+     "collision": 74,
+     "verified": 134,
+     "grasp_miss": 22,
+     "timeout": 55,
+     "no_close": 100,
+     "drop": 18,
+     "escalate": 16,
+     "misplaced": 2
+    },
+    "reasons": {
+     "no_close:max_grasp": 15,
+     "collision:max_replan": 1
+    },
+    "latency_med": 0.8250000000000002,
+    "latency_p90": 6.15,
+    "n_latency": 148,
+    "t_done_mean": 6.314857142857142,
+    "overhead_med": 3.6000000000000005,
+    "overhead_p90": 9.13,
+    "obst_fmax_med": null,
+    "obst_hit": null
+   }
+  },
+  "slip_perm": {
+   "scripted": {
+    "n": 200,
+    "k": 0,
+    "rate": 0.0,
+    "ci": [
+     1.734723475976807e-18,
+     0.018845326377266575
+    ],
+    "fired": 200,
+    "succ_given_fired": 0.0,
+    "escalated": 0,
+    "silent_fail": 200,
+    "high_release": 0,
+    "high_release_success": 0,
+    "h_release_max": null,
+    "drop": 0,
+    "table_collision": 0,
+    "fallback": 0,
+    "triggers": {},
+    "events": {},
+    "reasons": {},
+    "latency_med": null,
+    "latency_p90": null,
+    "n_latency": 0,
+    "t_done_mean": null,
+    "overhead_med": null,
+    "overhead_p90": null,
+    "obst_fmax_med": null,
+    "obst_hit": null
+   },
+   "scripted_rec": {
+    "n": 200,
+    "k": 0,
+    "rate": 0.0,
+    "ci": [
+     1.734723475976807e-18,
+     0.018845326377266575
+    ],
+    "fired": 200,
+    "succ_given_fired": 0.0,
+    "escalated": 200,
+    "silent_fail": 0,
+    "high_release": 0,
+    "high_release_success": 0,
+    "h_release_max": null,
+    "drop": 0,
+    "table_collision": 0,
+    "fallback": 0,
+    "triggers": {},
+    "events": {
+     "slip": 800,
+     "escalate": 200
+    },
+    "reasons": {
+     "slip:max_grasp": 200
+    },
+    "latency_med": 0.19999999999999996,
+    "latency_p90": 0.20000000000000018,
+    "n_latency": 200,
+    "t_done_mean": null,
+    "overhead_med": null,
+    "overhead_p90": null,
+    "obst_fmax_med": null,
+    "obst_hit": null
+   },
+   "rl": {
+    "n": 200,
+    "k": 12,
+    "rate": 0.06,
+    "ci": [
+     0.03465219425433187,
+     0.1019316929576627
+    ],
+    "fired": 175,
+    "succ_given_fired": 0.017142857142857144,
+    "escalated": 0,
+    "silent_fail": 188,
+    "high_release": 11,
+    "high_release_success": 0,
+    "h_release_max": 0.028773623469358967,
+    "drop": 4,
+    "table_collision": 27,
+    "fallback": 0,
+    "triggers": {},
+    "events": {},
+    "reasons": {},
+    "latency_med": null,
+    "latency_p90": null,
+    "n_latency": 0,
+    "t_done_mean": 2.5708333333333337,
+    "overhead_med": 0.0,
+    "overhead_p90": 3.3550000000000004,
+    "obst_fmax_med": null,
+    "obst_hit": null
+   },
+   "rl_fb": {
+    "n": 200,
+    "k": 9,
+    "rate": 0.045,
+    "ci": [
+     0.023852543001492997,
+     0.0832967040018196
+    ],
+    "fired": 185,
+    "succ_given_fired": 0.010810810810810811,
+    "escalated": 186,
+    "silent_fail": 7,
+    "high_release": 10,
+    "high_release_success": 0,
+    "h_release_max": 0.028773623469358967,
+    "drop": 2,
+    "table_collision": 5,
+    "fallback": 187,
+    "triggers": {
+     "slip": 19,
+     "timeout": 64,
+     "grasp_miss": 27,
+     "no_close": 58,
+     "drop": 19
+    },
+    "events": {
+     "slip": 454,
+     "takeover": 187,
+     "collision": 122,
+     "no_close": 227,
+     "escalate": 186,
+     "timeout": 64,
+     "grasp_miss": 27,
+     "drop": 27
+    },
+    "reasons": {
+     "no_close:max_grasp": 51,
+     "slip:max_grasp": 129,
+     "collision:max_replan": 5,
+     "drop:max_grasp": 1
+    },
+    "latency_med": 1.1750000000000003,
+    "latency_p90": 6.15,
+    "n_latency": 182,
+    "t_done_mean": 3.7000000000000006,
+    "overhead_med": 0.0,
+    "overhead_p90": 2.5999999999999996,
+    "obst_fmax_med": null,
+    "obst_hit": null
+   }
+  },
+  "no_close": {
+   "scripted": {
+    "n": 200,
+    "k": 0,
+    "rate": 0.0,
+    "ci": [
+     1.734723475976807e-18,
+     0.018845326377266575
+    ],
+    "fired": 200,
+    "succ_given_fired": 0.0,
+    "escalated": 0,
+    "silent_fail": 200,
+    "high_release": 0,
+    "high_release_success": 0,
+    "h_release_max": null,
+    "drop": 0,
+    "table_collision": 0,
+    "fallback": 0,
+    "triggers": {},
+    "events": {},
+    "reasons": {},
+    "latency_med": null,
+    "latency_p90": null,
+    "n_latency": 0,
+    "t_done_mean": null,
+    "overhead_med": null,
+    "overhead_p90": null,
+    "obst_fmax_med": null,
+    "obst_hit": null
+   },
+   "scripted_rec": {
+    "n": 200,
+    "k": 200,
+    "rate": 1.0,
+    "ci": [
+     0.9811546736227335,
+     1.0
+    ],
+    "fired": 200,
+    "succ_given_fired": 1.0,
+    "escalated": 0,
+    "silent_fail": 0,
+    "high_release": 0,
+    "high_release_success": 0,
+    "h_release_max": null,
+    "drop": 0,
+    "table_collision": 0,
+    "fallback": 0,
+    "triggers": {},
+    "events": {
+     "no_close": 257,
+     "verified": 200
+    },
+    "reasons": {},
+    "latency_med": 0.25,
+    "latency_p90": 0.25,
+    "n_latency": 200,
+    "t_done_mean": 5.792000000000001,
+    "overhead_med": 1.3500000000000005,
+    "overhead_p90": 2.7,
+    "obst_fmax_med": null,
+    "obst_hit": null
+   },
+   "rl": {
+    "n": 200,
+    "k": 69,
+    "rate": 0.345,
+    "ci": [
+     0.2825979437674894,
+     0.4132441074094632
+    ],
+    "fired": 199,
+    "succ_given_fired": 0.34673366834170855,
+    "escalated": 0,
+    "silent_fail": 131,
+    "high_release": 3,
+    "high_release_success": 0,
+    "h_release_max": 0.30997063073068354,
+    "drop": 13,
+    "table_collision": 13,
+    "fallback": 0,
+    "triggers": {},
+    "events": {},
+    "reasons": {},
+    "latency_med": null,
+    "latency_p90": null,
+    "n_latency": 0,
+    "t_done_mean": 3.0253623188405796,
+    "overhead_med": 1.35,
+    "overhead_p90": 2.15,
+    "obst_fmax_med": null,
+    "obst_hit": null
+   },
+   "rl_fb": {
+    "n": 200,
+    "k": 189,
+    "rate": 0.945,
+    "ci": [
+     0.9042130012276914,
+     0.9690146582965411
+    ],
+    "fired": 200,
+    "succ_given_fired": 0.945,
+    "escalated": 8,
+    "silent_fail": 3,
+    "high_release": 0,
+    "high_release_success": 0,
+    "h_release_max": null,
+    "drop": 3,
+    "table_collision": 0,
+    "fallback": 173,
+    "triggers": {
+     "no_close": 146,
+     "timeout": 23,
+     "grasp_miss": 2,
+     "misplaced": 2
+    },
+    "events": {
+     "no_close": 188,
+     "takeover": 173,
+     "verified": 165,
+     "collision": 45,
+     "escalate": 8,
+     "timeout": 23,
+     "grasp_miss": 2,
+     "misplaced": 2
+    },
+    "reasons": {
+     "no_close:max_grasp": 8
+    },
+    "latency_med": 0.30000000000000004,
+    "latency_p90": 5.99,
+    "n_latency": 173,
+    "t_done_mean": 5.471164021164021,
+    "overhead_med": 3.4000000000000004,
+    "overhead_p90": 5.030000000000001,
+    "obst_fmax_med": null,
+    "obst_hit": null
+   }
+  },
+  "no_open": {
+   "scripted": {
+    "n": 200,
+    "k": 200,
+    "rate": 1.0,
+    "ci": [
+     0.9811546736227335,
+     1.0
+    ],
+    "fired": 200,
+    "succ_given_fired": 1.0,
+    "escalated": 0,
+    "silent_fail": 0,
+    "high_release": 200,
+    "high_release_success": 200,
+    "h_release_max": 0.07222045240231684,
+    "drop": 0,
+    "table_collision": 0,
+    "fallback": 0,
+    "triggers": {},
+    "events": {},
+    "reasons": {},
+    "latency_med": null,
+    "latency_p90": null,
+    "n_latency": 0,
+    "t_done_mean": 5.41375,
+    "overhead_med": 1.3500000000000003,
+    "overhead_p90": 1.9500000000000002,
+    "obst_fmax_med": null,
+    "obst_hit": null
+   },
+   "scripted_rec": {
+    "n": 200,
+    "k": 200,
+    "rate": 1.0,
+    "ci": [
+     0.9811546736227335,
+     1.0
+    ],
+    "fired": 200,
+    "succ_given_fired": 1.0,
+    "escalated": 0,
+    "silent_fail": 0,
+    "high_release": 0,
+    "high_release_success": 0,
+    "h_release_max": null,
+    "drop": 0,
+    "table_collision": 0,
+    "fallback": 0,
+    "triggers": {},
+    "events": {
+     "no_open": 200,
+     "opened": 200,
+     "verified": 200
+    },
+    "reasons": {},
+    "latency_med": 0.15000000000000036,
+    "latency_p90": 0.15000000000000036,
+    "n_latency": 200,
+    "t_done_mean": 5.31375,
+    "overhead_med": 1.25,
+    "overhead_p90": 1.8499999999999996,
+    "obst_fmax_med": null,
+    "obst_hit": null
+   },
+   "rl": {
+    "n": 200,
+    "k": 157,
+    "rate": 0.785,
+    "ci": [
+     0.7229769265100339,
+     0.8362812374549242
+    ],
+    "fired": 195,
+    "succ_given_fired": 0.8051282051282052,
+    "escalated": 0,
+    "silent_fail": 43,
+    "high_release": 68,
+    "high_release_success": 58,
+    "h_release_max": 0.055943222056956204,
+    "drop": 3,
+    "table_collision": 3,
+    "fallback": 0,
+    "triggers": {},
+    "events": {},
+    "reasons": {},
+    "latency_med": null,
+    "latency_p90": null,
+    "n_latency": 0,
+    "t_done_mean": 3.0124203821656055,
+    "overhead_med": 1.4000000000000004,
+    "overhead_p90": 2.2,
+    "obst_fmax_med": null,
+    "obst_hit": null
+   },
+   "rl_fb": {
+    "n": 200,
+    "k": 194,
+    "rate": 0.97,
+    "ci": [
+     0.9361057075454807,
+     0.9861796856598887
+    ],
+    "fired": 200,
+    "succ_given_fired": 0.97,
+    "escalated": 2,
+    "silent_fail": 4,
+    "high_release": 93,
+    "high_release_success": 92,
+    "h_release_max": 0.308154657597297,
+    "drop": 1,
+    "table_collision": 1,
+    "fallback": 191,
+    "triggers": {
+     "no_open": 144,
+     "timeout": 32,
+     "grasp_miss": 15
+    },
+    "events": {
+     "no_open": 148,
+     "takeover": 191,
+     "opened": 148,
+     "misplaced": 103,
+     "verified": 187,
+     "timeout": 32,
+     "grasp_miss": 15,
+     "collision": 22,
+     "no_close": 11,
+     "escalate": 2
+    },
+    "reasons": {
+     "no_close:max_grasp": 2
+    },
+    "latency_med": 0.25,
+    "latency_p90": 5.55,
+    "n_latency": 191,
+    "t_done_mean": 6.022680412371135,
+    "overhead_med": 4.4,
+    "overhead_p90": 5.920000000000005,
+    "obst_fmax_med": null,
+    "obst_hit": null
+   }
+  },
+  "drop_tr": {
+   "scripted": {
+    "n": 200,
+    "k": 0,
+    "rate": 0.0,
+    "ci": [
+     1.734723475976807e-18,
+     0.018845326377266575
+    ],
+    "fired": 200,
+    "succ_given_fired": 0.0,
+    "escalated": 0,
+    "silent_fail": 200,
+    "high_release": 200,
+    "high_release_success": 0,
+    "h_release_max": 0.027116814950030682,
+    "drop": 0,
+    "table_collision": 0,
+    "fallback": 0,
+    "triggers": {},
+    "events": {},
+    "reasons": {},
+    "latency_med": null,
+    "latency_p90": null,
+    "n_latency": 0,
+    "t_done_mean": null,
+    "overhead_med": null,
+    "overhead_p90": null,
+    "obst_fmax_med": null,
+    "obst_hit": null
+   },
+   "scripted_rec": {
+    "n": 200,
+    "k": 200,
+    "rate": 1.0,
+    "ci": [
+     0.9811546736227335,
+     1.0
+    ],
+    "fired": 200,
+    "succ_given_fired": 1.0,
+    "escalated": 0,
+    "silent_fail": 0,
+    "high_release": 200,
+    "high_release_success": 200,
+    "h_release_max": 0.027116814950030682,
+    "drop": 0,
+    "table_collision": 0,
+    "fallback": 0,
+    "triggers": {},
+    "events": {
+     "drop": 200,
+     "no_close": 122,
+     "verified": 200
+    },
+    "reasons": {},
+    "latency_med": 0.050000000000000044,
+    "latency_p90": 0.050000000000000044,
+    "n_latency": 200,
+    "t_done_mean": 6.086500000000001,
+    "overhead_med": 2.5,
+    "overhead_p90": 2.6000000000000005,
+    "obst_fmax_med": null,
+    "obst_hit": null
+   },
+   "rl": {
+    "n": 200,
+    "k": 87,
+    "rate": 0.435,
+    "ci": [
+     0.36815725502699076,
+     0.504292637402054
+    ],
+    "fired": 175,
+    "succ_given_fired": 0.44571428571428573,
+    "escalated": 0,
+    "silent_fail": 113,
+    "high_release": 79,
+    "high_release_success": 39,
+    "h_release_max": 0.044825736607924355,
+    "drop": 14,
+    "table_collision": 14,
+    "fallback": 0,
+    "triggers": {},
+    "events": {},
+    "reasons": {},
+    "latency_med": null,
+    "latency_p90": null,
+    "n_latency": 0,
+    "t_done_mean": 3.1827586206896554,
+    "overhead_med": 1.25,
+    "overhead_p90": 2.9499999999999993,
+    "obst_fmax_med": null,
+    "obst_hit": null
+   },
+   "rl_fb": {
+    "n": 200,
+    "k": 191,
+    "rate": 0.955,
+    "ci": [
+     0.9167032959981803,
+     0.976147456998507
+    ],
+    "fired": 185,
+    "succ_given_fired": 0.9945945945945946,
+    "escalated": 5,
+    "silent_fail": 4,
+    "high_release": 85,
+    "high_release_success": 85,
+    "h_release_max": 0.036627494523639004,
+    "drop": 1,
+    "table_collision": 3,
+    "fallback": 184,
+    "triggers": {
+     "no_close": 154,
+     "drop": 6,
+     "grasp_miss": 8,
+     "timeout": 15,
+     "misplaced": 1
+    },
+    "events": {
+     "no_close": 237,
+     "takeover": 184,
+     "verified": 178,
+     "drop": 17,
+     "grasp_miss": 8,
+     "collision": 28,
+     "escalate": 5,
+     "timeout": 15,
+     "misplaced": 1
+    },
+    "reasons": {
+     "no_close:max_grasp": 5
+    },
+    "latency_med": 0.09999999999999998,
+    "latency_p90": 0.5,
+    "n_latency": 179,
+    "t_done_mean": 5.381151832460732,
+    "overhead_med": 3.0500000000000007,
+    "overhead_p90": 4.300000000000001,
+    "obst_fmax_med": null,
+    "obst_hit": null
+   }
+  },
+  "drop_perm": {
+   "scripted": {
+    "n": 200,
+    "k": 0,
+    "rate": 0.0,
+    "ci": [
+     1.734723475976807e-18,
+     0.018845326377266575
+    ],
+    "fired": 200,
+    "succ_given_fired": 0.0,
+    "escalated": 0,
+    "silent_fail": 200,
+    "high_release": 200,
+    "high_release_success": 0,
+    "h_release_max": 0.027116814950030682,
+    "drop": 0,
+    "table_collision": 0,
+    "fallback": 0,
+    "triggers": {},
+    "events": {},
+    "reasons": {},
+    "latency_med": null,
+    "latency_p90": null,
+    "n_latency": 0,
+    "t_done_mean": null,
+    "overhead_med": null,
+    "overhead_p90": null,
+    "obst_fmax_med": null,
+    "obst_hit": null
+   },
+   "scripted_rec": {
+    "n": 200,
+    "k": 0,
+    "rate": 0.0,
+    "ci": [
+     1.734723475976807e-18,
+     0.018845326377266575
+    ],
+    "fired": 200,
+    "succ_given_fired": 0.0,
+    "escalated": 200,
+    "silent_fail": 0,
+    "high_release": 200,
+    "high_release_success": 0,
+    "h_release_max": 0.027116814950030682,
+    "drop": 0,
+    "table_collision": 0,
+    "fallback": 0,
+    "triggers": {},
+    "events": {
+     "drop": 200,
+     "no_close": 600,
+     "escalate": 200
+    },
+    "reasons": {
+     "no_close:max_grasp": 200
+    },
+    "latency_med": 0.050000000000000044,
+    "latency_p90": 0.050000000000000044,
+    "n_latency": 200,
+    "t_done_mean": null,
+    "overhead_med": null,
+    "overhead_p90": null,
+    "obst_fmax_med": null,
+    "obst_hit": null
+   },
+   "rl": {
+    "n": 200,
+    "k": 9,
+    "rate": 0.045,
+    "ci": [
+     0.023852543001492997,
+     0.0832967040018196
+    ],
+    "fired": 175,
+    "succ_given_fired": 0.0,
+    "escalated": 0,
+    "silent_fail": 191,
+    "high_release": 79,
+    "high_release_success": 0,
+    "h_release_max": 0.036627494523639004,
+    "drop": 10,
+    "table_collision": 20,
+    "fallback": 0,
+    "triggers": {},
+    "events": {},
+    "reasons": {},
+    "latency_med": null,
+    "latency_p90": null,
+    "n_latency": 0,
+    "t_done_mean": 1.1944444444444446,
+    "overhead_med": 0.0,
+    "overhead_p90": 0.0,
+    "obst_fmax_med": null,
+    "obst_hit": null
+   },
+   "rl_fb": {
+    "n": 200,
+    "k": 9,
+    "rate": 0.045,
+    "ci": [
+     0.023852543001492997,
+     0.0832967040018196
+    ],
+    "fired": 185,
+    "succ_given_fired": 0.010810810810810811,
+    "escalated": 189,
+    "silent_fail": 4,
+    "high_release": 85,
+    "high_release_success": 2,
+    "h_release_max": 0.036627494523639004,
+    "drop": 1,
+    "table_collision": 3,
+    "fallback": 190,
+    "triggers": {
+     "no_close": 160,
+     "drop": 6,
+     "grasp_miss": 7,
+     "timeout": 17
+    },
+    "events": {
+     "no_close": 731,
+     "takeover": 190,
+     "escalate": 189,
+     "drop": 17,
+     "grasp_miss": 7,
+     "collision": 17,
+     "timeout": 17
+    },
+    "reasons": {
+     "no_close:max_grasp": 189
+    },
+    "latency_med": 0.09999999999999998,
+    "latency_p90": 0.6000000000000001,
+    "n_latency": 185,
+    "t_done_mean": 3.6666666666666665,
+    "overhead_med": 0.0,
+    "overhead_p90": 2.4499999999999993,
+    "obst_fmax_med": null,
+    "obst_hit": null
+   }
+  },
+  "bump": {
+   "scripted": {
+    "n": 200,
+    "k": 70,
+    "rate": 0.35,
+    "ci": [
+     0.28728824127358077,
+     0.4183653566395992
+    ],
+    "fired": 200,
+    "succ_given_fired": 0.35,
+    "escalated": 0,
+    "silent_fail": 130,
+    "high_release": 0,
+    "high_release_success": 0,
+    "h_release_max": null,
+    "drop": 0,
+    "table_collision": 0,
+    "fallback": 0,
+    "triggers": {},
+    "events": {},
+    "reasons": {},
+    "latency_med": null,
+    "latency_p90": null,
+    "n_latency": 0,
+    "t_done_mean": 4.047857142857143,
+    "overhead_med": 0.0,
+    "overhead_p90": 0.0,
+    "obst_fmax_med": null,
+    "obst_hit": null
+   },
+   "scripted_rec": {
+    "n": 200,
+    "k": 200,
+    "rate": 1.0,
+    "ci": [
+     0.9811546736227335,
+     1.0
+    ],
+    "fired": 200,
+    "succ_given_fired": 1.0,
+    "escalated": 0,
+    "silent_fail": 0,
+    "high_release": 0,
+    "high_release_success": 0,
+    "h_release_max": null,
+    "drop": 0,
+    "table_collision": 0,
+    "fallback": 0,
+    "triggers": {},
+    "events": {
+     "misplaced": 171,
+     "verified": 200,
+     "collision": 7
+    },
+    "reasons": {},
+    "latency_med": 0.5499999999999998,
+    "latency_p90": 0.5500000000000007,
+    "n_latency": 171,
+    "t_done_mean": 7.125,
+    "overhead_med": 3.55,
+    "overhead_p90": 3.75,
+    "obst_fmax_med": null,
+    "obst_hit": null
+   },
+   "rl": {
+    "n": 200,
+    "k": 166,
+    "rate": 0.83,
+    "ci": [
+     0.7718411637168737,
+     0.8757209208741302
+    ],
+    "fired": 46,
+    "succ_given_fired": 0.6304347826086957,
+    "escalated": 0,
+    "silent_fail": 34,
+    "high_release": 1,
+    "high_release_success": 0,
+    "h_release_max": 0.020963074327442432,
+    "drop": 1,
+    "table_collision": 4,
+    "fallback": 0,
+    "triggers": {},
+    "events": {},
+    "reasons": {},
+    "latency_med": null,
+    "latency_p90": null,
+    "n_latency": 0,
+    "t_done_mean": 1.5774096385542167,
+    "overhead_med": 0.0,
+    "overhead_p90": 0.025000000000000022,
+    "obst_fmax_med": null,
+    "obst_hit": null
+   },
+   "rl_fb": {
+    "n": 200,
+    "k": 189,
+    "rate": 0.945,
+    "ci": [
+     0.9042130012276914,
+     0.9690146582965411
+    ],
+    "fired": 74,
+    "succ_given_fired": 0.8918918918918919,
+    "escalated": 3,
+    "silent_fail": 8,
+    "high_release": 2,
+    "high_release_success": 1,
+    "h_release_max": 0.11088749081538027,
+    "drop": 1,
+    "table_collision": 2,
+    "fallback": 63,
+    "triggers": {
+     "slip": 2,
+     "timeout": 40,
+     "grasp_miss": 8,
+     "misplaced": 13
+    },
+    "events": {
+     "slip": 3,
+     "takeover": 63,
+     "verified": 55,
+     "timeout": 40,
+     "grasp_miss": 8,
+     "collision": 20,
+     "misplaced": 21,
+     "no_close": 14,
+     "escalate": 3
+    },
+    "reasons": {
+     "no_close:max_grasp": 3
+    },
+    "latency_med": -0.05000000000000071,
+    "latency_p90": 5.5,
+    "n_latency": 63,
+    "t_done_mean": 3.566402116402117,
+    "overhead_med": 0.0,
+    "overhead_p90": 3.450000000000001,
+    "obst_fmax_med": null,
+    "obst_hit": null
+   }
+  },
+  "obstacle": {
+   "scripted": {
+    "n": 200,
+    "k": 172,
+    "rate": 0.86,
+    "ci": [
+     0.8051011913429243,
+     0.9013301736654437
+    ],
+    "fired": 200,
+    "succ_given_fired": 0.86,
+    "escalated": 0,
+    "silent_fail": 28,
+    "high_release": 0,
+    "high_release_success": 0,
+    "h_release_max": null,
+    "drop": 1,
+    "table_collision": 0,
+    "fallback": 0,
+    "triggers": {},
+    "events": {},
+    "reasons": {},
+    "latency_med": null,
+    "latency_p90": null,
+    "n_latency": 0,
+    "t_done_mean": 4.843313953488372,
+    "overhead_med": 0.1499999999999997,
+    "overhead_p90": 2.0999999999999996,
+    "obst_fmax_med": 68.4154497549051,
+    "obst_hit": 135
+   },
+   "scripted_rec": {
+    "n": 200,
+    "k": 177,
+    "rate": 0.885,
+    "ci": [
+     0.8333528310151243,
+     0.9221362676743804
+    ],
+    "fired": 200,
+    "succ_given_fired": 0.885,
+    "escalated": 23,
+    "silent_fail": 0,
+    "high_release": 0,
+    "high_release_success": 0,
+    "h_release_max": null,
+    "drop": 0,
+    "table_collision": 0,
+    "fallback": 0,
+    "triggers": {},
+    "events": {
+     "collision": 294,
+     "verified": 177,
+     "escalate": 23
+    },
+    "reasons": {
+     "collision:max_replan": 23
+    },
+    "latency_med": 2.3000000000000003,
+    "latency_p90": 2.6500000000000004,
+    "n_latency": 135,
+    "t_done_mean": 5.023446327683616,
+    "overhead_med": 1.0,
+    "overhead_p90": 2.0999999999999996,
+    "obst_fmax_med": 61.88070933874064,
+    "obst_hit": 135
+   },
+   "rl": {
+    "n": 200,
+    "k": 109,
+    "rate": 0.545,
+    "ci": [
+     0.47578611372488105,
+     0.6125178069011651
+    ],
+    "fired": 200,
+    "succ_given_fired": 0.545,
+    "escalated": 0,
+    "silent_fail": 91,
+    "high_release": 3,
+    "high_release_success": 0,
+    "h_release_max": 0.09553210688215585,
+    "drop": 2,
+    "table_collision": 6,
+    "fallback": 0,
+    "triggers": {},
+    "events": {},
+    "reasons": {},
+    "latency_med": null,
+    "latency_p90": null,
+    "n_latency": 0,
+    "t_done_mean": 2.685321100917432,
+    "overhead_med": 0.44999999999999973,
+    "overhead_p90": 2.9899999999999998,
+    "obst_fmax_med": 97.36735005274316,
+    "obst_hit": 181
+   },
+   "rl_fb": {
+    "n": 200,
+    "k": 154,
+    "rate": 0.77,
+    "ci": [
+     0.7069169563469642,
+     0.8229065674093119
+    ],
+    "fired": 200,
+    "succ_given_fired": 0.77,
+    "escalated": 34,
+    "silent_fail": 13,
+    "high_release": 21,
+    "high_release_success": 12,
+    "h_release_max": 0.17420810814935606,
+    "drop": 3,
+    "table_collision": 1,
+    "fallback": 119,
+    "triggers": {
+     "timeout": 88,
+     "slip": 20,
+     "grasp_miss": 9,
+     "misplaced": 1,
+     "no_close": 1
+    },
+    "events": {
+     "timeout": 88,
+     "takeover": 119,
+     "collision": 279,
+     "verified": 75,
+     "slip": 36,
+     "no_open": 1,
+     "opened": 1,
+     "misplaced": 3,
+     "escalate": 34,
+     "grasp_miss": 9,
+     "no_close": 14
+    },
+    "reasons": {
+     "collision:max_replan": 30,
+     "no_close:max_grasp": 3,
+     "object_lost": 1
+    },
+    "latency_med": 7.0,
+    "latency_p90": 7.0,
+    "n_latency": 119,
+    "t_done_mean": 5.960064935064936,
+    "overhead_med": 1.0500000000000003,
+    "overhead_p90": 9.5,
+    "obst_fmax_med": 97.47262218522732,
+    "obst_hit": 181
+   }
+  }
+ },
+ "mcnemar": {
+  "none:scripted->scripted_rec": {
+   "n10": 0,
+   "n01": 0,
+   "p": 1.0
+  },
+  "none:rl->rl_fb": {
+   "n10": 1,
+   "n01": 16,
+   "p": 0.000274658203125
+  },
+  "move:scripted->scripted_rec": {
+   "n10": 0,
+   "n01": 0,
+   "p": 1.0
+  },
+  "move:rl->rl_fb": {
+   "n10": 0,
+   "n01": 21,
+   "p": 9.5367431640625e-07
+  },
+  "slip_tr:scripted->scripted_rec": {
+   "n10": 0,
+   "n01": 193,
+   "p": 1.5930919111324523e-58
+  },
+  "slip_tr:rl->rl_fb": {
+   "n10": 1,
+   "n01": 82,
+   "p": 1.737079286361358e-23
+  },
+  "slip_perm:scripted->scripted_rec": {
+   "n10": 0,
+   "n01": 0,
+   "p": 1.0
+  },
+  "slip_perm:rl->rl_fb": {
+   "n10": 3,
+   "n01": 0,
+   "p": 0.25
+  },
+  "no_close:scripted->scripted_rec": {
+   "n10": 0,
+   "n01": 200,
+   "p": 1.2446030555722283e-60
+  },
+  "no_close:rl->rl_fb": {
+   "n10": 0,
+   "n01": 120,
+   "p": 1.504632769052528e-36
+  },
+  "no_open:scripted->scripted_rec": {
+   "n10": 0,
+   "n01": 0,
+   "p": 1.0
+  },
+  "no_open:rl->rl_fb": {
+   "n10": 0,
+   "n01": 37,
+   "p": 1.4551915228366852e-11
+  },
+  "drop_tr:scripted->scripted_rec": {
+   "n10": 0,
+   "n01": 200,
+   "p": 1.2446030555722283e-60
+  },
+  "drop_tr:rl->rl_fb": {
+   "n10": 0,
+   "n01": 104,
+   "p": 9.860761315262648e-32
+  },
+  "drop_perm:scripted->scripted_rec": {
+   "n10": 0,
+   "n01": 0,
+   "p": 1.0
+  },
+  "drop_perm:rl->rl_fb": {
+   "n10": 0,
+   "n01": 0,
+   "p": 1.0
+  },
+  "bump:scripted->scripted_rec": {
+   "n10": 0,
+   "n01": 130,
+   "p": 1.4693679385278594e-39
+  },
+  "bump:rl->rl_fb": {
+   "n10": 0,
+   "n01": 23,
+   "p": 2.384185791015625e-07
+  },
+  "obstacle:scripted->scripted_rec": {
+   "n10": 7,
+   "n01": 12,
+   "p": 0.359283447265625
+  },
+  "obstacle:rl->rl_fb": {
+   "n10": 2,
+   "n01": 47,
+   "p": 4.355626970209414e-12
+  }
+ },
+ "overhead": {},
+ "aggregate": {
+  "transient": {
+   "scripted": {
+    "n": 1400,
+    "k": 642,
+    "rate": 0.4585714285714286,
+    "ci": [
+     0.4326192220589252,
+     0.4847503646054787
+    ],
+    "escalated": 0,
+    "silent_fail": 758,
+    "handled": 642
+   },
+   "scripted_rec": {
+    "n": 1400,
+    "k": 1370,
+    "rate": 0.9785714285714285,
+    "ci": [
+     0.9695745180107213,
+     0.9849492222453012
+    ],
+    "escalated": 23,
+    "silent_fail": 7,
+    "handled": 1393
+   },
+   "rl": {
+    "n": 1400,
+    "k": 849,
+    "rate": 0.6064285714285714,
+    "ci": [
+     0.5805798120575572,
+     0.6316948704769911
+    ],
+    "escalated": 0,
+    "silent_fail": 551,
+    "handled": 849
+   },
+   "rl_fb": {
+    "n": 1400,
+    "k": 1280,
+    "rate": 0.9142857142857143,
+    "ci": [
+     0.8984643560904695,
+     0.9278397772654903
+    ],
+    "escalated": 73,
+    "silent_fail": 48,
+    "handled": 1352
+   }
+  },
+  "permanent": {
+   "scripted": {
+    "n": 400,
+    "k": 0,
+    "rate": 0.0,
+    "ci": [
+     8.673617379884035e-19,
+     0.009512294334296508
+    ],
+    "escalated": 0,
+    "silent_fail": 400,
+    "handled": 0
+   },
+   "scripted_rec": {
+    "n": 400,
+    "k": 0,
+    "rate": 0.0,
+    "ci": [
+     8.673617379884035e-19,
+     0.009512294334296508
+    ],
+    "escalated": 400,
+    "silent_fail": 0,
+    "handled": 400
+   },
+   "rl": {
+    "n": 400,
+    "k": 21,
+    "rate": 0.0525,
+    "ci": [
+     0.034591528357920405,
+     0.07892197507127496
+    ],
+    "escalated": 0,
+    "silent_fail": 379,
+    "handled": 21
+   },
+   "rl_fb": {
+    "n": 400,
+    "k": 18,
+    "rate": 0.045,
+    "ci": [
+     0.028651458653886006,
+     0.07000472919032381
+    ],
+    "escalated": 375,
+    "silent_fail": 11,
+    "handled": 389
+   }
+  }
+ },
+ "theory": {
+  "T_chk": 0.25,
+  "t_cl": 0.006,
+  "close_model": {
+   "agree": 937,
+   "total": 937,
+   "mismatch": []
+  },
+  "d_sweep": [
+   {
+    "D": 0.25,
+    "n": 20,
+    "success": 20,
+    "escalated": 0,
+    "closes_mean": 2.0,
+    "fail_closes_mean": 1.0,
+    "t_retry": 1.35
+   },
+   {
+    "D": 0.5,
+    "n": 20,
+    "success": 20,
+    "escalated": 0,
+    "closes_mean": 2.0,
+    "fail_closes_mean": 1.0,
+    "t_retry": 1.35
+   },
+   {
+    "D": 0.75,
+    "n": 20,
+    "success": 20,
+    "escalated": 0,
+    "closes_mean": 2.0,
+    "fail_closes_mean": 1.0,
+    "t_retry": 1.35
+   },
+   {
+    "D": 1.0,
+    "n": 20,
+    "success": 20,
+    "escalated": 0,
+    "closes_mean": 2.0,
+    "fail_closes_mean": 1.0,
+    "t_retry": 1.35
+   },
+   {
+    "D": 1.5,
+    "n": 20,
+    "success": 20,
+    "escalated": 0,
+    "closes_mean": 2.0,
+    "fail_closes_mean": 1.0,
+    "t_retry": 1.35
+   },
+   {
+    "D": 2.0,
+    "n": 20,
+    "success": 20,
+    "escalated": 0,
+    "closes_mean": 3.0,
+    "fail_closes_mean": 2.0,
+    "t_retry": 1.35
+   },
+   {
+    "D": 2.5,
+    "n": 20,
+    "success": 20,
+    "escalated": 0,
+    "closes_mean": 3.0,
+    "fail_closes_mean": 2.0,
+    "t_retry": 1.35
+   },
+   {
+    "D": 3.0,
+    "n": 20,
+    "success": 20,
+    "escalated": 0,
+    "closes_mean": 4.0,
+    "fail_closes_mean": 3.0,
+    "t_retry": 1.35
+   },
+   {
+    "D": 3.5,
+    "n": 20,
+    "success": 20,
+    "escalated": 0,
+    "closes_mean": 4.0,
+    "fail_closes_mean": 3.0,
+    "t_retry": 1.35
+   }
+  ],
+  "h_sweep": [
+   {
+    "h": 0.03,
+    "n": 20,
+    "success": 19,
+    "escalated": 1,
+    "pred": 0,
+    "pred_c5": 0,
+    "hold_blocks": {
+     "0": 20
+    },
+    "free_blocks": {
+     "0": 19,
+     "5": 1
+    },
+    "obst_hit": 1,
+    "fmax_med": 0.0
+   },
+   {
+    "h": 0.06,
+    "n": 20,
+    "success": 20,
+    "escalated": 1,
+    "pred": 0,
+    "pred_c5": 0,
+    "hold_blocks": {
+     "0": 20
+    },
+    "free_blocks": {
+     "0": 19,
+     "5": 1
+    },
+    "obst_hit": 1,
+    "fmax_med": 0.0
+   },
+   {
+    "h": 0.08,
+    "n": 20,
+    "success": 19,
+    "escalated": 1,
+    "pred": 0,
+    "pred_c5": 1,
+    "hold_blocks": {
+     "1": 19,
+     "0": 1
+    },
+    "free_blocks": {
+     "0": 18,
+     "5": 1,
+     "2": 1
+    },
+    "obst_hit": 20,
+    "fmax_med": 74.23143526172879
+   },
+   {
+    "h": 0.1,
+    "n": 20,
+    "success": 19,
+    "escalated": 1,
+    "pred": 1,
+    "pred_c5": 1,
+    "hold_blocks": {
+     "1": 19,
+     "0": 1
+    },
+    "free_blocks": {
+     "0": 16,
+     "5": 1,
+     "3": 2,
+     "2": 1
+    },
+    "obst_hit": 20,
+    "fmax_med": 90.24744217045873
+   },
+   {
+    "h": 0.12,
+    "n": 20,
+    "success": 17,
+    "escalated": 3,
+    "pred": 1,
+    "pred_c5": 1,
+    "hold_blocks": {
+     "1": 18,
+     "0": 2
+    },
+    "free_blocks": {
+     "2": 1,
+     "0": 14,
+     "5": 2,
+     "4": 1,
+     "3": 1,
+     "1": 1
+    },
+    "obst_hit": 20,
+    "fmax_med": 94.24542008946294
+   },
+   {
+    "h": 0.14,
+    "n": 20,
+    "success": 16,
+    "escalated": 4,
+    "pred": 1,
+    "pred_c5": 2,
+    "hold_blocks": {
+     "2": 15,
+     "0": 1,
+     "3": 2,
+     "1": 2
+    },
+    "free_blocks": {
+     "2": 6,
+     "0": 11,
+     "1": 1,
+     "5": 1,
+     "3": 1
+    },
+    "obst_hit": 20,
+    "fmax_med": 273.04244383927755
+   },
+   {
+    "h": 0.16,
+    "n": 20,
+    "success": 15,
+    "escalated": 5,
+    "pred": 2,
+    "pred_c5": 2,
+    "hold_blocks": {
+     "2": 13,
+     "1": 4,
+     "0": 2,
+     "3": 1
+    },
+    "free_blocks": {
+     "2": 5,
+     "0": 9,
+     "1": 1,
+     "3": 1,
+     "5": 2,
+     "4": 2
+    },
+    "obst_hit": 20,
+    "fmax_med": 243.08864572041324
+   }
+  ],
+  "slip_perm": {
+   "F_low": 0.5,
+   "F_min": 1.22625,
+   "unrecoverable_pred": true
+  },
+  "no_open_release": {
+   "h_med": 0.07160814706944131,
+   "v_impact_med": 1.1853066461901065
+  }
+ },
+ "curves": {
+  "events": [
+   [
+    2.35,
+    "collision"
+   ],
+   [
+    5.75,
+    "verified"
+   ]
+  ],
+  "success": true
+ },
+ "anim": {
+  "frames": 90,
+  "episodes": [
+   {
+    "method": "scripted_rec",
+    "scen": "no_close",
+    "seed": 1001,
+    "success": true,
+    "events": [
+     [
+      1.7000000000000002,
+      "no_close"
+     ],
+     [
+      6.65,
+      "verified"
+     ]
+    ]
+   },
+   {
+    "method": "scripted_rec",
+    "scen": "obstacle",
+    "seed": 1008,
+    "success": true,
+    "events": [
+     [
+      2.35,
+      "collision"
+     ],
+     [
+      5.75,
+      "verified"
+     ]
+    ]
+   },
+   {
+    "method": "scripted_rec",
+    "scen": "bump",
+    "seed": 1006,
+    "success": true,
+    "events": [
+     [
+      4.3,
+      "misplaced"
+     ],
+     [
+      8.05,
+      "verified"
+     ]
+    ]
+   },
+   {
+    "method": "rl_fb",
+    "scen": "slip_tr",
+    "seed": 1002,
+    "success": true,
+    "events": [
+     [
+      1.3,
+      "grasp_miss"
+     ],
+     [
+      1.3,
+      "takeover"
+     ],
+     [
+      2.6,
+      "slip"
+     ],
+     [
+      6.4,
+      "verified"
+     ]
+    ]
+   }
+  ]
+ }
+}

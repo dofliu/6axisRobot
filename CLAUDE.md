@@ -78,8 +78,12 @@ imageio/ffmpeg（GIF/MP4）、matplotlib；Phase 3 加入 Gymnasium + Stable-Bas
   分析/圖/動畫 `scripts/t208b_analyse.py`（需 `PYTHONPATH=.:scripts`）。不改寫 robots/，可平行
 * `sixaxis/faults.py`：T301 故障注入平台：`FaultSpec(kind, level, trigger, t_on, duration, mode)`＋`FaultInjector(env, specs)`（實例屬性 hook，`close()` 還原；無故障不安裝 hook）；
   kind＝move（最後下降段物件位移）/slip（夾持力降為 F_low）/noise（物件位置雜訊突增窗，`wrap_policy` 讓腳本看到同一份）/delay（`cmd_delay` 20–60 ms）/torque（τ_max 降額）/
-  gripper（no_close/no_open/drop）；觸發 reset/time/approach/lifted/close_cmd/open_cmd/released；第 i 個故障亂數 `default_rng([seed, 301, i])` 不動 env.np_random；
+  gripper（no_close/no_open/drop）/obstacle（T208c：起點–目標中點未建模方塊）；觸發 reset/time/approach/lifted/close_cmd/open_cmd/released；第 i 個故障亂數 `default_rng([seed, 301, i])` 不動 env.np_random；
   `catalogue()` 命名情境、理論 `slip_force_min`/`ramp_lag`/`derate_margin`；評估 `scripts/t301_report.py`＋`t301_analyse.py`。不改寫 robots/，可平行
+* `sixaxis/recovery.py`：T208c 恢復策略：`RecoveryPlacePolicy`（T204 腳本 FSM 超集；`recover=False` 時與 `ScriptedPlacePolicy` 逐位元相同）——指開口（grasp_miss/no_close/slip/drop/no_open）、
+  手–物視覺一致性、追蹤誤差碰撞＋看門狗、退離後放置驗證 → 重抓／退離抬高 via-point 重新規劃／等待張開／重放／升級（安全停止，持握中不放掉物件）；
+  `FallbackPolicy`（RL＋監督器，警報/逾時 T_rl → 腳本 FSM 無擾接手：重設 `env.q_ref`）；`run_recovery_episode`（T301 注入，320 步）、`scenarios()`；
+  T301 新增 kind `obstacle`（中點未建模方塊）。`detect.GroundTruth.final` 的「在手中」改以夾爪指令為準。評估 `scripts/t208c_report.py`＋`t208c_analyse.py`。不改寫 robots/，可平行
 * `sixaxis/stats.py`：多種子統計（Wilson 成功率區間、種子間平均 ± 標準差與 t 區間、Welch 檢定）；T205 多種子交叉評估 `scripts/t205_seeds.py`（最終等預算版 `scripts/t205_final.py`，最佳模型 `models/T205_best.txt`；T205 的 `_last.zip` 已移除）
 * `tests/`、`scripts/`（報告/動畫產生）、`docs/`（ROADMAP、PROGRESS、test-reports、media）
 
