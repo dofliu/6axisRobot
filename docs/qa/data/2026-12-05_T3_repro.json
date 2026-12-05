@@ -1,0 +1,228 @@
+{
+ "wall_s": 870.5724246501923,
+ "holdout_seeds": [
+  2000,
+  2049
+ ],
+ "holdout": {
+  "scripted": {
+   "none": {
+    "n": 50,
+    "success": 50,
+    "escalated": 0,
+    "silent": 0
+   },
+   "move": {
+    "n": 50,
+    "success": 50,
+    "escalated": 0,
+    "silent": 0
+   },
+   "slip_tr": {
+    "n": 50,
+    "success": 0,
+    "escalated": 0,
+    "silent": 50
+   },
+   "no_close": {
+    "n": 50,
+    "success": 0,
+    "escalated": 0,
+    "silent": 50
+   },
+   "no_open": {
+    "n": 50,
+    "success": 50,
+    "escalated": 0,
+    "silent": 0
+   },
+   "drop_tr": {
+    "n": 50,
+    "success": 0,
+    "escalated": 0,
+    "silent": 50
+   },
+   "bump": {
+    "n": 50,
+    "success": 15,
+    "escalated": 0,
+    "silent": 35
+   },
+   "obstacle": {
+    "n": 50,
+    "success": 39,
+    "escalated": 0,
+    "silent": 11
+   }
+  },
+  "scripted_rec": {
+   "none": {
+    "n": 50,
+    "success": 50,
+    "escalated": 0,
+    "silent": 0
+   },
+   "move": {
+    "n": 50,
+    "success": 50,
+    "escalated": 0,
+    "silent": 0
+   },
+   "slip_tr": {
+    "n": 50,
+    "success": 50,
+    "escalated": 0,
+    "silent": 0
+   },
+   "no_close": {
+    "n": 50,
+    "success": 50,
+    "escalated": 0,
+    "silent": 0
+   },
+   "no_open": {
+    "n": 50,
+    "success": 50,
+    "escalated": 0,
+    "silent": 0
+   },
+   "drop_tr": {
+    "n": 50,
+    "success": 50,
+    "escalated": 0,
+    "silent": 0
+   },
+   "bump": {
+    "n": 50,
+    "success": 50,
+    "escalated": 0,
+    "silent": 0
+   },
+   "obstacle": {
+    "n": 50,
+    "success": 45,
+    "escalated": 5,
+    "silent": 0
+   }
+  },
+  "rl": {
+   "none": {
+    "n": 50,
+    "success": 45,
+    "escalated": 0,
+    "silent": 5
+   },
+   "move": {
+    "n": 50,
+    "success": 39,
+    "escalated": 0,
+    "silent": 11
+   },
+   "slip_tr": {
+    "n": 50,
+    "success": 28,
+    "escalated": 0,
+    "silent": 22
+   },
+   "no_close": {
+    "n": 50,
+    "success": 17,
+    "escalated": 0,
+    "silent": 33
+   },
+   "no_open": {
+    "n": 50,
+    "success": 43,
+    "escalated": 0,
+    "silent": 7
+   },
+   "drop_tr": {
+    "n": 50,
+    "success": 23,
+    "escalated": 0,
+    "silent": 27
+   },
+   "bump": {
+    "n": 50,
+    "success": 39,
+    "escalated": 0,
+    "silent": 11
+   },
+   "obstacle": {
+    "n": 50,
+    "success": 32,
+    "escalated": 0,
+    "silent": 18
+   }
+  },
+  "rl_fb": {
+   "none": {
+    "n": 50,
+    "success": 48,
+    "escalated": 1,
+    "silent": 1
+   },
+   "move": {
+    "n": 50,
+    "success": 46,
+    "escalated": 4,
+    "silent": 0
+   },
+   "slip_tr": {
+    "n": 50,
+    "success": 45,
+    "escalated": 3,
+    "silent": 2
+   },
+   "no_close": {
+    "n": 50,
+    "success": 47,
+    "escalated": 1,
+    "silent": 2
+   },
+   "no_open": {
+    "n": 50,
+    "success": 49,
+    "escalated": 1,
+    "silent": 0
+   },
+   "drop_tr": {
+    "n": 50,
+    "success": 48,
+    "escalated": 1,
+    "silent": 1
+   },
+   "bump": {
+    "n": 50,
+    "success": 48,
+    "escalated": 1,
+    "silent": 1
+   },
+   "obstacle": {
+    "n": 50,
+    "success": 42,
+    "escalated": 5,
+    "silent": 4
+   }
+  }
+ },
+ "seeds": [
+  1000,
+  1019
+ ],
+ "T301": {
+  "n": 360,
+  "same_discrete": 360,
+  "max_rel_e_xy": 0.0,
+  "max_rel_tau": 0.0,
+  "mismatch": []
+ },
+ "T208c": {
+  "n": 800,
+  "same_discrete": 800,
+  "max_rel_e_xy": 0.0,
+  "max_rel_t_done": 0.0,
+  "max_rel_trk": 0.0,
+  "mismatch": []
+ }
+}
