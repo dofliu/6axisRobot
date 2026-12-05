@@ -1,0 +1,715 @@
+"""T208d 主動判斷整合：T208a 行為樹工作站 ＋ T208b 式感測器監控 ＋ T208c 式恢復 ＋ T301 式故障注入。
+
+T208a（`taskcell.TaskCell`）在「全部正常」的前提下由觀測決定任務順序；T208b/T208c 在單一取放環境（`PlaceEnv`）
+示範了偵測與恢復。本模組把三者接到**同一個工作站**：
+
+1. 故障注入（`CellFaultInjector`，對應 T301 的 gripper/no_close、gripper/no_open、gripper/drop、move）：
+   * no_close：第 n 次夾爪閉合指令起，閉合被忽略 D 秒（D 有限＝暫態；`perm=True`＝永久，代表驅動器故障）。
+   * no_open：第 n 次張開指令起，張開被忽略 D 秒（卡爪）。
+   * drop：第 n 次「抬升」（兩指接觸、夾爪閉合、物件比閉合當下高 ≥ 2 cm）後延遲 δ ∈ [0, 0.2] s 夾爪失電張開，
+     失電 1 s 內閉合無效（T301 drop）。
+   * move：第 n 次「最後下降段」（夾爪張開、TCP 與取料區某物件水平距 < 3 cm、指墊下緣在其頂面上 1–5 cm）時，
+     把該物件水平推移 d ∈ [2, 6] cm（方向 φ ~ U[0, 2π)，依序轉 60° 找不與鄰物重疊且留在取料區的位置）。
+   * 觸發條件讀模擬真值（平台具上帝視角，同 T301）；第 i 個故障亂數 `default_rng([seed, 301, i])`，
+     不動情境亂數 → 有無故障時工作站情境逐位元相同；無故障時不安裝任何 hook。
+   * 故障結束時重新套用控制器最後一次夾爪指令（T301 `_reapply_grip` 同義）。
+
+2. 偵測（`GuardCell`，只讀感測器：指位置編碼器 s（單指閉合行程，0＝全開 80 mm）、指墊力感測、料盤存在感測器、
+   俯視相機；同 T208b「指開口」偵測器，Siciliano 等《Robotics》ch. 7 抓持）：
+   * 閉合後：Executor 原有 GRIP_EMPTY（行程到底或接觸力 < 0.2 F）之外，
+     再以 s < s_stuck = 2 mm 區分「指根本沒動」與「閉合落空」（s → S_MAX，物件不在指間）；
+     指沒動時再看指驅動器出力（電流）：> 0.5 F 為機構被擋（物件被推到指墊下），
+     否則為驅動器無回應（no_close）。
+   * 持握中：每 5 ms 讀 s，|s − s_hold| > s_tol = 4 mm（s_hold＝夾穩時行程）→「失手」（掉落/滑脫）。
+     T208a 在 `_pick_bench` 抬升後另有置中檢查（讀物件位姿，等效手眼相機），本項保留。
+   * 張開後：s > s_open = 2 mm → 未張開（no_open）。
+
+3. 恢復（T208c 策略移植到工作站技能）：
+   * no_close：張開 → 0.2 s → 重新閉合，最多 n_close = 6 次；指一直不動 → 夾爪故障升級（安全停止＋呼叫人員）。
+     重試次數模型 `reclose_needed`：k* = ⌈(D − T_g + t_cl)/T_c⌉，T_g = 0.5 s（閉合等待）、T_c = T_g + 0.2 s。
+   * no_open：原地（物件仍在放置點上）每 0.5 s 重下張開指令，最多等 4 s；張開後照常退離；逾時升級。
+     等待時間模型 `open_wait`：⌈(D − 0.4 + t_op)/0.5⌉·0.5。
+   * 失手：停止（設定點＝目前姿態）→ 張爪 → 直線上升離開（機台內則先升到門洞高度再退出）
+     → 依「從哪裡夾起」定位：
+     取料區 → 重拍相機，該類別一致偵測數 ≥ 未完成物件數 → 留給行為樹重抓；否則該物件升級（人員取回）。
+     料盤 → 該格存在感測器有料 → 恢復料盤記錄供重抓；否則升級。
+     機台內（下料抬升中掉回）→ 再夾緊，T112 鉗口位置窗＋座面檢知成立 → 恢復「待下料」重新下料；
+     否則升級並封鎖機台（BLOCKED，其餘分類照做）。
+   * 同一物件取料失敗達 T208a 上限（max_fail = 2）→ 明確升級（T208a 原本靜默略過）。
+   * 完工前盤點：樹判定完成時取料區相機仍有任何偵測（含被推倒、高度不一致者）→ 升級。
+
+4. 任務層：在 T208a 的樹外加一層 `Sequence(gripper_ok, T208a 樹)`——
+   夾爪故障時整棵樹立即回傳 FAILURE（安全停止）；
+   T208a 樹無可行動作（FAILURE）或逾時 → 呼叫人員並列出剩餘工作；
+   機台封鎖時 `machine_state` 回報 BLOCKED，上下料分支不再成立，分類照常；`all_done` 納入封鎖情形。
+   `guard=False` 時與 T208a `TaskCell` 行為逐位元相同（只多記錄目前技能名稱與故障統計）。
+
+結果分類（`outcome`）：success（全部物件正確、無升級）／escalated（有明確人員呼叫或安全停止；物件可能部分完成）／
+silent（行為樹回報完成但物件不全正確且無任何升級＝靜默失敗）／halted（樹回傳 FAILURE 或逾時，沒有診斷）。
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+
+import numpy as np
+import pybullet as pb
+
+from . import bt
+from . import scene as S
+from .commands import CommandError
+from .gripper import PAD_L
+from .sorting import CLASSES, Z_CLEAR, ZONE
+from .taskcell import CellConfig, TaskCell, build_tree
+from .tending import P_OUT, Z_ENTRY
+
+CELL_KINDS = ("no_close", "no_open", "drop", "move")
+T301_EQUIV = {"no_close": "gripper/no_close", "no_open": "gripper/no_open", "drop": "gripper/drop",
+              "move": "move"}
+DEFAULT_NTH = {"no_close": (1, 11), "no_open": (1, 11), "drop": (1, 11), "move": (1, 5)}
+DEFAULT_DUR = {"no_close": (0.5, 3.0), "no_open": (0.5, 3.0), "drop": 1.0, "move": None}
+DEFAULT_LEVEL = {"no_close": None, "no_open": None, "drop": (0.0, 0.2), "move": (0.02, 0.06)}
+CHECK = 5  # 故障觸發條件檢查週期（物理子步，dt = 1 ms）
+NEAR_R, CLEAR_LO, CLEAR_HI, LEAVE = 0.03, 0.01, 0.05, 0.08  # move 觸發幾何（同 T301 最後下降段）
+LIFT_DZ, F_TOUCH = 0.02, 1.0
+T_GRIP_WAIT = 0.5  # Executor grip：閉合後等待 [s]
+T_REL_WAIT = 0.4  # Executor release：張開後等待 [s]
+
+
+# ---------------------------------------------------------------------- 故障規格
+@dataclass
+class CellFault:
+    """工作站故障。nth / duration / level 可為數值或 (lo, hi)（nth 為整數閉區間）。"""
+
+    kind: str
+    nth: int | tuple | None = None
+    duration: float | tuple | None = None  # None → 依 kind 預設；perm=True 時忽略
+    level: float | tuple | None = None
+    perm: bool = False
+
+    def __post_init__(self):
+        if self.kind not in CELL_KINDS:
+            raise ValueError(f"unknown cell fault {self.kind}")
+        if self.nth is None:
+            self.nth = DEFAULT_NTH[self.kind]
+        if self.duration is None and not self.perm:
+            self.duration = DEFAULT_DUR[self.kind]
+        if self.level is None:
+            self.level = DEFAULT_LEVEL[self.kind]
+
+
+def _draw(rng, v):
+    if v is None:
+        return None
+    if isinstance(v, (tuple, list)):
+        return float(rng.uniform(float(v[0]), float(v[1])))
+    return float(v)
+
+
+def _draw_int(rng, v) -> int:
+    if isinstance(v, (tuple, list)):
+        return int(rng.integers(int(v[0]), int(v[1]) + 1))
+    return int(v)
+
+
+@dataclass
+class _FState:
+    spec: CellFault
+    rng: np.random.Generator
+    nth: int
+    duration: float | None
+    level: float | None
+    phi: float
+    fired: bool = False
+    active: bool = False
+    t_fire: float | None = None
+    t_end: float | None = None
+    t_arm: float | None = None  # drop：排定張開時刻
+    info: dict = field(default_factory=dict)
+
+
+class CellFaultInjector:
+    """以實例屬性覆寫 `cell.s.g.close/open` 與串接 `cell.s.wc.pre_step` 安裝；`close()` 還原。"""
+
+    def __init__(self, cell: TaskCell, faults=(), seed: int = 0):
+        self.cell = cell
+        self.states: list[_FState] = []
+        for i, f in enumerate(faults):
+            rng = np.random.default_rng([seed, 301, i])
+            nth = _draw_int(rng, f.nth)
+            dur = None if f.perm else _draw(rng, f.duration)
+            lvl = _draw(rng, f.level)
+            phi = float(rng.uniform(0.0, 2 * np.pi))
+            self.states.append(_FState(f, rng, nth, dur, lvl, phi))
+        self.n = {"close": 0, "open": 0, "lift": 0, "approach": 0}
+        self.installed = bool(self.states)
+        if not self.installed:
+            return
+        g = cell.s.g
+        self._oc, self._oo = g.close, g.open
+        g.close, g.open = self._close, self._open
+        self.last_cmd = ("open", 50.0)
+        self._grip_body, self._grip_z, self._lifted = None, None, False
+        self._appr_body = None
+        self._k = 0
+        wc = cell.s.wc
+        self._pre = wc.pre_step
+        wc.pre_step = self._pre_step
+
+    # ------------------------------------------------------------ 夾爪指令
+    def _blocked(self, which: str) -> bool:
+        for s in self.states:
+            if s.active and ((which == "close" and s.spec.kind in ("no_close", "drop"))
+                             or (which == "open" and s.spec.kind == "no_open")):
+                return True
+        return False
+
+    def _close(self, force: float):
+        self.n["close"] += 1
+        self.last_cmd = ("close", force)
+        g = self.cell.s.g
+        self._grip_body = g.obj
+        self._grip_z = (pb.getBasePositionAndOrientation(g.obj, physicsClientId=g.cid)[0][2]
+                        if g.obj is not None else None)
+        self._lifted = False
+        for s in self.states:
+            if s.spec.kind == "no_close" and not s.fired and self.n["close"] == s.nth:
+                self._fire(s, cmd=self.n["close"])
+        if not self._blocked("close"):
+            self._oc(force)
+
+    def _open(self, force: float = 50.0):
+        self.n["open"] += 1
+        self.last_cmd = ("open", force)
+        self._grip_body = None
+        for s in self.states:
+            if s.spec.kind == "no_open" and not s.fired and self.n["open"] == s.nth:
+                self._fire(s, cmd=self.n["open"])
+        if not self._blocked("open"):
+            self._oo(force)
+
+    def _reapply(self):
+        kind, f = self.last_cmd
+        if kind == "close" and not self._blocked("close"):
+            self._oc(f)
+        elif kind == "open" and not self._blocked("open"):
+            self._oo(f)
+
+    # ------------------------------------------------------------ 觸發與時效
+    def _fire(self, s: _FState, **info):
+        s.fired = s.active = True
+        s.t_fire = self.cell.t
+        s.info.update(info, skill=getattr(self.cell, "_cur_skill", None))
+
+    def _end(self, s: _FState):
+        s.active = False
+        s.t_end = self.cell.t
+        self._reapply()
+
+    def _pre_step(self):
+        self._k += 1
+        t = self.cell.t
+        for s in self.states:
+            if s.active and s.duration is not None and t >= s.t_fire + s.duration - 1e-9:
+                self._end(s)
+            if s.t_arm is not None and not s.fired and t >= s.t_arm - 1e-9:  # drop：失電張開
+                self._fire(s, lift=self.n["lift"])
+                self._oo(50.0)
+        if self._k % CHECK == 0:
+            self._check_lift()
+            self._check_approach()
+        self._pre()
+
+    def _check_lift(self):
+        if self.last_cmd[0] != "close" or self._grip_body is None or self._lifted or self._grip_z is None:
+            return
+        g = self.cell.s.g
+        fl, fr = g.contact_forces()
+        if min(fl, fr) < F_TOUCH:
+            return
+        z = pb.getBasePositionAndOrientation(self._grip_body, physicsClientId=g.cid)[0][2]
+        if z < self._grip_z + LIFT_DZ:
+            return
+        self._lifted = True
+        self.n["lift"] += 1
+        for s in self.states:
+            if s.spec.kind == "drop" and not s.fired and s.t_arm is None and self.n["lift"] == s.nth:
+                s.t_arm = self.cell.t + (s.level or 0.0)
+
+    def _bench_live(self):
+        return [it for it in self.cell.items if not it.done and it.fails < self.cell.ccfg.max_fail]
+
+    def _check_approach(self):
+        if self.last_cmd[0] != "open" or not any(s.spec.kind == "move" and not s.fired for s in self.states):
+            return
+        c = self.cell
+        cid = c.s.cid
+        tcp = c.s.g.tcp_pos()
+        pad_lo = tcp[2] - PAD_L / 2
+        hit = None
+        for it in self._bench_live():
+            p = pb.getBasePositionAndOrientation(it.body, physicsClientId=cid)[0]
+            top = p[2] + CLASSES[it.cls].spec.height / 2
+            if self._appr_body == it.body and pad_lo > top + LEAVE:
+                self._appr_body = None
+            near = np.hypot(tcp[0] - p[0], tcp[1] - p[1]) < NEAR_R
+            if near and top + CLEAR_LO <= pad_lo <= top + CLEAR_HI:
+                hit = it
+        if hit is None or hit.body == self._appr_body:
+            return
+        self._appr_body = hit.body
+        self.n["approach"] += 1
+        for s in self.states:
+            if s.spec.kind == "move" and not s.fired and self.n["approach"] == s.nth:
+                self._fire(s, approach=self.n["approach"], cls=hit.cls)
+                s.info.update(self._displace(hit, s))
+                s.active = False
+                s.t_end = self.cell.t
+
+    def _displace(self, it, s: _FState) -> dict:
+        c = self.cell
+        cid = c.s.cid
+        pos, quat = pb.getBasePositionAndOrientation(it.body, physicsClientId=cid)
+        others = [np.array(pb.getBasePositionAndOrientation(o.body, physicsClientId=cid)[0][:2])
+                  for o in c.items if o is not it and not o.done]
+        d = float(s.level)
+        best, best_m = None, -np.inf
+        for j in range(6):
+            ph = s.phi + j * np.pi / 3
+            xy = np.array(pos[:2]) + d * np.array([np.cos(ph), np.sin(ph)])
+            mg = 0.035
+            inside = ZONE[0] + mg <= xy[0] <= ZONE[1] - mg and ZONE[2] + mg <= xy[1] <= ZONE[3] - mg
+            m = min((float(np.linalg.norm(xy - o)) for o in others), default=1.0)
+            score = m if inside else m - 1.0
+            if inside and m >= 0.075:
+                best = (xy, ph)
+                break
+            if score > best_m:
+                best, best_m = (xy, ph), score
+        xy, ph = best
+        pb.resetBasePositionAndOrientation(it.body, [float(xy[0]), float(xy[1]), pos[2]], quat,
+                                          physicsClientId=cid)
+        pb.resetBaseVelocity(it.body, [0, 0, 0], [0, 0, 0], physicsClientId=cid)
+        return {"d": d, "phi": float(ph), "from": [float(v) for v in pos[:2]], "to": [float(v) for v in xy]}
+
+    # ------------------------------------------------------------ 統計／還原
+    def stats(self) -> list[dict]:
+        return [{"kind": s.spec.kind, "perm": s.spec.perm, "nth": s.nth, "fired": s.fired, "t_fire": s.t_fire,
+                 "t_end": s.t_end, "duration": s.duration, "level": s.level, **s.info} for s in self.states]
+
+    def close(self):
+        if not self.installed:
+            return
+        g = self.cell.s.g
+        g.close, g.open = self._oc, self._oo
+        self.cell.s.wc.pre_step = self._pre
+        self.installed = False
+
+
+# ---------------------------------------------------------------------- 理論模型
+def reclose_needed(D: float, T_g: float = T_GRIP_WAIT, t_reopen: float = 0.2, t_cl: float = 0.006) -> int:
+    """暫態 no_close（持續 D）下的失敗閉合次數。第 a 次閉合在 t_a = a·T_c（T_c = T_g + t_reopen）發出、
+    t_a + T_g 檢查；故障在 D 結束時重新套用閉合指令，需 t_cl 才夾穩。
+    成功的嘗試 a* = ⌈(D − T_g + t_cl)/T_c⌉（≥ 0）。t_cl = 6 ms 取自 T208c 實測閉合時間（40 N、無負載）；
+    T208d 掃描中 D = 1.878 s 的回合在檢查前 22 ms 才結束故障仍夾穩，佐證 t_cl < 22 ms。"""
+    T_c = T_g + t_reopen
+    return max(0, math.ceil((D - T_g + t_cl) / T_c - 1e-9))
+
+
+def open_wait(D: float, T_rel: float = T_REL_WAIT, t_poll: float = 0.5, t_op: float = 0.02) -> float:
+    """暫態 no_open（持續 D，從張開指令起算）下守護者在放置點的額外等待：Executor 已等 T_rel，
+    之後每 t_poll 檢查一次，故障結束重新套用張開、t_op 後指行程 < s_open。"""
+    if D + t_op <= T_rel:
+        return 0.0
+    return math.ceil((D + t_op - T_rel) / t_poll - 1e-9) * t_poll
+
+
+# ---------------------------------------------------------------------- 守護工作站
+class PartLost(Exception):
+    """持握中指行程異常（掉落/滑脫）。"""
+
+
+class Escalated(Exception):
+    """無法自動恢復、已升級（安全停止）。"""
+
+
+@dataclass
+class GuardConfig:
+    guard: bool = True
+    s_tol: float = 0.004  # 持握中指行程偏離 [m]
+    s_stuck: float = 0.002  # 閉合後行程 < 此值 → 指未動作
+    eff_block: float = 0.5  # 指未動作且出力 > 0.5 F → 機構被擋（非驅動器故障）
+    s_open: float = 0.002  # 張開後行程 > 此值 → 未張開
+    n_close: int = 6  # 閉合嘗試上限（含第一次）
+    t_reopen: float = 0.2
+    t_wait_open: float = 4.0
+    t_poll: float = 0.5
+    check_every: int = 5  # 持握監控週期（子步）
+
+
+@dataclass
+class GuardCell(TaskCell):
+    gcfg: GuardConfig = field(default_factory=GuardConfig)
+    inject: tuple = ()  # CellFault（名稱避開 TendCell.faults 紀錄）
+
+    def __post_init__(self):
+        super().__post_init__()
+        self.alarms: list[dict] = []
+        self.operator: list[dict] = []
+        self.recoveries: list[dict] = []
+        self.blocked = False
+        self.gripper_fault: str | None = None
+        self._cur_skill: str | None = None
+        self._hold_s: float | None = None
+        self._grip_ctx: dict | None = None
+        self._kmon = 0
+        self.inj = CellFaultInjector(self, self.inject, self.ccfg.seed)
+        if self.gcfg.guard:
+            ex = self.ex
+            self._ex_grip, self._ex_run_one = ex._grip, ex.run_one
+            ex._grip, ex.run_one = self._grip_guard, self._run_one_guard
+            g = self.s.g
+            self._g_open = g.open
+            g.open = self._open_guard
+            wc = self.s.wc
+            self._pre_inner = wc.pre_step
+            wc.pre_step = self._pre_guard
+
+    def close(self):
+        self.inj.close()
+        super().close()
+
+    # ------------------------------------------------------------ 感測
+    def stroke(self) -> float:
+        """指位置編碼器：兩指閉合行程平均 [m]（0 = 全開）。"""
+        return float(np.mean(self.s.g.finger_pos()))
+
+    def finger_effort(self) -> float:
+        """指驅動器出力（馬達電流的等效量）：兩指關節實際施加力的平均絕對值 [N]。"""
+        js = pb.getJointStates(self.s.sim.id, self.s.g.fingers, physicsClientId=self.s.cid)
+        return float(np.mean([abs(x[3]) for x in js]))
+
+    def _alarm(self, kind, **info):
+        self.alarms.append({"t": self.t, "kind": kind, "skill": self._cur_skill, **info})
+
+    def _call_operator(self, why, **info):
+        self.operator.append({"t": self.t, "why": why, "skill": self._cur_skill, **info})
+
+    def _recov(self, kind, **info):
+        self.recoveries.append({"t": self.t, "kind": kind, "skill": self._cur_skill, **info})
+
+    # ------------------------------------------------------------ 監控 hook
+    def _open_guard(self, force: float = 50.0):
+        self._hold_s = None  # 任何張開指令即解除持握監控
+        self._g_open(force)
+
+    def _pre_guard(self):
+        self._kmon += 1
+        if self._hold_s is not None and self._kmon % self.gcfg.check_every == 0:
+            s = self.stroke()
+            if abs(s - self._hold_s) > self.gcfg.s_tol:
+                hold = self._hold_s
+                self._hold_s = None
+                self._alarm("lost", stroke_mm=s * 1e3, hold_mm=hold * 1e3)
+                raise PartLost()
+        self._pre_inner()
+
+    def _grip_guard(self, i, c):
+        gc = self.gcfg
+        t0 = self.t
+        for a in range(gc.n_close):
+            try:
+                res = self._ex_grip(i, c)
+            except CommandError:
+                s = self.stroke()
+                if s >= gc.s_stuck:  # 指有閉合 → 落空，交給技能層（重新觀測/重抓）
+                    raise
+                eff = self.finger_effort()
+                if eff > gc.eff_block * c["force"]:
+                    # 指沒動但馬達在出力（電流飽和）→ 機構被擋（例如物件被推到指墊下方），不是驅動器故障：
+                    # 交給技能層（張爪上升、重拍、重抓）
+                    self._alarm("blocked", attempt=a + 1, stroke_mm=s * 1e3, effort_N=eff)
+                    raise
+                self._alarm("no_close", attempt=a + 1, stroke_mm=s * 1e3, effort_N=eff)
+                self.s.g.open()
+                self.s.wait(gc.t_reopen)
+                continue
+            self._hold_s = self.stroke()
+            tcp = self.tcp()
+            self._grip_ctx = {"xy": (float(tcp[0]), float(tcp[1])), "body": self.s.g.obj, "t": self.t}
+            if a > 0:
+                self._recov("reclose", attempts=a, t_lost=self.t - t0)
+            return res
+        self.gripper_fault = "no_close"
+        self._call_operator("gripper_fault", mode="no_close", attempts=gc.n_close)
+        raise CommandError(i, "grip", "GRIP_EMPTY", "夾爪閉合無動作（已升級）")
+
+    def _run_one_guard(self, i, c):
+        if c["cmd"] != "release":
+            return self._ex_run_one(i, c)
+        self._hold_s = None
+        res = self._ex_run_one(i, c)
+        s = self.stroke()
+        if s <= self.gcfg.s_open:
+            return res
+        gc = self.gcfg
+        self._alarm("no_open", stroke_mm=s * 1e3)
+        t0 = self.t
+        while self.t - t0 < gc.t_wait_open - 1e-9:
+            self.s.g.open()
+            self.s.wait(gc.t_poll)
+            if self.stroke() <= gc.s_open:
+                break
+        self.ex.t = self.t
+        if self.stroke() > gc.s_open:
+            self.gripper_fault = "no_open"
+            self._call_operator("gripper_fault", mode="no_open", waited=self.t - t0)
+            raise Escalated("no_open")
+        self._recov("wait_open", waited=self.t - t0)
+        return res
+
+    # ------------------------------------------------------------ 技能包裝
+    def _wrap(self, name, fn, *a):
+        self._cur_skill = name
+        t0 = self.t
+        try:
+            r = fn(*a)
+            # 技能中升級（夾爪故障）→ 回傳 RUNNING，讓下一次 tick 由根部 gripper_ok 立即停止整棵樹
+            # （回傳 FAILURE 會讓 Fallback 在同一次 tick 繼續嘗試其他技能）
+            return bt.Status.RUNNING if self.gripper_fault is not None else r
+        except PartLost:
+            ok = self._recover_lost(name, t0)
+            self._record(name, t0, False, lost=True)
+            return bt.Status.RUNNING if ok else False
+        except Escalated:
+            q = self.s.sim.get_state()[0]
+            self.s._hold(q)
+            self.ex.t = self.t
+            self._record(name, t0, False, escalated=True)
+            return bt.Status.RUNNING
+        finally:
+            self._cur_skill = None
+
+    def sk_sort(self, bb, det):
+        return self._wrap("sort", super().sk_sort, bb, det)
+
+    def sk_refill(self, bb, det):
+        return self._wrap("refill", super().sk_refill, bb, det)
+
+    def sk_load(self, bb):
+        return self._wrap("load", super().sk_load, bb)
+
+    def sk_unload(self, bb):
+        return self._wrap("unload", super().sk_unload, bb)
+
+    def _fail(self, it):
+        if self.gcfg.guard:
+            self._alarm("pick_fail", cls=it.cls, fails=it.fails + 1)
+        super()._fail(it)
+
+    # ------------------------------------------------------------ 失手恢復
+    def _src(self, xy) -> str:
+        x, y = xy
+        h = S.TRAY_PITCH / 2 + S.POCKET / 2 + 0.01
+        if abs(x - S.TRAY_C[0]) < h and abs(y - S.TRAY_C[1]) < h:
+            return "tray"
+        if y < -0.37:
+            return "machine"
+        return "bench"
+
+    def _recover_lost(self, skill, t0) -> bool:
+        s = self.s
+        t_det = self.t
+        q = s.sim.get_state()[0]
+        s._hold(q)  # 停止：設定點＝目前姿態（零速度）
+        s.wait(0.2)
+        s.g.open()
+        s.wait(0.3)
+        self.ex.holding = False
+        self.held = None
+        self.cc.detach()
+        self.cc.set_movable([])
+        self.ex.t = self.t
+        ctx = self._grip_ctx or {"xy": tuple(self.tcp()[:2]), "body": s.g.obj}
+        src = self._src(ctx["xy"])
+        tcp = self.tcp()
+        if src == "machine" or tcp[1] < -0.37:
+            self.lin((float(tcp[0]), float(tcp[1]), Z_ENTRY), "lost_up")
+            self.lin(P_OUT, "lost_exit")
+        else:
+            self.lin((float(tcp[0]), float(tcp[1]), max(float(tcp[2]), Z_CLEAR)), "lost_up")
+        body = ctx["body"]
+        it = next((x for x in self.items if x.body == body), None)
+        part = next((p for p in self.parts if p.body == body), None)
+        info = {"src": src, "t_detect": t_det, "skill": skill}
+        ok = False
+        if src == "bench" and it is not None:
+            self._dirty = True
+            self._camera()
+            n_det = sum(1 for d in self.dets if d.consistent and d.cls == it.cls)
+            n_exp = sum(1 for x in self.items if x.cls == it.cls and not x.done
+                        and x.fails < self.ccfg.max_fail and not getattr(x, "lost", False))
+            info.update(n_det=n_det, n_exp=n_exp, cls=it.cls)
+            ok = n_det >= n_exp
+            if not ok:
+                it.done, it.lost = True, True
+        elif src == "tray" and part is not None:
+            cs = S.pocket_centers()
+            k = int(np.argmin([np.hypot(ctx["xy"][0] - x, ctx["xy"][1] - y) for x, y in cs]))
+            ok = bool(self.tray_presence()[k])
+            info.update(pocket=k)
+            if ok:
+                part.pocket = k
+            else:
+                part.pocket = -2
+        elif src == "machine" and part is not None:
+            # 下料抬升中掉回虎鉗：再夾緊，以 T112 鉗口位置窗＋座面檢知確認零件仍在虎鉗
+            # （夾緊同時把零件推回基準），
+            # 成立則恢復為「加工完成待下料」，由行為樹重新下料；否則鬆鉗、封鎖機台並升級
+            m = self.m
+            m.clamp(part.body)
+            self.wait_until(lambda: m.sig("clamped"), 5.0, "reclamp")
+            chk = m.check()
+            info.update(check=chk)
+            ok = bool(chk["ok"])
+            if ok:
+                self.vise_part = part
+                m.done = True
+                m.set_sig("cycle_done", True)
+            else:
+                m.unclamp()
+                self.wait_until(m.unclamped, 5.0, "reclamp_open")
+                m.part = None
+                self.blocked = True
+                part.pocket = -2
+                info.update(blocked=True)
+        else:
+            self.blocked = self.blocked or src == "machine"
+        self._dirty = True
+        info["t_recovered"] = self.t
+        if ok:
+            self._recov("relocate", **info)
+        else:
+            self._call_operator("part_lost", **info)
+        return ok
+
+    # ------------------------------------------------------------ 任務層覆寫
+    def machine_state(self):
+        if getattr(self, "blocked", False):
+            return "BLOCKED", 0.0
+        return super().machine_state()
+
+    def observe(self, bb):
+        super().observe(bb)
+        if not self.gcfg.guard:
+            return
+        for it in self.items:
+            if not it.done and it.fails >= self.ccfg.max_fail and not getattr(it, "escalated", False):
+                it.escalated = True
+                self._call_operator("pick_failed", cls=it.cls, fails=it.fails)
+
+    def all_done(self, bb) -> bool:
+        if getattr(self, "blocked", False):
+            done = not bb["holding"] and not any(self._grasp_psi(d) is not None for d in bb["sortable"])
+        else:
+            done = super().all_done(bb)
+        if done and self.gcfg.guard:
+            self._verify_end()
+        return done
+
+    def _verify_end(self):
+        """完工前盤點（只讀相機）：T208a 的「完成」只看一致偵測（類別高度/形狀相符）。
+        物件被推倒或卡在鄰物上時偵測不一致或無抓取候選，樹會誤判完成（T208d 掃描中 move 情境的靜默失敗）。
+        取料區仍有任何偵測 → 升級。"""
+        if getattr(self, "_end_checked", False):
+            return
+        self._end_checked = True
+        if self.dets:
+            self._call_operator("unverified_remaining", n=len(self.dets),
+                                objs=[(d.cls, bool(d.consistent), round(d.height * 1e3, 1))
+                                      for d in self.dets])
+
+    def _no_action(self, bb) -> bool:
+        """安全網：T208a 樹在無可行動作時回傳 FAILURE（停住、無診斷）→ 呼叫人員並列出剩餘工作。"""
+        self._call_operator("no_feasible_action", machine=bb["machine"], tray=int(sum(bb["tray"])),
+                            bench_red=len(bb["bench_red"]), sortable=len(bb["sortable"]),
+                            n_dets=len(self.dets))
+        return False
+
+    def run(self) -> dict:
+        if not self.gcfg.guard:
+            m = super().run()
+            m["tree_status"] = "SUCCESS" if m["tree_ok"] else ("TIMEOUT" if self.t - self.t_start
+                                                              > self.ccfg.t_limit else "FAILURE")
+            return self._guard_metrics(m)
+        bb: dict = {}
+        inner = build_tree(self, fit_check=self.ccfg.policy != "greedy")
+        root = bt.Sequence("guarded_root", [
+            bt.Condition("gripper_ok", lambda b: self.gripper_fault is None),
+            bt.Fallback("work_or_escalate", [inner, bt.Action("do_escalate", self._no_action)])])
+        st, tr = bt.run_tree(root, bb, lambda: self.t, max_ticks=5000, before_tick=self.observe,
+                             t_limit=self.ccfg.t_limit)
+        if st is bt.Status.RUNNING:
+            self._call_operator("timeout", t_limit=self.ccfg.t_limit)
+        self.trace = tr
+        self.t_done = self.t
+        m = self.cell_metrics(st is bt.Status.SUCCESS)
+        m["tree_status"] = st.value if st is not bt.Status.RUNNING else "TIMEOUT"
+        return self._guard_metrics(m)
+
+    def _guard_metrics(self, m: dict) -> dict:
+        all_ok = m["n_correct"] == m["n_items"]
+        esc = bool(self.operator)
+        if all_ok and not esc and m["tree_ok"]:
+            outcome = "success"
+        elif esc:
+            outcome = "escalated"
+        elif m["tree_ok"]:
+            outcome = "silent"
+        else:
+            outcome = "halted"
+        m.update(guard=self.gcfg.guard, outcome=outcome, alarms=self.alarms, operator=self.operator,
+                 recoveries=self.recoveries, faults=self.inj.stats(), counts=dict(self.inj.n),
+                 blocked=self.blocked, gripper_fault=self.gripper_fault)
+        return m
+
+
+# ---------------------------------------------------------------------- 情境與執行
+# 標稱回合事件數（3 上料＋3 下料＋1 補料＋4 分類；取料區 5 件）
+N_EVENTS = {"no_close": 11, "no_open": 11, "drop": 11, "move": 5}
+
+
+def scenarios(seed: int | None = None) -> dict[str, list[CellFault]]:
+    """T208d 評估情境（每回合一個故障）。seed 給定時觸發序號分層：nth = (seed − 1) mod N + 1
+    （seed 1–11 → 每個夾爪閉合/張開/抬升事件、seed 1–5 → 每個取料區下降各被打到一次）；
+    持續時間/延遲/位移量由 [seed, 301, i] 抽樣。seed=None 時 nth 亦隨機（DEFAULT_NTH）。"""
+    def nth(kind):
+        return None if seed is None else (seed - 1) % N_EVENTS[kind] + 1
+
+    return {
+        "nominal": [],
+        "no_close_tr": [CellFault("no_close", nth=nth("no_close"))],
+        "no_close_perm": [CellFault("no_close", nth=nth("no_close"), perm=True)],
+        "drop": [CellFault("drop", nth=nth("drop"))],
+        "no_open_tr": [CellFault("no_open", nth=nth("no_open"))],
+        "move": [CellFault("move", nth=nth("move"))],
+    }
+
+
+def run_guard_cell(seed: int, scenario: str = "nominal", guard: bool = True, T_m: float = 15.0,
+                   t_limit: float = 300.0, **kw) -> dict:
+    faults = tuple(scenarios(seed)[scenario])
+    c = GuardCell(ccfg=CellConfig(policy="bt", seed=seed, T_m=T_m, t_limit=t_limit),
+                  gcfg=GuardConfig(guard=guard),
+                  inject=faults, **kw)
+    try:
+        m = c.run()
+    finally:
+        c.close()
+    m["scenario"] = scenario
+    return m
+
+
+__all__ = ["CELL_KINDS", "CellFault", "CellFaultInjector", "Escalated", "GuardCell", "GuardConfig",
+           "N_EVENTS", "PartLost", "T301_EQUIV", "open_wait", "reclose_needed", "run_guard_cell", "scenarios"]

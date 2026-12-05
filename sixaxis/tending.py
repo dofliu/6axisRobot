@@ -390,6 +390,8 @@ class Machine:
     def _door_move(self, target):
         self.door_target, self.door_t0, self.door_s0 = target, self.t, self.door_s
         self.door_moving = abs(target - self.door_s) > 1e-9
+        if not self.door_moving:  # 已在目標位置（例如門已全開再下開門命令）：信號維持不變
+            return               # （T208d 發現：原本會清掉 door_open 且不再設回，進門互鎖等待 30 s 逾時）
         self.set_sig("door_closed", False)
         self.set_sig("door_open", False)
 
