@@ -86,6 +86,11 @@ imageio/ffmpeg（GIF/MP4）、matplotlib；Phase 3 加入 Gymnasium + Stable-Bas
   T301 新增 kind `obstacle`（中點未建模方塊）。`detect.GroundTruth.final` 的「在手中」改以夾爪指令為準。評估 `scripts/t208c_report.py`＋`t208c_analyse.py`。不改寫 robots/，可平行
 * `sixaxis/guard.py`：T208d 主動判斷整合：`GuardCell(TaskCell)`（`guard=False` 與 T208a 逐位元相同）＝技能內只讀感測監控（指編碼器＋驅動器出力：no_close vs 被擋、持握中 5 ms 失手、張開確認）＋恢復（重閉、原地等張開、失手依來源以相機/料盤存在感測/虎鉗再夾緊再定位）＋升級分支（`gripper_ok`、完工前相機盤點、`do_escalate` 無可行動作安全網、機台 BLOCKED）；
   `CellFaultInjector`/`CellFault`（工作站版 T301：no_close/no_open/drop/move，觸發序號 nth、亂數 [seed, 301, i]；欄位名 `inject`，勿用 `faults`＝TendCell 紀錄）；`scenarios(seed)` 分層 nth、`run_guard_cell`、模型 `reclose_needed`/`open_wait`；評估 `scripts/t208d_report.py`（`--rerun-guard`）＋`t208d_analyse.py`＋`t208d_media.py`。用私有暫存 URDF，可平行
+* `sixaxis/perception.py`：T302 感知閉環：`TableCamera`（RL 工作台 overhead/oblique RGB-D、192 px、Kinect 類深度雜訊 σ_z(r)、機器人自我遮罩、頂面最小外接矩形＋百分位延伸、
+  partial 遮擋旗標；TinyRenderer 像素取樣慣例 x = 2u/n − 1、y = 1 − 2(v+1)/n，用像素中心會有半像素偏差）、`ObjectEstimator`（10 Hz、延遲 50 ms、`prelook` 工件到位預拍、遮擋時保持、
+  持握中以指編碼器＋運動學手上追蹤）、`VirtualCamera`（不渲染理想相機＋標定偏差）、`PerceptionHook(env, mode)`（camera/clean/bias/yawbias，重建 T205 42 維觀測；clean 與
+  `RandPlaceEnv(obs_noise=False)` 逐位元相同；`wrap_policy` 讓腳本讀估測 z0）；評估 `scripts/t302_report.py`、圖與動畫 `scripts/t302_media.py`。不改寫 robots/，可平行；
+  多行程評估請設 `OMP_NUM_THREADS=1`/`OPENBLAS_NUM_THREADS=1`（否則 BLAS 執行緒超額訂閱）
 * `sixaxis/stats.py`：多種子統計（Wilson 成功率區間、種子間平均 ± 標準差與 t 區間、Welch 檢定）；T205 多種子交叉評估 `scripts/t205_seeds.py`（最終等預算版 `scripts/t205_final.py`，最佳模型 `models/T205_best.txt`；T205 的 `_last.zip` 已移除）
 * `tests/`、`scripts/`（報告/動畫產生）、`docs/`（ROADMAP、PROGRESS、test-reports、media）
 

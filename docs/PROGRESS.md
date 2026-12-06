@@ -698,3 +698,56 @@
 - 媒體：docs/media/2026-12-06_T208d.mp4/.gif，及 `_{outcomes,overhead,theory,joint_curves,final_compare,key_*}.png`。
 - 資料：data/2026-12-06_T208d{,_summary,_demo}.json。新增檔案合計 ≈ 7.2 MB。
 - 下一步：Phase 4。T302 感知閉環（相依 T205）為第一個相依皆完成的 `[ ]` 項；T304 高階任務指令現已解鎖。
+
+## 2026-12-06（台北 08:38 排程，開發執行）｜T302a 感知閉環：相機估測取代觀測真值（T302 拆為 a/b；T302a 完成 [x]）
+- 新增 `sixaxis/perception.py`：
+  - `TableCamera`：RL 工作台 RGB-D 相機，192 px，overhead（T111 式）與 oblique（遠端斜視 36°）兩種架設。
+    - 深度雜訊：Kinect 類軸向 σ_z(r) = 0.0012 + 0.0019 (r − 0.4)²（Nguyen 2012）。
+    - 偵測：機器人自我遮罩（分割緩衝等效渲染 URDF）、頂面最小外接矩形＋百分位延伸、partial 遮擋旗標。
+  - `ObjectEstimator`：
+    - 10 Hz 取像、延遲 50 ms；
+    - look-then-move，`prelook` 在工件到位時預拍（暫移基座，逐位元不影響模擬）；
+    - 被擋時保持估測；
+    - 持握中以指編碼器判定，改用 TCP 運動學手上追蹤（齒輪連動中線、指墊貼平 yaw）。
+  - `VirtualCamera`：不渲染的理想相機＋每回合標定偏差，走同一估測器。
+  - `PerceptionHook`：重建 T205 42 維觀測，模式 camera/clean/bias/yawbias；clean 與 `obs_noise=False` 逐位元相同。
+  - 理論函式：`sigma_z`、`quantization_model`（中心 σ ≤ s/√24）、`capture_halfwidth` (80 − w)/2、`bias_place_error`（放置誤差 = 指墊寬度方向偏差分量）。
+- 新發現：TinyRenderer 像素 (u, v) 取樣於 NDC (2u/n − 1, 1 − 2(v+1)/n)。
+  用像素中心反投影有半像素系統偏差：本項 256 px 時 ≈ (1.0, −1.0) mm。T111 `OverheadCamera` 也用中心慣例，偏差約 0.3–0.5 mm/軸，未改動 T111，已記入報告與 CLAUDE.md。
+- 評估 `scripts/t302_report.py`：200 情境（種子 1000–1199，T205 DR 環境）× 10 條件 × 腳本／DR s0–s2／無 DR s0–s2＝9200 回合＋靜態精度 6 組 × 200（4 行程 2395 s）。
+  - 首次執行時 4 行程 × BLAS 多執行緒超額訂閱，慢約 3 倍；已在腳本內設 `OMP_NUM_THREADS=1`。
+  - 腳本 FSM：
+    - 相機預拍、斜視皆 200/200；
+    - 手臂在 home 擋住第一眼 87.5 %（25 敗全部來自第一眼 partial/看不到）；
+    - 固定偏差 5/10/20/30 mm → 100/100/88/18 %；
+    - 放置誤差模型殘差中位 −0.42 mm；抓取容差模型偏保守，屬第一次下降的充分條件。
+  - RL：
+    - DR 76.3 ± 4.3 → 66.3 ± 6.3 %；無 DR 82.7 ± 1.8 → 68.8 ± 4.3 %；各模型 McNemar p ≤ 0.048。
+    - 下降分解（DR）：
+      - 拿掉訓練雜訊（clean）−4.3 點，合併 p = 0.017；
+      - 估測器時序／手上追蹤（ideal）0；
+      - 影像估測＋遮擋保持（cam）−5.7 點，合併 p = 0.004；
+      - 第一眼被擋（cam_live）再 −12.3 點；
+      - 斜視不預拍 64.7 %。
+    - RL 每 1 mm 固定偏差約掉 1 點（0–10 mm）。
+    - 相機實際靜態誤差每軸 σ ≈ 0.2 mm，但 RL 損失等效於約 5 mm 偏差：瓶頸是對觀測分布改變敏感，不是感知精度。
+    - T205 的 i.i.d. 2 mm/2° 雜訊訓練未換到相機穩健度：DR vs 無 DR 在相機下 p = 0.60，下降幅度 p = 0.42。
+  - 一致性：gt 條件與 T207a 逐回合 200/200 × 4 一致。
+- 測試：新增 `tests/test_perception.py` 13 項（含參數化）：
+  - 理論函式；
+  - 兩種架設靜態精度＋無偏（防半像素回歸）；
+  - project/deproject 互逆；
+  - 深度雜訊；
+  - 預拍逐位元；
+  - 遮擋保持；
+  - 延遲時序（瞬移後第 5 步才更新）；
+  - clean 逐位元＋close 還原；
+  - bias 固定偏差且情境不變；
+  - 偏差下放置誤差 = 模型；
+  - 相機＋腳本成功且手上追蹤 < 5 mm；
+  - 腳本讀估測 z0。
+  全套 **438 passed**（525 s，最慢 test_insertion::test_miss_then_spiral_search 33.7 s）、`ruff check` 通過。
+- 報告：docs/test-reports/2026-12-06_T302a.md。
+- 媒體：docs/media/2026-12-06_T302.mp4/.gif，及 `_{success,bias,bins,errors,camera_views,joint_curves,key1-3}.png`。
+- 資料：data/2026-12-06_T302{,_summary,_media}.json。新增檔案合計 ≈ 11 MB（逐回合 JSON 7.3 MB，已壓縮至 6 位有效數字）。
+- 下一步：T302b 感知誤差訓練補強。以估測器在迴路中的誤差模型（隨機偏差 0–10 mm＋遮擋保持＋10 Hz/50 ms）訓練 SAC 3 種子，以 T302a 的 cam 條件評估。
