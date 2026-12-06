@@ -5,8 +5,8 @@
    * T205 DR s0–s2 與腳本 FSM 在 model0（誤差模型、無標定偏差）下的成功率，與 T302a 的 cam（渲染 RGB-D、預拍）逐情境比較；
    * 遮擋模型：cam 回合每張（非預拍、非持握）影像同時記錄渲染偵測器的 partial／看不到與射線遮擋判定
      （T205 DR s0、s2 與腳本，各 50 情境），計算一致率；這些 cam 回合同時與 T302a 逐回合比對（重現檢查）。
-2. 預設（第二輪訓練後）：percept（sac_percept_s0–s2，誤差模型環境從頭訓練）與 asym（sac_percept_asym_s0）在
-   gt／cam／model0／bias10 下評估；old（T205 DR s0–s2，等預算對照）的 gt/cam/bias10 取自 T302a JSON、model0 取自 fidelity JSON。
+2. 預設（第二輪訓練後）：percept（sac_percept_s0–s2，誤差模型環境從頭訓練）在
+   gt／cam／model0／bias10 下評估（非對稱組 sac_percept_asym_s0 第一輪後未續訓，只列訓練紀錄）；old（T205 DR s0–s2，等預算對照）的 gt/cam/bias10 取自 T302a JSON、model0 取自 fidelity JSON。
    統計：Wilson 區間、種子平均 ± 標準差與 t 區間、Welch（percept vs old）、同種子編號配對 McNemar、
    情境層級的落差變化檢定 d_i = (gt − cam)_percept − (gt − cam)_old（Wilcoxon＋t）。
 
@@ -38,15 +38,16 @@ from sixaxis.stats import seed_summary, welch, wilson  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "docs" / "test-reports" / "data"
-TAG = "2026-12-06_T302b"
+TAG = "2026-12-06_T302b"  # 第一輪（誤差模型保真度）
 FID = DATA / f"{TAG}_fidelity.json"
+TAG2 = "2026-12-07_T302b"  # 第二輪後的完整評估
 T302A = DATA / "2026-12-06_T302.json"
 CHUNK = 25
 OLD = ["sac_rand_demo_s0", "sac_rand_demo_s1", "sac_rand_demo_s2"]
 PER = ["sac_percept_s0", "sac_percept_s1", "sac_percept_s2"]
 ASYM = ["sac_percept_asym_s0"]
 GROUPS = {"old": OLD, "percept": PER}
-NEW = PER + ASYM
+NEW = PER  # 非對稱組第一輪後不續訓、存檔未提交 → 只列訓練紀錄，不做 200 情境評估
 CONDS = {
     "gt": {"mode": None},
     "cam": {"mode": "camera", "kw": {"prelook": True}},
@@ -143,7 +144,7 @@ def evaluate():
             for i in range(0, len(C.SEEDS), CHUNK):
                 jobs.append((COST[c["mode"]], (cond, name, C.SEEDS[i:i + CHUNK])))
     res, rt = _run(jobs)
-    return {"tag": TAG, "seeds": [C.SEEDS[0], C.SEEDS[-1]], "conds": CONDS, "results": res, "runtime_s": rt}
+    return {"tag": TAG2, "seeds": [C.SEEDS[0], C.SEEDS[-1]], "conds": CONDS, "results": res, "runtime_s": rt}
 
 
 # ---------------------------------------------------------------- 分析
@@ -230,6 +231,65 @@ def _pooled_mcnemar(res, cond, X, Y):
     return {"pooled": C.mcnemar_exact(a, b), "per_seed": per}
 
 
+FROZEN_MM = 5.0  # 估測誤差門檻：靜態相機誤差每軸 σ ≈ 0.25 mm，> 5 mm 只會來自「物件在看不到時被移動、估測凍結」
+
+
+def _failure(rows):
+    """相機條件的回合分類（依閉合前一步的估測誤差 eclose_xy；從未閉合時為回合末）：成功／失敗且抓取依據的估測
+    誤差 > 5 mm（推到物件、估測凍結）／失敗且從未閉合夾爪／其他失敗。另計估測凍結的比例與條件成功率。
+    （全程最大誤差 exy_max 不能當凍結判據：相機條件成功回合中 89 % 也超過 5 mm；抽樣 DR s2 × 種子 1000–1011
+    （model0）有 10/12 回合最大值出現在閉合之後、7/12 在放開後（估測來源 released、物件落定前不更新）。）"""
+    n = len(rows)
+    ok = np.array([bool(r["success"]) for r in rows])
+    fz = np.array([(r.get("eclose_xy") or 0.0) > FROZEN_MM for r in rows])
+    closed = np.array([bool(r.get("closed")) for r in rows])
+    return {"n": n, "success": float(ok.mean()), "fail_frozen": float(np.mean(~ok & fz)),
+            "fail_noclose": float(np.mean(~ok & ~fz & ~closed)), "fail_other": float(np.mean(~ok & ~fz & closed)),
+            "frozen": float(fz.mean()), "k_frozen": int(fz.sum()),
+            "succ_given_frozen": float(ok[fz].mean()) if fz.any() else None,
+            "succ_given_clean": float(ok[~fz].mean()) if (~fz).any() else None,
+            "exy_max_gt5": float(np.mean([(r.get("exy_max") or 0.0) > FROZEN_MM for r in rows]))}
+
+
+def _logit(p, n):
+    """經驗 logit（Haldane–Anscombe ½ 修正，避免 0 % / 100 %）。"""
+    k = p * n
+    return float(np.log((k + 0.5) / (n - k + 0.5)))
+
+
+def _relative(res, groups, a="gt", conds=("cam", "model0", "bias10")):
+    """落差的尺度問題（基準率效應）：成功率低的策略，絕對落差的上限也小。另以三種尺度比較：
+    * 比值 b/a（保留比例）；* logit 落差 logit(a) − logit(b)（對數勝算比）；
+    * 條件保留率 P(b 成 | a 成) 與救回率 P(b 成 | a 敗)（逐情境配對）。種子層級 Welch。"""
+    out = {}
+    for b in conds:
+        per, G = {}, {}
+        for g, ns in groups.items():
+            ratio, lg, keep, resc = [], [], [], []
+            for n in ns:
+                sa, sb = _succ(res[a][n]), _succ(res[b][n])
+                ss = sorted(sa)
+                xa = np.array([sa[s] for s in ss])
+                xb = np.array([sb[s] for s in ss])
+                pa, pb = xa.mean(), xb.mean()
+                per[n] = {"a": float(pa), "b": float(pb), "ratio": float(pb / pa) if pa > 0 else None,
+                          "logit_gap": _logit(pa, len(ss)) - _logit(pb, len(ss)),
+                          "keep": float(xb[xa].mean()) if xa.any() else None,
+                          "rescue": float(xb[~xa].mean()) if (~xa).any() else None,
+                          "k_a": int(xa.sum()), "k_keep": int((xa & xb).sum()), "k_rescue": int((~xa & xb).sum())}
+                ratio.append(per[n]["ratio"])
+                lg.append(per[n]["logit_gap"])
+                keep.append(per[n]["keep"])
+                resc.append(per[n]["rescue"])
+            G[g] = {"ratio": seed_summary(ratio), "logit_gap": seed_summary(lg), "keep": seed_summary(keep),
+                    "rescue": seed_summary(resc)}
+        X, Y = list(groups)[1], list(groups)[0]  # percept vs old
+        out[b] = {"per_model": per, "groups": G,
+                  "welch": {m: welch(G[X][m]["values"], G[Y][m]["values"])
+                            for m in ("ratio", "logit_gap", "keep", "rescue")}}
+    return out
+
+
 def _training(names):
     out = {}
     for n in names:
@@ -282,19 +342,31 @@ def analyse(M, F):
             A["within"][b][n] = C.mcnemar_exact([g[s] for s in ss], [c[s] for s in ss])
     for cond in ("cam", "model0"):
         A["errors"][cond] = {}
-        for g, ns in {**GROUPS, "asym": ASYM}.items():
+        for g, ns in GROUPS.items():
             rr = [r for n in ns for r in res[cond][n] if r.get("closed")]
             ex = [r["eclose_xy"] for r in rr]
             A["errors"][cond][g] = {"n_closed": len(rr), "exy_med": _q(ex, 50), "exy_p95": _q(ex, 95),
                                     "frac_gt5": float(np.mean(np.array(ex) > 5)) if ex else None}
+    A["relative"] = _relative(res, GROUPS)
+    # 誤差模型保真度在新策略的狀態分布下是否仍成立：cam（渲染）vs model0（誤差模型），各組種子合併配對 McNemar
+    A["cam_vs_model0"] = {}
+    for g, ns in GROUPS.items():
+        a, b = [], []
+        for n in ns:
+            sc, sm = _succ(res["cam"][n]), _succ(res["model0"][n])
+            a += [sc[s] for s in sorted(sc)]
+            b += [sm[s] for s in sorted(sc)]
+        A["cam_vs_model0"][g] = C.mcnemar_exact(a, b)
+    A["failure_cam"] = {n: _failure(res["cam"][n]) for n in [*OLD, *NEW]}
+    A["failure_cam_groups"] = {g: _failure([r for n in ns for r in res["cam"][n]]) for g, ns in GROUPS.items()}
     A["occlusion_new"] = _occ_total([r for n in NEW for r in M["results"]["cam"][n]])
-    A["training"] = _training([*NEW, *OLD])
+    A["training"] = _training([*NEW, *ASYM, *OLD])
     return A
 
 
 def main():
     fid = "--fidelity" in sys.argv
-    path = FID if fid else DATA / f"{TAG}.json"
+    path = FID if fid else DATA / f"{TAG2}.json"
     if "--analyse" in sys.argv:
         M = json.loads(path.read_text())
     else:
@@ -303,7 +375,7 @@ def main():
         path.write_text(json.dumps(M))
     if fid:
         A = analyse_fidelity(M)
-        A["training"] = _training([*NEW, *OLD])
+        A["training"] = _training([*NEW, *ASYM, *OLD])
     else:
         A = analyse(M, json.loads(FID.read_text()))
     A["runtime_s"] = M["runtime_s"]

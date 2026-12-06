@@ -829,3 +829,37 @@
 - 下一步：T302b 第二輪。
   1. `PYTHONPATH=. python3 scripts/t302b_train.py --resume`（35 分鐘）；
   2. `scripts/t302b_report.py` 完整評估。
+
+## 2026-12-07（台北 02:37 排程，開發執行）｜T302b 感知誤差訓練補強（最終）→ T302 完成
+- 環境：新容器重新安裝依賴。pybullet 3.2.7 編譯兩次失敗：
+  1. Debian wheel 0.42 搭配 dist-packages 的 setuptools；
+  2. wheel 0.48 需較新的 setuptools。
+  清理 /usr/local 混雜的 setuptools／wheel 後，以 setuptools 69.5.1＋wheel 0.45.1 成功（`pip wheel` 先建 wheel 再安裝）。torch 2.15 要求 setuptools ≥ 77，只是警告，不影響。
+- 第二輪續訓 `scripts/t302b_train.py --resume`（3 組各 2100 s）：
+  - 最佳 30／20／26 %（約 19.1–19.6 萬步）；第一輪 6／18／8 %，依 QA 修正改為重新追蹤 best。
+  - 第二輪 41–43 步/秒（第一輪 47.5）：第 4 核同時跑 pytest，另有約 12 % CPU steal，報告已註明。
+- 最終評估 `scripts/t302b_report.py`：200 情境 × gt/cam/model0/bias10 × percept s0–s2＝2400 回合，734 s。T205 DR 對照取自 T302a 與保真度 JSON。
+  - 相機條件 percept **16.2 ± 6.3 %** vs T205 DR 66.3 ± 6.3 %（Welch p = 6e-4、McNemar 326:25）；gt 20.2 vs 76.3 %。
+  - 「gt − cam」絕對落差 10.0 → 4.0 點（情境層級 Δ −6.0 [−11.3, −0.7]、Wilcoxon p = 0.028；bias10 −10.2、p = 4e-4）。
+  - 新增尺度分析：比值 cam/gt 0.80 vs 0.87（p = 0.57），落差縮小是基準率效應；logit 尺度 cam 不顯著、bias10 顯著，結論隨尺度改變。
+    條件保留率 P(cam 成 | gt 成) 35 vs 77 %：percept 成敗大多隨機。
+  - 失敗分類（閉合前估測誤差 > 5 mm）：
+    - percept 75.5 % 為估測正常、策略失敗；
+    - 估測凍結 6.7 % vs 7.8 %，未下降。
+    - 最初用全程最大誤差分類是錯的（成功回合也有 84–89 % > 5 mm，多在閉合或放開後），已改正並記錄。
+  - 新策略狀態下遮擋一致率 94.2 %（T205 回合 99.5 %）；政策層級 cam vs model0 43:52，p = 0.41。
+  - **判定無法改善**，原因：
+    - 學習較慢：同牆鐘只有 70 % 步數，同步數 T205 best 32–56 % vs 20–30 %；
+    - 觀測沒有「估測已過時」的資訊。
+  - T302 總結與改進方向寫於報告 §8。
+- 程式：
+  - `scripts/t302b_report.py`：TAG2 輸出 2026-12-07、`_relative` 尺度分析、`_failure` 分類、cam vs model0 檢定；非對稱組不評估。
+  - 新增 `scripts/t302b_final_media.py`。
+- 測試：
+  - 全套 **453 passed**：除 `test_rltrain` 413 passed（726 s，最慢 test_insertion::test_miss_then_spiral_search 50.1 s）＋`test_rltrain` 40 passed；
+  - 刪除 `_last.zip` 後受影響的 4 個檔案重跑 72 passed；
+  - `ruff check` 通過。新增的 3 項為本項 best 模型的 saved-model 參數化測試。
+- 報告：docs/test-reports/2026-12-07_T302b.md（第一輪報告開頭加更新註記）。
+- 媒體：docs/media/2026-12-07_T302b.mp4/.gif（percept s0 種子 1013 成功＋1003 失敗），以及 `_{results,failure,curves,joint_curves,key1-3}.png`。
+- 模型：提交 sac_percept_s0–s2 `_best.zip`（10.5 MB）；刪除 `_last.zip`（歷史 2e418b2 可取回）。新增二進位 ≈ 14 MB（模型 10.5＋媒體 3.3），另有 JSON 2 MB。
+- 下一步：T303 動力學失配穩健度（sim-to-sim）——連桿質量／慣性 ±20 %、摩擦 0.3–1.2、伺服頻寬、延遲掃描；腳本 vs RL（有／無 DR）成功率曲線與失效邊界（可重用 `sixaxis/robust.py`）。

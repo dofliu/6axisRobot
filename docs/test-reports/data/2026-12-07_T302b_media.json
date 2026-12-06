@@ -1,0 +1,1 @@
+{"episodes": [{"model": "sac_percept_s0", "seed": 1013, "success": true, "frames": 161, "exy_max": 3.469988136286985}, {"model": "sac_percept_s0", "seed": 1003, "success": false, "frames": 161, "exy_max": 44.33453140765829}], "frames": 342}

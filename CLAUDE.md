@@ -94,7 +94,7 @@ imageio/ffmpeg（GIF/MP4）、matplotlib；Phase 3 加入 Gymnasium + Stable-Bas
   T302b：`ModelCamera`（不渲染的相機誤差模型：每回合標定偏差＋T302a 實測每張影像誤差 `CAM_ERR`＋`occlusion_grid` 射線遮擋；與渲染偵測器遮擋一致 99.5 %、T205 DR 成功率等價）、
   `PerceptionHook(mode="model", level=b_max)`（無種子 reset 沿用亂數串流＝每回合重抽偏差）、訓練環境 `PerceptRandPlaceEnv`（`gym.make("SixAxisPerceptPlace-v0")`；`privileged=True` 觀測＝[估測 42 | 真值 42]、`percept=None` 為 T205 原觀測）；
   `sixaxis/asym.py` 非對稱 actor-critic（`AsymSACPolicy`、`from_standard`/`to_standard`）；`rltrain.train(init_from=<zip>, warmup_steps=N, asym=True, hparams=...)`（init_from 時 hparams 須在 load 時傳入，已處理）；
-  由收斂模型微調到感知環境會下降（見 T302b 報告），正式訓練為從頭訓練 `scripts/t302b_train.py`（`--resume` 第二輪）；評估 `scripts/t302b_report.py`（`--fidelity` 誤差模型保真度）、
+  由收斂模型微調到感知環境會下降（見 T302b 報告），正式訓練為從頭訓練 `scripts/t302b_train.py`（`--resume` 第二輪；`_last.zip` 已刪除，需由 git 歷史 2e418b2 取回）；評估 `scripts/t302b_report.py`（無參數＝最終 4 條件評估，寫 data/2026-12-07_T302b*.json；`--fidelity` 誤差模型保真度）、最終圖與動畫 `scripts/t302b_final_media.py`、結論：等預算下誤差模型訓練無法改善相機條件（絕對落差縮小是基準率效應，比較落差請同時看比值/條件保留率）；
   圖與動畫 `scripts/t302b_media.py`（需 `PYTHONPATH=.:scripts`）、微調試驗重現 `scripts/t302b_finetune.py`
 * `sixaxis/stats.py`：多種子統計（Wilson 成功率區間、種子間平均 ± 標準差與 t 區間、Welch 檢定）；T205 多種子交叉評估 `scripts/t205_seeds.py`（最終等預算版 `scripts/t205_final.py`，最佳模型 `models/T205_best.txt`；T205 的 `_last.zip` 已移除）
 * `tests/`、`scripts/`（報告/動畫產生）、`docs/`（ROADMAP、PROGRESS、test-reports、media）
