@@ -32,6 +32,31 @@ def test_short_train_save_resume(tmp_path, algo):
     assert ts == sorted(ts)
 
 
+def test_resume_without_best_zip_saves_new_best(tmp_path):
+    """QA 2026-12-06：續訓時上一輪 _best.zip 不存在（T302b 只提交 _last.zip）且 log 的 best 不可能被超過，
+    本輪仍須產生 _best.zip，且 log["best"] 對應本輪存檔、上一輪紀錄移到 best_prev_missing。"""
+    hp = {"learning_starts": 50, "buffer_size": 1000}
+    kw = dict(total_timesteps=128, eval_freq=64, eval_seeds=[5000], models_dir=tmp_path, hparams=hp)
+    train("sac", "ee", **kw)
+    best = tmp_path / "sac_ee_best.zip"
+    best.unlink()
+    lp = tmp_path / "sac_ee_log.json"
+    saved = json.loads(lp.read_text())
+    saved["best"] = {**saved["best"], "success_rate": 2.0}  # 無法超過的舊門檻
+    lp.write_text(json.dumps(saved))
+    log2 = train("sac", "ee", **{**kw, "total_timesteps": 256}, resume=True)
+    assert best.exists()
+    assert log2["best"]["success_rate"] <= 1.0 and log2["best"]["timesteps"] > 128
+    assert log2["best_prev_missing"]["success_rate"] == 2.0
+    # best 存檔仍在時沿用舊門檻（未超過就不覆寫）
+    m0 = best.stat().st_mtime_ns
+    saved = json.loads(lp.read_text())
+    saved["best"] = {**saved["best"], "success_rate": 2.0}
+    lp.write_text(json.dumps(saved))
+    log3 = train("sac", "ee", **{**kw, "total_timesteps": 384}, resume=True)
+    assert best.stat().st_mtime_ns == m0 and log3["best"]["success_rate"] == 2.0
+
+
 def test_wall_budget_stops_training(tmp_path):
     log = train("ppo", "ee", total_timesteps=10**7, wall_budget_s=3.0, eval_freq=10**6, eval_seeds=[5000],
                 models_dir=tmp_path, hparams={"n_steps": 64, "batch_size": 32, "n_epochs": 1})

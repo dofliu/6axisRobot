@@ -336,11 +336,19 @@ def train(
         cur["wall0"] = wall0
     cb = _make_callback(eval_env, eval_seeds, eval_freq, budget, name, models_dir, log, t_start, cur)
     if resume and log["curve"]:
-        cb.best = (log["best"]["success_rate"], log["best"]["return_mean"])
+        if (models_dir / f"{name}_best.zip").exists():
+            cb.best = (log["best"]["success_rate"], log["best"]["return_mean"])
+        elif log.get("best") is not None:
+            # 上一輪的 best 存檔不存在（例如只提交 _last.zip 續訓）：若沿用舊的 best 門檻，本輪評估都未超過時
+            # 不會產生 _best.zip，log["best"] 卻指向不存在的檔案。改為本輪重新追蹤（第一次評估即存檔），
+            # 上一輪紀錄保留在 log["best_prev_missing"]（QA 2026-12-06）
+            log["best_prev_missing"] = log.pop("best")
         cb.next_eval = log["curve"][-1]["timesteps"] + eval_freq
     remaining = max(total_timesteps - model.num_timesteps, 1)
     model.learn(total_timesteps=remaining, callback=cb, reset_num_timesteps=not resume)
     model.save(last)
+    if "best" not in log and "best_prev_missing" in log:  # 本輪沒有任何評估：保留上一輪紀錄
+        log["best"] = log["best_prev_missing"]
     if hasattr(model, "bc_stats"):
         log["bc_stats"] = model.bc_stats
     log["timesteps"] = int(model.num_timesteps)

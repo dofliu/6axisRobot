@@ -46,7 +46,7 @@ imageio/ffmpeg（GIF/MP4）、matplotlib；Phase 3 加入 Gymnasium + Stable-Bas
 * `sixaxis/rlenv.py`：T201 Gymnasium `ReachEnv`（`gym.make("SixAxisReach-v0")`，需先 `import sixaxis.rlenv`）：20 Hz 策略、2 ms 物理子步、
   joint（關節速度）/ee（末端線速度＋姿態保持 DLS）動作 → q_ref 積分 → 計算力矩內環（PyBullet ID）；dense/sparse 獎勵、成功（d<2 cm 且停住）/碰撞終止；
   基準 `PlannerPolicy`（IK＋五次多項式）、`ResolvedRatePolicy`、`RandomPolicy`、`run_episode`（共同指標）、`throughput`。不改寫 robots/，可平行
-* `sixaxis/rltrain.py`：T202 SB3 PPO/SAC 訓練（`train`：固定評估集學習曲線、wall-time 預算、`models/<algo>_<mode>_best/_last.zip` 與 `_log.json`、`resume=True` 續訓；
+* `sixaxis/rltrain.py`：T202 SB3 PPO/SAC 訓練（`train`：固定評估集學習曲線、wall-time 預算、`models/<algo>_<mode>_best/_last.zip` 與 `_log.json`、`resume=True` 續訓（上一輪 `_best.zip` 不存在時本輪重新追蹤 best，舊紀錄移到 `best_prev_missing`）；
   `SB3Policy` 接 `run_episode`、`load`）。需 torch（CPU 版）＋ stable-baselines3；訓練用 `scripts/t202_train.py`（4 組各 1 核平行）。不改寫 robots/，可平行
 * `sixaxis/rlpick.py`：T203 Gymnasium `PickEnv`（`gym.make("SixAxisPick-v0")`，需先 `import sixaxis.rlpick`）：手臂＋T005 夾爪（私有暫存 URDF）＋工作台＋方塊，
   4 維動作（TCP 速度、工具朝下姿態保持＋DLS；a₄>0 夾爪 40 N 閉合）、分段 dense 獎勵（robosuite Lift 式）、成功不終止、碰撞/掉落終止；每回合重建物件以保持決定性；

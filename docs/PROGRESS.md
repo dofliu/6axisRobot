@@ -802,3 +802,30 @@
   1. `PYTHONPATH=. python3 scripts/t302b_train.py --resume`（3 組 35 分鐘）；
   2. `scripts/t302b_report.py` 做 200 情境 gt／cam／model0／bias10 評估與 Welch／McNemar／落差檢定（old 組取自 T302a 與 fidelity JSON）；
   3. 完成 T302b 報告。
+
+## 2026-12-06（台北 20:38 排程，驗證與整備執行）｜QA
+- 全套測試：`ruff check` 通過；pytest **449 passed、0 failed**（756.8 s，與 3 行程重現並行）。最慢 test_insertion::test_miss_then_spiral_search 49.9 s。
+  修正後受影響檔案 50 passed（含新增迴歸測試）→ 全套 450 項。
+- 抽查重現：已抽查清單見 docs/qa/2026-12-06.md，本次新增 2026-12-06_T208d、2026-12-06_T302a。新增 `scripts/qa_t4_repro.py`（3 行程 3326 s）。
+  - T208d 整合版 seed 1–3 × 6 情境 18 回合：與報告 JSON 逐位元相同。
+  - T208d **保留 seed 12–22** × 6 情境 × 2 方法＝132 回合：
+    - 暫態合計整合 **88.6 %**（39/44，與報告相同），T208a 56.8 %；
+    - 靜默 13 → 0、停機 6 → 0；McNemar 14/0，p = 1.2e-4；
+    - 永久 no_close 11/11 於 4.2 s 升級；重試／等待模型 11/11；
+    - 推移的 4 次升級只由事後加入的完工前盤點抓到。
+    → 三項事後修正可外推，不是對評估 seed 調參。
+  - T302a 5 組 × 種子 1000–1024＝125 回合：成敗與取像數 125/125 一致，連續量差 ≤ 4.8e-6（JSON 6 位有效數字捨入）。
+- 審查：T208d 主表、T302a 全表與檢定、T302b 保真度與訓練表皆由 JSON／log 重算一致。
+  - **修正**：`rltrain.train(resume=True)` 在 `_best.zip` 不存在時沿用舊 best 門檻。T302b 第一輪未提交 best，若第二輪評估未超過門檻就不會產生 best 存檔。
+    改為本輪重新追蹤，舊紀錄移到 `best_prev_missing`，並新增迴歸測試（修正前失敗）。
+  - 補註：
+    - T302b 遮擋一致率的基準率 98.4 %，κ = 0.87、特異度 155/155；
+    - T302a clean→ideal 平均相同但 22 % 回合翻轉；
+    - T208d 保留 seed 結果。
+  - 不新增 Fxxx。
+- Repo：.git 390 MB、models 104 MB、docs/media 204 MB。今日新增二進位 6.5／3.8／12.5 MB，皆 ≤ 15 MB。
+  下次 T302b 收尾建議刪除 `_last.zip`、只提交 best，否則會超過 15 MB。
+- 報告：docs/qa/2026-12-06.md。
+- 下一步：T302b 第二輪。
+  1. `PYTHONPATH=. python3 scripts/t302b_train.py --resume`（35 分鐘）；
+  2. `scripts/t302b_report.py` 完整評估。
