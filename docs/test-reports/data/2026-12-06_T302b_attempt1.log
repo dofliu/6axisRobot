@@ -1,0 +1,19 @@
+# T302b 第一次嘗試（由 T205 DR 最終模型微調；sac_percept_s* 此處為微調組，與之後從頭訓練的同名模型不同；sac_rand_ft_s* 為原環境微調對照組）
+[sac_percept_s0] t=       1 wall=   62.4s succ=0.56 ret=  565.84 d=   nanmm h=   0.0mm
+[sac_percept_s0] t=   10000 wall=  396.0s succ=0.32 ret=  336.55 d=   nanmm h=   0.0mm
+[sac_percept_s0] t=   20000 wall=  721.9s succ=0.24 ret=  325.91 d=   nanmm h=   0.0mm
+[sac_percept_s1] t=       1 wall=   53.0s succ=0.72 ret=  598.51 d=   nanmm h=   0.0mm
+[sac_percept_s1] t=   10000 wall=  387.5s succ=0.30 ret=  340.71 d=   nanmm h=   0.0mm
+[sac_percept_s1] t=   20000 wall=  725.7s succ=0.44 ret=  420.39 d=   nanmm h=   0.0mm
+[sac_percept_s2] t=       1 wall=   56.4s succ=0.66 ret=  585.54 d=   nanmm h=   0.0mm
+[sac_percept_s2] t=   10000 wall=  402.1s succ=0.34 ret=  356.64 d=   nanmm h=   0.0mm
+[sac_percept_s2] t=   20000 wall=  728.0s succ=0.24 ret=  290.53 d=   nanmm h=   0.0mm
+[sac_rand_ft_s0] t=       1 wall=   38.3s succ=0.76 ret=  655.94 d=   nanmm h=   0.0mm
+[sac_rand_ft_s0] t=   10000 wall=  351.6s succ=0.22 ret=  296.34 d=   nanmm h=   0.0mm
+[sac_rand_ft_s0] t=   20000 wall=  650.8s succ=0.28 ret=  306.54 d=   nanmm h=   0.0mm
+[sac_rand_ft_s1] t=       1 wall=   41.7s succ=0.82 ret=  667.73 d=   nanmm h=   0.0mm
+[sac_rand_ft_s1] t=   10000 wall=  351.6s succ=0.48 ret=  435.22 d=   nanmm h=   0.0mm
+[sac_rand_ft_s1] t=   20000 wall=  643.4s succ=0.52 ret=  489.92 d=   nanmm h=   0.0mm
+[sac_rand_ft_s2] t=       1 wall=   36.5s succ=0.86 ret=  702.68 d=   nanmm h=   0.0mm
+[sac_rand_ft_s2] t=   10000 wall=  341.2s succ=0.54 ret=  498.13 d=   nanmm h=   0.0mm
+[sac_rand_ft_s2] t=   20000 wall=  627.3s succ=0.42 ret=  437.56 d=   nanmm h=   0.0mm

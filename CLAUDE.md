@@ -91,6 +91,11 @@ imageio/ffmpeg（GIF/MP4）、matplotlib；Phase 3 加入 Gymnasium + Stable-Bas
   持握中以指編碼器＋運動學手上追蹤）、`VirtualCamera`（不渲染理想相機＋標定偏差）、`PerceptionHook(env, mode)`（camera/clean/bias/yawbias，重建 T205 42 維觀測；clean 與
   `RandPlaceEnv(obs_noise=False)` 逐位元相同；`wrap_policy` 讓腳本讀估測 z0）；評估 `scripts/t302_report.py`、圖與動畫 `scripts/t302_media.py`。不改寫 robots/，可平行；
   多行程評估請設 `OMP_NUM_THREADS=1`/`OPENBLAS_NUM_THREADS=1`（否則 BLAS 執行緒超額訂閱）
+  T302b：`ModelCamera`（不渲染的相機誤差模型：每回合標定偏差＋T302a 實測每張影像誤差 `CAM_ERR`＋`occlusion_grid` 射線遮擋；與渲染偵測器遮擋一致 99.5 %、T205 DR 成功率等價）、
+  `PerceptionHook(mode="model", level=b_max)`（無種子 reset 沿用亂數串流＝每回合重抽偏差）、訓練環境 `PerceptRandPlaceEnv`（`gym.make("SixAxisPerceptPlace-v0")`；`privileged=True` 觀測＝[估測 42 | 真值 42]、`percept=None` 為 T205 原觀測）；
+  `sixaxis/asym.py` 非對稱 actor-critic（`AsymSACPolicy`、`from_standard`/`to_standard`）；`rltrain.train(init_from=<zip>, warmup_steps=N, asym=True, hparams=...)`（init_from 時 hparams 須在 load 時傳入，已處理）；
+  由收斂模型微調到感知環境會下降（見 T302b 報告），正式訓練為從頭訓練 `scripts/t302b_train.py`（`--resume` 第二輪）；評估 `scripts/t302b_report.py`（`--fidelity` 誤差模型保真度）、
+  圖與動畫 `scripts/t302b_media.py`（需 `PYTHONPATH=.:scripts`）、微調試驗重現 `scripts/t302b_finetune.py`
 * `sixaxis/stats.py`：多種子統計（Wilson 成功率區間、種子間平均 ± 標準差與 t 區間、Welch 檢定）；T205 多種子交叉評估 `scripts/t205_seeds.py`（最終等預算版 `scripts/t205_final.py`，最佳模型 `models/T205_best.txt`；T205 的 `_last.zip` 已移除）
 * `tests/`、`scripts/`（報告/動畫產生）、`docs/`（ROADMAP、PROGRESS、test-reports、media）
 

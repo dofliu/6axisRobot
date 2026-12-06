@@ -223,3 +223,127 @@ def test_scripted_policy_reads_estimate():
         assert seen == [0.5] and e.z_obj0 != 0.5
     finally:
         e.close()
+
+
+# ---------------------------------------------------------------- T302b：誤差模型相機與訓練環境
+def test_occlusion_grid():
+    """頂面外擴網格：四角在 ±(L/2 + m, w/2 + m)、z = h/2，間距 ≤ step，隨物件旋轉。"""
+    R = P.rotz(0.3)
+    pts = P.occlusion_grid([0.5, 0.1, 0.8], R, (0.09, 0.04, 0.05), margin=0.008, step=0.008)
+    loc = (pts - [0.5, 0.1, 0.8]) @ R
+    assert np.allclose(loc[:, 2], 0.025)
+    assert loc[:, 0].min() == pytest.approx(-0.053) and loc[:, 0].max() == pytest.approx(0.053)
+    assert loc[:, 1].min() == pytest.approx(-0.028) and loc[:, 1].max() == pytest.approx(0.028)
+    xs, ys = np.unique(np.round(loc[:, 0], 9)), np.unique(np.round(loc[:, 1], 9))
+    assert np.diff(xs).max() <= 0.008 + 1e-12 and np.diff(ys).max() <= 0.008 + 1e-12
+
+
+def test_model_mode_without_errors_equals_ideal():
+    """model 模式關掉每張影像誤差與遮擋、偏差 0：觀測與 bias level 0（理想相機）逐位元相同。"""
+    e = RandPlaceEnv(dr=True)
+    try:
+        acts = np.random.default_rng(2).uniform(-1, 1, (40, 5))
+
+        def run(**kw):
+            hook = P.PerceptionHook(e, prelook=True, **kw)
+            o, _ = e.reset(seed=1005)
+            out = np.array([o] + [e.step(a)[0] for a in acts])
+            hook.close()
+            return out
+
+        ref = run(mode="bias", level=0.0)
+        assert np.array_equal(ref, run(mode="model", level=0.0, cam_noise=False, occlusion=False))
+        assert not np.array_equal(ref, run(mode="model", level=0.0))  # 有影像誤差時不同
+    finally:
+        e.close()
+
+
+def test_model_occlusion_matches_rendered(env):
+    """射線遮擋模型 vs 渲染偵測器（partial 或看不到）：手臂在 home 的 12 個情境＋夾爪在物件正上方。"""
+    c = P.TableCamera("overhead", depth_noise=False)
+    mc = P.ModelCamera(env, noise=False)
+    agree, n_occ = 0, 0
+    for s in range(1000, 1012):
+        env.reset(seed=s)
+        d = c.detect(env.cid, env.body)
+        real = d is None or d.partial
+        n_occ += real
+        agree += real == mc.occluded(env.cid, env.body)
+    assert agree >= 11 and 0 < n_occ < 12  # 兩類都出現
+    env.reset(seed=1001)
+    po = env.last["po"]
+    q = env.robot.ik(tcp_pose(po + [0, 0, 0.08 + env.part.size[2] / 2]), env.q_home)[0]
+    env.pbr.set_state(q, np.zeros(6))
+    d = c.detect(env.cid, env.body)
+    assert (d is None or d.partial) and mc.occluded(env.cid, env.body)
+    assert not mc.detect(env.cid, env.body, hide=True).partial  # 預拍不判遮擋
+
+
+def test_model_camera_noise_statistics(env):
+    """每張影像誤差符合 T302a 實測：位置每軸 σ ≈ 0.25 mm、L/w 偏差 −0.72/−0.36 mm（2000 張）。"""
+    env.reset(seed=1003)
+    mc = P.ModelCamera(env, occlusion=False)
+    mc.seed(7)
+    L, w, _ = env.part.size
+    D = [mc.detect(env.cid, env.body) for _ in range(2000)]
+    po = env.last["po"]
+    exy = np.array([d.xy - po[:2] for d in D])
+    assert np.allclose(exy.mean(0), 0, atol=3e-5) and np.allclose(exy.std(0), 0.25e-3, rtol=0.08)
+    assert np.mean([d.L - L for d in D]) == pytest.approx(-0.72e-3, abs=5e-5)
+    assert np.mean([d.w - w for d in D]) == pytest.approx(-0.36e-3, abs=5e-5)
+
+
+def test_model_mode_bias_sampling():
+    """model 模式偏差：同種子可重現；SB3 式的無種子 reset 每回合重抽，|b| ~ U(0, level)。"""
+    e = P.PerceptRandPlaceEnv(level=0.01)
+    try:
+        e.reset(seed=1000)
+        b0 = e.hook.b.copy()
+        e.reset(seed=1000)
+        assert np.array_equal(e.hook.b, b0)
+        mags = []
+        for _ in range(40):
+            e.reset()
+            mags.append(np.linalg.norm(e.hook.b))
+        mags = np.array(mags)
+        assert mags.max() <= 0.01 and len(np.unique(mags)) == 40
+        assert 0.003 < mags.mean() < 0.007  # U(0, 10 mm) 平均 5 mm
+    finally:
+        e.close()
+
+
+def test_model_estimate_held_while_occluded():
+    """訓練環境：夾爪擋住物件時，物件被移動 2 cm 估測仍保持；關掉遮擋則跟上（10 Hz＋50 ms 內）。"""
+    out = {}
+    for occ in (True, False):
+        e = P.PerceptRandPlaceEnv(level=0.0, hook_kw={"occlusion": occ, "cam_noise": False})
+        try:
+            e.reset(seed=1001)
+            po = e.last["po"]
+            q = e.robot.ik(tcp_pose(po + [0, 0, 0.08 + e.part.size[2] / 2]), e.q_home)[0]
+            e.pbr.set_state(q, np.zeros(6))
+            e.q_ref = q.copy()
+            e.step(np.zeros(5))
+            p0 = e.obs_m["po"].copy()
+            _, qo = pb.getBasePositionAndOrientation(e.obj, physicsClientId=e.cid)
+            pb.resetBasePositionAndOrientation(e.obj, [po[0], po[1] + 0.02, po[2]], qo, physicsClientId=e.cid)
+            for _ in range(4):
+                e.step(np.zeros(5))
+            out[occ] = np.linalg.norm(e.obs_m["po"][:2] - p0[:2])
+        finally:
+            e.close()
+    assert out[True] < 1e-3 and out[False] > 0.015
+
+
+def test_percept_env_gym_make():
+    import gymnasium as gym
+
+    e = gym.make("SixAxisPerceptPlace-v0")
+    try:
+        o, _ = e.reset(seed=1000)
+        assert o.shape == (42,) and e.observation_space.contains(o)
+        o2, r, term, trunc, info = e.step(e.action_space.sample())
+        assert o2.shape == (42,) and np.isfinite(r)
+        assert e.unwrapped.hook.mode == "model" and e.unwrapped.hook.level == 0.01
+    finally:
+        e.close()

@@ -71,6 +71,10 @@ def test_saved_models_load_and_small(path):
         from sixaxis.rlobst import ObstPlaceEnv
 
         env = ObstPlaceEnv()
+    elif "_percept" in path.stem:  # T302b 估測器誤差模型環境（asym：[估測 | 真值] 84 維觀測）
+        from sixaxis.perception import PerceptRandPlaceEnv
+
+        env = PerceptRandPlaceEnv(privileged="asym" in path.stem)
     elif "_rand" in path.stem:  # T205 隨機姿態＋DR 取放模型
         from sixaxis.rlrand import RandPlaceEnv
 
@@ -89,3 +93,33 @@ def test_saved_models_load_and_small(path):
     a = SB3Policy(m)(obs)
     env.close()
     assert a.shape == env.action_space.shape and np.all(np.abs(a) <= 1.0)
+
+
+def test_init_from_finetune(tmp_path):
+    """init_from：由既有模型微調（T302b）：網路權重載入、num_timesteps 歸零、t = 0 評估為起點模型、
+    感知訓練環境 task="perceptplace"。"""
+    import torch
+
+    base = train("sac", "randplace", task="randplace", total_timesteps=60, eval_freq=10**6, eval_seeds=[5000],
+                 models_dir=tmp_path, name="base", seed=0)
+    assert base["timesteps"] >= 60
+    m0 = load(tmp_path / "base_last.zip", "sac")
+    log = train("sac", "randplace", task="perceptplace", total_timesteps=80, eval_freq=10**6,
+                eval_seeds=[5000], models_dir=tmp_path, name="ft", seed=1,
+                init_from=tmp_path / "base_last.zip", demo_episodes=1)
+    assert log["init_from"] == "base_last.zip" and log["curve"][0]["timesteps"] <= 1
+    assert 80 <= log["timesteps"] < 100 and log["demo"]["episodes"] == 1
+    m1 = load(tmp_path / "ft_last.zip", "sac")
+    w0 = torch.cat([p.flatten() for p in m0.policy.actor.parameters()])
+    w1 = torch.cat([p.flatten() for p in m1.policy.actor.parameters()])
+    assert w0.shape == w1.shape and not torch.equal(w0, w1)  # 由起點繼續更新
+    from stable_baselines3 import SAC
+
+    from sixaxis.rlrand import RandPlaceEnv
+
+    e = RandPlaceEnv()
+    fresh = SAC("MlpPolicy", e, seed=1, policy_kwargs=dict(net_arch=[256, 256]))
+    e.close()
+    wf = torch.cat([p.flatten() for p in fresh.policy.actor.parameters()])
+    # 只走了 80 步：離起點遠比離同種子的新初始化近（確實由起點微調，而非重新初始化）
+    assert float((w1 - w0).norm()) < 0.5 * float((w1 - wf).norm())

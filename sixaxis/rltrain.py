@@ -202,6 +202,9 @@ def train(
     demo_episodes: int = 0,
     demo_noise: float = 0.15,
     curriculum: dict | None = None,
+    init_from: str | Path | None = None,
+    warmup_steps: int = 0,
+    asym: bool = False,
 ) -> dict:
     """訓練一個組態並回傳紀錄（學習曲線、最佳評估、耗時、超參數）。
 
@@ -215,6 +218,17 @@ def train(
     或累計 wall 時間 ≥ force_frac[k]·wall_budget_s 即升下一階；學習曲線（eval_seeds）始終在標準分佈上評估，
     示範一律在標準分佈上收集。
     resume=True 時讀 models/<name>_last.zip 接續（num_timesteps 累加，學習曲線附加到既有 <name>_log.json）。
+    task="perceptplace" 用 T302b `perception.PerceptRandPlaceEnv`（觀測物件狀態來自估測器誤差模型）。
+    init_from（非續訓）：由既有模型（網路、最佳化器狀態與溫度 α）開始微調；num_timesteps 歸零、新紀錄，
+    回放緩衝重新建立（有示範則先預填，且 learning_starts 歸零）。第一次評估（t = 0）即為起始模型，
+    因此 best 至少等於起始模型在評估集上的表現。
+    warmup_steps > 0（init_from／續訓的 off-policy 模型）：梯度更新前，先以起點策略（隨機性動作，同 SAC 探索）
+    在訓練環境收集 warmup_steps 個轉移預填回放緩衝。T302b 實測：只有示範的小緩衝（1.6 萬轉移）立即更新時，
+    critic 對示範分布過擬合，起點 76–86 % 的策略 1 萬步內崩到 22–54 %（微調崩潰；同 offline-to-online RL
+    文獻，例如 Nakamoto et al. 2023 Cal-QL、Ball et al. 2023 RLPD 以大量既有資料穩定初期更新）。
+    asym=True（SAC，env 觀測為 [策略 42 | 真值 42]，例如 PerceptRandPlaceEnv(privileged=True)）：
+    非對稱 actor-critic（`sixaxis/asym.py`）；有 init_from 時 actor 與 critic 權重由一般 42 維存檔完整複製。
+    存檔仍是非對稱模型；用 `asym.to_standard` 匯出 42 維模型供評估。
     """
     import torch
     from stable_baselines3.common.monitor import Monitor
@@ -247,6 +261,11 @@ def train(
 
         def make_env():
             return ObstPlaceEnv(**env_kwargs)
+    elif task == "perceptplace":
+        from .perception import PerceptRandPlaceEnv
+
+        def make_env():
+            return PerceptRandPlaceEnv(**env_kwargs)
     else:
         def make_env():
             return ReachEnv(action_mode=action_mode, **env_kwargs)
@@ -271,13 +290,36 @@ def train(
         model = cls.load(last, env=env)
         log = json.loads(log_path.read_text()) if log_path.exists() else {"curve": []}
         wall0 = log["curve"][-1]["wall_s"] if log["curve"] else 0.0
+    elif init_from is not None and asym:
+        from .asym import from_standard
+
+        model = from_standard(init_from, env, seed=seed, **hp)
+        if demo_episodes > 0:
+            model.learning_starts = 0
+        log, wall0 = {"curve": [], "init_from": str(Path(init_from).name), "asym": True}, 0.0
+    elif init_from is not None:
+        # hparams 覆寫（例如較小學習率）須在 load 時傳入：load 以存檔的超參數重建模型，
+        # 事後改 hp 不會生效（學習率排程在 _setup_model 由 learning_rate 建立）
+        model = cls.load(Path(init_from), env=env, device="cpu", **(hparams or {}))
+        model.set_random_seed(seed)
+        model.num_timesteps = 0
+        if demo_episodes > 0:
+            model.learning_starts = 0
+        log, wall0 = {"curve": [], "init_from": str(Path(init_from).name)}, 0.0
     else:
         if demo_episodes > 0 and algo == "sac":
             hp["learning_starts"] = 0
-        model = cls("MlpPolicy", env, seed=seed, verbose=0, **hp)
+        policy = "MlpPolicy"
+        if asym:  # 非對稱 actor-critic 從頭訓練（env 觀測 [策略 42 | 真值 42]）
+            from .asym import AsymSACPolicy
+
+            policy = AsymSACPolicy
+        model = cls(policy, env, seed=seed, verbose=0, **hp)
         log, wall0 = {"curve": []}, 0.0
     if demo_episodes > 0:  # 續訓時回放緩衝未存檔 → 重新收集示範（同種子，決定性）
         log["demo"] = _prefill(model, make_env, demo_episodes, demo_noise, seed, separate=algo == "sacbc")
+    if warmup_steps > 0:
+        log["warmup"] = _warmup(model, make_env, warmup_steps, seed)
     if cur is not None:
         log.setdefault("curriculum", {"switches": []})
         log["curriculum"].update({"stage": cur["stage"], "threshold": cur["threshold"],
@@ -330,6 +372,32 @@ def _prefill(model, make_env, n_episodes, noise, seed, separate: bool = False) -
         rb.add(o[None], o2[None], a[None], np.array([r], np.float32), np.array([term or trunc]),
                [{"TimeLimit.truncated": bool(trunc and not term)}])
     return {"episodes": n_ok, "tried": n_try, "transitions": len(trans), "noise": noise,
+            "wall_s": time.perf_counter() - t0}
+
+
+def _warmup(model, make_env, n_steps: int, seed: int) -> dict:
+    """以模型目前的隨機性策略（deterministic=False，同 SAC 探索）收集 n_steps 個轉移加入回放緩衝
+    （不做梯度更新）；回合種子 30 000 + 1000·seed + k
+    （與示範 20 000 + 1000·seed、評估 5000–5049、測試 1000–1199 不重疊）。"""
+    t0 = time.perf_counter()
+    env = make_env()
+    rb = model.replay_buffer
+    n, k, succ = 0, 0, []
+    while n < n_steps:
+        obs, _ = env.reset(seed=30_000 + 1000 * seed + k)
+        term = trunc = False
+        info = {}
+        while not (term or trunc):
+            a, _ = model.predict(obs, deterministic=False)
+            obs2, r, term, trunc, info = env.step(a)
+            rb.add(obs[None], obs2[None], np.asarray(a, np.float32)[None], np.array([r], np.float32),
+                   np.array([term or trunc]), [{"TimeLimit.truncated": bool(trunc and not term)}])
+            obs = obs2
+            n += 1
+        succ.append(bool(info.get("success")))
+        k += 1
+    env.close()
+    return {"transitions": n, "episodes": k, "success_rate": float(np.mean(succ)),
             "wall_s": time.perf_counter() - t0}
 
 

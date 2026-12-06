@@ -156,12 +156,14 @@ def load_logs(models_dir: Path = MODELS) -> dict[str, dict]:
 
 
 def training_ledger(logs: dict[str, dict], final: dict = FINAL) -> dict:
-    """依任務彙總：所有組態 vs 最終採用模型的步數／牆鐘（核心·小時）。"""
+    """依任務彙總：所有組態 vs 最終採用模型的步數／牆鐘（核心·小時）。
+    final 未列的任務（例如 T207 之後新增的 T302b perceptplace）也列出，其 final 為空。"""
     runs = {name: run_cost(lg) for name, lg in logs.items()}
     out = {}
-    for t in final:
+    extra = sorted({r["task"] for r in runs.values()} - set(final))
+    for t in [*final, *extra]:
         rs = {n: r for n, r in runs.items() if r["task"] == t}
-        fin = {n: rs[n] for n in final[t] if n in rs}
+        fin = {n: rs[n] for n in final.get(t, []) if n in rs}
 
         def agg(d):
             return {"n_runs": len(d),

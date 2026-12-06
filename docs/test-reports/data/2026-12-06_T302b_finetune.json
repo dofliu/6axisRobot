@@ -1,0 +1,379 @@
+{
+ "note": "T302b 微調試驗（2026-12-06）。各組皆由 models/sac_rand_demo_s{k}_best.zip 起步、SAC、100 個加噪腳本示範預填、learning_starts=0、單種子、1 萬步、每 5000 步在 50 個固定評估情境確定性評估。",
+ "attempt1": {
+  "desc": "6 組平行（感知 s0–s2、原環境對照 s0–s2）、無預熱、lr 3e-4、評估集 5000–5049（即 T205 選 best 的評估集），2 萬步時中止",
+  "log": "2026-12-06_T302b_attempt1.log"
+ },
+ "pilot1": {
+  "desc": "評估集 5000–5049；lr 覆寫未生效（load 時以存檔超參數重建，已修正），A 與 B 實為同設定（逐位元相同），C 實為 lr 3e-4、無預熱",
+  "eval_seeds": [
+   5000,
+   5049
+  ],
+  "source": "stdout（未存 JSON）",
+  "runs": {
+   "A_ctl_warm20k_lr3e-4": [
+    [
+     1,
+     0.76
+    ],
+    [
+     5000,
+     0.64
+    ],
+    [
+     10000,
+     0.56
+    ]
+   ],
+   "B_ctl_warm20k_(lr3e-4 實際)": [
+    [
+     1,
+     0.76
+    ],
+    [
+     5000,
+     0.64
+    ],
+    [
+     10000,
+     0.56
+    ]
+   ],
+   "C_ctl_nowarm_(lr3e-4 實際)": [
+    [
+     1,
+     0.76
+    ],
+    [
+     5000,
+     0.36
+    ],
+    [
+     10000,
+     0.22
+    ]
+   ],
+   "D_percept_warm20k_lr3e-4": [
+    [
+     1,
+     0.56
+    ],
+    [
+     5000,
+     0.42
+    ],
+    [
+     10000,
+     0.46
+    ]
+   ]
+  }
+ },
+ "pilot2": {
+  "desc": "評估集 7000–7049（未參與 T205 選模）；回放緩衝預熱 2 萬轉移（起點隨機性策略）",
+  "runs": {
+   "a_ctl_lr3e-4": {
+    "curve": [
+     [
+      1,
+      0.66
+     ],
+     [
+      5000,
+      0.58
+     ],
+     [
+      10000,
+      0.48
+     ]
+    ],
+    "warmup": {
+     "transitions": 20135,
+     "episodes": 127,
+     "success_rate": 0.6456692913385826,
+     "wall_s": 71.043771591
+    },
+    "learning_rate": 0.0003,
+    "task": "randplace",
+    "env_kwargs": {},
+    "init_from": "sac_rand_demo_s0_best.zip",
+    "asym": false,
+    "seed": 0,
+    "demo": {
+     "episodes": 100,
+     "tried": 100,
+     "transitions": 16000,
+     "noise": 0.15,
+     "wall_s": 58.49467062900021
+    }
+   },
+   "b_ctl_lr1e-4": {
+    "curve": [
+     [
+      1,
+      0.66
+     ],
+     [
+      5000,
+      0.68
+     ],
+     [
+      10000,
+      0.7
+     ]
+    ],
+    "warmup": {
+     "transitions": 20135,
+     "episodes": 127,
+     "success_rate": 0.6456692913385826,
+     "wall_s": 71.98691281300012
+    },
+    "learning_rate": 0.0001,
+    "task": "randplace",
+    "env_kwargs": {},
+    "init_from": "sac_rand_demo_s0_best.zip",
+    "asym": false,
+    "seed": 0,
+    "demo": {
+     "episodes": 100,
+     "tried": 100,
+     "transitions": 16000,
+     "noise": 0.15,
+     "wall_s": 57.76887845600004
+    }
+   },
+   "c_per_lr1e-4": {
+    "curve": [
+     [
+      1,
+      0.7
+     ],
+     [
+      5000,
+      0.62
+     ],
+     [
+      10000,
+      0.42
+     ]
+    ],
+    "warmup": {
+     "transitions": 20020,
+     "episodes": 126,
+     "success_rate": 0.6111111111111112,
+     "wall_s": 90.70681793099993
+    },
+    "learning_rate": 0.0001,
+    "task": "perceptplace",
+    "env_kwargs": {
+     "level": 0.01
+    },
+    "init_from": "sac_rand_demo_s0_best.zip",
+    "asym": false,
+    "seed": 0,
+    "demo": {
+     "episodes": 100,
+     "tried": 101,
+     "transitions": 16000,
+     "noise": 0.15,
+     "wall_s": 74.51629483600004
+    }
+   },
+   "d_per_lr3e-4": {
+    "curve": [
+     [
+      1,
+      0.7
+     ],
+     [
+      5000,
+      0.34
+     ],
+     [
+      10000,
+      0.32
+     ]
+    ],
+    "warmup": {
+     "transitions": 20020,
+     "episodes": 126,
+     "success_rate": 0.6111111111111112,
+     "wall_s": 90.07501454900012
+    },
+    "learning_rate": 0.0003,
+    "task": "perceptplace",
+    "env_kwargs": {
+     "level": 0.01
+    },
+    "init_from": "sac_rand_demo_s0_best.zip",
+    "asym": false,
+    "seed": 0,
+    "demo": {
+     "episodes": 100,
+     "tried": 101,
+     "transitions": 16000,
+     "noise": 0.15,
+     "wall_s": 73.02809714599994
+    }
+   }
+  }
+ },
+ "pilot3": {
+  "desc": "同 pilot2，非對稱 actor-critic（critic 看真值）",
+  "runs": {
+   "e_asym_per_lr1e-4": {
+    "curve": [
+     [
+      1,
+      0.7
+     ],
+     [
+      5000,
+      0.42
+     ],
+     [
+      10000,
+      0.54
+     ]
+    ],
+    "warmup": {
+     "transitions": 20000,
+     "episodes": 125,
+     "success_rate": 0.632,
+     "wall_s": 89.70092203099966
+    },
+    "learning_rate": 0.0001,
+    "task": "perceptplace",
+    "env_kwargs": {
+     "level": 0.01,
+     "privileged": true
+    },
+    "init_from": "sac_rand_demo_s0_best.zip",
+    "asym": true,
+    "seed": 0,
+    "demo": {
+     "episodes": 100,
+     "tried": 101,
+     "transitions": 16000,
+     "noise": 0.15,
+     "wall_s": 72.44199965200005
+    }
+   },
+   "f_asym_per_lr3e-4": {
+    "curve": [
+     [
+      1,
+      0.7
+     ],
+     [
+      5000,
+      0.54
+     ],
+     [
+      10000,
+      0.4
+     ]
+    ],
+    "warmup": {
+     "transitions": 20000,
+     "episodes": 125,
+     "success_rate": 0.632,
+     "wall_s": 90.08392638900023
+    },
+    "learning_rate": 0.0003,
+    "task": "perceptplace",
+    "env_kwargs": {
+     "level": 0.01,
+     "privileged": true
+    },
+    "init_from": "sac_rand_demo_s0_best.zip",
+    "asym": true,
+    "seed": 0,
+    "demo": {
+     "episodes": 100,
+     "tried": 101,
+     "transitions": 16000,
+     "noise": 0.15,
+     "wall_s": 71.92942530600021
+    }
+   },
+   "g_asym_ctl_lr1e-4": {
+    "curve": [
+     [
+      1,
+      0.66
+     ],
+     [
+      5000,
+      0.72
+     ],
+     [
+      10000,
+      0.7
+     ]
+    ],
+    "warmup": {
+     "transitions": 20009,
+     "episodes": 126,
+     "success_rate": 0.6666666666666666,
+     "wall_s": 68.25720162400012
+    },
+    "learning_rate": 0.0001,
+    "task": "perceptplace",
+    "env_kwargs": {
+     "percept": null,
+     "privileged": true
+    },
+    "init_from": "sac_rand_demo_s0_best.zip",
+    "asym": true,
+    "seed": 0,
+    "demo": {
+     "episodes": 100,
+     "tried": 100,
+     "transitions": 16000,
+     "noise": 0.15,
+     "wall_s": 57.260434480000185
+    }
+   },
+   "h_asym_per_lr1e-4_s2": {
+    "curve": [
+     [
+      1,
+      0.66
+     ],
+     [
+      5000,
+      0.64
+     ],
+     [
+      10000,
+      0.48
+     ]
+    ],
+    "warmup": {
+     "transitions": 20095,
+     "episodes": 127,
+     "success_rate": 0.6692913385826772,
+     "wall_s": 89.54217144199993
+    },
+    "learning_rate": 0.0001,
+    "task": "perceptplace",
+    "env_kwargs": {
+     "level": 0.01,
+     "privileged": true
+    },
+    "init_from": "sac_rand_demo_s2_best.zip",
+    "asym": true,
+    "seed": 2,
+    "demo": {
+     "episodes": 100,
+     "tried": 100,
+     "transitions": 16000,
+     "noise": 0.15,
+     "wall_s": 73.30420129499998
+    }
+   }
+  }
+ }
+}

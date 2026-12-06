@@ -59,14 +59,17 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+import gymnasium as gym
 import numpy as np
 import pybullet as pb
+from gymnasium import spaces
 from scipy import ndimage
 from scipy.spatial import ConvexHull
 from scipy.spatial.transform import Rotation
 
 from .gripper import FINGER_LINKS, S_MAX
 from .rlpick import OBJ_HIGH, OBJ_LOW, TABLE_TOP, PickEnv
+from .rlplace import PlaceEnv
 from .rlrand import OPENING, RandPlaceEnv, finger_axis_yaw, short_axis_yaw, wrap_half_pi
 
 # 物件/目標取樣區 [0.35, 0.60] × [−0.20, 0.20] 外擴最長半邊 5 cm＋2 cm
@@ -306,6 +309,77 @@ class VirtualCamera:
         return ObjDetection(np.asarray(po[:2]) + self.b[:2], po[2] + h / 2, yaw, L, w, 1000, False)
 
 
+# ---------------------------------------------------------------- T302b：不渲染的相機誤差模型（訓練用）
+# 每張影像的隨機誤差取 T302a 實測（overhead、預拍、有深度雜訊，200 情境；T302a 報告 §5.1）：
+# 每軸位置 σ ≈ 0.19／0.25 mm → 取 0.25 mm；yaw |e| p95 = 0.61° → σ = 0.61/1.96 ≈ 0.31°；
+# 邊長偏差 L −0.72 ± 0.50 mm、w −0.36 ± 0.40 mm（最外側像素內縮）；高度 −0.03 ± 0.12 mm。
+CAM_ERR = {"sxy": 0.25e-3, "syaw": np.radians(0.31), "dL": (-0.72e-3, 0.50e-3), "dw": (-0.36e-3, 0.40e-3),
+           "dh": (-0.03e-3, 0.12e-3)}
+# 遮擋判定外擴：偵測器把「連通塊外擴 SELF_DILATE + 1 = 3 px 碰到機器人像素」記為 partial；
+# overhead 在物件頂面處像素 s = 2.69 mm → 3 s ≈ 8 mm。射線網格間距 8 mm（≲ 指墊寬）。
+OCC_MARGIN = 0.008
+OCC_STEP = 0.008
+
+
+def occlusion_grid(po, R, size, margin: float = OCC_MARGIN, step: float = OCC_STEP) -> np.ndarray:
+    """物件頂面（物件座標 z = +h/2）外擴 margin 的矩形上，間距 ≤ step 的網格點（世界座標，N × 3）。"""
+    L, w, h = size
+    nx = int(np.ceil((L + 2 * margin) / step)) + 1
+    ny = int(np.ceil((w + 2 * margin) / step)) + 1
+    x = np.linspace(-L / 2 - margin, L / 2 + margin, nx)
+    y = np.linspace(-w / 2 - margin, w / 2 + margin, ny)
+    X, Y = np.meshgrid(x, y)
+    local = np.c_[X.ravel(), Y.ravel(), np.full(X.size, h / 2)]
+    return np.asarray(po, float) + local @ np.asarray(R, float).T
+
+
+class ModelCamera(VirtualCamera):
+    """「估測器在迴路中」的不渲染相機誤差模型（T302b 訓練用；渲染相機每回合成本 ≈ 4.5 倍）：
+    * 每回合固定的標定偏差 b（由 `PerceptionHook` 設定）；
+    * 每張影像的隨機誤差（`CAM_ERR`，T302a 實測的靜態精度）；
+    * 遮擋：由相機光心向物件頂面外擴網格點（`occlusion_grid`）做射線檢查
+      （PyBullet `rayTestBatch`，用碰撞幾何），
+      任一條射線先打到機器人 → partial（與 `TableCamera.detect` 的「連通塊外擴 3 px 碰到機器人遮罩」同一判據的
+      幾何近似）；`ObjectEstimator` 因此在夾爪擋住物件時保持估測，與渲染相機相同。
+      預拍（hide=True）時不判遮擋（手臂不在視野）。
+    """
+
+    name = "model"
+
+    def __init__(self, env, b=(0.0, 0.0, 0.0), camera: str = "overhead", noise: bool = True,
+                 occlusion: bool = True, margin: float = OCC_MARGIN, step: float = OCC_STEP):
+        super().__init__(env, b)
+        self.eye = np.asarray(CAMERAS[camera]["eye"], float)
+        self.noise, self.occlusion, self.margin, self.step = noise, occlusion, margin, step
+        self.rng = np.random.default_rng(0)
+        self.n_occluded = 0
+
+    def seed(self, seed):
+        self.rng = np.random.default_rng(seed)
+
+    def occluded(self, cid: int, robot_id: int) -> bool:
+        e = self.env
+        po, qo = pb.getBasePositionAndOrientation(e.obj, physicsClientId=cid)
+        R = np.array(pb.getMatrixFromQuaternion(qo)).reshape(3, 3)
+        pts = occlusion_grid(po, R, e.part.size, self.margin, self.step)
+        hits = pb.rayTestBatch([self.eye.tolist()] * len(pts), pts.tolist(), physicsClientId=cid)
+        return any(hh[0] == robot_id for hh in hits)
+
+    def detect(self, cid: int, robot_id: int, out: dict | None = None, hide: bool = False) -> ObjDetection:
+        det = super().detect(cid, robot_id, out, hide)
+        if self.noise:
+            r, c = self.rng, CAM_ERR
+            det.xy = det.xy + r.normal(0.0, c["sxy"], 2)
+            det.yaw = wrap_half_pi(det.yaw + r.normal(0.0, c["syaw"]))
+            det.L += r.normal(*c["dL"])
+            det.w += r.normal(*c["dw"])
+            det.z_top += r.normal(*c["dh"])
+        if self.occlusion and not hide and self.occluded(cid, robot_id):
+            det.partial = True
+            self.n_occluded += 1
+        return det
+
+
 class ObjectEstimator:
     """相機（低頻、延遲、會被遮擋）＋本體感測（指編碼器、TCP 運動學）的物件狀態估測器。"""
 
@@ -422,11 +496,13 @@ class PerceptionHook:
     """在 `RandPlaceEnv` 實例上把觀測中的物件狀態換成估測值（見模組說明 4）。"""
 
     # bias/yawbias = VirtualCamera＋同一估測器（level 0 = 理想相機）
-    MODES = ("camera", "clean", "bias", "yawbias")
+    # model = ModelCamera（T302b 誤差模型：每回合偏差 |b| ~ U(0, level)＋每張影像隨機誤差＋射線遮擋）
+    #         ＋同一估測器
+    MODES = ("camera", "clean", "bias", "yawbias", "model")
 
     def __init__(self, env: RandPlaceEnv, mode: str = "camera", level: float = 0.0, camera: str = "overhead",
                  size: int = 192, depth_noise: bool = True, every: int = 2, latency: int = 1,
-                 prelook: bool = False, log: bool = True):
+                 prelook: bool = False, log: bool = True, cam_noise: bool = True, occlusion: bool = True):
         if mode not in self.MODES:
             raise ValueError(f"unknown mode {mode}")
         if not isinstance(env, RandPlaceEnv):
@@ -437,6 +513,8 @@ class PerceptionHook:
             self.cam = TableCamera(camera, size=size, depth_noise=depth_noise)
         elif mode in ("bias", "yawbias"):
             self.cam = VirtualCamera(env)
+        elif mode == "model":
+            self.cam = ModelCamera(env, camera=camera, noise=cam_noise, occlusion=occlusion)
         self.est = ObjectEstimator(self.cam, every, latency, prelook) if self.cam is not None else None
         self._reset, self._obs = env.reset, env._obs
         env.reset = self.reset
@@ -454,18 +532,25 @@ class PerceptionHook:
 
     # ------------------------------------------------------------ hooks
     def reset(self, *, seed=None, options=None):
-        s = 0 if seed is None else int(seed)
-        self.rng = np.random.default_rng([s, 302])
+        if self.mode == "model" and seed is None:
+            # 訓練（SB3 只在第一回合給種子）：沿用亂數串流，每回合抽新的偏差與相機雜訊
+            cam_seed = int(self.rng.integers(2 ** 62))
+        else:
+            s = 0 if seed is None else int(seed)
+            self.rng = np.random.default_rng([s, 302])
+            cam_seed = [s, 302, 1]
         phi = self.rng.uniform(0.0, 2 * np.pi)
         self.b = np.zeros(3)
         if self.mode == "bias":
             self.b = self.level * np.array([np.cos(phi), np.sin(phi), 0.0])
         sgn = 1.0 if self.rng.uniform() < 0.5 else -1.0
         self.dyaw = sgn * self.level if self.mode == "yawbias" else 0.0
+        if self.mode == "model":  # 每回合標定偏差：大小 U(0, level)、方向均勻
+            self.b = self.rng.uniform(0.0, self.level) * np.array([np.cos(phi), np.sin(phi), 0.0])
         if isinstance(self.cam, VirtualCamera):
             self.cam.b, self.cam.dyaw = self.b, self.dyaw
         if self.cam is not None:
-            self.cam.seed([s, 302, 1])
+            self.cam.seed(cam_seed)
             self.est.reset()
         self.trace = []
         self._first = True
@@ -577,6 +662,50 @@ class _PerceivedView:
         return getattr(self.policy, k)
 
 
+def true_obs(env: RandPlaceEnv, m) -> np.ndarray:
+    """T205 的 42 維觀測以模擬真值（無雜訊）組成：非對稱 actor-critic 的 critic 特權輸入
+    （`sixaxis/asym.py`）。
+    PlaceEnv/PickEnv._obs 無副作用；ψ_ref 須已初始化（在策略觀測之後呼叫）。"""
+    d = env.yaw_rel(m)
+    o = PlaceEnv._obs(env, m)
+    L, w, h = env.part.size
+    extra = [np.cos(2 * d), np.sin(2 * d), L / 0.1, w / 0.1, h / 0.1, env.psi_ref / np.pi]
+    return np.concatenate([o, np.asarray(extra, np.float32)]).astype(np.float32)
+
+
+class PerceptRandPlaceEnv(RandPlaceEnv):
+    """T302b 訓練環境（`gym.make("SixAxisPerceptPlace-v0")`）：T205 `RandPlaceEnv`（預設 DR）＋
+    `PerceptionHook`，觀測中的物件狀態一律來自估測器（預設 mode="model"：每回合偏差 |b| ~ U(0, level)、
+    T302a 實測的每張影像誤差、射線遮擋時保持、10 Hz／50 ms、持握中手上追蹤、預拍）。
+    獎勵與成功判定仍用真值（同 PerceptionHook）。情境取樣與 T205 相同（鉤子不動 env.np_random）。
+    percept=None：不裝鉤子（T205 原觀測，含 DR 的 2 mm/2° 雜訊；對照組用）。
+    privileged=True：觀測 = [策略觀測 42 | 真值觀測 42]（`true_obs`），
+    供非對稱 actor-critic（`sixaxis/asym.py`）。"""
+
+    def __init__(self, percept: str | None = "model", level: float = 0.01, hook_kw: dict | None = None,
+                 privileged: bool = False, **kw):
+        super().__init__(**kw)
+        self.hook = None
+        if percept is not None:
+            hk = {"prelook": True, "log": False, **(hook_kw or {})}
+            self.hook = PerceptionHook(self, percept, level, **hk)
+        self.privileged = bool(privileged)
+        if self.privileged:
+            base = self._obs  # 鉤子的 obs（實例屬性）或 RandPlaceEnv._obs
+
+            def obs(m):
+                o = base(m)
+                return np.concatenate([o, true_obs(self, m)]).astype(np.float32)
+
+            self._obs = obs
+            n = int(self.observation_space.shape[0])
+            self.observation_space = spaces.Box(-10.0, 10.0, (2 * n,), np.float32)
+
+
+gym.register(id="SixAxisPerceptPlace-v0", entry_point="sixaxis.perception:PerceptRandPlaceEnv",
+             max_episode_steps=None)
+
+
 def make(name: str, mode: str = "camera", level: float = 0.0, dr: bool = True, **kw):
     """(env, policy, hook)：T205 測試環境（預設 DR）＋策略（'scripted' 或 models/ 模型名）＋觀測鉤。"""
     from . import compare as C
@@ -595,5 +724,6 @@ def run_perception_episode(env, policy, hook: PerceptionHook, seed: int) -> dict
     return r
 
 
-__all__ = ["CAMERAS", "ROI", "TableCamera", "ObjectEstimator", "PerceptionHook", "make",
+__all__ = ["CAMERAS", "ROI", "TableCamera", "ObjectEstimator", "PerceptionHook", "ModelCamera",
+           "PerceptRandPlaceEnv", "occlusion_grid", "CAM_ERR", "true_obs", "make",
            "run_perception_episode", "sigma_z", "quantization_model", "capture_halfwidth", "bias_place_error"]

@@ -751,3 +751,54 @@
 - 媒體：docs/media/2026-12-06_T302.mp4/.gif，及 `_{success,bias,bins,errors,camera_views,joint_curves,key1-3}.png`。
 - 資料：data/2026-12-06_T302{,_summary,_media}.json。新增檔案合計 ≈ 11 MB（逐回合 JSON 7.3 MB，已壓縮至 6 位有效數字）。
 - 下一步：T302b 感知誤差訓練補強。以估測器在迴路中的誤差模型（隨機偏差 0–10 mm＋遮擋保持＋10 Hz/50 ms）訓練 SAC 3 種子，以 T302a 的 cam 條件評估。
+
+## 2026-12-06（台北 14:38 排程，開發執行）｜T302b 感知誤差訓練補強（第一輪；T302b 標 [~]）
+- 依時段規則（00–15 時）為開發執行；今天第三次開發執行。
+- 新增不渲染的估測器誤差模型 `ModelCamera`（`sixaxis/perception.py`），走 T302a 同一個 `ObjectEstimator`：
+  - 每回合標定偏差 |b| ~ U(0, level)；
+  - 每張影像隨機誤差 `CAM_ERR`，取 T302a 實測：位置 σ 0.25 mm、yaw σ 0.31°、L/w/h 偏差；
+  - 射線遮擋：相機光心 → 物件頂面外擴 8 mm 的網格點，`rayTestBatch` 先打到機器人即 partial（`occlusion_grid`）。
+- 其他新增：
+  - `PerceptionHook(mode="model")`：無種子 reset 時沿用亂數串流，每回合重抽偏差。
+  - 訓練環境 `PerceptRandPlaceEnv`（`gym.make("SixAxisPerceptPlace-v0")`），privileged=True 時觀測 = [估測 42 | 真值 42]（`true_obs`）。
+  - `sixaxis/asym.py`：非對稱 actor-critic（Pinto 2018），actor 看估測、critic 看真值；`from_standard` 由 T205 模型完整複製權重，`to_standard` 匯出。
+  - `rltrain.train` 新增：
+    - `init_from`：微調、num_timesteps 歸零；
+    - `warmup_steps`：起點策略預熱回放緩衝；
+    - `asym`；
+    - task `perceptplace`。
+  - 修正：hparams 覆寫在 `SAC.load` 之後不生效，改為 load 時傳入。
+  - `cost.training_ledger` 也列出 FINAL 以外的任務，否則新 log 未歸類，`test_cost` 失敗。
+- 誤差模型保真度（`scripts/t302b_report.py --fidelity`，270 s）：
+  - 遮擋判定與渲染偵測器一致 99.5 %（9530 張，漏判 46、誤判 0）。
+  - T205 DR s0–s2 在 model0 下 65.8 ± 6.3 %，渲染相機 66.3 ± 6.3 %：合併 McNemar 57:54，p = 0.85；各模型 p = 0.64–0.69。腳本 200/200。
+  - 新發現：俯視相機第一張之後 98 % 影像看不到完整物件，估測幾乎全靠預拍＋手上追蹤。RL 推到物件時估測凍結，例 seed 1003 誤差 65 mm 不恢復。
+  - 重現：150 個 cam 回合與 T302a 逐回合一致。
+- 微調路線（負面結果，`scripts/t302b_finetune.py`、data/2026-12-06_T302b_finetune.json）：
+  - 第一次嘗試（無預熱、lr 3e-4）：原環境對照組也由 76–86 % 崩到 22–54 %，問題在程序；已中止，log 見 `_attempt1.log`。
+  - 預熱 2 萬轉移後，原環境 1 萬步 56 % vs 未預熱 22 %。
+  - 改用未參與選模的評估集 7000–7049（T205 best 在 5000–5049 有 +4–6 點贏家詛咒）。
+  - lr 1e-4：原環境穩定（66 → 70 %），感知環境仍降（70 → 42 %）；非對稱 critic 70 → 54 %、起點 s2 66 → 48 %。
+  - 1 萬步時 70/100 vs 72/150，Fisher p = 7e-4（指示性）。
+- 改為從頭訓練（`scripts/t302b_train.py`，T205 配方只換觀測來源，等預算對照＝T205 DR s0–s2）第一輪：4 組各 2100 s。
+  - 約 10.1–10.4 萬步（47.5 步/s，誤差模型每步 +31 %）；最佳 6／18／8 %、非對稱 8 %。
+  - T205 同步數為 14／22／22 %，同牆鐘為 30／46／48 %。
+  - 第一輪不做 200 情境評估。
+- 本次訓練運算：
+  - 第一次嘗試 ≈ 15 分鐘 × 6 組；
+  - pilot 3 次各 ≈ 7 分鐘（4 組）；
+  - 正式第一輪 35 分鐘。
+  正式訓練在 40 分鐘上限內，但含試驗後總訓練牆鐘 ≈ 64 分鐘，超過「約 40 分鐘」，記錄於此。
+- 測試：
+  - 新增 `tests/test_asym.py` 3 項；
+  - `tests/test_perception.py` 新增 7 項：網格、無誤差 = 理想相機逐位元、遮擋 vs 渲染、雜訊統計、偏差抽樣、擋住時保持、gym.make；
+  - `tests/test_rltrain.py` 新增 init_from 微調 1 項，saved-model 測試加 `_percept` 分支。
+  - 全套 **449 passed**（700 s，最慢 test_insertion::test_miss_then_spiral_search 46.9 s）、`ruff check` 通過。
+    第一次全套為 452 passed＋1 failed（test_cost），修正後通過；之後刪除第一輪 best 存檔，saved-model 參數化少 4 項。
+- 報告：docs/test-reports/2026-12-06_T302b.md（第一輪）。
+- 媒體：docs/media/2026-12-06_T302b.mp4/.gif，及 `_{finetune,fidelity,curves,joint_curves,key1-3}.png`。
+- 模型：只提交 sac_percept_s0–s2 的 `_last.zip`（續訓用，10.5 MB）＋全部 `_log.json`；第一輪 best 與非對稱組存檔未提交。新增二進位 ≈ 12 MB。
+- 下一步：T302b 第二輪。
+  1. `PYTHONPATH=. python3 scripts/t302b_train.py --resume`（3 組 35 分鐘）；
+  2. `scripts/t302b_report.py` 做 200 情境 gt／cam／model0／bias10 評估與 Welch／McNemar／落差檢定（old 組取自 T302a 與 fidelity JSON）；
+  3. 完成 T302b 報告。
