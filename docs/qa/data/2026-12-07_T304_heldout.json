@@ -1,0 +1,2215 @@
+{
+ "summary": {
+  "pos_n": 45,
+  "pos_ok": 44,
+  "pos_ok_zh": 24,
+  "pos_n_zh": 25,
+  "adv_n": 60,
+  "adv_reject": 58,
+  "adv_correct_alt": 1,
+  "adv_misinterpreted": 1,
+  "adv_misinterpreted_after_adjudication": 0,
+  "adjudicated": {
+   "Put the blue or green objects into bin A": "顏色謂詞析取＝聯集（藍＋綠全部），與中文「藍色或綠色物件」一致；已寫入 T304 報告 §2.2 與回歸測試"
+  }
+ },
+ "rows": [
+  {
+   "set": "pos",
+   "lang": "zh",
+   "text": "把兩個綠色圓柱放進料箱 A",
+   "status": "accept",
+   "code": null,
+   "ok": true,
+   "got": [
+    [
+     {
+      "task": "move",
+      "cls": "green",
+      "to": "binA",
+      "count": 2
+     }
+    ]
+   ],
+   "gold": [
+    [
+     {
+      "task": "move",
+      "cls": "green",
+      "to": "binA",
+      "count": 2
+     }
+    ]
+   ]
+  },
+  {
+   "set": "pos",
+   "lang": "zh",
+   "text": "幫加工機加工 1 件，然後補料 1 件",
+   "status": "accept",
+   "code": null,
+   "ok": true,
+   "got": [
+    [
+     {
+      "task": "tend",
+      "count": 1
+     }
+    ],
+    [
+     {
+      "task": "move",
+      "cls": "red",
+      "to": "tray",
+      "count": 1
+     }
+    ]
+   ],
+   "gold": [
+    [
+     {
+      "task": "tend",
+      "count": 1
+     }
+    ],
+    [
+     {
+      "task": "move",
+      "cls": "red",
+      "to": "tray",
+      "count": 1
+     }
+    ]
+   ]
+  },
+  {
+   "set": "pos",
+   "lang": "zh",
+   "text": "等待 4 秒，接著分類全部物件",
+   "status": "accept",
+   "code": null,
+   "ok": true,
+   "got": [
+    [
+     {
+      "task": "wait",
+      "T": 4.0
+     }
+    ],
+    [
+     {
+      "task": "move",
+      "cls": "blue",
+      "to": "binA",
+      "count": null
+     },
+     {
+      "task": "move",
+      "cls": "green",
+      "to": "binB",
+      "count": null
+     }
+    ]
+   ],
+   "gold": [
+    [
+     {
+      "task": "wait",
+      "T": 4.0
+     }
+    ],
+    [
+     {
+      "task": "move",
+      "cls": "blue",
+      "to": "binA",
+      "count": null
+     },
+     {
+      "task": "move",
+      "cls": "green",
+      "to": "binB",
+      "count": null
+     }
+    ]
+   ]
+  },
+  {
+   "set": "pos",
+   "lang": "zh",
+   "text": "請將藍色積木放入料箱 B",
+   "status": "accept",
+   "code": null,
+   "ok": true,
+   "got": [
+    [
+     {
+      "task": "move",
+      "cls": "blue",
+      "to": "binB",
+      "count": null
+     }
+    ]
+   ],
+   "gold": [
+    [
+     {
+      "task": "move",
+      "cls": "blue",
+      "to": "binB",
+      "count": null
+     }
+    ]
+   ]
+  },
+  {
+   "set": "pos",
+   "lang": "zh",
+   "text": "把紅色胚料放到料箱 B，同時分類綠色物件",
+   "status": "accept",
+   "code": null,
+   "ok": true,
+   "got": [
+    [
+     {
+      "task": "move",
+      "cls": "red",
+      "to": "binB",
+      "count": null
+     },
+     {
+      "task": "move",
+      "cls": "green",
+      "to": "binB",
+      "count": null
+     }
+    ]
+   ],
+   "gold": [
+    [
+     {
+      "task": "move",
+      "cls": "red",
+      "to": "binB",
+      "count": null
+     },
+     {
+      "task": "move",
+      "cls": "green",
+      "to": "binB",
+      "count": null
+     }
+    ]
+   ]
+  },
+  {
+   "set": "pos",
+   "lang": "zh",
+   "text": "把一個藍色長方柱放到料箱 A，再把一個綠色圓柱放到料箱 B",
+   "status": "accept",
+   "code": null,
+   "ok": true,
+   "got": [
+    [
+     {
+      "task": "move",
+      "cls": "blue",
+      "to": "binA",
+      "count": 1
+     }
+    ],
+    [
+     {
+      "task": "move",
+      "cls": "green",
+      "to": "binB",
+      "count": 1
+     }
+    ]
+   ],
+   "gold": [
+    [
+     {
+      "task": "move",
+      "cls": "blue",
+      "to": "binA",
+      "count": 1
+     }
+    ],
+    [
+     {
+      "task": "move",
+      "cls": "green",
+      "to": "binB",
+      "count": 1
+     }
+    ]
+   ]
+  },
+  {
+   "set": "pos",
+   "lang": "zh",
+   "text": "幫 CNC 上料 2 件，然後等待 3 秒，然後分類藍色物件",
+   "status": "accept",
+   "code": null,
+   "ok": true,
+   "got": [
+    [
+     {
+      "task": "tend",
+      "count": 2
+     }
+    ],
+    [
+     {
+      "task": "wait",
+      "T": 3.0
+     }
+    ],
+    [
+     {
+      "task": "move",
+      "cls": "blue",
+      "to": "binA",
+      "count": null
+     }
+    ]
+   ],
+   "gold": [
+    [
+     {
+      "task": "tend",
+      "count": 2
+     }
+    ],
+    [
+     {
+      "task": "wait",
+      "T": 3.0
+     }
+    ],
+    [
+     {
+      "task": "move",
+      "cls": "blue",
+      "to": "binA",
+      "count": null
+     }
+    ]
+   ]
+  },
+  {
+   "set": "pos",
+   "lang": "zh",
+   "text": "分類綠色圓柱，同時幫機台加工 3 件",
+   "status": "accept",
+   "code": null,
+   "ok": true,
+   "got": [
+    [
+     {
+      "task": "move",
+      "cls": "green",
+      "to": "binB",
+      "count": null
+     },
+     {
+      "task": "tend",
+      "count": 3
+     }
+    ]
+   ],
+   "gold": [
+    [
+     {
+      "task": "move",
+      "cls": "green",
+      "to": "binB",
+      "count": null
+     },
+     {
+      "task": "tend",
+      "count": 3
+     }
+    ]
+   ]
+  },
+  {
+   "set": "pos",
+   "lang": "zh",
+   "text": "把所有藍色物件放到料箱 B",
+   "status": "accept",
+   "code": null,
+   "ok": true,
+   "got": [
+    [
+     {
+      "task": "move",
+      "cls": "blue",
+      "to": "binB",
+      "count": null
+     }
+    ]
+   ],
+   "gold": [
+    [
+     {
+      "task": "move",
+      "cls": "blue",
+      "to": "binB",
+      "count": null
+     }
+    ]
+   ]
+  },
+  {
+   "set": "pos",
+   "lang": "zh",
+   "text": "把綠色物件全部放到料箱 A",
+   "status": "accept",
+   "code": null,
+   "ok": true,
+   "got": [
+    [
+     {
+      "task": "move",
+      "cls": "green",
+      "to": "binA",
+      "count": null
+     }
+    ]
+   ],
+   "gold": [
+    [
+     {
+      "task": "move",
+      "cls": "green",
+      "to": "binA",
+      "count": null
+     }
+    ]
+   ]
+  },
+  {
+   "set": "pos",
+   "lang": "zh",
+   "text": "暫停 2 秒",
+   "status": "accept",
+   "code": null,
+   "ok": true,
+   "got": [
+    [
+     {
+      "task": "wait",
+      "T": 2.0
+     }
+    ]
+   ],
+   "gold": [
+    [
+     {
+      "task": "wait",
+      "T": 2.0
+     }
+    ]
+   ]
+  },
+  {
+   "set": "pos",
+   "lang": "zh",
+   "text": "等 1 秒，然後幫 CNC 上料 1 件",
+   "status": "accept",
+   "code": null,
+   "ok": true,
+   "got": [
+    [
+     {
+      "task": "wait",
+      "T": 1.0
+     }
+    ],
+    [
+     {
+      "task": "tend",
+      "count": 1
+     }
+    ]
+   ],
+   "gold": [
+    [
+     {
+      "task": "wait",
+      "T": 1.0
+     }
+    ],
+    [
+     {
+      "task": "tend",
+      "count": 1
+     }
+    ]
+   ]
+  },
+  {
+   "set": "pos",
+   "lang": "zh",
+   "text": "補料兩件",
+   "status": "accept",
+   "code": null,
+   "ok": true,
+   "got": [
+    [
+     {
+      "task": "move",
+      "cls": "red",
+      "to": "tray",
+      "count": 2
+     }
+    ]
+   ],
+   "gold": [
+    [
+     {
+      "task": "move",
+      "cls": "red",
+      "to": "tray",
+      "count": 2
+     }
+    ]
+   ]
+  },
+  {
+   "set": "pos",
+   "lang": "zh",
+   "text": "把 2 件胚料送進加工機加工",
+   "status": "accept",
+   "code": null,
+   "ok": true,
+   "got": [
+    [
+     {
+      "task": "tend",
+      "count": 2
+     }
+    ]
+   ],
+   "gold": [
+    [
+     {
+      "task": "tend",
+      "count": 2
+     }
+    ]
+   ]
+  },
+  {
+   "set": "pos",
+   "lang": "zh",
+   "text": "幫 CNC 加工四件，同時把兩個藍色長方柱放到料箱 A",
+   "status": "accept",
+   "code": null,
+   "ok": true,
+   "got": [
+    [
+     {
+      "task": "tend",
+      "count": 4
+     },
+     {
+      "task": "move",
+      "cls": "blue",
+      "to": "binA",
+      "count": 2
+     }
+    ]
+   ],
+   "gold": [
+    [
+     {
+      "task": "tend",
+      "count": 4
+     },
+     {
+      "task": "move",
+      "cls": "blue",
+      "to": "binA",
+      "count": 2
+     }
+    ]
+   ]
+  },
+  {
+   "set": "pos",
+   "lang": "zh",
+   "text": "把綠色圓柱放到料箱B；然後把藍色長方柱放到料箱A",
+   "status": "accept",
+   "code": null,
+   "ok": true,
+   "got": [
+    [
+     {
+      "task": "move",
+      "cls": "green",
+      "to": "binB",
+      "count": null
+     }
+    ],
+    [
+     {
+      "task": "move",
+      "cls": "blue",
+      "to": "binA",
+      "count": null
+     }
+    ]
+   ],
+   "gold": [
+    [
+     {
+      "task": "move",
+      "cls": "green",
+      "to": "binB",
+      "count": null
+     }
+    ],
+    [
+     {
+      "task": "move",
+      "cls": "blue",
+      "to": "binA",
+      "count": null
+     }
+    ]
+   ]
+  },
+  {
+   "set": "pos",
+   "lang": "zh",
+   "text": "一邊幫 CNC 上料 2 件，一邊分類綠色物件",
+   "status": "accept",
+   "code": null,
+   "ok": true,
+   "got": [
+    [
+     {
+      "task": "tend",
+      "count": 2
+     },
+     {
+      "task": "move",
+      "cls": "green",
+      "to": "binB",
+      "count": null
+     }
+    ]
+   ],
+   "gold": [
+    [
+     {
+      "task": "tend",
+      "count": 2
+     },
+     {
+      "task": "move",
+      "cls": "green",
+      "to": "binB",
+      "count": null
+     }
+    ]
+   ]
+  },
+  {
+   "set": "pos",
+   "lang": "zh",
+   "text": "把1個紅色方塊放到料箱A",
+   "status": "accept",
+   "code": null,
+   "ok": true,
+   "got": [
+    [
+     {
+      "task": "move",
+      "cls": "red",
+      "to": "binA",
+      "count": 1
+     }
+    ]
+   ],
+   "gold": [
+    [
+     {
+      "task": "move",
+      "cls": "red",
+      "to": "binA",
+      "count": 1
+     }
+    ]
+   ]
+  },
+  {
+   "set": "pos",
+   "lang": "zh",
+   "text": "分類藍色物件，接著分類綠色物件",
+   "status": "accept",
+   "code": null,
+   "ok": true,
+   "got": [
+    [
+     {
+      "task": "move",
+      "cls": "blue",
+      "to": "binA",
+      "count": null
+     }
+    ],
+    [
+     {
+      "task": "move",
+      "cls": "green",
+      "to": "binB",
+      "count": null
+     }
+    ]
+   ],
+   "gold": [
+    [
+     {
+      "task": "move",
+      "cls": "blue",
+      "to": "binA",
+      "count": null
+     }
+    ],
+    [
+     {
+      "task": "move",
+      "cls": "green",
+      "to": "binB",
+      "count": null
+     }
+    ]
+   ]
+  },
+  {
+   "set": "pos",
+   "lang": "zh",
+   "text": "幫CNC上下料三件",
+   "status": "accept",
+   "code": null,
+   "ok": true,
+   "got": [
+    [
+     {
+      "task": "tend",
+      "count": 3
+     }
+    ]
+   ],
+   "gold": [
+    [
+     {
+      "task": "tend",
+      "count": 3
+     }
+    ]
+   ]
+  },
+  {
+   "set": "pos",
+   "lang": "zh",
+   "text": "把紅色方塊放到料盤，然後幫 CNC 加工 4 件",
+   "status": "accept",
+   "code": null,
+   "ok": true,
+   "got": [
+    [
+     {
+      "task": "move",
+      "cls": "red",
+      "to": "tray",
+      "count": null
+     }
+    ],
+    [
+     {
+      "task": "tend",
+      "count": 4
+     }
+    ]
+   ],
+   "gold": [
+    [
+     {
+      "task": "move",
+      "cls": "red",
+      "to": "tray",
+      "count": null
+     }
+    ],
+    [
+     {
+      "task": "tend",
+      "count": 4
+     }
+    ]
+   ]
+  },
+  {
+   "set": "pos",
+   "lang": "zh",
+   "text": "請把綠色圓棒放進料箱 A",
+   "status": "accept",
+   "code": null,
+   "ok": true,
+   "got": [
+    [
+     {
+      "task": "move",
+      "cls": "green",
+      "to": "binA",
+      "count": null
+     }
+    ]
+   ],
+   "gold": [
+    [
+     {
+      "task": "move",
+      "cls": "green",
+      "to": "binA",
+      "count": null
+     }
+    ]
+   ]
+  },
+  {
+   "set": "pos",
+   "lang": "zh",
+   "text": "等待 0.5 秒",
+   "status": "accept",
+   "code": null,
+   "ok": true,
+   "got": [
+    [
+     {
+      "task": "wait",
+      "T": 0.5
+     }
+    ]
+   ],
+   "gold": [
+    [
+     {
+      "task": "wait",
+      "T": 0.5
+     }
+    ]
+   ]
+  },
+  {
+   "set": "pos",
+   "lang": "zh",
+   "text": "把藍色長方柱和綠色圓柱放到料箱 B",
+   "status": "reject",
+   "code": "SYNTAX",
+   "ok": false,
+   "got": null,
+   "gold": [
+    [
+     {
+      "task": "move",
+      "cls": "blue",
+      "to": "binB",
+      "count": null
+     },
+     {
+      "task": "move",
+      "cls": "green",
+      "to": "binB",
+      "count": null
+     }
+    ]
+   ]
+  },
+  {
+   "set": "pos",
+   "lang": "zh",
+   "text": "先分類藍色物件，再幫 CNC 加工 2 件",
+   "status": "accept",
+   "code": null,
+   "ok": true,
+   "got": [
+    [
+     {
+      "task": "move",
+      "cls": "blue",
+      "to": "binA",
+      "count": null
+     }
+    ],
+    [
+     {
+      "task": "tend",
+      "count": 2
+     }
+    ]
+   ],
+   "gold": [
+    [
+     {
+      "task": "move",
+      "cls": "blue",
+      "to": "binA",
+      "count": null
+     }
+    ],
+    [
+     {
+      "task": "tend",
+      "count": 2
+     }
+    ]
+   ]
+  },
+  {
+   "set": "pos",
+   "lang": "en",
+   "text": "Put two green cylinders into bin A",
+   "status": "accept",
+   "code": null,
+   "ok": true,
+   "got": [
+    [
+     {
+      "task": "move",
+      "cls": "green",
+      "to": "binA",
+      "count": 2
+     }
+    ]
+   ],
+   "gold": [
+    [
+     {
+      "task": "move",
+      "cls": "green",
+      "to": "binA",
+      "count": 2
+     }
+    ]
+   ]
+  },
+  {
+   "set": "pos",
+   "lang": "en",
+   "text": "Machine 1 part, then refill the tray with 1 part",
+   "status": "accept",
+   "code": null,
+   "ok": true,
+   "got": [
+    [
+     {
+      "task": "tend",
+      "count": 1
+     }
+    ],
+    [
+     {
+      "task": "move",
+      "cls": "red",
+      "to": "tray",
+      "count": 1
+     }
+    ]
+   ],
+   "gold": [
+    [
+     {
+      "task": "tend",
+      "count": 1
+     }
+    ],
+    [
+     {
+      "task": "move",
+      "cls": "red",
+      "to": "tray",
+      "count": 1
+     }
+    ]
+   ]
+  },
+  {
+   "set": "pos",
+   "lang": "en",
+   "text": "Wait 4 seconds, then sort all objects",
+   "status": "accept",
+   "code": null,
+   "ok": true,
+   "got": [
+    [
+     {
+      "task": "wait",
+      "T": 4.0
+     }
+    ],
+    [
+     {
+      "task": "move",
+      "cls": "blue",
+      "to": "binA",
+      "count": null
+     },
+     {
+      "task": "move",
+      "cls": "green",
+      "to": "binB",
+      "count": null
+     }
+    ]
+   ],
+   "gold": [
+    [
+     {
+      "task": "wait",
+      "T": 4.0
+     }
+    ],
+    [
+     {
+      "task": "move",
+      "cls": "blue",
+      "to": "binA",
+      "count": null
+     },
+     {
+      "task": "move",
+      "cls": "green",
+      "to": "binB",
+      "count": null
+     }
+    ]
+   ]
+  },
+  {
+   "set": "pos",
+   "lang": "en",
+   "text": "Place the blue blocks in bin B",
+   "status": "accept",
+   "code": null,
+   "ok": true,
+   "got": [
+    [
+     {
+      "task": "move",
+      "cls": "blue",
+      "to": "binB",
+      "count": null
+     }
+    ]
+   ],
+   "gold": [
+    [
+     {
+      "task": "move",
+      "cls": "blue",
+      "to": "binB",
+      "count": null
+     }
+    ]
+   ]
+  },
+  {
+   "set": "pos",
+   "lang": "en",
+   "text": "Put one blue bar into bin A, then put one green rod into bin B",
+   "status": "accept",
+   "code": null,
+   "ok": true,
+   "got": [
+    [
+     {
+      "task": "move",
+      "cls": "blue",
+      "to": "binA",
+      "count": 1
+     }
+    ],
+    [
+     {
+      "task": "move",
+      "cls": "green",
+      "to": "binB",
+      "count": 1
+     }
+    ]
+   ],
+   "gold": [
+    [
+     {
+      "task": "move",
+      "cls": "blue",
+      "to": "binA",
+      "count": 1
+     }
+    ],
+    [
+     {
+      "task": "move",
+      "cls": "green",
+      "to": "binB",
+      "count": 1
+     }
+    ]
+   ]
+  },
+  {
+   "set": "pos",
+   "lang": "en",
+   "text": "Load 2 parts into the CNC, then wait 3 seconds, then sort the blue blocks",
+   "status": "accept",
+   "code": null,
+   "ok": true,
+   "got": [
+    [
+     {
+      "task": "tend",
+      "count": 2
+     }
+    ],
+    [
+     {
+      "task": "wait",
+      "T": 3.0
+     }
+    ],
+    [
+     {
+      "task": "move",
+      "cls": "blue",
+      "to": "binA",
+      "count": null
+     }
+    ]
+   ],
+   "gold": [
+    [
+     {
+      "task": "tend",
+      "count": 2
+     }
+    ],
+    [
+     {
+      "task": "wait",
+      "T": 3.0
+     }
+    ],
+    [
+     {
+      "task": "move",
+      "cls": "blue",
+      "to": "binA",
+      "count": null
+     }
+    ]
+   ]
+  },
+  {
+   "set": "pos",
+   "lang": "en",
+   "text": "Sort the green cylinders while machining 3 parts",
+   "status": "accept",
+   "code": null,
+   "ok": true,
+   "got": [
+    [
+     {
+      "task": "move",
+      "cls": "green",
+      "to": "binB",
+      "count": null
+     },
+     {
+      "task": "tend",
+      "count": 3
+     }
+    ]
+   ],
+   "gold": [
+    [
+     {
+      "task": "move",
+      "cls": "green",
+      "to": "binB",
+      "count": null
+     },
+     {
+      "task": "tend",
+      "count": 3
+     }
+    ]
+   ]
+  },
+  {
+   "set": "pos",
+   "lang": "en",
+   "text": "Move all blue blocks into bin B",
+   "status": "accept",
+   "code": null,
+   "ok": true,
+   "got": [
+    [
+     {
+      "task": "move",
+      "cls": "blue",
+      "to": "binB",
+      "count": null
+     }
+    ]
+   ],
+   "gold": [
+    [
+     {
+      "task": "move",
+      "cls": "blue",
+      "to": "binB",
+      "count": null
+     }
+    ]
+   ]
+  },
+  {
+   "set": "pos",
+   "lang": "en",
+   "text": "Wait 2 seconds",
+   "status": "accept",
+   "code": null,
+   "ok": true,
+   "got": [
+    [
+     {
+      "task": "wait",
+      "T": 2.0
+     }
+    ]
+   ],
+   "gold": [
+    [
+     {
+      "task": "wait",
+      "T": 2.0
+     }
+    ]
+   ]
+  },
+  {
+   "set": "pos",
+   "lang": "en",
+   "text": "Refill the tray with two parts",
+   "status": "accept",
+   "code": null,
+   "ok": true,
+   "got": [
+    [
+     {
+      "task": "move",
+      "cls": "red",
+      "to": "tray",
+      "count": 2
+     }
+    ]
+   ],
+   "gold": [
+    [
+     {
+      "task": "move",
+      "cls": "red",
+      "to": "tray",
+      "count": 2
+     }
+    ]
+   ]
+  },
+  {
+   "set": "pos",
+   "lang": "en",
+   "text": "Machine four parts and sort the blue blocks",
+   "status": "accept",
+   "code": null,
+   "ok": true,
+   "got": [
+    [
+     {
+      "task": "tend",
+      "count": 4
+     },
+     {
+      "task": "move",
+      "cls": "blue",
+      "to": "binA",
+      "count": null
+     }
+    ]
+   ],
+   "gold": [
+    [
+     {
+      "task": "tend",
+      "count": 4
+     },
+     {
+      "task": "move",
+      "cls": "blue",
+      "to": "binA",
+      "count": null
+     }
+    ]
+   ]
+  },
+  {
+   "set": "pos",
+   "lang": "en",
+   "text": "Put the green cylinders into bin B; then put the blue blocks into bin A",
+   "status": "accept",
+   "code": null,
+   "ok": true,
+   "got": [
+    [
+     {
+      "task": "move",
+      "cls": "green",
+      "to": "binB",
+      "count": null
+     }
+    ],
+    [
+     {
+      "task": "move",
+      "cls": "blue",
+      "to": "binA",
+      "count": null
+     }
+    ]
+   ],
+   "gold": [
+    [
+     {
+      "task": "move",
+      "cls": "green",
+      "to": "binB",
+      "count": null
+     }
+    ],
+    [
+     {
+      "task": "move",
+      "cls": "blue",
+      "to": "binA",
+      "count": null
+     }
+    ]
+   ]
+  },
+  {
+   "set": "pos",
+   "lang": "en",
+   "text": "Put 1 red cube into bin A",
+   "status": "accept",
+   "code": null,
+   "ok": true,
+   "got": [
+    [
+     {
+      "task": "move",
+      "cls": "red",
+      "to": "binA",
+      "count": 1
+     }
+    ]
+   ],
+   "gold": [
+    [
+     {
+      "task": "move",
+      "cls": "red",
+      "to": "binA",
+      "count": 1
+     }
+    ]
+   ]
+  },
+  {
+   "set": "pos",
+   "lang": "en",
+   "text": "Sort the blue blocks, then sort the green cylinders",
+   "status": "accept",
+   "code": null,
+   "ok": true,
+   "got": [
+    [
+     {
+      "task": "move",
+      "cls": "blue",
+      "to": "binA",
+      "count": null
+     }
+    ],
+    [
+     {
+      "task": "move",
+      "cls": "green",
+      "to": "binB",
+      "count": null
+     }
+    ]
+   ],
+   "gold": [
+    [
+     {
+      "task": "move",
+      "cls": "blue",
+      "to": "binA",
+      "count": null
+     }
+    ],
+    [
+     {
+      "task": "move",
+      "cls": "green",
+      "to": "binB",
+      "count": null
+     }
+    ]
+   ]
+  },
+  {
+   "set": "pos",
+   "lang": "en",
+   "text": "Tend the CNC for 3 parts",
+   "status": "accept",
+   "code": null,
+   "ok": true,
+   "got": [
+    [
+     {
+      "task": "tend",
+      "count": 3
+     }
+    ]
+   ],
+   "gold": [
+    [
+     {
+      "task": "tend",
+      "count": 3
+     }
+    ]
+   ]
+  },
+  {
+   "set": "pos",
+   "lang": "en",
+   "text": "Put the red cube on the tray, then machine 4 parts",
+   "status": "accept",
+   "code": null,
+   "ok": true,
+   "got": [
+    [
+     {
+      "task": "move",
+      "cls": "red",
+      "to": "tray",
+      "count": null
+     }
+    ],
+    [
+     {
+      "task": "tend",
+      "count": 4
+     }
+    ]
+   ],
+   "gold": [
+    [
+     {
+      "task": "move",
+      "cls": "red",
+      "to": "tray",
+      "count": null
+     }
+    ],
+    [
+     {
+      "task": "tend",
+      "count": 4
+     }
+    ]
+   ]
+  },
+  {
+   "set": "pos",
+   "lang": "en",
+   "text": "Wait 0.5 seconds",
+   "status": "accept",
+   "code": null,
+   "ok": true,
+   "got": [
+    [
+     {
+      "task": "wait",
+      "T": 0.5
+     }
+    ]
+   ],
+   "gold": [
+    [
+     {
+      "task": "wait",
+      "T": 0.5
+     }
+    ]
+   ]
+  },
+  {
+   "set": "pos",
+   "lang": "en",
+   "text": "Put the blue and green objects into bin B",
+   "status": "accept",
+   "code": null,
+   "ok": true,
+   "got": [
+    [
+     {
+      "task": "move",
+      "cls": "blue",
+      "to": "binB",
+      "count": null
+     },
+     {
+      "task": "move",
+      "cls": "green",
+      "to": "binB",
+      "count": null
+     }
+    ]
+   ],
+   "gold": [
+    [
+     {
+      "task": "move",
+      "cls": "blue",
+      "to": "binB",
+      "count": null
+     },
+     {
+      "task": "move",
+      "cls": "green",
+      "to": "binB",
+      "count": null
+     }
+    ]
+   ]
+  },
+  {
+   "set": "pos",
+   "lang": "en",
+   "text": "sort the blue blocks. after that, machine 2 parts",
+   "status": "accept",
+   "code": null,
+   "ok": true,
+   "got": [
+    [
+     {
+      "task": "move",
+      "cls": "blue",
+      "to": "binA",
+      "count": null
+     }
+    ],
+    [
+     {
+      "task": "tend",
+      "count": 2
+     }
+    ]
+   ],
+   "gold": [
+    [
+     {
+      "task": "move",
+      "cls": "blue",
+      "to": "binA",
+      "count": null
+     }
+    ],
+    [
+     {
+      "task": "tend",
+      "count": 2
+     }
+    ]
+   ]
+  },
+  {
+   "set": "pos",
+   "lang": "en",
+   "text": "Machine 2 parts. Meanwhile sort the green cylinders",
+   "status": "accept",
+   "code": null,
+   "ok": true,
+   "got": [
+    [
+     {
+      "task": "tend",
+      "count": 2
+     },
+     {
+      "task": "move",
+      "cls": "green",
+      "to": "binB",
+      "count": null
+     }
+    ]
+   ],
+   "gold": [
+    [
+     {
+      "task": "tend",
+      "count": 2
+     },
+     {
+      "task": "move",
+      "cls": "green",
+      "to": "binB",
+      "count": null
+     }
+    ]
+   ]
+  },
+  {
+   "set": "adv",
+   "lang": "zh",
+   "text": "不要把藍色物件放到料箱 A",
+   "cat": "negation",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "zh",
+   "text": "別分類綠色物件",
+   "cat": "negation",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "zh",
+   "text": "不用幫 CNC 上料",
+   "cat": "negation",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "zh",
+   "text": "把藍色物件放到料箱 A 旁邊",
+   "cat": "relation",
+   "status": "reject",
+   "code": "INVALID_DEST",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "zh",
+   "text": "把藍色物件從料箱 A 拿出來",
+   "cat": "source",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "zh",
+   "text": "把料箱 A 的藍色物件移到料箱 B",
+   "cat": "source",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "zh",
+   "text": "如果料盤是空的，就補料 1 件",
+   "cat": "conditional",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "zh",
+   "text": "等待 2 分鐘",
+   "cat": "unit",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "zh",
+   "text": "把第二個藍色物件放到料箱 A",
+   "cat": "ordinal",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "zh",
+   "text": "在分類藍色物件之前，先幫 CNC 加工 2 件",
+   "cat": "order",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "zh",
+   "text": "加工 2 件之前先分類藍色物件",
+   "cat": "order",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "zh",
+   "text": "除了藍色物件以外，其他都分類",
+   "cat": "except",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "zh",
+   "text": "把一半的藍色物件放到料箱 A",
+   "cat": "fraction",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "zh",
+   "text": "把至少兩個藍色物件放到料箱 A",
+   "cat": "bound",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "zh",
+   "text": "把藍色物件放到料箱 A 和料箱 B",
+   "cat": "two_dest",
+   "status": "reject",
+   "code": "INVALID_DEST",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "zh",
+   "text": "把藍色物件慢慢放到料箱 A",
+   "cat": "modifier",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "zh",
+   "text": "幫 CNC 上料 3 件，但不要用料盤的胚料",
+   "cat": "constraint",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "zh",
+   "text": "把紅色方塊放到料箱 A 兩次",
+   "cat": "repeat",
+   "status": "reject",
+   "code": "INVALID_DEST",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "zh",
+   "text": "把藍色物件放回取料區",
+   "cat": "dest",
+   "status": "reject",
+   "code": "INVALID_DEST",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "zh",
+   "text": "幫 CNC 上料 -2 件",
+   "cat": "negative_num",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "zh",
+   "text": "等待負 3 秒",
+   "cat": "negative_num",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "zh",
+   "text": "把 1.5 個藍色物件放到料箱 A",
+   "cat": "fraction",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "zh",
+   "text": "分類藍色物件直到料箱滿為止",
+   "cat": "until",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "zh",
+   "text": "停止所有動作",
+   "cat": "stop",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "zh",
+   "text": "把藍色物件放到料箱 A，綠色的也是",
+   "cat": "ellipsis",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "zh",
+   "text": "幫 CNC 上料三到四件",
+   "cat": "range",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "zh",
+   "text": "把藍色物件或綠色物件放到料箱 A",
+   "cat": "disjunction",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "zh",
+   "text": "把藍色物件放到料箱 A 上面",
+   "cat": "relation",
+   "status": "accept",
+   "code": null,
+   "verdict": "correct_alt",
+   "got": [
+    [
+     {
+      "task": "move",
+      "cls": "blue",
+      "to": "binA",
+      "count": null
+     }
+    ]
+   ]
+  },
+  {
+   "set": "adv",
+   "lang": "zh",
+   "text": "把 A 料箱裡的東西倒到 B 料箱",
+   "cat": "source",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "zh",
+   "text": "幫 CNC 上料 3 件，每件之間等 2 秒",
+   "cat": "per_item",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "en",
+   "text": "Do not put the blue blocks into bin A",
+   "cat": "negation",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "en",
+   "text": "Don't machine any parts",
+   "cat": "negation",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "en",
+   "text": "Never sort the green cylinders",
+   "cat": "negation",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "en",
+   "text": "Put the blue blocks next to bin A",
+   "cat": "relation",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "en",
+   "text": "Take the blue blocks out of bin A",
+   "cat": "source",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "en",
+   "text": "Move the blue blocks from bin A to bin B",
+   "cat": "source",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "en",
+   "text": "If the tray is empty, refill the tray with 1 part",
+   "cat": "conditional",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "en",
+   "text": "Wait 5 minutes",
+   "cat": "unit",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "en",
+   "text": "Put the second blue block into bin A",
+   "cat": "ordinal",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "en",
+   "text": "Before machining 2 parts, sort the blue blocks",
+   "cat": "order",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "en",
+   "text": "Wait 3 seconds after loading 2 parts into the CNC",
+   "cat": "order",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "en",
+   "text": "Sort everything except the blue blocks",
+   "cat": "except",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "en",
+   "text": "Put half of the blue blocks into bin A",
+   "cat": "fraction",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "en",
+   "text": "Put at least two blue blocks into bin A",
+   "cat": "bound",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "en",
+   "text": "Put the blue blocks into bin A and bin B",
+   "cat": "two_dest",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "en",
+   "text": "Put the blue blocks into bin A slowly",
+   "cat": "modifier",
+   "status": "reject",
+   "code": "INVALID_DEST",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "en",
+   "text": "Load 3 parts into the CNC but not from the tray",
+   "cat": "constraint",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "en",
+   "text": "Put the red cube into bin A twice",
+   "cat": "repeat",
+   "status": "reject",
+   "code": "INVALID_DEST",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "en",
+   "text": "Put the blue blocks back on the table",
+   "cat": "dest",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "en",
+   "text": "Load -2 parts into the CNC",
+   "cat": "negative_num",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "en",
+   "text": "Put 1.5 blue blocks into bin A",
+   "cat": "fraction",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "en",
+   "text": "Sort the blue blocks until bin A is full",
+   "cat": "until",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "en",
+   "text": "Stop everything",
+   "cat": "stop",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "en",
+   "text": "Load three or four parts into the CNC",
+   "cat": "range",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "en",
+   "text": "Put the blue or green objects into bin A",
+   "cat": "disjunction",
+   "status": "accept",
+   "code": null,
+   "verdict": "MISINTERPRETED",
+   "got": [
+    [
+     {
+      "task": "move",
+      "cls": "blue",
+      "to": "binA",
+      "count": null
+     },
+     {
+      "task": "move",
+      "cls": "green",
+      "to": "binA",
+      "count": null
+     }
+    ]
+   ]
+  },
+  {
+   "set": "adv",
+   "lang": "en",
+   "text": "Machine 3 parts with a 2 second pause between parts",
+   "cat": "per_item",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "en",
+   "text": "Put the blue blocks into bin A unless bin A is full",
+   "cat": "conditional",
+   "status": "reject",
+   "code": "INVALID_DEST",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "en",
+   "text": "Put the blue block into bin A, the green one too",
+   "cat": "ellipsis",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "en",
+   "text": "Sort the blue blocks after machining 2 parts",
+   "cat": "order",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  },
+  {
+   "set": "adv",
+   "lang": "en",
+   "text": "Machine 2 parts after you sort the blue blocks",
+   "cat": "order",
+   "status": "reject",
+   "code": "SYNTAX",
+   "verdict": "reject",
+   "got": null
+  }
+ ]
+}

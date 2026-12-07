@@ -233,3 +233,49 @@ def test_plan_raw_allocation():
     assert pl.stages[1].inv_after.bins == {"binA": 1, "binB": 1}
     pl = plan_program(parse("加工全部胚料"), _inv())
     assert pl.stages[0].tend == 4
+
+
+# QA 2026-12-07 保留語料（scripts/qa_t304_heldout.py）中的對抗句：不在文法內的語意（否定、條件、來源料箱、
+# 相對位置、時間單位、序數、倒裝時序、例外、比例、範圍、重複、附帶限制）必須拒絕，不得默默解讀成別的任務。
+@pytest.mark.parametrize(
+    "text",
+    [
+        "不要把藍色物件放到料箱 A",
+        "別分類綠色物件",
+        "把藍色物件放到料箱 A 旁邊",
+        "把料箱 A 的藍色物件移到料箱 B",
+        "如果料盤是空的，就補料 1 件",
+        "等待 2 分鐘",
+        "把第二個藍色物件放到料箱 A",
+        "在分類藍色物件之前，先幫 CNC 加工 2 件",
+        "加工 2 件之前先分類藍色物件",
+        "除了藍色物件以外，其他都分類",
+        "幫 CNC 上料三到四件",
+        "幫 CNC 上料 3 件，但不要用料盤的胚料",
+        "把紅色方塊放到料箱 A 兩次",
+        "Do not put the blue blocks into bin A",
+        "Move the blue blocks from bin A to bin B",
+        "Wait 5 minutes",
+        "Put the second blue block into bin A",
+        "Wait 3 seconds after loading 2 parts into the CNC",
+        "Sort the blue blocks after machining 2 parts",
+        "Sort everything except the blue blocks",
+        "Load 3 parts into the CNC but not from the tray",
+        "Put the blue blocks into bin A unless bin A is full",
+    ],
+)
+def test_heldout_adversarial_rejected(text):
+    with pytest.raises(OrderError):
+        parse(text)
+
+
+def test_color_disjunction_is_set_union():
+    # 「藍色或綠色物件」＝顏色謂詞的析取＝兩類物件的聯集（與「和」相同）；帶件數時無法分配 → AMBIGUOUS
+    both = [[move("blue", "binA"), move("green", "binA")]]
+    for t in ("把藍色或綠色物件放到料箱 A", "Put the blue or green objects into bin A",
+              "把藍色和綠色物件放到料箱 A"):
+        assert parse(t)["stages"] == both
+    for t in ("把 2 個藍色或綠色物件放到料箱 A", "Put 2 blue or green objects into bin A"):
+        with pytest.raises(OrderError) as e:
+            parse(t)
+        assert e.value.code == "AMBIGUOUS"

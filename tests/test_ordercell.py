@@ -132,3 +132,28 @@ def test_grasp_check_is_monotone():
                         assert OrderCell._graspable(d, [x for x in dets if x is not o])
         finally:
             c.close()
+
+
+def test_blocking_check_same_class_does_not_crash():
+    """QA 2026-12-07 迴歸：seed 32 取料區的同類別物件排在要取的物件前面時，
+    舊版 `rem.remove(d)` 以 == 比較含 numpy 陣列的 Detection 而拋 ValueError
+    （P2/P3/P4/P5/P7/P8/P9 全部崩潰）。修正後應正常回傳取物順序；seed 18 應為 BLOCKED。"""
+    c = _cell("分類全部物件", seed=32)
+    try:
+        bb = {}
+        c.observe(bb)
+        inv = c.inventory(bb)
+        for text in ("分類全部物件", "把藍色物件放到料箱 B，同時把綠色圓柱放到料箱 A", "分類藍色物件"):
+            order = c.check_blocking(plan_program(normalize(text), inv))["order"]
+            assert len(order[0]) == sum(n for _, _, n in plan_program(normalize(text), inv).stages[0].moves)
+    finally:
+        c.close()
+    c = _cell("分類藍色物件", seed=18)
+    try:
+        bb = {}
+        c.observe(bb)
+        with pytest.raises(OrderError) as e:
+            c.check_blocking(plan_program(normalize("分類藍色物件"), c.inventory(bb)))
+        assert e.value.code == "BLOCKED"
+    finally:
+        c.close()

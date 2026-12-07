@@ -263,7 +263,10 @@ class OrderCell(GuardCell):
                 d = next((d for d in rem if got[d.cls] < need[d.cls] and self._graspable(d, rem)), None)
                 if d is None:
                     break
-                rem.remove(d)
+                # 以 identity 移除：Detection 是含 numpy 陣列的 dataclass，list.remove 的 ==
+                # 遇到同類別物件會比較陣列而拋 ValueError（QA 2026-12-07：種子 18/21/32/34 崩潰，
+                # 種子 1–12 剛好沒有同類別排在前面的情況）
+                rem = [x for x in rem if x is not d]
                 got[d.cls] += 1
                 seq.append(d.cls)
             short = {c: need[c] - got[c] for c in need if got[c] < need[c]}
