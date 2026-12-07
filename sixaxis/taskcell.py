@@ -292,7 +292,7 @@ class TaskCell(TendCell):
         if q1 is None:
             return np.inf, np.inf
         if kind == "sort":
-            dest = bin_slot(DEST[det.cls], self.bin_used[DEST[det.cls]])
+            dest = bin_slot(self.dest_of(det.cls), self.bin_used[self.dest_of(det.cls)])
             q2 = ik_near((*dest, Z_CLEAR), BIN_PSI, q1)
         else:
             k = self._free_pocket()
@@ -303,6 +303,10 @@ class TaskCell(TendCell):
             return np.inf, np.inf
         tm = move_time(q0, q1) + move_time(q1, q2) + move_time(q2, q3)
         return self.dur.estimate(kind, tm), tm
+
+    def dest_of(self, cls: str) -> str:
+        """分類目的地（T208a 固定 DEST；T304 `orders.OrderCell` 依高階指令覆寫）。"""
+        return DEST[cls]
 
     def _grasp_psi(self, det):
         others = [(o.poly, o.top) for o in self.dets if o is not det]
@@ -374,7 +378,7 @@ class TaskCell(TendCell):
         est, tm = self.est_side("sort", det)
         ok, _ = self._pick_bench(det, it)
         if ok:
-            dest = DEST[det.cls]
+            dest = self.dest_of(det.cls)
             slot = bin_slot(dest, self.bin_used[dest])
             q = ik_near((*slot, Z_CLEAR), BIN_PSI, self._q(), sym=True, cc=self.cc)
             ok = q is not None and self.goto(q, "to_bin")

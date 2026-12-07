@@ -1,0 +1,112 @@
+{
+ "hand": {
+  "pos": {
+   "zh": [
+    30,
+    30
+   ],
+   "en": [
+    20,
+    20
+   ]
+  },
+  "neg": {
+   "ok": 36
+  },
+  "n_neg": 36,
+  "fails": [],
+  "neg_conf": {
+   "UNKNOWN_OBJECT->UNKNOWN_OBJECT": 6,
+   "INVALID_DEST->INVALID_DEST": 9,
+   "MISSING->MISSING": 5,
+   "RANGE->RANGE": 4,
+   "AMBIGUOUS->AMBIGUOUS": 2,
+   "SYNTAX->SYNTAX": 10
+  }
+ },
+ "gen": {
+  "acc": {
+   "zh": [
+    5000,
+    5000
+   ],
+   "en": [
+    5000,
+    5000
+   ]
+  },
+  "fails": [],
+  "stages_hist": {
+   "2": 4430,
+   "1": 3552,
+   "3": 2018
+  },
+  "tasks_hist": {
+   "3": 2532,
+   "1": 2346,
+   "2": 3104,
+   "5": 502,
+   "4": 1445,
+   "6": 71
+  },
+  "us_median": 44.694499997888215,
+  "us_p99": 100.45415000533353
+ },
+ "pert": {
+  "acc": {
+   "zh": [
+    2000,
+    2000
+   ],
+   "en": [
+    2000,
+    2000
+   ]
+  },
+  "fails": [],
+  "stages_hist": {
+   "1": 1423,
+   "2": 1778,
+   "3": 799
+  },
+  "tasks_hist": {
+   "1": 949,
+   "2": 1208,
+   "4": 583,
+   "3": 1046,
+   "6": 37,
+   "5": 177
+  },
+  "us_median": 46.7994999908683,
+  "us_p99": 104.99751001134419
+ },
+ "canonical": {
+  "n": 2000,
+  "zh": 2000,
+  "en": 2000
+ },
+ "json": {
+  "n": 2000,
+  "ok": 2000
+ },
+ "neg": {
+  "n": 8000,
+  "ok": 8000,
+  "fails": [],
+  "conf": {
+   "en|AMBIGUOUS->AMBIGUOUS": 652,
+   "en|INVALID_DEST->INVALID_DEST": 706,
+   "en|MISSING->MISSING": 693,
+   "en|RANGE->RANGE": 628,
+   "en|SYNTAX->SYNTAX": 674,
+   "en|UNKNOWN_OBJECT->UNKNOWN_OBJECT": 647,
+   "zh|AMBIGUOUS->AMBIGUOUS": 721,
+   "zh|INVALID_DEST->INVALID_DEST": 653,
+   "zh|MISSING->MISSING": 657,
+   "zh|RANGE->RANGE": 661,
+   "zh|SYNTAX->SYNTAX": 652,
+   "zh|UNKNOWN_OBJECT->UNKNOWN_OBJECT": 656
+  }
+ },
+ "wall_s": 3.6248273849487305
+}

@@ -896,3 +896,9 @@
 - 報告：docs/test-reports/2026-12-07_T303.md；資料：data/2026-12-07_T303.json（6.1 MB 文字，gzip 0.77 MB）。
 - 媒體：docs/media/2026-12-07_T303.mp4/.gif，以及 `_{curves,grid,theory,metrics,joint_curves,key1-3}.png`，新增二進位 ≈ 5 MB。
 - 下一步：T304 高階任務指令。以 T007 JSON/DSL 擴充高階指令，由 T208 主動判斷層拆解為技能序列，測試解析正確率與執行成功率。
+
+## 2026-12-07（台北 14:38 排程，開發執行）｜T304 高階任務指令（中間提交，T304 標 [~]）
+- 容器中途重啟一次，評估中斷；為避免遺失，先提交已通過測試的程式與語言層資料，執行/故障評估、動畫與報告完成後再提交最終版。
+- 新增 `sixaxis/orders.py`（受控語言中/英＋JSON → 正規形、錯誤碼、`plan_program` 資源規劃、語料產生器）、`sixaxis/ordercell.py`（`OrderCell(GuardCell)` 逐階段配額行為樹、幾何可取性 BLOCKED 預檢、完工盤點）、`TaskCell.dest_of` hook。
+- 語言層（data/2026-12-07_T304_lang.json）：手寫 50/50 正例、36/36 負例；生成 10000/10000、書寫擾動 4000/4000、負例 8000/8000（碼與子句皆正確，0 誤接受）。
+- 測試：全套 503 passed（BLOCKED 檢查加入前）；加入後 T304＋taskcell＋guard 75 passed，`ruff check` 通過。

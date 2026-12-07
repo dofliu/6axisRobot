@@ -1,0 +1,1219 @@
+{
+ "note": "T304 手寫語料（開發集：與文法同時撰寫，非獨立保留集）",
+ "positive": [
+  {
+   "lang": "zh",
+   "text": "把紅色物件放到料箱 A，然後幫 CNC 上料 3 件",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "move",
+       "cls": "red",
+       "to": "binA",
+       "count": null
+      }
+     ],
+     [
+      {
+       "task": "tend",
+       "count": 3
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "lang": "zh",
+   "text": "把藍色物件放到料箱 B，同時把綠色圓柱放到料箱 A",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "move",
+       "cls": "blue",
+       "to": "binB",
+       "count": null
+      },
+      {
+       "task": "move",
+       "cls": "green",
+       "to": "binA",
+       "count": null
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "lang": "zh",
+   "text": "幫 CNC 加工 2 件，同時分類藍色物件",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "tend",
+       "count": 2
+      },
+      {
+       "task": "move",
+       "cls": "blue",
+       "to": "binA",
+       "count": null
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "lang": "zh",
+   "text": "幫CNC加工兩件，然後分類藍色物件",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "tend",
+       "count": 2
+      }
+     ],
+     [
+      {
+       "task": "move",
+       "cls": "blue",
+       "to": "binA",
+       "count": null
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "lang": "zh",
+   "text": "把 1 個綠色圓柱放到料箱 B，然後把一個藍色長方柱放到 A 箱",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "move",
+       "cls": "green",
+       "to": "binB",
+       "count": 1
+      }
+     ],
+     [
+      {
+       "task": "move",
+       "cls": "blue",
+       "to": "binA",
+       "count": 1
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "lang": "zh",
+   "text": "補料 1 件，然後幫 CNC 上料 4 件",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "move",
+       "cls": "red",
+       "to": "tray",
+       "count": 1
+      }
+     ],
+     [
+      {
+       "task": "tend",
+       "count": 4
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "lang": "zh",
+   "text": "分類全部物件",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "move",
+       "cls": "blue",
+       "to": "binA",
+       "count": null
+      },
+      {
+       "task": "move",
+       "cls": "green",
+       "to": "binB",
+       "count": null
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "lang": "zh",
+   "text": "請把所有綠色的零件都放進B箱裡",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "move",
+       "cls": "green",
+       "to": "binB",
+       "count": null
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "lang": "zh",
+   "text": "先把3件胚料送進CNC加工，再等待2.5秒",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "tend",
+       "count": 3
+      }
+     ],
+     [
+      {
+       "task": "wait",
+       "T": 2.5
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "lang": "zh",
+   "text": "一邊加工3件一邊分類藍色物件",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "tend",
+       "count": 3
+      },
+      {
+       "task": "move",
+       "cls": "blue",
+       "to": "binA",
+       "count": null
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "lang": "zh",
+   "text": "把藍色和綠色物件放到料箱A",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "move",
+       "cls": "blue",
+       "to": "binA",
+       "count": null
+      },
+      {
+       "task": "move",
+       "cls": "green",
+       "to": "binA",
+       "count": null
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "lang": "zh",
+   "text": "把红色方块放到料箱A，然后帮CNC上料3件",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "move",
+       "cls": "red",
+       "to": "binA",
+       "count": null
+      }
+     ],
+     [
+      {
+       "task": "tend",
+       "count": 3
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "lang": "zh",
+   "text": "等三秒，然後把兩個藍色長方柱搬到料箱 A",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "wait",
+       "T": 3.0
+      }
+     ],
+     [
+      {
+       "task": "move",
+       "cls": "blue",
+       "to": "binA",
+       "count": 2
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "lang": "zh",
+   "text": "幫機台上下料四件，同時把綠色圓柱分類好",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "tend",
+       "count": 4
+      },
+      {
+       "task": "move",
+       "cls": "green",
+       "to": "binB",
+       "count": null
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "lang": "zh",
+   "text": "把紅色方塊補到料盤，接著加工全部胚料",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "move",
+       "cls": "red",
+       "to": "tray",
+       "count": null
+      }
+     ],
+     [
+      {
+       "task": "tend",
+       "count": null
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "lang": "zh",
+   "text": "將1塊藍色積木移到B料箱，並將1塊綠色圓棒移到A料箱",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "move",
+       "cls": "blue",
+       "to": "binB",
+       "count": 1
+      },
+      {
+       "task": "move",
+       "cls": "green",
+       "to": "binA",
+       "count": 1
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "lang": "zh",
+   "text": "ＣＮＣ上料２件，完成後分類綠色物件",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "tend",
+       "count": 2
+      }
+     ],
+     [
+      {
+       "task": "move",
+       "cls": "green",
+       "to": "binB",
+       "count": null
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "lang": "zh",
+   "text": "加工 3 件胚料；然後等待 10 秒；最後把藍色物件放到料箱 A",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "tend",
+       "count": 3
+      }
+     ],
+     [
+      {
+       "task": "wait",
+       "T": 10.0
+      }
+     ],
+     [
+      {
+       "task": "move",
+       "cls": "blue",
+       "to": "binA",
+       "count": null
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "lang": "zh",
+   "text": "把全部的圓柱放到料箱 A",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "move",
+       "cls": "green",
+       "to": "binA",
+       "count": null
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "lang": "zh",
+   "text": "把長方柱都放到B箱，接著把圓柱都放到A箱",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "move",
+       "cls": "blue",
+       "to": "binB",
+       "count": null
+      }
+     ],
+     [
+      {
+       "task": "move",
+       "cls": "green",
+       "to": "binA",
+       "count": null
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "lang": "zh",
+   "text": "讓CNC加工1件，順便補料1件",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "tend",
+       "count": 1
+      },
+      {
+       "task": "move",
+       "cls": "red",
+       "to": "tray",
+       "count": 1
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "lang": "zh",
+   "text": "把紅色方塊放到料箱 B",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "move",
+       "cls": "red",
+       "to": "binB",
+       "count": null
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "lang": "zh",
+   "text": "幫 CNC 上料 3 件。接著分類藍色和綠色物件",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "tend",
+       "count": 3
+      }
+     ],
+     [
+      {
+       "task": "move",
+       "cls": "blue",
+       "to": "binA",
+       "count": null
+      },
+      {
+       "task": "move",
+       "cls": "green",
+       "to": "binB",
+       "count": null
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "lang": "zh",
+   "text": "暫停5秒",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "wait",
+       "T": 5.0
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "lang": "zh",
+   "text": "把1個紅色胚料放到料盤",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "move",
+       "cls": "red",
+       "to": "tray",
+       "count": 1
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "lang": "zh",
+   "text": "把兩個紅色方塊送到加工機",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "tend",
+       "count": 2
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "lang": "zh",
+   "text": "請幫我把藍色長方柱分類",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "move",
+       "cls": "blue",
+       "to": "binA",
+       "count": null
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "lang": "zh",
+   "text": "幫CNC上料3件，同時把1個綠色圓柱放到料箱B，然後分類藍色物件",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "tend",
+       "count": 3
+      },
+      {
+       "task": "move",
+       "cls": "green",
+       "to": "binB",
+       "count": 1
+      }
+     ],
+     [
+      {
+       "task": "move",
+       "cls": "blue",
+       "to": "binA",
+       "count": null
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "lang": "zh",
+   "text": "給加工機餵料2件胚料，之後等待1秒",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "tend",
+       "count": 2
+      }
+     ],
+     [
+      {
+       "task": "wait",
+       "T": 1.0
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "lang": "zh",
+   "text": "把取料區上的綠色圓柱全部移到料箱 A 裡面",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "move",
+       "cls": "green",
+       "to": "binA",
+       "count": null
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "lang": "en",
+   "text": "Sort all objects while machining 4 parts",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "move",
+       "cls": "blue",
+       "to": "binA",
+       "count": null
+      },
+      {
+       "task": "move",
+       "cls": "green",
+       "to": "binB",
+       "count": null
+      },
+      {
+       "task": "tend",
+       "count": 4
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "lang": "en",
+   "text": "Machine 3 parts, then put the green cylinders into bin B and put the blue blocks into bin A",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "tend",
+       "count": 3
+      }
+     ],
+     [
+      {
+       "task": "move",
+       "cls": "green",
+       "to": "binB",
+       "count": null
+      },
+      {
+       "task": "move",
+       "cls": "blue",
+       "to": "binA",
+       "count": null
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "lang": "en",
+   "text": "load three parts into the CNC and then wait 2 seconds",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "tend",
+       "count": 3
+      }
+     ],
+     [
+      {
+       "task": "wait",
+       "T": 2.0
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "lang": "en",
+   "text": "Put the red cube into bin A, then load 3 parts into the CNC",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "move",
+       "cls": "red",
+       "to": "binA",
+       "count": null
+      }
+     ],
+     [
+      {
+       "task": "tend",
+       "count": 3
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "lang": "en",
+   "text": "Put 3 blue blocks into bin A",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "move",
+       "cls": "blue",
+       "to": "binA",
+       "count": 3
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "lang": "en",
+   "text": "Place one green cylinder in box B",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "move",
+       "cls": "green",
+       "to": "binB",
+       "count": 1
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "lang": "en",
+   "text": "Sort the blue blocks and machine 2 parts",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "move",
+       "cls": "blue",
+       "to": "binA",
+       "count": null
+      },
+      {
+       "task": "tend",
+       "count": 2
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "lang": "en",
+   "text": "Refill the tray with 1 part, then machine 4 parts",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "move",
+       "cls": "red",
+       "to": "tray",
+       "count": 1
+      }
+     ],
+     [
+      {
+       "task": "tend",
+       "count": 4
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "lang": "en",
+   "text": "Tend the CNC for 2 parts while sorting the green rods",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "tend",
+       "count": 2
+      },
+      {
+       "task": "move",
+       "cls": "green",
+       "to": "binB",
+       "count": null
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "lang": "en",
+   "text": "Please put all the blue and green objects into bin B",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "move",
+       "cls": "blue",
+       "to": "binB",
+       "count": null
+      },
+      {
+       "task": "move",
+       "cls": "green",
+       "to": "binB",
+       "count": null
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "lang": "en",
+   "text": "First wait 5 s. Then sort everything",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "wait",
+       "T": 5.0
+      }
+     ],
+     [
+      {
+       "task": "move",
+       "cls": "blue",
+       "to": "binA",
+       "count": null
+      },
+      {
+       "task": "move",
+       "cls": "green",
+       "to": "binB",
+       "count": null
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "lang": "en",
+   "text": "Feed 2 blanks into the machine; afterwards put a blue bar into bin A",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "tend",
+       "count": 2
+      }
+     ],
+     [
+      {
+       "task": "move",
+       "cls": "blue",
+       "to": "binA",
+       "count": 1
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "lang": "en",
+   "text": "Move the red cube to the tray",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "move",
+       "cls": "red",
+       "to": "tray",
+       "count": null
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "lang": "en",
+   "text": "Machine all raw parts",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "tend",
+       "count": null
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "lang": "en",
+   "text": "Put two green cylinders into bin A, meanwhile load 1 part into the CNC",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "move",
+       "cls": "green",
+       "to": "binA",
+       "count": 2
+      },
+      {
+       "task": "tend",
+       "count": 1
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "lang": "en",
+   "text": "Sort the green cylinders, after that put the blue blocks into box B",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "move",
+       "cls": "green",
+       "to": "binB",
+       "count": null
+      }
+     ],
+     [
+      {
+       "task": "move",
+       "cls": "blue",
+       "to": "binB",
+       "count": null
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "lang": "en",
+   "text": "Drop the red cube into bin B and also process 3 parts",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "move",
+       "cls": "red",
+       "to": "binB",
+       "count": null
+      },
+      {
+       "task": "tend",
+       "count": 3
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "lang": "en",
+   "text": "Wait for 1.5 seconds then refill the tray",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "wait",
+       "T": 1.5
+      }
+     ],
+     [
+      {
+       "task": "move",
+       "cls": "red",
+       "to": "tray",
+       "count": null
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "lang": "en",
+   "text": "process 2 raw parts. Next, sort the blue blocks",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "tend",
+       "count": 2
+      }
+     ],
+     [
+      {
+       "task": "move",
+       "cls": "blue",
+       "to": "binA",
+       "count": null
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "lang": "en",
+   "text": "LOAD 4 PARTS INTO THE CNC",
+   "gold": {
+    "stages": [
+     [
+      {
+       "task": "tend",
+       "count": 4
+      }
+     ]
+    ]
+   }
+  }
+ ],
+ "negative": [
+  {
+   "lang": "zh",
+   "text": "把黃色方塊放到料箱A",
+   "code": "UNKNOWN_OBJECT"
+  },
+  {
+   "lang": "zh",
+   "text": "把紅色圓柱放到料箱A",
+   "code": "UNKNOWN_OBJECT"
+  },
+  {
+   "lang": "zh",
+   "text": "把藍色方塊放到料箱B",
+   "code": "UNKNOWN_OBJECT"
+  },
+  {
+   "lang": "zh",
+   "text": "把成品放到料箱A",
+   "code": "UNKNOWN_OBJECT"
+  },
+  {
+   "lang": "zh",
+   "text": "把藍色物件放到料箱C",
+   "code": "INVALID_DEST"
+  },
+  {
+   "lang": "zh",
+   "text": "把綠色圓柱放到料盤",
+   "code": "INVALID_DEST"
+  },
+  {
+   "lang": "zh",
+   "text": "把藍色物件放到輸送帶",
+   "code": "INVALID_DEST"
+  },
+  {
+   "lang": "zh",
+   "text": "分類紅色物件",
+   "code": "INVALID_DEST"
+  },
+  {
+   "lang": "zh",
+   "text": "把2個藍色長方柱送進CNC",
+   "code": "INVALID_DEST"
+  },
+  {
+   "lang": "zh",
+   "text": "幫CNC上料",
+   "code": "MISSING"
+  },
+  {
+   "lang": "zh",
+   "text": "把紅色方塊送進CNC加工",
+   "code": "MISSING"
+  },
+  {
+   "lang": "zh",
+   "text": "把紅色物件放到料箱 A，然後幫 CNC 上料",
+   "code": "MISSING"
+  },
+  {
+   "lang": "zh",
+   "text": "等待0秒",
+   "code": "RANGE"
+  },
+  {
+   "lang": "zh",
+   "text": "幫CNC上料30件",
+   "code": "RANGE"
+  },
+  {
+   "lang": "zh",
+   "text": "把2個藍色和綠色物件放到料箱A",
+   "code": "AMBIGUOUS"
+  },
+  {
+   "lang": "zh",
+   "text": "把藍色物件放旁邊",
+   "code": "SYNTAX"
+  },
+  {
+   "lang": "zh",
+   "text": "幫我整理一下工作台",
+   "code": "SYNTAX"
+  },
+  {
+   "lang": "zh",
+   "text": "幫我整理一下",
+   "code": "SYNTAX"
+  },
+  {
+   "lang": "zh",
+   "text": "清空料箱A",
+   "code": "SYNTAX"
+  },
+  {
+   "lang": "zh",
+   "text": "把手臂移到原點",
+   "code": "SYNTAX"
+  },
+  {
+   "lang": "zh",
+   "text": "把剩下的物件都收好",
+   "code": "SYNTAX"
+  },
+  {
+   "lang": "en",
+   "text": "Put the yellow cube into bin A",
+   "code": "UNKNOWN_OBJECT"
+  },
+  {
+   "lang": "en",
+   "text": "Put the red cylinder into bin A",
+   "code": "UNKNOWN_OBJECT"
+  },
+  {
+   "lang": "en",
+   "text": "Put the blue block into bin C",
+   "code": "INVALID_DEST"
+  },
+  {
+   "lang": "en",
+   "text": "Put the green cylinder on the tray",
+   "code": "INVALID_DEST"
+  },
+  {
+   "lang": "en",
+   "text": "Put the blue blocks on the conveyor",
+   "code": "INVALID_DEST"
+  },
+  {
+   "lang": "en",
+   "text": "Sort the red cubes",
+   "code": "INVALID_DEST"
+  },
+  {
+   "lang": "en",
+   "text": "Load parts into the CNC",
+   "code": "MISSING"
+  },
+  {
+   "lang": "en",
+   "text": "Tend the CNC",
+   "code": "MISSING"
+  },
+  {
+   "lang": "en",
+   "text": "Wait 0 seconds",
+   "code": "RANGE"
+  },
+  {
+   "lang": "en",
+   "text": "Machine 25 parts",
+   "code": "RANGE"
+  },
+  {
+   "lang": "en",
+   "text": "Put 2 blue and green objects into bin A",
+   "code": "AMBIGUOUS"
+  },
+  {
+   "lang": "en",
+   "text": "Clean up the table",
+   "code": "SYNTAX"
+  },
+  {
+   "lang": "en",
+   "text": "Put the blue block next to the green one",
+   "code": "SYNTAX"
+  },
+  {
+   "lang": "en",
+   "text": "Move the arm home",
+   "code": "SYNTAX"
+  },
+  {
+   "lang": "en",
+   "text": "Sort the blue blocks and go faster",
+   "code": "SYNTAX"
+  }
+ ]
+}
