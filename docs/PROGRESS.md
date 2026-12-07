@@ -950,3 +950,42 @@
 - 報告：docs/qa/2026-12-07.md。
 - 需要 Dof 決定：T304 執行中詢問的 demo 操作介面是否排入 ROADMAP 與順序。
 - 下一步：F001 修正（置中失敗先下降再張爪、重跑 T304/T208d 推移情境），之後 T305 長時程工作站示範。
+
+## 2026-12-08（台北 02:37 排程，開發執行）｜F001 修正：抓取置中檢查失敗時在搬運高度張爪（完成 [x]）
+- 依時段規則（02 時）為開發執行；依優先序選 Fxxx 修正項 F001。新容器重新安裝依賴：
+  - pybullet 3.2.7：系統 setuptools 68.1.2 編譯失敗（`install_layout`），改用 setuptools 69.5.1＋wheel 0.45.1 `pip wheel`；
+  - numpy 保持容器預裝 2.5.3（與 T304 報告相同）；另裝 numpy 2.4.6 到旁路目錄，供 T208d 重現。
+- 實作：
+  - `sixaxis/taskcell.py`：`CellConfig.low_release`（預設 True）。置中檢查失敗且物件在指間（閉合有接觸力）時，
+    沿原鉛直線下降，使物件最低點離台面 3 mm 才張爪（`lowest_offset` 凸體支撐函數；下降後重量，最多 3 段補降；
+    指墊下緣 ≥ 台面 + 2 mm），再退回 Z_CLEAR。閉合落空則原地張爪。`pick_release` 紀錄每次失敗（兩種行為都記，只讀）。
+  - `sixaxis/guard.py`：`GuardConfig.recount`（預設 True）。取料失敗後下一次觀測（已重拍）清點該類別；
+    缺件時呼叫人員 `part_lost`；失敗當下 TCP 下方 60 mm 內無一致偵測才把失敗物件標記遺失，否則只升級、不放棄。
+  - `run_guard_cell`/`run_order(f001=…)` 同時切換兩者；`OrderCell` 指標加 `pick_release`。
+  - `t208d_report.py`/`t304_report.py` 固定 `F001 = False`；兩個 media 腳本固定舊行為。T208d、T304 報告加 F001 補註，
+    T304 表格更正 P7 nth 1 的歸因。
+- 評估 `scripts/f001_report.py`（76 回合，4 行程 1676 s，結果逐筆快取可續跑）：
+  - T208d 推移整合版 seed 1–22 配對：舊 success 12／escalated 9／**silent 1** → 新 11／11／**0**；
+    - seed 4：靜默 → 升級；seed 14：舊行為在 109 mm 放掉傾斜 61° 的圓柱，落台後翻回直立而成功 → 新行為放低後倒下滾落、`part_lost` 升級；
+    - 軌跡逐位元相同 18/22。
+  - T304 move（P1 nth 1、P7 nth 1–5，報告＋保留種子 seed + 12）12 對：結果全部相同（4 成功），軌跡相同 8/12；
+    誤碰 6 → 5（P7 seed 3 新行為多分類一件）。
+  - 張爪高度：舊 84–137 mm → 新 −0.3–5.6 mm（8 次放回）。
+  - 機制分解：舊行為 32 次取料失敗中 23 次閉合落空（含 T304 報告歸因錯誤的 P7 nth 1），
+    6 次夾住時已傾斜/倒下（9–141°）、3 次直立。**QA 的因果假設大部分不成立**；主因是最後下降段物件已被推離或被指尖壓倒。
+  - 標稱 T208d seed 1–4：新/舊逐位元相同 4/4。
+  - 重現：T304 舊行為 vs 報告 JSON 6/6 逐位元相同；`--repro`（numpy 2.4.6）T208d 推移舊行為 11/11、標稱新行為 11/11 逐位元相同。
+  - numpy 2.5.3 下 T208d 推移 seed 4 的結果與報告不同（success → silent），推移情境的「成敗」對 numpy 版本敏感。
+- 開發中發現：
+  - 第一次完整評估因 `OrderCell` 指標缺欄位中斷，改為逐筆快取；
+  - 只放回時 seed 14 由成功變靜默 → 加補降與清點；
+  - 清點第一版誤把已放回的藍柱標記遺失（seed 16）→ 改為以抓取點附近一致偵測指認。
+  - 三項都在看過評估種子後加入，已在報告 §8 註明，並建議 QA 以新種子重跑。
+- 測試：
+  - 新增 `tests/test_f001.py` 6 項：支撐函數 vs 頂點/圓周取樣、旗標預設、傾斜 25° 夾持放回（舊行為對照 > 100 mm）、閉合落空不下降、清點升級/不升級/舊行為靜默、清點指認另一件；
+  - 全套 **535 passed**（1218 s，與評估同時執行；最慢 test_insertion::test_miss_then_spiral_search 65.6 s）；
+  - `ruff check` 通過。
+- 報告：docs/test-reports/2026-12-08_F001.md；資料：data/2026-12-08_F001{,_repro,_demo}.json（共 0.15 MB）。
+- 媒體：docs/media/2026-12-08_F001.mp4/.gif，以及 `_{results,joint_curves,key_ctrl_pair,key_ctrl_old,key_ctrl_new,key_case_pair,key_case_old,key_case_new}.png`，新增二進位 2.7 MB。
+- ROADMAP：F001 [x]；插入 **F002**（推移後最後下降段的閉合落空／指尖壓倒：下降前相機重確認、接觸中止或料箱接受傾斜夾持），排在 T305 之前。
+- 下一步：F002 修正（依開發順序 Fxxx 優先）。若 Dof 希望先做 T305，可調整 ROADMAP 順序。

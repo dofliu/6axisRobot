@@ -411,6 +411,7 @@ class OrderCell(GuardCell):
             "operator": self.operator,
             "recoveries": self.recoveries,
             "faults": self.inj.stats(),
+            "pick_release": self.pick_release,
             "gripper_fault": self.gripper_fault,
             "blocked": self.blocked,
             "errors": [m.get("error") for m in self.motion_log if m.get("error")],
@@ -502,13 +503,16 @@ def run_order(
     guard: bool = True,
     t_limit: float = 600.0,
     mix=None,
+    f001: bool = True,
     **kw,
 ) -> dict:
-    cfg = CellConfig(policy="bt", seed=seed, T_m=T_m, n_tray=n_tray, t_limit=t_limit)
+    """f001：F001 修正（置中失敗放回＋取料失敗後清點）；False＝T304 報告當時的行為。"""
+    cfg = CellConfig(policy="bt", seed=seed, T_m=T_m, n_tray=n_tray, t_limit=t_limit, low_release=f001)
     if mix is not None:
         cfg.mix = mix
     w = time.perf_counter()
-    c = OrderCell(ccfg=cfg, gcfg=GuardConfig(guard=guard), inject=tuple(faults), program=program, **kw)
+    gcfg = GuardConfig(guard=guard, recount=f001)
+    c = OrderCell(ccfg=cfg, gcfg=gcfg, inject=tuple(faults), program=program, **kw)
     try:
         m = c.run()
     finally:

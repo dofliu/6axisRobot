@@ -38,6 +38,7 @@ import pybullet as pb
 from . import bt
 from . import scene as S
 from .graspsim import R_DOWN
+from .gripper import PAD_L
 from .planning import Box, CollisionChecker
 from .robot import rotz, wrap_pi
 from .scenarios import workcell_boxes
@@ -83,6 +84,24 @@ WAIT_DT = 0.5  # 等待動作一次推進的模擬時間 [s]
 # 直線/夾放等固定時間的先驗 [s]：校正情境（seed 0，不在評估集內）實測 C = 實測 − Σ move_time 的收斂值
 # （sort 2.87–2.92、refill 4.72）；執行中再以指數平滑線上校正
 C_PRIOR = {"sort": 2.9, "refill": 4.7}
+# F001：置中檢查失敗（抓偏/傾斜）時的放回參數。物件最低點下降到台面上方 RELEASE_GAP 才張爪
+# （落下 3 mm：v = √(2 g h) ≈ 0.24 m/s，取代在搬運高度 Z_CLEAR 張爪的 ≈ 10–20 cm 自由落下）；
+# 指墊下緣至少高於台面 PAD_FLOOR，避免物件在指間上移時指尖撞台面
+RELEASE_GAP = 0.003
+PAD_FLOOR = 0.002
+
+
+# ---------------------------------------------------------------------- 幾何
+def lowest_offset(spec, R) -> float:
+    """物件中心到最低點的鉛直距離（凸體支撐函數 h(−e_z)，R＝物件姿態矩陣）。
+    長方體（半邊長 a_i）：Σ_i a_i |R_{z,i}|；
+    圓柱（半徑 r、半長 l、軸 a = R e_z）：l |a_z| + r √(1 − a_z²)。"""
+    R = np.asarray(R, float)
+    if spec.shape == "box":
+        return float(sum(spec.size[i] / 2 * abs(R[2, i]) for i in range(3)))
+    r, half = spec.size[0], spec.size[1] / 2
+    az = abs(float(R[2, 2]))
+    return float(half * az + r * np.sqrt(max(1.0 - az * az, 0.0)))
 
 
 # ---------------------------------------------------------------------- 料箱
@@ -157,6 +176,10 @@ class CellConfig:
     rrt_time: float = 20.0
     margin: float = 0.0  # 「放得進」判據餘裕 [s]
     max_fail: int = 2  # 同一物件技能失敗上限（之後放棄；偵測/恢復屬 T208b/c）
+    # F001：抓取置中檢查失敗時先沿原路下降、物件最低點離台面 RELEASE_GAP 才張爪（True，預設）；
+    # False＝T208a/T208d/T304 報告當時的行為（在搬運高度 Z_CLEAR 張爪，物件自由落下可能倒下/滾走）。
+    # 標稱回合不經過此分支（T208a/T208d/T304 標稱 0 次置中失敗），兩者逐位元相同
+    low_release: bool = True
 
 
 @dataclass
@@ -213,6 +236,7 @@ class TaskCell(TendCell):
         self.t_start = self.t
         self.t_done = None
         self.cam_ms: list = []
+        self.pick_release: list = []  # F001 置中失敗放回紀錄
 
     # ------------------------------------------------------------ 觀測
     def tray_presence(self) -> list[bool]:
@@ -341,8 +365,9 @@ class TaskCell(TendCell):
         self._lin_z(g.z, "descend")
         self.s.g.obj = it.body
         rep = self.ex.run([{"cmd": "grip", "force": self.ccfg.force, "id": "grip"}])
-        self._lin_z(Z_CLEAR, "lift")
         cid = self.s.cid
+        xy_grip = pb.getBasePositionAndOrientation(it.body, physicsClientId=cid)[0][:2]  # 只讀（紀錄用）
+        self._lin_z(Z_CLEAR, "lift")
         pos, quat = pb.getBasePositionAndOrientation(it.body, physicsClientId=cid)
         tcp = self.tcp()
         dd = np.array(pos) - tcp
@@ -352,8 +377,19 @@ class TaskCell(TendCell):
                              and abs(dd[2] + grasp_offset(det.height)) <= 0.004 and tilt <= 5.0)
         self.cc.set_movable([o.box(f"d{k}") for k, o in enumerate(self.dets) if o is not det])
         if not ok:
-            self.s.g.open()
-            self.s.wait(0.3)
+            spec = CLASSES[it.cls].spec
+            rec = {"t0": self.t, "cls": it.cls, "body": it.body, "grip_ok": bool(rep.ok),
+                   "xy_grip": [float(v) for v in xy_grip], "off_xy_mm": float(np.hypot(dd[0], dd[1]) * 1e3),
+                   "tilt_deg": tilt, "z_low_mm": float((pos[2] - lowest_offset(spec, R) - S.BENCH_TOP) * 1e3)}
+            if self.ccfg.low_release and rep.ok:  # 物件在指間（閉合有接觸力）→ 放回原處
+                rec["mode"] = "low"
+                self._release_low(it, rec)
+            else:  # 閉合落空（指間無物件）或舊行為：原地（搬運高度）張爪
+                rec["mode"] = "clear"
+                self.s.g.open()
+                self.s.wait(0.3)
+            rec["t1"] = self.t
+            self.pick_release.append(rec)
             self.ex.holding = False
             self.ex.t = self.t
             return False, g.psi
@@ -367,6 +403,35 @@ class TaskCell(TendCell):
         if it.part is not None:
             self.held = it.part
         return True, g.psi
+
+    def _release_low(self, it: BenchItem, rec: dict):
+        """F001：置中檢查失敗 → 沿抬升的同一條鉛直線下降，使物件最低點離台面 RELEASE_GAP 後張爪，
+        再直線退回 Z_CLEAR。物件是從這個位置垂直抬起的（抬升前它就立在這裡，鄰物未動），
+        所以原地放回不會壓到鄰物。
+        最低點由置中檢查同一份物件位姿（等效手眼相機）與形狀以 `lowest_offset` 計算，
+        物件在指間的偏移/傾斜都納入。退離後由 `_fail` 標記重拍，下一次 tick 以新的偵測更新黑板（重抓）。"""
+        cid = self.s.cid
+        spec = CLASSES[it.cls].spec
+        z_min = S.BENCH_TOP + PAD_L / 2 + PAD_FLOOR
+        gap = rec["z_low_mm"] * 1e-3
+        rec["passes"] = 0
+        # 傾斜夾持的物件在下降中可能繞指墊再轉動（最低點改變）：
+        # 下降後重量，仍高於 RELEASE_GAP + 3 mm 就再補降（最多 3 段）
+        for _ in range(3):
+            z_tcp = float(self.tcp()[2])
+            z_t = min(max(z_tcp - (gap - RELEASE_GAP), z_min), z_tcp)
+            if z_tcp - z_t < 1e-4:
+                break
+            self._lin_z(z_t, "regrasp_down")
+            rec["passes"] += 1
+            p1, q1 = pb.getBasePositionAndOrientation(it.body, physicsClientId=cid)
+            R1 = np.array(pb.getMatrixFromQuaternion(q1)).reshape(3, 3)
+            gap = p1[2] - lowest_offset(spec, R1) - S.BENCH_TOP
+            if gap <= RELEASE_GAP + 0.003:
+                break
+        rec["gap_mm"] = float(gap * 1e3)  # 張爪當下最低點離台面
+        self.ex.run([{"cmd": "release", "id": "regrasp_release"}])
+        self._lin_z(Z_CLEAR, "regrasp_up")
 
     def _fail(self, it: BenchItem):
         it.fails += 1
@@ -638,6 +703,7 @@ class TaskCell(TendCell):
                                                and not any(n.startswith("do_") for n, _ in tk["path"])],
             "decisions": bt.leaf_actions(self.trace) if self.trace is not None else [],
             "cam_ms": self.cam_ms,
+            "pick_release": self.pick_release,
             "torque_util": max((r.get("torque_ratio", 0.0) for r in mv), default=0.0),
             "errors": [m.get("error") for m in self.motion_log if m.get("error")],
             "events": ev,

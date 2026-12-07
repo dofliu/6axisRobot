@@ -48,6 +48,9 @@ REJECT = {
 }
 FAULT_PROGS = ("P1", "P7")
 FAULT_KINDS = ("no_close_tr", "drop", "no_open_tr", "move")
+# F001（2026-12-08）之後 `CellConfig.low_release`／`GuardConfig.recount` 預設 True；本報告數字以修正前行為（在搬運高度張爪）產生，
+# 為維持可重現固定 False（標稱/拒絕回合不經過該分支，兩者相同）。修正後的比較見 scripts/f001_report.py
+F001 = False
 
 
 # ====================================================================== 語言層
@@ -205,14 +208,15 @@ def job(a):
 
     kind, name, seed, extra = a
     if kind == "nominal":
-        m = run_order(PROGS[name], seed=seed, n_tray=N_TRAY, T_m=T_M)
+        m = run_order(PROGS[name], seed=seed, n_tray=N_TRAY, T_m=T_M, f001=F001)
     elif kind == "reject":
-        m = run_order(REJECT[name][0], seed=seed, n_tray=N_TRAY, T_m=T_M)
+        m = run_order(REJECT[name][0], seed=seed, n_tray=N_TRAY, T_m=T_M, f001=F001)
         m["expect_code"] = REJECT[name][1]
     else:
         fk, nth = extra
         base = fk.replace("_tr", "")
-        m = run_order(PROGS[name], seed=seed, n_tray=N_TRAY, T_m=T_M, faults=[CellFault(base, nth=nth)])
+        m = run_order(PROGS[name], seed=seed, n_tray=N_TRAY, T_m=T_M, faults=[CellFault(base, nth=nth)],
+                      f001=F001)
         m["fault"], m["nth"] = fk, nth
     m["name"], m["kind"] = name, kind
     return _slim(m)

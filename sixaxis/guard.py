@@ -75,6 +75,9 @@ NEAR_R, CLEAR_LO, CLEAR_HI, LEAVE = 0.03, 0.01, 0.05, 0.08  # move 觸發幾何�
 LIFT_DZ, F_TOUCH = 0.02, 1.0
 T_GRIP_WAIT = 0.5  # Executor grip：閉合後等待 [s]
 T_REL_WAIT = 0.4  # Executor release：張開後等待 [s]
+# F001 清點：失敗物件「仍在抓取點附近」的半徑 [m]。F001 評估中放回後留在台面的落點離夾取點 ≤ 42 mm。
+# 取大只會讓「無法指認是哪一件」的情形多一些（仍升級、不放棄物件），取小則可能把已放回的物件誤標遺失
+RECOUNT_R = 0.06
 
 
 # ---------------------------------------------------------------------- 故障規格
@@ -346,6 +349,10 @@ class GuardConfig:
     t_wait_open: float = 4.0
     t_poll: float = 0.5
     check_every: int = 5  # 持握監控週期（子步）
+    # F001：取料失敗（置中檢查失敗/閉合落空）後，下一次觀測（已重拍）清點該類別：一致偵測數 < 未完成數
+    # → 物件離開相機視野（滾落）或倒下（高度不一致），標記遺失並升級，不再靜默從黑板消失。
+    # False＝T208d/T304 報告當時的行為
+    recount: bool = True
 
 
 @dataclass
@@ -364,6 +371,8 @@ class GuardCell(TaskCell):
         self._hold_s: float | None = None
         self._grip_ctx: dict | None = None
         self._kmon = 0
+        self._recount: list = []  # F001：取料失敗待清點的 (物件, 失敗當下 TCP xy)
+        self._missing_ack: dict = {}  # F001：各類別已升級、但無法指認是哪一件的缺件數
         self.inj = CellFaultInjector(self, self.inject, self.ccfg.seed)
         if self.gcfg.guard:
             ex = self.ex
@@ -506,7 +515,40 @@ class GuardCell(TaskCell):
     def _fail(self, it):
         if self.gcfg.guard:
             self._alarm("pick_fail", cls=it.cls, fails=it.fails + 1)
+            if self.gcfg.recount:
+                self._recount.append((it, tuple(float(v) for v in self.tcp()[:2])))
         super()._fail(it)
+
+    def _check_recount(self) -> bool:
+        """F001：取料失敗後（`_fail` 已標記重拍，本次觀測的偵測是新的）清點失敗物件的類別。只用相機與運動學：
+        * 缺件數 = 該類別未完成物件數 n_exp − 一致偵測（類別高度/形狀相符）數 n_det − 已升級的缺件數；
+        * 缺件數 > 0 → 有物件離開取料區視野或倒下，行為樹無法處理 → 呼叫人員 `part_lost`；
+        * 失敗當下 TCP 正下方（抓取點，`RECOUNT_R` 內）沒有該類別的一致偵測 → 判定就是失敗的這一件，標記遺失
+          （同 `_recover_lost` 的取料區判據）；否則失敗物件已放回原處、缺的是同類別的其他物件（例如被推倒），
+          只升級不標記，失敗物件留給行為樹重抓。
+        回傳是否改變物件狀態（需重算黑板）。"""
+        changed = False
+        for it, xy in self._recount:
+            if it.done:
+                continue
+            cls = it.cls
+            dets = [d for d in self.dets if d.consistent and d.cls == cls]
+            n_exp = sum(1 for x in self.items if x.cls == cls and not x.done
+                        and x.fails < self.ccfg.max_fail and not getattr(x, "lost", False))
+            ack = self._missing_ack.get(cls, 0)
+            short = n_exp - len(dets) - ack
+            if short <= 0:
+                continue
+            here = any(np.hypot(d.xy[0] - xy[0], d.xy[1] - xy[1]) <= RECOUNT_R for d in dets)
+            if not here:
+                it.done, it.lost = True, True
+                changed = True
+            self._missing_ack[cls] = ack + short - (0 if here else 1)
+            n_inc = sum(1 for d in self.dets if not d.consistent and d.cls == cls)
+            self._call_operator("part_lost", src="bench", after="pick_fail", cls=cls, n_det=len(dets),
+                                n_exp=n_exp, n_inconsistent=n_inc, which="failed" if not here else "other")
+        self._recount = []
+        return changed
 
     # ------------------------------------------------------------ 失手恢復
     def _src(self, xy) -> str:
@@ -604,6 +646,8 @@ class GuardCell(TaskCell):
         super().observe(bb)
         if not self.gcfg.guard:
             return
+        if self._recount and self._check_recount():
+            TaskCell.observe(self, bb)  # 依更新後的物件狀態重算黑板（不重拍）
         for it in self.items:
             if not it.done and it.fails >= self.ccfg.max_fail and not getattr(it, "escalated", False):
                 it.escalated = True
@@ -698,10 +742,12 @@ def scenarios(seed: int | None = None) -> dict[str, list[CellFault]]:
 
 
 def run_guard_cell(seed: int, scenario: str = "nominal", guard: bool = True, T_m: float = 15.0,
-                   t_limit: float = 300.0, **kw) -> dict:
+                   t_limit: float = 300.0, f001: bool = True, **kw) -> dict:
+    """f001：F001 修正（`CellConfig.low_release` 置中失敗放回＋`GuardConfig.recount` 取料失敗後清點）；
+    False＝T208d 報告當時的行為。"""
     faults = tuple(scenarios(seed)[scenario])
-    c = GuardCell(ccfg=CellConfig(policy="bt", seed=seed, T_m=T_m, t_limit=t_limit),
-                  gcfg=GuardConfig(guard=guard),
+    c = GuardCell(ccfg=CellConfig(policy="bt", seed=seed, T_m=T_m, t_limit=t_limit, low_release=f001),
+                  gcfg=GuardConfig(guard=guard, recount=f001),
                   inject=faults, **kw)
     try:
         m = c.run()

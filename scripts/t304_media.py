@@ -52,8 +52,8 @@ def animate():
     rec = {"t": [], "q": [], "qd": [], "tau": [], "err": []}
     st = {"last": -1.0, "phase": "", "tau": [0.0] * 6, "k": 0, "cur": None}
     cell = OrderCell(
-        ccfg=CellConfig(policy="bt", seed=1, T_m=15.0, n_tray=3, t_limit=600.0),
-        gcfg=GuardConfig(),
+        ccfg=CellConfig(policy="bt", seed=1, T_m=15.0, n_tray=3, t_limit=600.0, low_release=False),  # F001 前行為（重現媒體）
+        gcfg=GuardConfig(recount=False),  # F001 前行為（重現媒體）
         program=DEMO,
         render=True,
     )
