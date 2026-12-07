@@ -863,3 +863,36 @@
 - 媒體：docs/media/2026-12-07_T302b.mp4/.gif（percept s0 種子 1013 成功＋1003 失敗），以及 `_{results,failure,curves,joint_curves,key1-3}.png`。
 - 模型：提交 sac_percept_s0–s2 `_best.zip`（10.5 MB）；刪除 `_last.zip`（歷史 2e418b2 可取回）。新增二進位 ≈ 14 MB（模型 10.5＋媒體 3.3），另有 JSON 2 MB。
 - 下一步：T303 動力學失配穩健度（sim-to-sim）——連桿質量／慣性 ±20 %、摩擦 0.3–1.2、伺服頻寬、延遲掃描；腳本 vs RL（有／無 DR）成功率曲線與失效邊界（可重用 `sixaxis/robust.py`）。
+
+## 2026-12-07（台北 08:38 排程，開發執行）｜T303 動力學失配穩健度（sim-to-sim）（完成 [x]）
+- 依時段規則（00–15 時）為開發執行。新容器重新安裝依賴：pybullet 以 setuptools 69.5.1＋wheel 0.45.1 `pip wheel` 編譯，torch CPU 版。
+- 新增 `sixaxis/mismatch.py`：
+  - `PickEnv` 新增 `id_body/id_cid`。預設指向受控體本身，與先前逐位元相同。
+  - `DynMismatch` 開另一個 DIRECT client 載入同一份 URDF 當控制器的標稱模型，受控體以 `changeDynamics` 改參數：
+    - link_scale：全連桿質量＋主慣量 × s；
+    - link_rand：逐連桿 U(1 ± a)，亂數 [seed, 303]。
+  - `Condition` 組合 T207b 的 friction/wn/delay，`close()` 完整還原。
+  - `run_mismatch_episode` 另記 q_ref 夾限步比例。
+  - 理論函式：`gravity_sag`、`inner_params`、`clip_boundary`、外迴路取樣資料代理 `outer_loop_matrix`/`spectral_radius`/`boundary`、`ramp_response`。
+- 評估 `scripts/t303_report.py`：
+  - 規模：randplace 標稱 200 情境 × 7 模型（腳本、DR s0–s2、無 DR s0–s2）× 18 個新水準，加 s × ω_n 格點 8 個（前 100 情境），共 31 500 回合，4 行程 68.3 分鐘。
+  - 引用 T207b 的 ω_n／延遲／低摩擦水準。前 50 情境重跑標稱與延遲 100 ms，700/700 逐回合一致。
+  - 結果：
+    - ±20 %（均勻與逐連桿）、±40 %：三類皆無影響。
+    - s ≤ 3：腳本 100 %、RL 不變。
+    - s = 5：腳本 75 %、RL 40.0 ± 5.3 ／43.0 ± 7.6 %，主因力矩飽和。腳本失敗集中於低 s_τ 情境：中位 5.28 vs 6.89，p = 3e-23。
+    - 頻寬：腳本在 5 → 4 rad/s 斷崖（98.5 → 10.5 %），失敗 100 % 伴隨夾限。新推導的未建模負載下垂夾限預測 ω_n,clip = 5.12–5.17，實測 b50 4.45、b90 4.90。RL 平緩退化，ω_n ≤ 4 時勝過腳本（41 vs 10.5 %）。
+    - 延遲：b50 腳本 166 ms vs RL 94–95 ms。取樣代理 ρ = 1 上界 359 ms（連續時間 368 ms）；實際邊界由收斂時間與夾限決定，報告如實註明 ρ 判據不能預測 b50。
+    - 摩擦 μ 0.3–1.2：腳本 100 %；RL 在 μ = 1.2 降 7–10 點（6 模型 p ≤ 0.03），且超出 DR 範圍時 DR 也沒有幫助。
+    - 結構性邊界 s*(ω_n)：ω_n = 12 時預測 2.03–2.15，實測在 2 與 2.5 之間；ω_n = 8 時預測 1.46–1.51，實測在 1.5 與 2 之間（偏保守一格）。
+    - DR vs 無 DR：35 條件無一顯著（Bonferroni）。延遲 ≥ 100 ms 時 DR 5/5 略好（符號檢定單尾 p = 0.031）。
+- 理論驗證：
+  - 重力下垂 (s − 1)M̂⁻¹ĝ/ω_n² 與 PyBullet 在 8 組 (s, ω_n) 下最大差 1.24 µrad（下垂 12–272 mrad）。
+  - 關節 1 斜坡響應與 s q̈ = K_p e + K_d ė 模型差 ≤ 37 µrad，超越量 25.54 vs 25.48 %（s = 3）。
+- 測試：
+  - 新增 `tests/test_mismatch.py` 9 項：標稱不安裝／close 還原、換 client 的 s = 1 等價、下垂閉式解 ×3、斜坡響應、link_rand 可重現與不動情境、夾限計數與結構性邊界、外迴路代理理論。
+  - 全套 **462 passed**（635 s，與評估同時執行；最慢 test_insertion::test_miss_then_spiral_search 40.0 s）。
+  - `ruff check` 通過。
+- 報告：docs/test-reports/2026-12-07_T303.md；資料：data/2026-12-07_T303.json（6.1 MB 文字，gzip 0.77 MB）。
+- 媒體：docs/media/2026-12-07_T303.mp4/.gif，以及 `_{curves,grid,theory,metrics,joint_curves,key1-3}.png`，新增二進位 ≈ 5 MB。
+- 下一步：T304 高階任務指令。以 T007 JSON/DSL 擴充高階指令，由 T208 主動判斷層拆解為技能序列，測試解析正確率與執行成功率。

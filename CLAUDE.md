@@ -96,6 +96,11 @@ imageio/ffmpeg（GIF/MP4）、matplotlib；Phase 3 加入 Gymnasium + Stable-Bas
   `sixaxis/asym.py` 非對稱 actor-critic（`AsymSACPolicy`、`from_standard`/`to_standard`）；`rltrain.train(init_from=<zip>, warmup_steps=N, asym=True, hparams=...)`（init_from 時 hparams 須在 load 時傳入，已處理）；
   由收斂模型微調到感知環境會下降（見 T302b 報告），正式訓練為從頭訓練 `scripts/t302b_train.py`（`--resume` 第二輪；`_last.zip` 已刪除，需由 git 歷史 2e418b2 取回）；評估 `scripts/t302b_report.py`（無參數＝最終 4 條件評估，寫 data/2026-12-07_T302b*.json；`--fidelity` 誤差模型保真度）、最終圖與動畫 `scripts/t302b_final_media.py`、結論：等預算下誤差模型訓練無法改善相機條件（絕對落差縮小是基準率效應，比較落差請同時看比值/條件保留率）；
   圖與動畫 `scripts/t302b_media.py`（需 `PYTHONPATH=.:scripts`）、微調試驗重現 `scripts/t302b_finetune.py`
+* `sixaxis/mismatch.py`：T303 動力學失配（sim-to-sim）：`DynMismatch(env, kind, level)`（`PickEnv.id_body/id_cid` 改指向另一個 DIRECT client 的標稱模型，受控體以 `changeDynamics` 改連桿參數；
+  link_scale 全連桿質量＋慣量 × s、link_rand 逐連桿 U(1±a)（亂數 [seed, 303]）；標稱不安裝，逐位元同 T207b）、`Condition(env, {kind: level})` 組合 T207b `robust.Perturbation`（friction/wn/delay）並可 `close()` 完整還原、
+  `run_mismatch_episode`（另記 q_ref 夾限 clip_frac/e_ref_max）；理論：`gravity_sag` e_ss = (s−1)M̂⁻¹ĝ/ω_n²、`inner_params` ω' = ω_n/√s、ζ' = 1/√s、`clip_boundary` s* = 1 + e_max ω_n²/max|M̂⁻¹ĝ|、
+  腳本外迴路一自由度取樣資料代理 `outer_loop_matrix`/`spectral_radius`/`boundary`（延遲失穩 T_d* ≈ 0.36 s）、`ramp_response`；評估 `scripts/t303_report.py`（4 行程 ≈ 70 分鐘；引用 T207b JSON 的 ω_n/延遲/摩擦水準）、
+  表格 `scripts/t303_write_md.py`（需 `PYTHONPATH=.:scripts`）、圖與動畫 `scripts/t303_media.py`。不改寫 robots/，可平行
 * `sixaxis/stats.py`：多種子統計（Wilson 成功率區間、種子間平均 ± 標準差與 t 區間、Welch 檢定）；T205 多種子交叉評估 `scripts/t205_seeds.py`（最終等預算版 `scripts/t205_final.py`，最佳模型 `models/T205_best.txt`；T205 的 `_last.zip` 已移除）
 * `tests/`、`scripts/`（報告/動畫產生）、`docs/`（ROADMAP、PROGRESS、test-reports、media）
 

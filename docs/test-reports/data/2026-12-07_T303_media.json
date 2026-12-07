@@ -1,0 +1,33 @@
+{
+ "joint_curves": {
+  "nominal": {
+   "success": true,
+   "t_success": 3.75,
+   "e_ref_max": 0.0544951645038394,
+   "clip_steps": 0
+  },
+  "s = 5 (heavy plant)": {
+   "success": true,
+   "t_success": 3.5,
+   "e_ref_max": 0.30000000000000004,
+   "clip_steps": 5
+  },
+  "s = 2, wn = 8 (q_ref clip)": {
+   "success": false,
+   "t_success": null,
+   "e_ref_max": 0.30000000000000004,
+   "clip_steps": 145
+  },
+  "delay 150 ms": {
+   "success": true,
+   "t_success": 4.95,
+   "e_ref_max": 0.30000000000000004,
+   "clip_steps": 8
+  }
+ },
+ "anim": {
+  "frames": 81,
+  "seed": 1000,
+  "best": "sac_rand_demo_s2"
+ }
+}

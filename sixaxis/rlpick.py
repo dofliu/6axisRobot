@@ -124,6 +124,9 @@ class PickEnv(gym.Env):
         # 延遲 D 子步時第 s 子步的內環使用 D 子步前產生的 (q_d, q̇_d)，夾爪指令不延遲。
         self.cmd_delay = 0
         self._cmd_buf: list = []
+        # T303：計算力矩內環所用的逆動力學模型（PyBullet body, client）。預設＝受控體本身（模型精確，
+        # 與先前逐位元相同）；`mismatch.DynMismatch` 改指向另一個 client 的標稱模型，再改受控體連桿參數。
+        self.id_body, self.id_cid = self.body, self.cid
 
     # ------------------------------------------------------------ 狀態
     def tcp(self):
@@ -243,8 +246,8 @@ class PickEnv(gym.Env):
             js = pb.getJointStates(self.body, FINGER_LINKS, physicsClientId=self.cid)
             acc = self.kp * (q_d - q) + self.kd * (qd_d - qd)
             tau = pb.calculateInverseDynamics(
-                self.body, [*q.tolist(), js[0][0], js[1][0]], [*qd.tolist(), js[0][1], js[1][1]],
-                [*acc.tolist(), 0.0, 0.0], physicsClientId=self.cid)
+                self.id_body, [*q.tolist(), js[0][0], js[1][0]], [*qd.tolist(), js[0][1], js[1][1]],
+                [*acc.tolist(), 0.0, 0.0], physicsClientId=self.id_cid)
             tau = np.clip(np.asarray(tau[:6]), -tmax, tmax)
             tau_ratio = max(tau_ratio, float(np.max(np.abs(tau) / tmax)))
             self.pbr.apply_torques(tau)
