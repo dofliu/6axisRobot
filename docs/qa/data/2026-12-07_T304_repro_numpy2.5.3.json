@@ -1,0 +1,142 @@
+{
+ "numpy": "2.5.3",
+ "n": 15,
+ "bitwise": 15,
+ "rows": [
+  {
+   "kind": "nominal",
+   "name": "P2",
+   "seed": 1,
+   "outcome": "success",
+   "makespan": 38.4899999999996,
+   "ref_makespan": 38.4899999999996,
+   "bitwise": true
+  },
+  {
+   "kind": "nominal",
+   "name": "P5",
+   "seed": 1,
+   "outcome": "success",
+   "makespan": 18.932000000000887,
+   "ref_makespan": 18.932000000000887,
+   "bitwise": true
+  },
+  {
+   "kind": "nominal",
+   "name": "P3",
+   "seed": 1,
+   "outcome": "success",
+   "makespan": 70.66599999997624,
+   "ref_makespan": 70.66599999997624,
+   "bitwise": true
+  },
+  {
+   "kind": "nominal",
+   "name": "P4",
+   "seed": 1,
+   "outcome": "success",
+   "makespan": 87.70400000005759,
+   "ref_makespan": 87.70400000005759,
+   "bitwise": true
+  },
+  {
+   "kind": "nominal",
+   "name": "P1",
+   "seed": 1,
+   "outcome": "success",
+   "makespan": 114.97700000018781,
+   "ref_makespan": 114.97700000018781,
+   "bitwise": true
+  },
+  {
+   "kind": "nominal",
+   "name": "P6",
+   "seed": 1,
+   "outcome": "success",
+   "makespan": 146.6820000003392,
+   "ref_makespan": 146.6820000003392,
+   "bitwise": true
+  },
+  {
+   "kind": "nominal",
+   "name": "P3",
+   "seed": 9,
+   "outcome": "rejected",
+   "makespan": 0.0,
+   "ref_makespan": 0.0,
+   "bitwise": true
+  },
+  {
+   "kind": "reject",
+   "name": "R2",
+   "seed": 1,
+   "outcome": "rejected",
+   "makespan": 0.0,
+   "ref_makespan": 0.0,
+   "bitwise": true
+  },
+  {
+   "kind": "fault",
+   "name": "P1",
+   "seed": 1,
+   "outcome": "escalated",
+   "makespan": 2.9389999999997207,
+   "ref_makespan": 2.9389999999997207,
+   "bitwise": true
+  },
+  {
+   "kind": "nominal",
+   "name": "P8",
+   "seed": 1,
+   "outcome": "success",
+   "makespan": 144.45400000032856,
+   "ref_makespan": 144.45400000032856,
+   "bitwise": true
+  },
+  {
+   "kind": "nominal",
+   "name": "P7",
+   "seed": 1,
+   "outcome": "success",
+   "makespan": 142.5330000003194,
+   "ref_makespan": 142.5330000003194,
+   "bitwise": true
+  },
+  {
+   "kind": "nominal",
+   "name": "P9",
+   "seed": 1,
+   "outcome": "success",
+   "makespan": 181.29100000050445,
+   "ref_makespan": 181.29100000050445,
+   "bitwise": true
+  },
+  {
+   "kind": "fault",
+   "name": "P1",
+   "seed": 3,
+   "outcome": "success",
+   "makespan": 120.64100000021486,
+   "ref_makespan": 120.64100000021486,
+   "bitwise": true
+  },
+  {
+   "kind": "fault",
+   "name": "P7",
+   "seed": 5,
+   "outcome": "success",
+   "makespan": 144.13100000032702,
+   "ref_makespan": 144.13100000032702,
+   "bitwise": true
+  },
+  {
+   "kind": "fault",
+   "name": "P7",
+   "seed": 3,
+   "outcome": "escalated",
+   "makespan": 142.38300000031867,
+   "ref_makespan": 142.38300000031867,
+   "bitwise": true
+  }
+ ]
+}

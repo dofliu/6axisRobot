@@ -13,6 +13,10 @@ T304（`t304_report.job`）：
 * 保留種子：P1–P9 × seed 13–20 ＝ 72 回合（報告只用 seed 1–12），檢查「執行者 100 % 成功、終態/拆解/順序全對、誤碰 0」。
 
 PYTHONPATH=.:scripts python3 scripts/qa_t5_repro.py [procs]
+PYTHONPATH=.:scripts python3 scripts/qa_t5_repro.py --t304-only   # 只重跑 T304 逐回合 15 回合（比較 numpy 版本）
+
+numpy 版本：T304 報告以容器預裝 numpy 2.5.3 產生；requirements.txt 釘 2.4.6 時 T304 完工時間有 ms–0.5 s 差
+（成敗、技能序列不變）。本次 QA 主體以 2.4.6 執行，`--t304-only` 另以 2.5.3 驗證逐位元一致。
 """
 
 from __future__ import annotations
@@ -96,6 +100,29 @@ def jobs():
     t4 += [("nominal", p, s, None) for s in HOLD4 for p in R4.PROGS]
     # 長回合（T304）先跑
     return [("O", a) for a in t4] + js
+
+
+def t304_only(procs: int = 4):
+    """只重跑 T304 逐回合重現的 15 回合（用於比較 numpy 版本：QA_NP 標記輸出檔名）。"""
+    jl = [j for j in jobs() if j[0] == "O" and not (j[1][0] == "nominal" and j[1][2] in HOLD4)]
+    with Pool(procs) as pool:
+        ms = [r for _, r in pool.imap_unordered(_job, jl, chunksize=1)]
+    refe = {(m["kind"], m["name"], m["seed"]): m for m in json.loads(REF4E.read_text())["results"]}
+    reff = {(m["name"], m["fault"], m["nth"]): m for m in json.loads(REF4F.read_text())["results"]}
+    import numpy as np
+
+    rows = []
+    for m in ms:
+        o = reff[(m["name"], m["fault"], m["nth"])] if m["kind"] == "fault" else refe[(m["kind"], m["name"], m["seed"])]
+        seq = [(s["action"], s["stage"], s["ok"], s["cls"], s["src"], s["t1"]) for s in m.get("skills", [])]
+        seq_o = [(s["action"], s["stage"], s["ok"], s["cls"], s["src"], s["t1"]) for s in o.get("skills", [])]
+        rows.append({"kind": m["kind"], "name": m["name"], "seed": m["seed"], "outcome": m["outcome"],
+                     "makespan": m["makespan"], "ref_makespan": o["makespan"],
+                     "bitwise": m["outcome"] == o["outcome"] and seq == seq_o and m["makespan"] == o["makespan"]})
+    out = {"numpy": np.__version__, "n": len(rows), "bitwise": sum(r["bitwise"] for r in rows), "rows": rows}
+    tag = os.environ.get("QA_NP", np.__version__)
+    (OUT.parent / f"2026-12-07_T304_repro_numpy{tag}.json").write_text(json.dumps(out, ensure_ascii=False, indent=1))
+    print(out["numpy"], out["bitwise"], "/", out["n"])
 
 
 def main(procs: int = 3):
@@ -217,4 +244,7 @@ def main(procs: int = 3):
 
 
 if __name__ == "__main__":
-    main(int(sys.argv[1]) if len(sys.argv) > 1 else 3)
+    if "--t304-only" in sys.argv:
+        t304_only()
+    else:
+        main(int(sys.argv[1]) if len(sys.argv) > 1 else 3)

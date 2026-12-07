@@ -11,6 +11,8 @@ imageio/ffmpeg（GIF/MP4）、matplotlib；Phase 3 加入 Gymnasium + Stable-Bas
 環境安裝注意：pybullet 無現成 wheel，需 `python3 -m pip install "setuptools<70" wheel` 後
 `python3 -m pip install --no-build-isolation pybullet==3.2.7`；系統 `pip` 可能對應其他 Python，請一律用 `python3 -m pip`。
 直接執行 scripts 需 `PYTHONPATH=.`。
+numpy 版本：容器預裝 numpy 2.5.3，`pip install -r requirements.txt` 會降到 2.4.6。工作站類模擬（T112/T208/T304）的完工時間對 numpy 版本敏感
+（成敗與決策相同、時間差 ms–0.5 s；T304 報告為 2.5.3，見 docs/qa/2026-12-07.md）。重現時用報告所用版本，新報告請在 JSON 記錄 `numpy.__version__`。
 
 ## 程式結構
 * `sixaxis/robot.py`：參數、FK/IK/Jacobian、RNE 動力學（`SixAxisRobot`）
