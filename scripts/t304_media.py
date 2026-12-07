@@ -292,9 +292,10 @@ def plot_lang():
         ax[0].errorbar(
             100 * k / n, yi, xerr=[[100 * (k / n - lo)], [100 * (hi - k / n)]], color="k", capsize=3
         )
-        ax[0].text(100.6, yi, f"{k}/{n}  [{100 * lo:.1f}, {100 * hi:.1f}]", va="center", fontsize=8)
+        ax[0].text(100.6, yi, f"{k}/{n}  [{100 * lo:.2f}, {100 * hi:.2f}]", va="center", fontsize=8)
     ax[0].set_yticks(y, [r[0] for r in rows], fontsize=9)
-    ax[0].set_xlim(90, 112)
+    ax[0].set_xlim(80, 116)
+    ax[0].set_xticks(range(80, 101, 5))
     ax[0].set_xlabel("正確率 [%]（誤差棒 = Wilson 95 % 區間）")
     ax[0].set_title("語言層：解析正確率")
     codes = ["SYNTAX", "UNKNOWN_OBJECT", "INVALID_DEST", "RANGE", "MISSING", "AMBIGUOUS"]

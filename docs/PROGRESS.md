@@ -902,3 +902,31 @@
 - 新增 `sixaxis/orders.py`（受控語言中/英＋JSON → 正規形、錯誤碼、`plan_program` 資源規劃、語料產生器）、`sixaxis/ordercell.py`（`OrderCell(GuardCell)` 逐階段配額行為樹、幾何可取性 BLOCKED 預檢、完工盤點）、`TaskCell.dest_of` hook。
 - 語言層（data/2026-12-07_T304_lang.json）：手寫 50/50 正例、36/36 負例；生成 10000/10000、書寫擾動 4000/4000、負例 8000/8000（碼與子句皆正確，0 誤接受）。
 - 測試：全套 503 passed（BLOCKED 檢查加入前）；加入後 T304＋taskcell＋guard 75 passed，`ruff check` 通過。
+
+## 2026-12-07（台北 14:38 排程，開發執行）｜T304 高階任務指令（完成 [x]）
+- 接續同次執行的中間提交 125a921。依時段規則（14 時）為開發執行；新容器重新安裝依賴（pybullet 以 setuptools 69.5.1＋wheel 0.45.1 `pip wheel` 編譯）。執行中容器重啟一次，第一次評估未寫出，整份重跑。
+- 語言層 `sixaxis/orders.py`：
+  - 受控語言（中/英）與 JSON → 正規形 `{"stages": [[move/tend/wait…]]}`。「然後」分階段，「同時」同階段；只有標點＝依序；未給數量＝全部；不在文法內一律拒絕，不猜測。
+  - 錯誤碼：語言層 SYNTAX/UNKNOWN_OBJECT/INVALID_DEST/RANGE/MISSING/AMBIGUOUS；規劃層 INSUFFICIENT/CAPACITY/CONFLICT；幾何 BLOCKED。
+  - `plan_program`：觀測庫存逐階段資源模擬，具體化「全部」、分配胚料來源（料盤優先、from_bench）、輸出預期技能數與終態。
+  - 語料產生器 `sample_program`/`realize`/`negative_utterance`/`perturb`；手寫語料 `data/t304_corpus.json`（開發集）。
+- 執行層 `sixaxis/ordercell.py`：
+  - `OrderCell(GuardCell)` 逐階段配額行為樹（T208a 優先序＋T208d 監控/恢復/升級），黑板只列配額內物件。
+  - `check_blocking`：T111 夾取 2.5D 檢查的單調貪婪閉包（單調性有測試）。
+  - 完工相機盤點、`run_order`。`TaskCell` 新增 `dest_of` hook，預設不變。
+- 評估 `scripts/t304_report.py`：
+  - 語言層：手寫 50/50、負例 36/36；生成 10000/10000；書寫擾動 4000/4000；正規說法往返與 JSON 各 2000/2000；插入錯誤子句 8000/8000（碼與子句皆對、誤接受 0）。
+  - 標稱：9 程式 × 種子 1–12，執行 106/106 成功（終態/拆解/階段順序全對、誤碰 0、盤點 0 不符）。P3/P4 seed 9 執行前 BLOCKED；6 個不可行指令 × 12 = 72/72 以正確碼拒絕、手臂 0 動作。1064 s／4 行程。
+  - 「同時」vs「然後」：P4−P3 18.0 ± 0.7 s、P9−P7 38.7 ± 1.0 s（配對 t p ≤ 2e-15）。週期模型預測＝依序的側工作階段時間 17.8／38.5 s（比 1.009／1.006），並行完工 ≈ 只加工階段（差 < 0.3 s）。
+  - 故障：P1/P7 × T208d 4 種 × 觸發序號全掃 = 63 回合，59 成功、4 升級、0 靜默、0 停機。夾爪類 57/57 恢復（+1–6 s）；推移 2/6 成功、4 升級，與 T208d 推移 7/11 一致。898 s。
+- 開發中發現並修正：
+  - 「零件」被讀成 0 件（隨機往返 57/3000 失敗）；
+  - 「整理」過度接受（30/4000 負例被接受，移除同義詞）；
+  - 英文 and 切分（26/4000 錯誤定位）；
+  - 部分指令的阻擋：第一次評估 P3/P4 seed 9 執行中升級 → 加入 BLOCKED 預檢。
+- 已知弱點（未改，T208a/T208d 共用）：置中檢查失敗時在搬運高度張爪，圓柱可能掉落滾走（推移升級原因之一）。建議之後先下降再張爪。
+- 測試：全套 **505 passed**（588 s，最慢 test_ordercell::test_roadmap_example_executes 32.9 s）；新增 `tests/test_orders.py` 36 項、`tests/test_ordercell.py` 7 項；`ruff check` 通過。
+- 報告：docs/test-reports/2026-12-07_T304.md；資料：data/2026-12-07_T304_{lang,exec,faults,demo}.json（共 1.1 MB 文字）。
+- 媒體：docs/media/2026-12-07_T304.mp4/.gif，以及 `_{key_bin,key_load,key_unload,key_end,joint_curves,lang,exec,gantt,faults}.png`，新增二進位 ≈ 4.0 MB。
+- Dof 在本次執行中詢問能否開發操作／觀察 demo 的介面：已回覆可行做法（PyBullet GUI、網頁操作台接 T304 指令層、T402 靜態展示站）。尚未加入 ROADMAP，待 Dof 決定是否插入新項目與排序。
+- 下一步：T305 長時程工作站示範（30 分鐘班次：輸送帶來料 → 分類 → 上下料 → 碼垛，隨機故障；可用 T304 指令層下達班次工作、重用 T208d 故障注入）。
