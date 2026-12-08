@@ -108,8 +108,10 @@ def test_centering_failure_puts_object_back_low():
 
 
 def test_grip_miss_opens_in_place():
-    """閉合落空（指間沒有物件）時不下降：閉著的指頭下降可能撞到被推開的物件。"""
-    c = TaskCell(ccfg=CellConfig(policy="bt", seed=1, T_m=15.0, t_limit=300.0))
+    """閉合落空（指間沒有物件）時不下降：閉著的指頭下降可能撞到被推開的物件。
+    F002 起預設的閉合前指間檢查會在閉合前就拒絕（jaw_absent），此處以 pretouch=False 單獨檢驗 F001 分支；
+    F002 對同一情境的行為見 tests/test_f002.py::test_jaw_check_rejects_object_out_of_jaw。"""
+    c = TaskCell(ccfg=CellConfig(policy="bt", seed=1, T_m=15.0, t_limit=300.0, pretouch=False))
     try:
         bb: dict = {}
         c.observe(bb)

@@ -22,7 +22,7 @@ def _job(args):
 
     w = time.time()
     try:
-        m = run_cell(CellConfig(policy=pol, seed=seed, T_m=T_m))
+        m = run_cell(CellConfig(policy=pol, seed=seed, T_m=T_m, pretouch=False))  # F002 之前的行為（重現報告）
     except Exception as e:  # 記錄而不中斷整體掃描
         return {"policy": pol, "T_m": T_m, "seed": seed, "exception": repr(e)}
     m["wall"] = time.time() - w

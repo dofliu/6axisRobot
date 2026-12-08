@@ -66,7 +66,7 @@ def animate():
     frames, ftimes = [], []
     rec = {"t": [], "q": [], "qd": [], "tau": [], "err": []}
     st = {"last": -1.0, "tau": [0.0] * 6, "k": 0, "cur": None, "t_cur": 0.0}
-    cell = GuardCell(ccfg=CellConfig(policy="bt", seed=1, T_m=15.0, t_limit=300.0, low_release=False), gcfg=GuardConfig(guard=True, recount=False),
+    cell = GuardCell(ccfg=CellConfig(policy="bt", seed=1, T_m=15.0, t_limit=300.0, low_release=False, pretouch=False), gcfg=GuardConfig(guard=True, recount=False),
                      inject=demo_faults(), render=True)
     s = cell.s
     orig_torque = s._arm_torque
@@ -206,7 +206,7 @@ def animate():
     for nm, tt in keys.items():
         Image.fromarray(frames[at(tt)]).save(MEDIA / f"{TAG}_{nm}.png", optimize=True)
     # 對照：T208a 原樣在同一組故障下的最終畫面
-    base = GuardCell(ccfg=CellConfig(policy="bt", seed=1, T_m=15.0, t_limit=300.0, low_release=False), gcfg=GuardConfig(guard=False, recount=False),
+    base = GuardCell(ccfg=CellConfig(policy="bt", seed=1, T_m=15.0, t_limit=300.0, low_release=False, pretouch=False), gcfg=GuardConfig(guard=False, recount=False),
                      inject=demo_faults(), render=True)
     mb = base.run()
     final_base = _views(base.s, (640, 480))

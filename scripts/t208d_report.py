@@ -20,6 +20,7 @@ SCEN = ("nominal", "no_close_tr", "no_close_perm", "drop", "no_open_tr", "move")
 # F001（2026-12-08）之後 `CellConfig.low_release`／`GuardConfig.recount` 預設 True；本報告數字以修正前行為（在搬運高度張爪）產生，
 # 為維持可重現固定 False。修正後的比較見 scripts/f001_report.py 與 docs/test-reports/2026-12-08_F001.md
 F001 = False
+F002 = False  # F002（預觸防護下降）之前的行為：重現 T208d 報告
 METHODS = (False, True)  # guard
 
 
@@ -29,7 +30,7 @@ def _job(args):
 
     w = time.time()
     try:
-        m = run_guard_cell(seed, sc, guard=guard, f001=F001)
+        m = run_guard_cell(seed, sc, guard=guard, f001=F001, f002=F002)
     except Exception as e:  # 記錄而不中斷整體掃描
         import traceback
 

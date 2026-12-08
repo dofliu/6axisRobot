@@ -519,6 +519,13 @@ class GuardCell(TaskCell):
                 self._recount.append((it, tuple(float(v) for v in self.tcp()[:2])))
         super()._fail(it)
 
+    def _abort(self, it):
+        """F002 預觸中止：記警報（偵測紀錄）；物件未被碰到，不清點、不計失敗
+        （超過上限才由 TaskCell 轉為 `_fail`）。"""
+        if self.gcfg.guard:
+            self._alarm("pretouch", cls=it.cls, aborts=it.aborts + 1)
+        super()._abort(it)
+
     def _check_recount(self) -> bool:
         """F001：取料失敗後（`_fail` 已標記重拍，本次觀測的偵測是新的）清點失敗物件的類別。只用相機與運動學：
         * 缺件數 = 該類別未完成物件數 n_exp − 一致偵測（類別高度/形狀相符）數 n_det − 已升級的缺件數；
@@ -742,11 +749,12 @@ def scenarios(seed: int | None = None) -> dict[str, list[CellFault]]:
 
 
 def run_guard_cell(seed: int, scenario: str = "nominal", guard: bool = True, T_m: float = 15.0,
-                   t_limit: float = 300.0, f001: bool = True, **kw) -> dict:
+                   t_limit: float = 300.0, f001: bool = True, f002: bool = True, **kw) -> dict:
     """f001：F001 修正（`CellConfig.low_release` 置中失敗放回＋`GuardConfig.recount` 取料失敗後清點）；
-    False＝T208d 報告當時的行為。"""
+    False＝T208d 報告當時的行為。f002：F002 預觸防護下降（`CellConfig.pretouch`）；False＝F001 時的行為。"""
     faults = tuple(scenarios(seed)[scenario])
-    c = GuardCell(ccfg=CellConfig(policy="bt", seed=seed, T_m=T_m, t_limit=t_limit, low_release=f001),
+    c = GuardCell(ccfg=CellConfig(policy="bt", seed=seed, T_m=T_m, t_limit=t_limit, low_release=f001,
+                                  pretouch=f002),
                   gcfg=GuardConfig(guard=guard, recount=f001),
                   inject=faults, **kw)
     try:

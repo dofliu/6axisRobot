@@ -37,9 +37,22 @@ import pybullet as pb
 
 from . import bt
 from . import scene as S
-from .graspsim import R_DOWN
-from .gripper import PAD_L
+from .graspsim import R_DOWN, WN
+from .gripper import FINGER_LINKS, PAD_L
 from .planning import Box, CollisionChecker
+from .pretouch import (
+    JAW_N,
+    JAW_ZONE,
+    PT_DEBOUNCE,
+    PT_EVERY,
+    PT_MARGIN,
+    PT_MAX_ABORT,
+    PT_ORIGIN,
+    PT_SETTLE,
+    PreTouch,
+    PreTouchStop,
+    jaw_verdict,
+)
 from .robot import rotz, wrap_pi
 from .scenarios import workcell_boxes
 from .sorting import (
@@ -180,6 +193,10 @@ class CellConfig:
     # False＝T208a/T208d/T304 報告當時的行為（在搬運高度 Z_CLEAR 張爪，物件自由落下可能倒下/滾走）。
     # 標稱回合不經過此分支（T208a/T208d/T304 標稱 0 次置中失敗），兩者逐位元相同
     low_release: bool = True
+    # F002：取料最後下降段以指尖預觸測距監控，預測指墊會落在物件/障礙上即停止、上升退離、重拍重規劃
+    # （True，預設）；
+    # False＝F001 之前各報告的行為（下降段不監控）。標稱回合不觸發（見 PT_* 說明），兩者逐位元相同
+    pretouch: bool = True
 
 
 @dataclass
@@ -191,6 +208,8 @@ class BenchItem:
     part: Part | None = None  # 紅色胚料的 T112 Part（加工追蹤）
     fails: int = 0
     done: bool = False
+    aborts: int = 0  # F002 預觸中止次數（不計入 fails）
+    bad_psi: list = field(default_factory=list)  # F002 被中止的 (偵測 x, y, ψ)：重規劃時避開
 
 
 @dataclass
@@ -237,6 +256,15 @@ class TaskCell(TendCell):
         self.t_done = None
         self.cam_ms: list = []
         self.pick_release: list = []  # F001 置中失敗放回紀錄
+        # F002：預觸監控（只在 `_pick_bench` 最後下降段啟用；pretouch=False 時不安裝任何 hook）
+        self.pretouch_log: list = []  # 每次受監控下降一筆（含標稱：最小預測間隙，供誤報餘裕統計）
+        self._pt: dict | None = None
+        self._aborted = False
+        if c.pretouch:
+            self.pt_sensor = PreTouch(s.cid, s.sim.id, np.random.default_rng([c.seed, 2002]))
+            wc = s.wc
+            self._pt_inner = wc.pre_step
+            wc.pre_step = self._pre_pretouch
 
     # ------------------------------------------------------------ 觀測
     def tray_presence(self) -> list[bool]:
@@ -351,10 +379,73 @@ class TaskCell(TendCell):
         xy = self.tcp()[:2]
         return self.lin((float(xy[0]), float(xy[1]), float(z)), tag)
 
+    # ------------------------------------------------------------ F002 預觸防護下降
+    def _pre_pretouch(self):
+        pt = self._pt
+        if pt is not None and pt["hit"] is None:
+            pt["k"] += 1
+            if pt["k"] % PT_EVERY == 0:
+                self._pt_sample(pt)
+        self._pt_inner()
+
+    def _pt_sample(self, pt: dict):
+        """一次預觸取樣（200 Hz）。
+        c_j = d_j − Δ + PT_ORIGIN 為「到達目標高度時指墊下緣離光束 j 所見表面」的預測間隙。"""
+        d = self.pt_sensor.read()
+        tcp = self.s.g.tcp_pos()
+        rem = float(tcp[2] - pt["z_goal"])
+        c = d - rem + PT_ORIGIN
+        cmin = float(np.min(c))
+        if np.isfinite(cmin):
+            pt["c_min"] = min(pt["c_min"], cmin)
+        pt["n_pos"] = pt["n_pos"] + 1 if cmin < PT_MARGIN else 0
+        v = (pt["z_prev"] - float(tcp[2])) / (PT_EVERY * self.s.dt) if pt["z_prev"] is not None else 0.0
+        pt["z_prev"] = float(tcp[2])
+        if rem < JAW_ZONE:  # 閉合前指間檢查的取樣（只讀；保留最近 JAW_N 次）
+            pt["jaw"] = (pt["jaw"] + [self.pt_sensor.read_jaw()])[-JAW_N:]
+        if pt["n_pos"] >= PT_DEBOUNCE:
+            j = int(np.argmin(c))
+            pt["hit"] = {"t": self.t, "z_tcp": float(tcp[2]), "rem_mm": rem * 1e3, "v_tcp": v,
+                         "c_mm": cmin * 1e3, "d_mm": float(d[j] * 1e3), "ray": j,
+                         "finger": int(j // len(self.pt_sensor.local)), "n_rays": int(np.sum(c < PT_MARGIN))}
+            q, qd = self.s.sim.get_state()
+            # 停止：設定點＝前方 q̇/ω_n、零速度（臨界阻尼單調趨近、無超越；峰值減速度 ω_n|q̇|，
+            # 為「設定點＝目前姿態」的一半——後者在 v = 0.5 m/s 時 J2 峰值力矩達額定 103 %）
+            self.s._hold(np.asarray(q) + np.asarray(qd) / WN)
+            raise PreTouchStop(f"預觸：指墊預測間隙 {cmin * 1e3:.1f} mm < {PT_MARGIN * 1e3:.0f} mm")
+
+    def _pretouch_abort(self, it: BenchItem, det, hit: dict):
+        """F002：下降中止 → 靜置 PT_SETTLE（量停止行程）→ 沿鉛直線上升回 Z_CLEAR；
+        由呼叫端標記重拍（下一次 tick 以新偵測重規劃）。
+        另記錄指墊–物件的真值最小距離（只讀，評估用：驗證「停在接觸之前」）。"""
+        cid = self.s.cid
+        z0, zmin = hit["z_tcp"], hit["z_tcp"]
+        for _ in range(int(round(PT_SETTLE / self.s.dt))):
+            self.s.step()
+            zmin = min(zmin, float(self.s.g.tcp_pos()[2]))
+        self.ex.t = self.t
+        hit["travel_mm"] = (z0 - zmin) * 1e3  # 偵測後的停止行程
+        hit["travel_pred_mm"] = hit["v_tcp"] / WN * 1e3  # 連續時間 v/ω_n
+        rid = self.s.sim.id
+        dist = [min((c[8] for c in pb.getClosestPoints(rid, o.body, 0.2, lk, -1, physicsClientId=cid)),
+                    default=np.inf) for o in self.items if not o.done for lk in FINGER_LINKS]
+        hit["gap_true_mm"] = float(min(dist, default=np.inf) * 1e3)
+        hit.update(cls=it.cls, body=it.body, xy_det=[float(v) for v in det.xy])
+        self._lin_z(Z_CLEAR, "pretouch_up")
+
     def _pick_bench(self, det, it: BenchItem) -> tuple[bool, float]:
-        """T111 抓取：候選 ψ（鄰物 2.5D 檢查）→ 上方 → 下降 → 夾 → 抬升 → 置中檢查 → 夾持件併入碰撞幾何。"""
+        """T111 抓取：候選 ψ（鄰物 2.5D 檢查）→ 上方 → 下降 → 夾 → 抬升 → 置中檢查 → 夾持件併入碰撞幾何。
+        F002（`pretouch`）：下降段以指尖預觸監控，預測指墊會落在表面上即停止並上升退離，
+        回傳失敗且 `_aborted = True`（呼叫端以 `_pick_failed` 改記為中止、不計入 fails）。"""
+        self._aborted = False
         others = [(o.poly, o.top) for o in self.dets if o is not det]
         gr = grasp_candidates(det, others)
+        if self.ccfg.pretouch and it.bad_psi:
+            # 重規劃：同一位置（偵測 xy 差 < 5 mm）上次被預觸/指間檢查中止的 ψ（mod π，±10°）不再使用
+            def _bad(psi):
+                return any(np.hypot(det.xy[0] - x, det.xy[1] - y) < 0.005
+                           and abs(wrap_pi(2 * (psi - b))) < np.radians(20) for x, y, b in it.bad_psi)
+            gr = [x for x in gr if not _bad(x.psi)]
         if not gr:
             return False, 0.0
         g = gr[0]
@@ -362,7 +453,31 @@ class TaskCell(TendCell):
         q_pre = ik_near((*det.xy, Z_CLEAR), g.psi, self._q(), cc=self.cc)
         if q_pre is None or not self.goto(q_pre, "approach"):
             return False, g.psi
-        self._lin_z(g.z, "descend")
+        if self.ccfg.pretouch:
+            self._pt = {"z_goal": float(g.z), "k": 0, "n_pos": 0, "c_min": np.inf, "z_prev": None,
+                        "hit": None, "jaw": []}
+        try:
+            self._lin_z(g.z, "descend")
+        finally:
+            pt, self._pt = self._pt, None
+        if pt is not None:
+            rec = {"t": self.t, "cls": it.cls, "c_min_mm": pt["c_min"] * 1e3,
+                   "stopped": pt["hit"] is not None, "psi": float(g.psi)}
+            self.pretouch_log.append(rec)
+            if pt["hit"] is not None:
+                self._pretouch_abort(it, det, pt["hit"])
+                rec.update(pt["hit"], stage="descent")
+            else:  # 閉合前指間檢查（下降段最後 JAW_ZONE 的取樣平均；無取樣時當下讀一次，不推進模擬）
+                jaw = np.mean(pt["jaw"], axis=0) if pt["jaw"] else self.pt_sensor.read_jaw()
+                v = jaw_verdict(jaw)
+                rec.update(jaw=v, n_jaw=len(pt["jaw"]))
+                if not v["ok"]:
+                    rec.update(stopped=True, stage=v["why"], cls=it.cls, body=it.body)
+                    self._lin_z(Z_CLEAR, "jaw_up")
+            if rec["stopped"]:
+                it.bad_psi.append((float(det.xy[0]), float(det.xy[1]), float(g.psi)))
+                self._aborted = True
+                return False, g.psi
         self.s.g.obj = it.body
         rep = self.ex.run([{"cmd": "grip", "force": self.ccfg.force, "id": "grip"}])
         cid = self.s.cid
@@ -437,6 +552,21 @@ class TaskCell(TendCell):
         it.fails += 1
         self._dirty = True
 
+    def _abort(self, it: BenchItem):
+        """F002：預觸中止（物件未被碰到）。只標記重拍；同一物件中止超過 PT_MAX_ABORT 次才計為一次失敗。"""
+        it.aborts += 1
+        self._dirty = True
+        if it.aborts > PT_MAX_ABORT:
+            self._fail(it)
+
+    def _pick_failed(self, it: BenchItem):
+        """取料技能失敗的簿記：本次 `_pick_bench` 為預觸中止 → `_abort`，否則 `_fail`（T208a 原行為）。"""
+        if self._aborted:
+            self._aborted = False
+            self._abort(it)
+        else:
+            self._fail(it)
+
     def sk_sort(self, bb, det) -> bool:
         t0 = self.t
         it = self._item(bb, det)
@@ -457,7 +587,7 @@ class TaskCell(TendCell):
                 it.done = True
             ok = ok and self.to_door()
         if not ok:
-            self._fail(it)
+            self._pick_failed(it)
         self.cc.set_movable([])
         self._dirty = True
         actual = self.t - t0
@@ -482,7 +612,7 @@ class TaskCell(TendCell):
             it.done = True  # 已進料盤（之後由料盤上料）
             ok = ok and self.to_door()
         if not ok:
-            self._fail(it)
+            self._pick_failed(it)
         self.cc.set_movable([])
         self._dirty = True
         if ok and np.isfinite(tm):
@@ -527,7 +657,7 @@ class TaskCell(TendCell):
                 part, src = it.part, "bench"
                 it.done = True
             else:
-                self._fail(it)
+                self._pick_failed(it)
         if part is None:
             self.cc.detach()
             self._dirty = True
@@ -704,6 +834,7 @@ class TaskCell(TendCell):
             "decisions": bt.leaf_actions(self.trace) if self.trace is not None else [],
             "cam_ms": self.cam_ms,
             "pick_release": self.pick_release,
+            "pretouch": self.pretouch_log,
             "torque_util": max((r.get("torque_ratio", 0.0) for r in mv), default=0.0),
             "errors": [m.get("error") for m in self.motion_log if m.get("error")],
             "events": ev,
