@@ -117,8 +117,8 @@ def real_case(seed: int, f002: bool, window: tuple, xy: tuple):
     from sixaxis.guard import GuardCell, GuardConfig, scenarios
     from sixaxis.taskcell import CellConfig
 
-    cell = GuardCell(ccfg=CellConfig(policy="bt", seed=seed, T_m=15.0, t_limit=300.0, pretouch=f002),
-                     gcfg=GuardConfig(guard=True), inject=tuple(scenarios(seed)["move"]))
+    cell = GuardCell(ccfg=CellConfig(policy="bt", seed=seed, T_m=15.0, t_limit=300.0, pretouch=f002, release_fix=False),
+                     gcfg=GuardConfig(guard=True, jam_detect=False), inject=tuple(scenarios(seed)["move"]))
     s = cell.s
     frames, times = [], []
     st = {"last": -1.0}

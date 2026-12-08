@@ -36,7 +36,7 @@ def job(args):
     from sixaxis.shift import ShiftConfig, run_shift
 
     w = time.time()
-    m = run_shift(ShiftConfig(seed=seed, T_shift=T_SHIFT, **CONDS[cond]))
+    m = run_shift(ShiftConfig(seed=seed, T_shift=T_SHIFT, **CONDS[cond], release_fix=False, jam_detect=False))
     m.update(cond=cond, wall=time.time() - w, numpy=np.__version__)
     out.write_text(json.dumps(m, default=float))
     return m

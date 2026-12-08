@@ -58,7 +58,7 @@ def job(j):
         _, cond, seed, T_a = j
         from sixaxis.shift import ShiftConfig, run_shift
 
-        m = run_shift(ShiftConfig(seed=seed, T_shift=1800.0, T_a=T_a))
+        m = run_shift(ShiftConfig(seed=seed, T_shift=1800.0, T_a=T_a, release_fix=False, jam_detect=False))
         keep = {k: m[k] for k in SHIFT_KEYS}
         keep.update(fin_times=m["fin_times"], sorted_by=m["sorted_by"], little=m["little"],
                     alarms=[a["kind"] for a in m["alarms"]], operator=[o["why"] for o in m["operator"]],

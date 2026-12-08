@@ -1,0 +1,120 @@
+{
+ "cond": "saturated",
+ "seed": 1,
+ "numpy": "2.5.3",
+ "wall": 990.9748728275299,
+ "release_checks": 165,
+ "release_purges": [
+  {
+   "t": 69.96199999997,
+   "n_stale": 1,
+   "max_angle_deg": 91.5608884970033,
+   "fn_stale_N": 0.0,
+   "bodies": [
+    72
+   ]
+  },
+  {
+   "t": 219.0330000006818,
+   "n_stale": 1,
+   "max_angle_deg": 100.2958062484823,
+   "fn_stale_N": 0.0,
+   "bodies": [
+    78
+   ]
+  },
+  {
+   "t": 411.0519999971918,
+   "n_stale": 2,
+   "max_angle_deg": 98.37248730174389,
+   "fn_stale_N": 0.0,
+   "bodies": [
+    85
+   ]
+  },
+  {
+   "t": 1306.5309999760166,
+   "n_stale": 2,
+   "max_angle_deg": 91.35981686002069,
+   "fn_stale_N": 0.0,
+   "bodies": [
+    85
+   ]
+  },
+  {
+   "t": 1410.336999973562,
+   "n_stale": 1,
+   "max_angle_deg": 98.51930955705437,
+   "fn_stale_N": 0.0,
+   "bodies": [
+    75
+   ]
+  },
+  {
+   "t": 1687.3569999670112,
+   "n_stale": 1,
+   "max_angle_deg": 92.16747218781126,
+   "fn_stale_N": 0.0,
+   "bodies": [
+    74
+   ]
+  }
+ ],
+ "identical": false,
+ "same": {
+  "finished": true,
+  "sorted": false,
+  "n_arrived": false,
+  "n_sched": true,
+  "backlog_end": false,
+  "n_blocked": false,
+  "wip_end": true,
+  "t_end": false,
+  "pallet_err_xy_max": false,
+  "pallet_tilt_max": false,
+  "t_interlock": false,
+  "n_cycles": true,
+  "torque_util": false,
+  "pretouch_stops": true,
+  "fin_times": false,
+  "cycle_done": false,
+  "alarms": true,
+  "operator": true
+ },
+ "new": {
+  "finished": 37,
+  "sorted": 50,
+  "n_arrived": 94,
+  "n_sched": 118,
+  "backlog_end": 24,
+  "n_blocked": 73,
+  "wip_end": 9,
+  "t_end": 1800.2589999643274,
+  "pallet_err_xy_max": 0.6392850721791455,
+  "pallet_tilt_max": 0.0037610156575570886,
+  "t_interlock": 106.27999999997583,
+  "n_cycles": 37,
+  "torque_util": 0.26781830726662165,
+  "pretouch_stops": 0,
+  "alarms": [],
+  "operator": []
+ },
+ "ref": {
+  "finished": 37,
+  "sorted": 49,
+  "n_arrived": 93,
+  "n_sched": 118,
+  "backlog_end": 25,
+  "n_blocked": 72,
+  "wip_end": 9,
+  "t_end": 1800.4549999643227,
+  "pallet_err_xy_max": 0.6523755293151988,
+  "pallet_tilt_max": 0.004251546906535927,
+  "t_interlock": 105.16499999997684,
+  "n_cycles": 37,
+  "torque_util": 0.26781840471125434,
+  "pretouch_stops": 0,
+  "alarms": [],
+  "operator": []
+ }
+}

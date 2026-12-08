@@ -156,6 +156,8 @@ class Gripper:
                             physicsClientId=self.cid)
         self.obj = None
         self.obj_spec = None
+        # F003：鬆爪前清除指墊上的過期反向接觸點（`contactfix.ReleaseFix`）；None＝不檢查（F003 之前的行為）
+        self.release_fix = None
 
     # --- 手指 ---
     def finger_pos(self) -> np.ndarray:
@@ -171,6 +173,8 @@ class Gripper:
         )
 
     def open(self, force: float = 50.0):
+        if self.release_fix is not None:
+            self.release_fix(self)
         self.command(0.0, force)
 
     def close(self, force: float):

@@ -37,6 +37,7 @@ import pybullet as pb
 
 from . import bt
 from . import scene as S
+from .contactfix import ReleaseFix
 from .graspsim import R_DOWN, WN
 from .gripper import FINGER_LINKS, PAD_L
 from .planning import Box, CollisionChecker
@@ -197,6 +198,10 @@ class CellConfig:
     # （True，預設）；
     # False＝F001 之前各報告的行為（下降段不監控）。標稱回合不觸發（見 PT_* 說明），兩者逐位元相同
     pretouch: bool = True
+    # F003：鬆爪指令前清除指墊上法向與指墊內面相反的過期接觸點（PyBullet 持久流形的法向不隨夾爪持物轉動更新，
+    # 持物淨轉角 > 90° 後會把指墊拉回物件：兩指皆有＝鎖死、單指＝物件被拖走；見 `contactfix`）。
+    # 只在偵測到反向點時重建指連桿接觸，其餘回合逐位元相同；False＝F003 之前各報告的接觸模型
+    release_fix: bool = True
 
 
 @dataclass
@@ -222,6 +227,8 @@ class TaskCell(TendCell):
                               rrt_time=c.rrt_time)
         super().__post_init__()
         s = self.s
+        if c.release_fix:
+            s.g.release_fix = ReleaseFix(S.GROUPS["arm"], S.MASKS["arm"], clock=lambda: self.t)
         for b in bin_boxes():
             col = (0.35, 0.38, 0.42, 1) if "stand" in b.name else (
                 (0.25, 0.45, 0.8, 1) if "binA" in b.name else (0.25, 0.65, 0.35, 1))
@@ -837,6 +844,7 @@ class TaskCell(TendCell):
             "cam_ms": self.cam_ms,
             "pick_release": self.pick_release,
             "pretouch": self.pretouch_log,
+            "release_purges": list(self.s.g.release_fix.log) if self.s.g.release_fix is not None else [],
             "torque_util": max((r.get("torque_ratio", 0.0) for r in mv), default=0.0),
             "errors": [m.get("error") for m in self.motion_log if m.get("error")],
             "events": ev,

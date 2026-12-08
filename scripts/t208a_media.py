@@ -49,7 +49,7 @@ def animate():
     frames, ftimes = [], []
     rec = {"t": [], "q": [], "qd": [], "tau": [], "err": []}
     st = {"last": -1.0, "phase": "", "tau": [0.0] * 6, "k": 0}
-    cell = TaskCell(ccfg=CellConfig(policy="bt", seed=1, T_m=15.0, pretouch=False), render=True)
+    cell = TaskCell(ccfg=CellConfig(policy="bt", seed=1, T_m=15.0, pretouch=False, release_fix=False), render=True)
     s = cell.s
     orig_torque = s._arm_torque
 

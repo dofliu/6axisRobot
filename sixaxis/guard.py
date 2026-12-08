@@ -59,10 +59,12 @@ import pybullet as pb
 from . import bt
 from . import scene as S
 from .commands import CommandError
-from .gripper import PAD_L
+from .gripper import F_MAX, PAD_L
 from .sorting import CLASSES, Z_CLEAR, ZONE
 from .taskcell import CellConfig, TaskCell, build_tree
 from .tending import P_OUT, Z_ENTRY
+
+OPEN_FORCE = 50.0  # Gripper.open 預設張開馬達力 [N]（Executor release）
 
 CELL_KINDS = ("no_close", "no_open", "drop", "move")
 T301_EQUIV = {"no_close": "gripper/no_close", "no_open": "gripper/no_open", "drop": "gripper/drop",
@@ -353,6 +355,15 @@ class GuardConfig:
     # → 物件離開相機視野（滾落）或倒下（高度不一致），標記遺失並升級，不再靜默從黑板消失。
     # False＝T208d/T304 報告當時的行為
     recount: bool = True
+    # F003：未張開（s > s_open）時以指驅動器有號出力＋指墊力感測區分兩種原因——
+    #   被物件卡住（jammed）：驅動器正朝張開方向出力 > eff_block·F_open（電流飽和）
+    #   且兩指墊仍有接觸力 > f_jam；
+    #   驅動器無回應（no_open，原 T208d 路徑）：張開指令沒有被執行（出力仍朝閉合方向或為零）。
+    # 卡住 → 重夾–全力張開最多 n_jam 次；仍卡住 → 以正確原因（part_jammed，夾爪本身正常）升級。
+    # False＝F003 之前（一律當作 no_open 等待 4 s 後判夾爪故障）
+    jam_detect: bool = True
+    f_jam: float = 10.0  # [N] 兩指墊皆有接觸力 > f_jam → 物件在指間
+    n_jam: int = 2
 
 
 @dataclass
@@ -398,6 +409,20 @@ class GuardCell(TaskCell):
         """指驅動器出力（馬達電流的等效量）：兩指關節實際施加力的平均絕對值 [N]。"""
         js = pb.getJointStates(self.s.sim.id, self.s.g.fingers, physicsClientId=self.s.cid)
         return float(np.mean([abs(x[3]) for x in js]))
+
+    def finger_effort_signed(self) -> float:
+        """有號指驅動器出力 [N]：正＝閉合方向（指關節軸即閉合方向），負＝張開方向。"""
+        js = pb.getJointStates(self.s.sim.id, self.s.g.fingers, physicsClientId=self.s.cid)
+        return float(np.mean([x[3] for x in js]))
+
+    def pad_forces(self) -> tuple[float, float]:
+        """指墊力感測（左/右）：與任何其他物體的法向接觸力總和 [N]（不依賴 `g.obj` 指向哪個物件）。"""
+        g = self.s.g
+        out = []
+        for lk in g.fingers:
+            cps = pb.getContactPoints(bodyA=g.id, linkIndexA=lk, physicsClientId=self.s.cid)
+            out.append(float(sum(cp[9] for cp in cps if cp[2] != g.id)))
+        return out[0], out[1]
 
     def _alarm(self, kind, **info):
         self.alarms.append({"t": self.t, "kind": kind, "skill": self._cur_skill, **info})
@@ -463,6 +488,11 @@ class GuardCell(TaskCell):
         if s <= self.gcfg.s_open:
             return res
         gc = self.gcfg
+        if gc.jam_detect:
+            eff = self.finger_effort_signed()
+            fl, fr = self.pad_forces()
+            if eff < -gc.eff_block * OPEN_FORCE and min(fl, fr) > gc.f_jam:
+                return self._unjam(res, s, eff, fl, fr)
         self._alarm("no_open", stroke_mm=s * 1e3)
         t0 = self.t
         while self.t - t0 < gc.t_wait_open - 1e-9:
@@ -477,6 +507,31 @@ class GuardCell(TaskCell):
             raise Escalated("no_open")
         self._recov("wait_open", waited=self.t - t0)
         return res
+
+    def _unjam(self, res, s, eff, fl, fr):
+        """F003：張開受阻且物件在指間（驅動器朝張開方向飽和、兩指墊仍受力）→ 重夾–全力張開；
+        仍卡住即以 part_jammed 升級（夾爪正常、需人員取出卡件）。"""
+        gc = self.gcfg
+        g = self.s.g
+        G = type(g)  # 直接呼叫夾爪驅動（不經故障注入器的計數 hook，避免改變其後事件的序號）
+        self._alarm("jammed", stroke_mm=s * 1e3, effort_N=eff, fL_N=fl, fR_N=fr)
+        t0 = self.t
+        for k in range(gc.n_jam):
+            G.close(g, self.ccfg.force)
+            self.s.wait(gc.t_reopen)
+            G.open(g, F_MAX)
+            self.s.wait(gc.t_poll)
+            if self.stroke() <= gc.s_open:
+                G.open(g)
+                self.ex.t = self.t
+                self._recov("unjam", attempts=k + 1, waited=self.t - t0)
+                return res
+        G.open(g)
+        self.ex.t = self.t
+        self.gripper_fault = "jammed"
+        self._call_operator("part_jammed", mode="jammed", attempts=gc.n_jam, waited=self.t - t0,
+                            stroke_mm=self.stroke() * 1e3)
+        raise Escalated("jammed")
 
     # ------------------------------------------------------------ 技能包裝
     def _wrap(self, name, fn, *a):
@@ -752,13 +807,17 @@ def scenarios(seed: int | None = None) -> dict[str, list[CellFault]]:
 
 
 def run_guard_cell(seed: int, scenario: str = "nominal", guard: bool = True, T_m: float = 15.0,
-                   t_limit: float = 300.0, f001: bool = True, f002: bool = True, **kw) -> dict:
+                   t_limit: float = 300.0, f001: bool = True, f002: bool = True, f003: bool = True,
+                   release_fix: bool | None = None, **kw) -> dict:
     """f001：F001 修正（`CellConfig.low_release` 置中失敗放回＋`GuardConfig.recount` 取料失敗後清點）；
-    False＝T208d 報告當時的行為。f002：F002 預觸防護下降（`CellConfig.pretouch`）；False＝F001 時的行為。"""
+    False＝T208d 報告當時的行為。f002：F002 預觸防護下降（`CellConfig.pretouch`）；False＝F001 時的行為。
+    f003：F003 鬆爪接觸修正（`CellConfig.release_fix`）＋未張開原因判別（`GuardConfig.jam_detect`）；
+    False＝F002 時的行為。release_fix 給定時單獨覆寫接觸修正（例如舊接觸模型＋新判別）。"""
     faults = tuple(scenarios(seed)[scenario])
+    rf = f003 if release_fix is None else release_fix
     c = GuardCell(ccfg=CellConfig(policy="bt", seed=seed, T_m=T_m, t_limit=t_limit, low_release=f001,
-                                  pretouch=f002),
-                  gcfg=GuardConfig(guard=guard, recount=f001),
+                                  pretouch=f002, release_fix=rf),
+                  gcfg=GuardConfig(guard=guard, recount=f001, jam_detect=f003),
                   inject=faults, **kw)
     try:
         m = c.run()

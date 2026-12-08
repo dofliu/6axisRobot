@@ -179,6 +179,10 @@ class ShiftConfig:
     rrt_time: float = 20.0
     pretouch: bool = True
     low_release: bool = True
+    # F003：鬆爪接觸修正（CellConfig.release_fix）與未張開原因判別（GuardConfig.jam_detect）；
+    # False＝T305a 報告當時
+    release_fix: bool = True
+    jam_detect: bool = True
 
 
 @dataclass
@@ -190,7 +194,8 @@ class ShiftCell(GuardCell):
         sc = self.scfg
         self.ccfg = CellConfig(policy="bt", seed=sc.seed, T_m=sc.T_m, n_tray=sc.n_tray, mix=(),
                                t_limit=sc.T_shift + 300.0, rrt_time=sc.rrt_time, low_release=sc.low_release,
-                               pretouch=sc.pretouch)
+                               pretouch=sc.pretouch, release_fix=sc.release_fix)
+        self.gcfg.jam_detect = sc.jam_detect
         super().__post_init__()
         s = self.s
         cid = s.cid

@@ -506,16 +506,18 @@ def run_order(
     mix=None,
     f001: bool = True,
     f002: bool = True,
+    f003: bool = True,
     **kw,
 ) -> dict:
     """f001：F001 修正（置中失敗放回＋取料失敗後清點）；False＝T304 報告當時的行為。
-    f002：F002 預觸防護下降；False＝F001 時的行為。"""
+    f002：F002 預觸防護下降；False＝F001 時的行為。
+    f003：F003 鬆爪接觸修正＋未張開原因判別；False＝F002 時的行為。"""
     cfg = CellConfig(policy="bt", seed=seed, T_m=T_m, n_tray=n_tray, t_limit=t_limit, low_release=f001,
-                     pretouch=f002)
+                     pretouch=f002, release_fix=f003)
     if mix is not None:
         cfg.mix = mix
     w = time.perf_counter()
-    gcfg = GuardConfig(guard=guard, recount=f001)
+    gcfg = GuardConfig(guard=guard, recount=f001, jam_detect=f003)
     c = OrderCell(ccfg=cfg, gcfg=gcfg, inject=tuple(faults), program=program, **kw)
     try:
         m = c.run()

@@ -1082,3 +1082,40 @@
 - 報告：docs/qa/2026-12-08.md；資料 docs/qa/data/2026-12-08_{T6_repro,F002_band}.json。
 - 需要 Dof 決定：F003 排在 T305b 前是否同意；T304 時詢問的 demo 操作介面是否排入 ROADMAP。
 - 下一步：F003 修正（受控試驗找出鎖死條件 → 接觸模型或夾持規劃修正＋`no_open` 判別「被物件卡住」vs「驅動器無回應」，旗標保留舊行為），之後 T305b。
+
+## 2026-12-09（台北 02:37 排程，開發執行）｜F003 修正：鬆爪時指墊–方塊接觸鎖死與 no_open 誤診（完成 [x]）
+- 依時段規則（02 時）為開發執行。ROADMAP 的 `[~]` T305 下一子項 T305b 相依 F003，所以先做 F003。
+- 新容器重新安裝依賴：pybullet 3.2.7 以 setuptools 69.5.1＋wheel 0.45.1 `pip wheel` 編譯；numpy 保持容器預裝 2.5.3（與 F002/T304/T305a 報告相同）。
+- QA 重現指令先重現成功：seed 51 → `gripper_fault`（no_open），鬆爪時行程停在 10.0 mm。
+- **根因**（逐 10 ms 追蹤＋讀 pybullet 3.2.7 原始碼）：Bullet 持久接觸流形每點存世界座標法向，`refreshContactPoints` 只更新位置與沿舊法向的距離。
+  - box–box 偵測只回報穿透側 2 點，另一側 2 點不被取代；夾持中 p_A ≈ p_B，所以舊點永不過期。
+  - 持物淨轉角 |Δψ| > 90° 後，舊點法向「拉回」指墊。seed 51 取料 ψ ≈ −90° → 料箱 +90°，兩指各 2 點夾角 178.7°。
+  - 張開時求解器把舊點當穿透，加大張開力無效。兩指皆有＝鎖死，只有一指或夾角近 90°＝物件被拖走。
+- 實作：
+  - `sixaxis/contactfix.py`＋`CellConfig.release_fix`（預設開）：`Gripper.open` 前若指墊內面接觸 cos θ ≤ −0.02，以原群組/遮罩 `setCollisionFilterGroupMask` 指連桿 → 重建寬相代理、清除流形、下一步重新偵測。只在有反向點時動作。
+  - `GuardConfig.jam_detect`（預設開）：未張開時以有號驅動器出力（< −25 N）＋兩指墊力（> 10 N）判 jammed → 重夾＋235 N 張開 ×2 → `part_jammed` 升級；其餘為驅動器無回應，走原 no_open 路徑。恢復動作不經注入器計數 hook。
+  - `run_guard_cell/run_order(f003=)`、`ShiftConfig(release_fix, jam_detect)`。
+  - t208a/t208d/t304/f001/f002/t305a 的 report 與 media 腳本、`qa_t6_repro.py` 固定 F003 前行為。
+  - `release_trial` 受控試驗（私有 URDF）、`scripts/f003_report.py`（bench/cell/summary）、`scripts/f003_shift_check.py`、`scripts/f003_media.py`。
+- 受控 1056 次（4 物件 × 11 Δψ × 4 偏角 × 3 鬆爪高度 × 開/關）：
+  - 反向點 350/350 在 |Δψ| > 90°，夾角 ≤ |Δψ|；
+  - 鎖死 85 次全部兩指皆有、最小夾角 130.3°；兩指皆有時 90–120° 0/64、170–180° 48/54；
+  - 與寬度（block60/cube/block40 30/28/27）、下壓/放到底/懸空（27/29/29）無關；圓柱 0 鎖死但拖走最大 50.8 mm；偏角 0° 幾乎不鎖死；+135° 與 −135° 不對稱（0 vs 27）。
+  - 修正後：鎖死 0、清除 ⇔ 有反向點（350/350）、拖走最大 0.39 mm（中位 0.052）、無反向點 178/178 逐位元相同、清除不產生額外追蹤暫態。
+- 工作站 120 回合（3 行程，5725 s 累計）：
+  - seed 51 guard：誤診 → 藍柱正常入箱 5/7。剩餘失敗是推移後紅方塊與綠圓柱零間隙接觸、相機合併，以 `unverified_remaining` 帶診斷升級；T208a 4/7 → 5/7（仍靜默，無盤點）。
+  - 舊接觸＋新判別：1.4 s 後 `part_jammed`（原等 4 s 後 gripper_fault）。
+  - 新保留種子 45–66：guard 20/2 與 QA 的 F002 臂 22/22 結果相同（10 種子有清除；以 F003 關閉重跑，除 51 外結果相同）。
+  - 無清除回合與 F002 JSON 16/16 逐位元相同。
+  - 注入 no_open_tr 1–11：11/11 仍判 no_open、0 jammed、全成功。
+  - 普查 823 次張開：|Δψ| > 90° 142 次，其中 44 次有反向點（全部 |Δψ| > 90°），兩指皆有 10 次，只有 179° 一例鎖死。
+- T305a 飽和 seed 1 班次（30 分鐘）新預設：165 次張開檢查、6 次清除（91–100°）、成品 37 = 37、分類 50 vs 49、碼垛 xy 0.639 vs 0.652 mm、0 警報；非逐位元（預期，T305a 腳本已固定舊行為）。
+- 限制：
+  - 只在鬆爪時清除。持物期間舊點使指墊力讀數重複計入（seed 51 轉動時 40 → ~100 N，淨力不變）；
+  - jammed 恢復解不開模擬舊點；
+  - 清除會改變約一半工作站回合的後續軌跡。
+- 測試：新增 `tests/test_f003.py` 6 項（機制、清除、拖走、seed 51 三臂、注入 no_open 判別與逐位元）；全套 **559 passed**（860 s，與評估並行）；`ruff check` 通過。
+- 報告：docs/test-reports/2026-12-09_F003.md；資料：data/2026-12-09_F003{,_demo}.json、data/f003_runs/（bench.json、cell.jsonl、t305a_saturated_s1.json）。
+- 媒體：docs/media/2026-12-09_F003.mp4/.gif，以及 `_{key_bench_lock,key_bench_drag,key_seed51_release,key_seed51_end,seed51_curves,bench}.png`，新增二進位 ≈ 3.0 MB。
+- ROADMAP：F003 [x]；T305b 相依已滿足，並加註推移旗標應要求相機可分辨的最小間隙。
+- 下一步：T305b 隨機故障班次與 KPI（時間觸發故障、人員介入 MTTR、可用率/自動恢復率/介入次數，與 T305a 同種子配對）。

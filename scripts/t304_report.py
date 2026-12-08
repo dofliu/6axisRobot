@@ -52,6 +52,7 @@ FAULT_KINDS = ("no_close_tr", "drop", "no_open_tr", "move")
 # 為維持可重現固定 False（標稱/拒絕回合不經過該分支，兩者相同）。修正後的比較見 scripts/f001_report.py
 F001 = False
 F002 = False  # F002（預觸防護下降）之前的行為：重現 T304 報告
+F003 = False  # F003（鬆爪接觸修正＋未張開原因判別）之前的行為
 
 
 # ====================================================================== 語言層
@@ -209,15 +210,15 @@ def job(a):
 
     kind, name, seed, extra = a
     if kind == "nominal":
-        m = run_order(PROGS[name], seed=seed, n_tray=N_TRAY, T_m=T_M, f001=F001, f002=F002)
+        m = run_order(PROGS[name], seed=seed, n_tray=N_TRAY, T_m=T_M, f001=F001, f002=F002, f003=F003)
     elif kind == "reject":
-        m = run_order(REJECT[name][0], seed=seed, n_tray=N_TRAY, T_m=T_M, f001=F001, f002=F002)
+        m = run_order(REJECT[name][0], seed=seed, n_tray=N_TRAY, T_m=T_M, f001=F001, f002=F002, f003=F003)
         m["expect_code"] = REJECT[name][1]
     else:
         fk, nth = extra
         base = fk.replace("_tr", "")
         m = run_order(PROGS[name], seed=seed, n_tray=N_TRAY, T_m=T_M, faults=[CellFault(base, nth=nth)],
-                      f001=F001, f002=F002)
+                      f001=F001, f002=F002, f003=F003)
         m["fault"], m["nth"] = fk, nth
     m["name"], m["kind"] = name, kind
     return _slim(m)
