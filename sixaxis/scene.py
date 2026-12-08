@@ -66,6 +66,9 @@ class Workcell:
     belt_speed: float = BELT_SPEED
     bodies: dict = field(default_factory=dict)
     parts: list = field(default_factory=list)
+    # 各零件的帶速目標（callable(body) → v [m/s]）；None＝所有零件追隨 belt_speed（T006 原模型）。
+    # T305 零壓力累積（ZPA）輸送帶以此讓被前方零件/擋料板擋住的區段停止驅動
+    belt_target: object = None
 
     def __post_init__(self):
         self._build()
@@ -145,7 +148,8 @@ class Workcell:
                 continue
             m = pb.getDynamicsInfo(b, -1, physicsClientId=self.cid)[0]
             v = np.array(pb.getBaseVelocity(b, physicsClientId=self.cid)[0])
-            a = float(np.clip((self.belt_speed - v[0]) / dt, -BELT_MU * G, BELT_MU * G))
+            vt = self.belt_speed if self.belt_target is None else self.belt_target(b)
+            a = float(np.clip((vt - v[0]) / dt, -BELT_MU * G, BELT_MU * G))
             pos = pb.getBasePositionAndOrientation(b, physicsClientId=self.cid)[0]
             pb.applyExternalForce(b, -1, [m * a, 0, 0], pos, pb.WORLD_FRAME, physicsClientId=self.cid)
 

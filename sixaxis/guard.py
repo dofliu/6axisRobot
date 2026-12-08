@@ -526,6 +526,11 @@ class GuardCell(TaskCell):
             self._alarm("pretouch", cls=it.cls, aborts=it.aborts + 1)
         super()._abort(it)
 
+    def _n_expect(self, cls: str) -> int:
+        """相機視野內應看到的該類別未完成物件數（手臂側簿記）。T305 輸送帶來料時只計已進入視野者。"""
+        return sum(1 for x in self.items if x.cls == cls and not x.done
+                   and x.fails < self.ccfg.max_fail and not getattr(x, "lost", False))
+
     def _check_recount(self) -> bool:
         """F001：取料失敗後（`_fail` 已標記重拍，本次觀測的偵測是新的）清點失敗物件的類別。只用相機與運動學：
         * 缺件數 = 該類別未完成物件數 n_exp − 一致偵測（類別高度/形狀相符）數 n_det − 已升級的缺件數；
@@ -540,8 +545,7 @@ class GuardCell(TaskCell):
                 continue
             cls = it.cls
             dets = [d for d in self.dets if d.consistent and d.cls == cls]
-            n_exp = sum(1 for x in self.items if x.cls == cls and not x.done
-                        and x.fails < self.ccfg.max_fail and not getattr(x, "lost", False))
+            n_exp = self._n_expect(cls)
             ack = self._missing_ack.get(cls, 0)
             short = n_exp - len(dets) - ack
             if short <= 0:
@@ -597,8 +601,7 @@ class GuardCell(TaskCell):
             self._dirty = True
             self._camera()
             n_det = sum(1 for d in self.dets if d.consistent and d.cls == it.cls)
-            n_exp = sum(1 for x in self.items if x.cls == it.cls and not x.done
-                        and x.fails < self.ccfg.max_fail and not getattr(x, "lost", False))
+            n_exp = self._n_expect(it.cls)
             info.update(n_det=n_det, n_exp=n_exp, cls=it.cls)
             ok = n_det >= n_exp
             if not ok:

@@ -360,9 +360,12 @@ class TaskCell(TendCell):
         """分類目的地（T208a 固定 DEST；T304 `orders.OrderCell` 依高階指令覆寫）。"""
         return DEST[cls]
 
+    def _grasp_others(self, det) -> list:
+        """抓取 2.5D 檢查的鄰近障礙（俯視多邊形, 頂面高度）：其餘偵測物件（T305 另加入輸送帶護欄/擋料板）。"""
+        return [(o.poly, o.top) for o in self.dets if o is not det]
+
     def _grasp_psi(self, det):
-        others = [(o.poly, o.top) for o in self.dets if o is not det]
-        g = grasp_candidates(det, others)
+        g = grasp_candidates(det, self._grasp_others(det))
         return g[0].psi if g else None
 
     def _free_pocket(self):
@@ -438,8 +441,7 @@ class TaskCell(TendCell):
         F002（`pretouch`）：下降段以指尖預觸監控，預測指墊會落在表面上即停止並上升退離，
         回傳失敗且 `_aborted = True`（呼叫端以 `_pick_failed` 改記為中止、不計入 fails）。"""
         self._aborted = False
-        others = [(o.poly, o.top) for o in self.dets if o is not det]
-        gr = grasp_candidates(det, others)
+        gr = grasp_candidates(det, self._grasp_others(det))
         if self.ccfg.pretouch and it.bad_psi:
             # 重規劃：同一位置（偵測 xy 差 < 5 mm）上次被預觸/指間檢查中止的 ψ（mod π，±10°）不再使用
             def _bad(psi):
