@@ -509,19 +509,21 @@ def run_order(
     f002: bool = True,
     f003: bool = True,
     f004: bool = True,
+    f005: bool = True,
     **kw,
 ) -> dict:
     """f001：F001 修正（置中失敗放回＋取料失敗後清點）；False＝T304 報告當時的行為。
     f002：F002 預觸防護下降；False＝F001 時的行為。
     f003：F003 鬆爪接觸修正＋未張開原因判別；False＝F002 時的行為。
-    f004：F004 預觸排除失效條件與選件一致（`CellConfig.ban_fix`）；False＝F003 時的行為。"""
+    f004：F004 預觸排除失效條件與選件一致（`CellConfig.ban_fix`）；False＝F003 時的行為。
+    f005：推移注入器落點的靜態體間隙檢查（`GuardCell.inject_static`）；False＝T304～F004 報告的注入器。"""
     cfg = CellConfig(policy="bt", seed=seed, T_m=T_m, n_tray=n_tray, t_limit=t_limit, low_release=f001,
                      pretouch=f002, release_fix=f003, ban_fix=f004)
     if mix is not None:
         cfg.mix = mix
     w = time.perf_counter()
     gcfg = GuardConfig(guard=guard, recount=f001, jam_detect=f003)
-    c = OrderCell(ccfg=cfg, gcfg=gcfg, inject=tuple(faults), program=program, **kw)
+    c = OrderCell(ccfg=cfg, gcfg=gcfg, inject=tuple(faults), program=program, inject_static=f005, **kw)
     try:
         m = c.run()
     finally:

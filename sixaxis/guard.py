@@ -10,6 +10,8 @@ T208a（`taskcell.TaskCell`）在「全部正常」的前提下由觀測決定�
      失電 1 s 內閉合無效（T301 drop）。
    * move：第 n 次「最後下降段」（夾爪張開、TCP 與取料區某物件水平距 < 3 cm、指墊下緣在其頂面上 1–5 cm）時，
      把該物件水平推移 d ∈ [2, 6] cm（方向 φ ~ U[0, 2π)，依序轉 60° 找不與鄰物重疊且留在取料區的位置）。
+     F005：落點另須與靜態場景體（治具後擋板等）不重疊（`injectgeom` 純幾何判定；舊規則落點不重疊時原樣採用），
+     避免「瞬移進靜態體 → 接觸求解彈出」的注入假象；`GuardCell.inject_static=False` 為舊注入器。
    * 觸發條件讀模擬真值（平台具上帝視角，同 T301）；第 i 個故障亂數 `default_rng([seed, 301, i])`，
      不動情境亂數 → 有無故障時工作站情境逐位元相同；無故障時不安裝任何 hook。
    * 故障結束時重新套用控制器最後一次夾爪指令（T301 `_reapply_grip` 同義）。
@@ -60,6 +62,7 @@ from . import bt
 from . import scene as S
 from .commands import CommandError
 from .gripper import F_MAX, PAD_L
+from .injectgeom import Z_TOL, hull2, poly_sdist, static_clearance, vertices
 from .sorting import CLASSES, Z_CLEAR, ZONE
 from .taskcell import BAN_ESC, CellConfig, TaskCell, build_tree
 from .tending import P_OUT, Z_ENTRY
@@ -80,6 +83,12 @@ T_REL_WAIT = 0.4  # Executor release：張開後等待 [s]
 # F001 清點：失敗物件「仍在抓取點附近」的半徑 [m]。F001 評估中放回後留在台面的落點離夾取點 ≤ 42 mm。
 # 取大只會讓「無法指認是哪一件」的情形多一些（仍升級、不放棄物件），取小則可能把已放回的物件誤標遺失
 RECOUNT_R = 0.06
+SHRINK_STEP = 0.0005  # F005：替代落點縮短推移距離的搜尋步長 [m]
+MOVE_MG = 0.035  # 推移落點中心須在 ZONE 內縮 35 mm 內（T208d 規則）
+
+
+def _inside(xy) -> bool:
+    return ZONE[0] + MOVE_MG <= xy[0] <= ZONE[1] - MOVE_MG and ZONE[2] + MOVE_MG <= xy[1] <= ZONE[3] - MOVE_MG
 
 
 # ---------------------------------------------------------------------- 故障規格
@@ -135,7 +144,13 @@ class _FState:
 
 
 class CellFaultInjector:
-    """以實例屬性覆寫 `cell.s.g.close/open` 與串接 `cell.s.wc.pre_step` 安裝；`close()` 還原。"""
+    """以實例屬性覆寫 `cell.s.g.close/open` 與串接 `cell.s.wc.pre_step` 安裝；`close()` 還原。
+
+    `static_check`（F005，預設 True）：取料前推移的落點須與靜態場景體不重疊（見 `_displace`）；
+    False＝T208d～F004 報告當時的注入器（`GuardCell.inject_static=False` 設定）。"""
+
+    static_check = True
+    _sboxes = None
 
     def __init__(self, cell: TaskCell, faults=(), seed: int = 0):
         self.cell = cell
@@ -279,31 +294,114 @@ class CellFaultInjector:
                 s.active = False
                 s.t_end = self.cell.t
 
+    def _static_boxes(self) -> list:
+        """靜態場景方塊（讀 PyBullet 碰撞形狀，唯讀；工作台由 `static_clearance` 以名稱排除）。"""
+        if self._sboxes is None:
+            from .planning import boxes_from_bodies
+
+            self._sboxes = boxes_from_bodies(self.cell.s.cid, self.cell.s.wc.bodies)
+        return self._sboxes
+
     def _displace(self, it, s: _FState) -> dict:
+        """取料前推移的落點選擇。
+        舊規則（T208d，`_legacy_target` 原樣保留）：方向 φ、φ + 60°、…依序取第一個「中心留在 ZONE 內縮 35 mm、
+        與其他未完成物件中心距 ≥ 75 mm」者；皆不合格取評分最高者（評分＝最近中心距，出界再 −1）。
+        F005（`static_check`，預設開）：舊規則的落點與靜態場景體不重疊（`injectgeom.static_clearance` ≥ 0，
+        純幾何、不動 body）→ 原樣採用（所以無重疊的回合與舊注入器逐位元相同）；重疊 → 改選替代落點：
+          1. accept：同一方向序列中第一個「合格（ZONE 內縮內、中心距 ≥ 75 mm）且靜態不重疊」者；
+          2. best_clear：否則取「ZONE 內縮內、靜態不重疊、不與其他物件俯視輪廓重疊」者中中心距最大者；
+          3. shrink：否則各方向以 0.5 mm 步長由 d 往下找最大的推移距離 d' 使落點仍滿足 2 的三個條件，
+             取 d' 最大的方向（物理上＝推到被擋住為止；落點不出取料區，相機看得到整個物件）；
+          4. blocked：任何方向都沒有合格落點 → 物件不動（d_eff = 0，仍記為已發作）。
+        舊規則的落點與其靜態間隙記於 `legacy_*`（兩種模式都記，供統計「舊注入器會不會重疊」）。"""
         c = self.cell
         cid = c.s.cid
         pos, quat = pb.getBasePositionAndOrientation(it.body, physicsClientId=cid)
-        others = [np.array(pb.getBasePositionAndOrientation(o.body, physicsClientId=cid)[0][:2])
-                  for o in c.items if o is not it and not o.done]
+        oth = [o for o in c.items if o is not it and not o.done]
+        others = [np.array(pb.getBasePositionAndOrientation(o.body, physicsClientId=cid)[0][:2]) for o in oth]
         d = float(s.level)
-        best, best_m = None, -np.inf
+        cands = []
         for j in range(6):
             ph = s.phi + j * np.pi / 3
             xy = np.array(pos[:2]) + d * np.array([np.cos(ph), np.sin(ph)])
-            mg = 0.035
-            inside = ZONE[0] + mg <= xy[0] <= ZONE[1] - mg and ZONE[2] + mg <= xy[1] <= ZONE[3] - mg
+            inside = _inside(xy)
             m = min((float(np.linalg.norm(xy - o)) for o in others), default=1.0)
-            score = m if inside else m - 1.0
-            if inside and m >= 0.075:
-                best = (xy, ph)
-                break
-            if score > best_m:
-                best, best_m = (xy, ph), score
-        xy, ph = best
+            cands.append((xy, ph, j, inside, m))
+        jl = self._legacy_target(cands)
+        spec = CLASSES[it.cls].spec
+        boxes = self._static_boxes()
+
+        def clear(xy) -> tuple[float, str | None]:
+            return static_clearance(spec, (float(xy[0]), float(xy[1]), pos[2]), quat, boxes)
+
+        V = [vertices(CLASSES[o.cls].spec, *pb.getBasePositionAndOrientation(o.body, physicsClientId=cid))
+             for o in oth]
+
+        def item_gap(xy) -> float:
+            """與其他未完成物件俯視輪廓的最小有號距離（只計鉛直重疊者；< 0＝瞬移後互相穿透）。"""
+            W = vertices(spec, (float(xy[0]), float(xy[1]), pos[2]), quat)
+            A = hull2(W[:, :2])
+            g = np.inf
+            for P in V:
+                if min(W[:, 2].max(), P[:, 2].max()) - max(W[:, 2].min(), P[:, 2].min()) > Z_TOL:
+                    g = min(g, poly_sdist(A, hull2(P[:, :2])))
+            return float(g)
+
+        lc, lb = clear(cands[jl][0])
+        info = {"legacy_to": [float(v) for v in cands[jl][0]], "legacy_dir": jl,
+                "legacy_clear_mm": float(lc * 1e3) if np.isfinite(lc) else None, "legacy_body": lb,
+                "static_check": bool(self.static_check)}
+        jj, xy, ph, rule = jl, cands[jl][0], cands[jl][1], "legacy"
+        if self.static_check and lc < 0.0:
+            ok = [clear(cd[0])[0] >= 0.0 for cd in cands]
+            acc = [k for k, cd in enumerate(cands) if ok[k] and cd[3] and cd[4] >= 0.075]
+            pool = [k for k, cd in enumerate(cands) if ok[k] and cd[3] and item_gap(cd[0]) >= 0.0]
+            if acc:
+                jj, rule = acc[0], "accept"
+            elif pool:
+                jj, rule = max(pool, key=lambda k: (cands[k][4], -k)), "best_clear"
+            else:
+                rule = "blocked"
+                d_eff = 0.0
+                for k in range(6):  # 縮短推移：各方向取「留在 ZONE 內縮內、靜態與鄰物皆不重疊」的最大距離
+                    u = np.array([np.cos(cands[k][1]), np.sin(cands[k][1])])
+                    for i in range(int(d / SHRINK_STEP + 1e-9), 0, -1):
+                        dd = i * SHRINK_STEP
+                        q = np.array(pos[:2]) + dd * u
+                        if dd <= d_eff + 1e-12:
+                            break
+                        if _inside(q) and clear(q)[0] >= 0.0 and item_gap(q) >= 0.0:
+                            d_eff, jj, rule = dd, k, "shrink"
+                            break
+                info["d_eff"] = float(d_eff)
+            if rule == "shrink":
+                ph = cands[jj][1]
+                xy = np.array(pos[:2]) + info["d_eff"] * np.array([np.cos(ph), np.sin(ph)])
+            elif rule == "blocked":  # 沒有任何合格落點：推移被擋住，物件不動
+                xy = np.array(pos[:2])
+            else:
+                xy, ph = cands[jj][0], cands[jj][1]
+        cs, cb = clear(xy)
+        ig = item_gap(xy)
+        info.update(rule=rule, dir_try=int(jj), static_clear_mm=float(cs * 1e3) if np.isfinite(cs) else None,
+                    static_body=cb, items_clear_mm=float(ig * 1e3) if np.isfinite(ig) else None)
         pb.resetBasePositionAndOrientation(it.body, [float(xy[0]), float(xy[1]), pos[2]], quat,
                                           physicsClientId=cid)
         pb.resetBaseVelocity(it.body, [0, 0, 0], [0, 0, 0], physicsClientId=cid)
-        return {"d": d, "phi": float(ph), "from": [float(v) for v in pos[:2]], "to": [float(v) for v in xy]}
+        return {"d": d, "phi": float(ph), "from": [float(v) for v in pos[:2]], "to": [float(v) for v in xy],
+                **info}
+
+    @staticmethod
+    def _legacy_target(cands) -> int:
+        """T208d～F004 的落點規則（逐行等同舊 `_displace` 迴圈）：cands[j] = (xy, φ, j, inside, m)。"""
+        best, best_m = None, -np.inf
+        for xy, ph, j, inside, m in cands:
+            score = m if inside else m - 1.0
+            if inside and m >= 0.075:
+                return j
+            if score > best_m:
+                best, best_m = j, score
+        return best
 
     # ------------------------------------------------------------ 統計／還原
     def stats(self) -> list[dict]:
@@ -377,6 +475,8 @@ class GuardConfig:
 class GuardCell(TaskCell):
     gcfg: GuardConfig = field(default_factory=GuardConfig)
     inject: tuple = ()  # CellFault（名稱避開 TendCell.faults 紀錄）
+    # F005：推移注入落點的靜態體間隙檢查（`CellFaultInjector.static_check`）；False＝T208d～F004 報告的注入器
+    inject_static: bool = True
     injector_cls = CellFaultInjector  # 類別屬性（非 dataclass 欄位）：T305b 以時間觸發的子類別取代
 
     def __post_init__(self):
@@ -393,6 +493,7 @@ class GuardCell(TaskCell):
         self._recount: list = []  # F001：取料失敗待清點的 (物件, 失敗當下 TCP xy)
         self._missing_ack: dict = {}  # F001：各類別已升級、但無法指認是哪一件的缺件數
         self.inj = self.injector_cls(self, self.inject, self.ccfg.seed)
+        self.inj.static_check = bool(self.inject_static)
         if self.gcfg.guard:
             ex = self.ex
             self._ex_grip, self._ex_run_one = ex._grip, ex.run_one
@@ -847,19 +948,20 @@ def scenarios(seed: int | None = None) -> dict[str, list[CellFault]]:
 
 def run_guard_cell(seed: int, scenario: str = "nominal", guard: bool = True, T_m: float = 15.0,
                    t_limit: float = 300.0, f001: bool = True, f002: bool = True, f003: bool = True,
-                   release_fix: bool | None = None, f004: bool = True, **kw) -> dict:
+                   release_fix: bool | None = None, f004: bool = True, f005: bool = True, **kw) -> dict:
     """f001：F001 修正（`CellConfig.low_release` 置中失敗放回＋`GuardConfig.recount` 取料失敗後清點）；
     False＝T208d 報告當時的行為。f002：F002 預觸防護下降（`CellConfig.pretouch`）；False＝F001 時的行為。
     f003：F003 鬆爪接觸修正（`CellConfig.release_fix`）＋未張開原因判別（`GuardConfig.jam_detect`）；
     False＝F002 時的行為。release_fix 給定時單獨覆寫接觸修正（例如舊接觸模型＋新判別）。
     f004：F004 預觸排除以命中表面為證據失效＋選件一致＋中止後結束 tick（`CellConfig.ban_fix`）；
-    False＝F003 時的行為。"""
+    False＝F003 時的行為。f005：推移注入器落點的靜態體間隙檢查（`GuardCell.inject_static`，屬測試平台而非
+    機器人行為）；False＝T208d～F004 報告的注入器（無重疊落點的回合兩者逐位元相同）。"""
     faults = tuple(scenarios(seed)[scenario])
     rf = f003 if release_fix is None else release_fix
     c = GuardCell(ccfg=CellConfig(policy="bt", seed=seed, T_m=T_m, t_limit=t_limit, low_release=f001,
                                   pretouch=f002, release_fix=rf, ban_fix=f004),
                   gcfg=GuardConfig(guard=guard, recount=f001, jam_detect=f003),
-                  inject=faults, **kw)
+                  inject=faults, inject_static=f005, **kw)
     try:
         m = c.run()
     finally:

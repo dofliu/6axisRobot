@@ -31,7 +31,7 @@ def _job(args):
 
     w = time.time()
     try:
-        m = run_guard_cell(seed, sc, guard=guard, f001=F001, f002=F002, f003=F003)
+        m = run_guard_cell(seed, sc, guard=guard, f001=F001, f002=F002, f003=F003, f005=False)
     except Exception as e:  # 記錄而不中斷整體掃描
         import traceback
 

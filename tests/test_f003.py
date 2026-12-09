@@ -53,13 +53,13 @@ def test_seed51_cell_fix_and_jam_diagnosis():
     舊接觸模型＋新判別：驅動器朝張開方向飽和且兩指墊受力 → jammed → 以 part_jammed（夾爪正常）升級。
     固定 f004=False：此情境在 F002 行為下發現（補料預觸中止後同一 tick 以舊影像分類藍柱、持物轉 178.7°）；
     F004 中止後先重拍，藍柱改以不需大轉角的方式取放，不再產生反向舊點（見 test_seed51_f004_no_lock）。"""
-    old = run_guard_cell(51, "move", guard=True, f003=False, t_limit=25.0, f004=False)
+    old = run_guard_cell(51, "move", guard=True, f003=False, t_limit=25.0, f004=False, f005=False)
     assert old["gripper_fault"] == "no_open" and [o["why"] for o in old["operator"]] == ["gripper_fault"]
-    new = run_guard_cell(51, "move", guard=True, t_limit=25.0, f004=False)
+    new = run_guard_cell(51, "move", guard=True, t_limit=25.0, f004=False, f005=False)
     assert len(new["release_purges"]) == 1 and new["release_purges"][0]["max_angle_deg"] > 170.0
     assert not any(a["kind"] in ("no_open", "jammed") for a in new["alarms"]) and new["gripper_fault"] is None
     assert sum(f["cls"] == "blue" and f["where"] == "binA" for f in new["final"]) >= 1
-    jam = run_guard_cell(51, "move", guard=True, release_fix=False, t_limit=25.0, f004=False)
+    jam = run_guard_cell(51, "move", guard=True, release_fix=False, t_limit=25.0, f004=False, f005=False)
     assert jam["gripper_fault"] == "jammed"
     assert [o["why"] for o in jam["operator"]] == ["part_jammed"]
     assert any(a["kind"] == "jammed" and a["effort_N"] < -25.0 for a in jam["alarms"])

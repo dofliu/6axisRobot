@@ -178,8 +178,9 @@ def test_no_ban_episode_identical_to_f003():
 
 def test_seed51_f004_no_lock():
     """T208d 推移 seed 51（F003 情境）在 F004 預設下：補料指間拒絕後結束 tick、重拍再分類，藍柱進料箱 A、
-    無反向舊點清除、無夾爪故障；排除記錄 1 筆。"""
-    m = run_guard_cell(51, "move", guard=True, t_limit=25.0)
+    無反向舊點清除、無夾爪故障；排除記錄 1 筆。
+    固定 f005=False：F005 前的注入器（落點與治具重疊＝F003 情境）。"""
+    m = run_guard_cell(51, "move", guard=True, t_limit=25.0, f005=False)
     assert m["gripper_fault"] is None and m["release_purges"] == []
     assert [b["ev"] for b in m["bans"]] == ["add"]
     sk = [(s["action"], s["ok"]) for s in m["skills"]]

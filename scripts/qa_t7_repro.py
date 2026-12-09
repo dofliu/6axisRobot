@@ -94,7 +94,7 @@ def job(j):
 
         F._instrument()
         _, seed, f4 = j
-        res = _slim(run_guard_cell(seed, "move", guard=True, f003=True, f004=f4))
+        res = _slim(run_guard_cell(seed, "move", guard=True, f003=True, f004=f4, f005=False))
     else:  # bench
         from sixaxis.contactfix import release_trial
 

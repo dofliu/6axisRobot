@@ -182,13 +182,14 @@ def real_case(case: dict, low: bool, window: tuple, xy: tuple):
         cell = OrderCell(ccfg=CellConfig(policy="bt", seed=case["seed"], T_m=15.0, n_tray=3, t_limit=600.0,
                                          low_release=low, pretouch=False, release_fix=False),
                          gcfg=GuardConfig(guard=True, recount=low, jam_detect=False), inject=(CellFault("move", nth=case["nth"]),),
-                         program=progs[case["name"]])
+                         program=progs[case["name"]], inject_static=False)
     else:
         from sixaxis.guard import scenarios
 
         cell = GuardCell(ccfg=CellConfig(policy="bt", seed=case["seed"], T_m=15.0, t_limit=300.0, low_release=low,
                                          pretouch=False, release_fix=False),
-                         gcfg=GuardConfig(guard=True, recount=low, jam_detect=False), inject=tuple(scenarios(case["seed"])["move"]))
+                         gcfg=GuardConfig(guard=True, recount=low, jam_detect=False), inject=tuple(scenarios(case["seed"])["move"]),
+                         inject_static=False)
     s = cell.s
     frames, times = [], []
     st = {"last": -1.0, "xy": tuple(xy)}

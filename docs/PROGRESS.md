@@ -1188,3 +1188,25 @@
 - 報告：docs/qa/2026-12-09.md；資料 docs/qa/data/2026-12-09_{T7_repro,fixture_overlap}.json。
 - 需要 Dof 決定：F005 排在 T306 前是否同意；相機合併相鄰件是否另立修正項（F005 完成條件 (4) 會先統計實際頻率）；T304 時詢問的 demo 操作介面是否排入 ROADMAP。
 - 下一步：F005（推移注入器靜態體間隙檢查＋旗標、重跑新種子），之後 T306 人機協作安全。
+
+## 2026-12-10（台北 02:37 排程，開發執行）｜F005 修正：T208d 推移注入器落點的靜態體間隙檢查（完成 [x]；新增 F006）
+- 依時段規則（02 時）為開發執行；ROADMAP 無 `[~]`，第一個待辦為 F005（QA 2026-12-09 插入，排在 T306 前）。
+- 新容器重新安裝依賴：torch 2.15.0+cpu 先裝、其餘 requirements（numpy 保持容器預裝 2.5.3，與 F002–F004 報告相同）、pybullet 3.2.7 以 setuptools 69.5.1 `--no-build-isolation` 編譯。
+- 實作：
+  - `sixaxis/injectgeom.py`：物件頂點（長方體 8 角、圓柱外切 64 邊形）→ 鉛直範圍＋俯視凸包；兩凸多邊形 SAT 有號距離；`static_clearance` 對軸對齊靜態方塊（工作台以名稱排除、鉛直重疊 ≤ 1 mm 的支撐接觸不計）。純幾何，不推進模擬、不建形狀。
+  - `CellFaultInjector._displace`：舊規則抽成 `_legacy_target`（與舊迴圈等價）；`static_check`（`GuardCell.inject_static`、`run_guard_cell/run_order(f005=)`）開時舊落點不重疊即原樣採用，重疊才改選 accept → best_clear → shrink（0.5 mm 步長縮短推移距離）→ blocked；兩種模式都記錄 `legacy_*`、`static_clear_mm`、`items_clear_mm`、`rule`。
+  - 開發中修正：第一版替代落點可落在取料區外（T208d seed 76 被放到 y = 0.138 m，相機 ROI 截斷 → 置中失敗兩次升級；seed 51 也在區外），改為替代落點須留在 ZONE 內縮內並以 shrink 取代「只看靜態」的後備；受影響的 6 回合以改版重跑。
+  - 舊注入器固定：t208d_report/media、t304_report、f001_report/media、f002_report/media、f003_report/media、f004_report、qa_t7_repro；`test_f003.py` seed 51 三回合、`test_f004.py::test_seed51_f004_no_lock`。
+- 評估 `scripts/f005_report.py`（95 回合＋幾何驗證，4 行程 ≈ 47 分鐘，與 pytest 並行；替代規則改版後重跑 6 回合 2.5 分鐘）：
+  - 幾何：QA 的 95 個舊落點重疊分類與 PyBullet getClosestPoints 95/95 一致（只有 seed 51 −6.54、61 −18.21 mm）；PyBullet − 解析 0.022–0.769 mm 全 ≥ 0，受控 10/10 符合 1 mm 碰撞邊界圓角律 m(|cos ψ|+|sin ψ|−1)。
+  - 逐位元：F002 JSON T208d s2、T304 P7 s25、F001 JSON s3、F003 cell s45 皆 4/4 相同；QA 種子 45–66 不重疊者 20/20 相同；新種子 67、68 開/關 2/2 相同；T305b λ_f = 20 seed 1–3 班次 3/3（12 欄）與 F004 JSON 相同；動畫回合 4/4 與評估相同。
+  - 79 次推移中舊規則落點與 `fix_back` 重疊 6 次（7.6 %）；F005 落點重疊 0、最小間隙 0.32 mm；規則 legacy 73、accept 1、best_clear 2、shrink 3。
+  - 成功率：T208d 45–66 22/22（QA 舊注入器 20/22）、67–100 32/34（失敗 77、92 皆為保留的「與鄰物重疊」舊落點）、合計 54/56（Wilson [87.9, 99.0] %；排除鄰物重疊假象 53/53）；T304 22/24（P1 s37 執行前正確拒絕、P7 s61 escalated）。
+  - 重疊 6 回合配對：舊 2/6 → 新 5/6（b/c 1/4，p = 0.375）；T304 P7 s61 變差——shrink 把藍柱推到抵住擋板（0.32 mm）、離綠柱 2.09 mm → 相機合併 → 預觸兩次停止 → `pretouch_blocked` 正確升級；舊臂的成功依賴穿透 2.18 mm 的彈出把兩件分開。
+  - 彈出速度（100 Hz）：seed 61 1.18 m/s、seed 51 0.48 m/s（QA 約 1.5／0.51）；F005 0。
+  - 相機合併普查（只讀，分割影像真值）：舊規則自由空間落點 0/69 回合；排除注入假象 2/75 回合、11/635 張（間隙 3.07、2.09 mm）；鄰物重疊假象 3/4；T305b 故障班次 1/3（seed 1，2.43 mm）；舊注入器重疊臂 5/6。合併只在間隙 ≲ 3 mm 時出現，被藏住的零件必須被抓時需人員 → ROADMAP 新增 F006（感知分層），排在 T306 前。
+- 測試：新增 `tests/test_f005.py` 11 項（SAT 距離 vs 暴力取樣、解析 vs PyBullet 與圓角律、鉛直重疊規則、舊規則等價、擋板重疊才改選、無重疊原樣、shrink/blocked、seed 61 落點、seed 1 開/關逐位元）；全套 **587 passed**（1374.8 s；第一版替代規則時 586 passed，1474 s 與評估並行）；`ruff check` 通過。
+- 報告：docs/test-reports/2026-12-10_F005.md；資料：data/2026-12-10_F005{,_demo}.json（逐回合快取 data/f005_runs/ 不入庫）。
+- 媒體：docs/media/2026-12-10_F005.mp4/.gif（seed 61、51 舊/新注入器上下並排），以及 `_{key_s61_eject,key_s61_after,key_s51_eject,key_s51_after,key_s61_old_end,key_s61_new_end,key_s51_old_end,key_s51_new_end,eject,geom,clearance,camera,joint_curves}.png`，新增二進位 ≈ 4.8 MB。
+- Repo：.git 432 MB、models 104 MB、docs/media 241 MB（提交前）。
+- 下一步：F006（相機合併偵測的感知分層），之後 T306 人機協作安全。

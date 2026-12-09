@@ -91,9 +91,9 @@ def job(j):
         base = name.split(":")[-1]
         if kind == "t304" or base.startswith("P"):
             m = run_order(T304_PROGS[base], seed=seed, n_tray=3, T_m=15.0, faults=[CellFault("move", nth=nth)],
-                          f003=False, f004=f4)
+                          f003=False, f004=f4, f005=False)
         else:
-            m = run_guard_cell(seed, "move", guard=True, f003=False, f004=f4)
+            m = run_guard_cell(seed, "move", guard=True, f003=False, f004=f4, f005=False)
         m = _slim_cell(m)
     m.update(kind=kind, name=name, seed=seed, nth=nth, f004=f4, wall=time.time() - w, numpy=np.__version__)
     CACHE.mkdir(parents=True, exist_ok=True)

@@ -93,7 +93,8 @@ def real_case(f003: bool, window=(11.0, 19.5)):
     from sixaxis.taskcell import CellConfig, bin_slot
 
     cell = GuardCell(ccfg=CellConfig(policy="bt", seed=51, T_m=15.0, t_limit=40.0, release_fix=f003, ban_fix=False),
-                     gcfg=GuardConfig(guard=True, jam_detect=f003), inject=tuple(scenarios(51)["move"]))
+                     gcfg=GuardConfig(guard=True, jam_detect=f003), inject=tuple(scenarios(51)["move"]),
+                     inject_static=False)  # F005 前的注入器（seed 51 落點與治具重疊，重現 F003 報告）
     s = cell.s
     cid, gid = s.cid, s.sim.id
     x, y = bin_slot("binA", 0)

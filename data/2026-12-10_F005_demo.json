@@ -1,0 +1,187 @@
+{
+ "s61_old": {
+  "seed": 61,
+  "f005": false,
+  "outcome": "escalated",
+  "makespan": 77.34800000000814,
+  "same_as_eval": true,
+  "fault": {
+   "kind": "move",
+   "perm": false,
+   "nth": 1,
+   "fired": true,
+   "t_fire": 8.264000000000859,
+   "t_end": 8.264000000000859,
+   "duration": null,
+   "level": 0.04540820593039804,
+   "approach": 1,
+   "cls": "red",
+   "skill": "refill",
+   "d": 0.04540820593039804,
+   "phi": 6.359666059723791,
+   "from": [
+    0.43484057230521217,
+    0.07467086305106378
+   ],
+   "to": [
+    0.48011603972231315,
+    0.07814033217190428
+   ],
+   "legacy_dir": 3,
+   "legacy_clear_mm": -18.211270117093502,
+   "legacy_body": "fix_back",
+   "static_check": false,
+   "rule": "legacy",
+   "dir_try": 3,
+   "static_clear_mm": -18.211270117093502,
+   "static_body": "fix_back",
+   "items_clear_mm": 2.011276466804133
+  },
+  "operator": [
+   "unverified_remaining"
+  ],
+  "alarms": [
+   "pretouch"
+  ],
+  "t_fire": 8.264000000000859,
+  "v_max_after": 1.1791542916099718
+ },
+ "s61_new": {
+  "seed": 61,
+  "f005": true,
+  "outcome": "success",
+  "makespan": 113.56600000018108,
+  "same_as_eval": true,
+  "fault": {
+   "kind": "move",
+   "perm": false,
+   "nth": 1,
+   "fired": true,
+   "t_fire": 8.264000000000859,
+   "t_end": 8.264000000000859,
+   "duration": null,
+   "level": 0.04540820593039804,
+   "approach": 1,
+   "cls": "red",
+   "skill": "refill",
+   "d": 0.04540820593039804,
+   "phi": 5.312468508527193,
+   "from": [
+    0.43484057230521217,
+    0.07467086305106378
+   ],
+   "to": [
+    0.46048295441005616,
+    0.037195892660059966
+   ],
+   "legacy_dir": 3,
+   "legacy_clear_mm": -18.211270117093502,
+   "legacy_body": "fix_back",
+   "static_check": true,
+   "rule": "best_clear",
+   "dir_try": 2,
+   "static_clear_mm": 19.95203779145976,
+   "static_body": "fix_back",
+   "items_clear_mm": 6.428157108023293
+  },
+  "operator": [],
+  "alarms": [
+   "pretouch"
+  ],
+  "t_fire": 8.264000000000859,
+  "v_max_after": 4.846258140760491e-05
+ },
+ "s51_old": {
+  "seed": 51,
+  "f005": false,
+  "outcome": "escalated",
+  "makespan": 74.9309999999966,
+  "same_as_eval": true,
+  "fault": {
+   "kind": "move",
+   "perm": false,
+   "nth": 1,
+   "fired": true,
+   "t_fire": 8.194000000000898,
+   "t_end": 8.194000000000898,
+   "duration": null,
+   "level": 0.055648711312207874,
+   "approach": 1,
+   "cls": "red",
+   "skill": "refill",
+   "d": 0.055648711312207874,
+   "phi": 2.5910037219832143,
+   "from": [
+    0.5260102480122788,
+    0.04187939607650045
+   ],
+   "to": [
+    0.4785854954015012,
+    0.07099420176906857
+   ],
+   "legacy_dir": 1,
+   "legacy_clear_mm": -6.54454575150476,
+   "legacy_body": "fix_back",
+   "static_check": false,
+   "rule": "legacy",
+   "dir_try": 1,
+   "static_clear_mm": -6.54454575150476,
+   "static_body": "fix_back",
+   "items_clear_mm": 15.348713876157072
+  },
+  "operator": [
+   "unverified_remaining"
+  ],
+  "alarms": [
+   "pretouch"
+  ],
+  "t_fire": 8.194000000000898,
+  "v_max_after": 0.48061710001362007
+ },
+ "s51_new": {
+  "seed": 51,
+  "f005": true,
+  "outcome": "success",
+  "makespan": 110.16400000016483,
+  "same_as_eval": true,
+  "fault": {
+   "kind": "move",
+   "perm": false,
+   "nth": 1,
+   "fired": true,
+   "t_fire": 8.194000000000898,
+   "t_end": 8.194000000000898,
+   "duration": null,
+   "level": 0.055648711312207874,
+   "approach": 1,
+   "cls": "red",
+   "skill": "refill",
+   "d": 0.055648711312207874,
+   "phi": 5.732596375573007,
+   "from": [
+    0.5260102480122788,
+    0.04187939607650045
+   ],
+   "to": [
+    0.5647861009100081,
+    0.018074286707844864
+   ],
+   "legacy_dir": 1,
+   "legacy_clear_mm": -6.54454575150476,
+   "legacy_body": "fix_back",
+   "static_check": true,
+   "d_eff": 0.0455,
+   "rule": "shrink",
+   "dir_try": 4,
+   "static_clear_mm": 72.81173450312735,
+   "static_body": "fix_back",
+   "items_clear_mm": 13.738756523268522
+  },
+  "operator": [],
+  "alarms": [
+   "pretouch"
+  ],
+  "t_fire": 8.194000000000898,
+  "v_max_after": 2.742645174589099e-05
+ }
+}

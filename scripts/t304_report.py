@@ -218,7 +218,7 @@ def job(a):
         fk, nth = extra
         base = fk.replace("_tr", "")
         m = run_order(PROGS[name], seed=seed, n_tray=N_TRAY, T_m=T_M, faults=[CellFault(base, nth=nth)],
-                      f001=F001, f002=F002, f003=F003)
+                      f001=F001, f002=F002, f003=F003, f005=False)
         m["fault"], m["nth"] = fk, nth
     m["name"], m["kind"] = name, kind
     return _slim(m)
