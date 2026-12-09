@@ -1,0 +1,2457 @@
+{
+ "numpy": "2.5.3",
+ "t305b_r20_s3": {
+  "n_keys": 77,
+  "diff_keys": [
+   "bans",
+   "cam_ms"
+  ],
+  "identical": false,
+  "finished": 37,
+  "sorted": 55,
+  "n_faults": 12,
+  "availability": 1.0,
+  "wall_s": 823.5819182395935,
+  "report_wall_s": 849.2541890144348
+ },
+ "f004_r20_s1": {
+  "identical": true,
+  "cmp": {
+   "finished": {
+    "repro": 35,
+    "report": 35,
+    "same": true
+   },
+   "sorted": {
+    "repro": 47,
+    "report": 47,
+    "same": true
+   },
+   "pretouch_stops": {
+    "repro": 4,
+    "report": 4,
+    "same": true
+   },
+   "pick_fail": {
+    "repro": 0,
+    "report": 0,
+    "same": true
+   },
+   "operator": {
+    "repro": [
+     "pretouch_blocked"
+    ],
+    "report": [
+     "pretouch_blocked"
+    ],
+    "same": true
+   },
+   "downtime": {
+    "repro": 90.39999999892254,
+    "report": 90.39999999892254,
+    "same": true
+   },
+   "availability": {
+    "repro": 0.9497777777783764,
+    "report": 0.9497777777783764,
+    "same": true
+   },
+   "scrapped": {
+    "repro": 1,
+    "report": 1,
+    "same": true
+   },
+   "removed": {
+    "repro": [
+     [
+      "red",
+      "pretouch_obstacle"
+     ]
+    ],
+    "report": [
+     [
+      "red",
+      "pretouch_obstacle"
+     ]
+    ],
+    "same": true
+   },
+   "audit_bad": {
+    "repro": 0,
+    "report": 0,
+    "same": true
+   },
+   "abnormal_end": {
+    "repro": 0,
+    "report": 0,
+    "same": true
+   },
+   "bans": {
+    "repro": [
+     {
+      "t": 112.2020000001717,
+      "ev": "add",
+      "cls": "green",
+      "body": 73,
+      "psi": 0.0,
+      "why": "descent",
+      "n_pts": 6
+     },
+     {
+      "t": 153.01200000036656,
+      "ev": "add",
+      "cls": "red",
+      "body": 75,
+      "psi": -0.037717986413475124,
+      "why": "descent",
+      "n_pts": 6
+     },
+     {
+      "t": 156.76200000038446,
+      "ev": "add",
+      "cls": "blue",
+      "body": 68,
+      "psi": -0.13744476385559956,
+      "why": "descent",
+      "n_pts": 6
+     },
+     {
+      "t": 200.50600000059333,
+      "ev": "add",
+      "cls": "blue",
+      "body": 78,
+      "psi": -0.02596815719757295,
+      "why": "descent",
+      "n_pts": 6
+     },
+     {
+      "t": 218.69500000068018,
+      "ev": "escalate",
+      "cls": "blue",
+      "body": 68
+     },
+     {
+      "t": 309.09499999960275,
+      "ev": "expire",
+      "cls": "blue",
+      "body": 68,
+      "psi": -0.13744476385559956,
+      "t_ban": 156.76200000038446,
+      "why": "surface_gone"
+     }
+    ],
+    "report": [
+     {
+      "t": 112.2020000001717,
+      "ev": "add",
+      "cls": "green",
+      "body": 73,
+      "psi": 0.0,
+      "why": "descent",
+      "n_pts": 6
+     },
+     {
+      "t": 153.01200000036656,
+      "ev": "add",
+      "cls": "red",
+      "body": 75,
+      "psi": -0.037717986413475124,
+      "why": "descent",
+      "n_pts": 6
+     },
+     {
+      "t": 156.76200000038446,
+      "ev": "add",
+      "cls": "blue",
+      "body": 68,
+      "psi": -0.13744476385559956,
+      "why": "descent",
+      "n_pts": 6
+     },
+     {
+      "t": 200.50600000059333,
+      "ev": "add",
+      "cls": "blue",
+      "body": 78,
+      "psi": -0.02596815719757295,
+      "why": "descent",
+      "n_pts": 6
+     },
+     {
+      "t": 218.69500000068018,
+      "ev": "escalate",
+      "cls": "blue",
+      "body": 68
+     },
+     {
+      "t": 309.09499999960275,
+      "ev": "expire",
+      "cls": "blue",
+      "body": 68,
+      "psi": -0.13744476385559956,
+      "t_ban": 156.76200000038446,
+      "why": "surface_gone"
+     }
+    ],
+    "same": true
+   }
+  },
+  "wall_s": 842.9768152236938,
+  "interventions": [
+   {
+    "t0": 218.0950000006802,
+    "t1": 308.4949999996027,
+    "D": 90.0,
+    "causes": [
+     "pretouch_blocked"
+    ],
+    "removed": [
+     {
+      "t": 308.0949999996122,
+      "body": 75,
+      "cls": "red",
+      "why": "pretouch_obstacle",
+      "where": "belt",
+      "pos": [
+       0.4751577936681021,
+       0.5068993640416763,
+       0.12498995771362892
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "f004_r20_s2": {
+  "identical": true,
+  "cmp": {
+   "finished": {
+    "repro": 29,
+    "report": 29,
+    "same": true
+   },
+   "sorted": {
+    "repro": 45,
+    "report": 45,
+    "same": true
+   },
+   "pretouch_stops": {
+    "repro": 3,
+    "report": 3,
+    "same": true
+   },
+   "pick_fail": {
+    "repro": 2,
+    "report": 2,
+    "same": true
+   },
+   "operator": {
+    "repro": [
+     "gripper_fault",
+     "gripper_fault"
+    ],
+    "report": [
+     "gripper_fault",
+     "gripper_fault"
+    ],
+    "same": true
+   },
+   "downtime": {
+    "repro": 361.3559999949469,
+    "report": 361.3559999949469,
+    "same": true
+   },
+   "availability": {
+    "repro": 0.799246666669474,
+    "report": 0.799246666669474,
+    "same": true
+   },
+   "scrapped": {
+    "repro": 0,
+    "report": 0,
+    "same": true
+   },
+   "removed": {
+    "repro": [],
+    "report": [],
+    "same": true
+   },
+   "audit_bad": {
+    "repro": 0,
+    "report": 0,
+    "same": true
+   },
+   "abnormal_end": {
+    "repro": 0,
+    "report": 0,
+    "same": true
+   },
+   "bans": {
+    "repro": [
+     {
+      "t": 328.04399999915466,
+      "ev": "add",
+      "cls": "red",
+      "body": 74,
+      "psi": 0.08673833867598679,
+      "why": "descent",
+      "n_pts": 6
+     },
+     {
+      "t": 967.5179999840332,
+      "ev": "add",
+      "cls": "blue",
+      "body": 81,
+      "psi": 0.0014227087902227709,
+      "why": "descent",
+      "n_pts": 6
+     },
+     {
+      "t": 1022.076999982743,
+      "ev": "add",
+      "cls": "blue",
+      "body": 71,
+      "psi": 0.042366100892120784,
+      "why": "descent",
+      "n_pts": 6
+     }
+    ],
+    "report": [
+     {
+      "t": 328.04399999915466,
+      "ev": "add",
+      "cls": "red",
+      "body": 74,
+      "psi": 0.08673833867598679,
+      "why": "descent",
+      "n_pts": 6
+     },
+     {
+      "t": 967.5179999840332,
+      "ev": "add",
+      "cls": "blue",
+      "body": 81,
+      "psi": 0.0014227087902227709,
+      "why": "descent",
+      "n_pts": 6
+     },
+     {
+      "t": 1022.076999982743,
+      "ev": "add",
+      "cls": "blue",
+      "body": 71,
+      "psi": 0.042366100892120784,
+      "why": "descent",
+      "n_pts": 6
+     }
+    ],
+    "same": true
+   }
+  },
+  "wall_s": 849.2792251110077,
+  "interventions": [
+   {
+    "t0": 132.54000000027168,
+    "t1": 313.21799999949104,
+    "D": 180.0,
+    "causes": [
+     "gripper_fault"
+    ],
+    "removed": []
+   },
+   {
+    "t0": 757.1019999889946,
+    "t1": 937.7799999847222,
+    "D": 180.0,
+    "causes": [
+     "gripper_fault"
+    ],
+    "removed": []
+   }
+  ]
+ },
+ "f004_r10_s2": {
+  "identical": true,
+  "cmp": {
+   "finished": {
+    "repro": 26,
+    "report": 26,
+    "same": true
+   },
+   "sorted": {
+    "repro": 41,
+    "report": 41,
+    "same": true
+   },
+   "pretouch_stops": {
+    "repro": 2,
+    "report": 2,
+    "same": true
+   },
+   "pick_fail": {
+    "repro": 0,
+    "report": 0,
+    "same": true
+   },
+   "operator": {
+    "repro": [
+     "gripper_fault",
+     "gripper_fault",
+     "part_lost"
+    ],
+    "report": [
+     "gripper_fault",
+     "gripper_fault",
+     "part_lost"
+    ],
+    "same": true
+   },
+   "downtime": {
+    "repro": 477.8530000245132,
+    "report": 477.8530000245132,
+    "same": true
+   },
+   "availability": {
+    "repro": 0.7345261110974927,
+    "report": 0.7345261110974927,
+    "same": true
+   },
+   "scrapped": {
+    "repro": 0,
+    "report": 0,
+    "same": true
+   },
+   "removed": {
+    "repro": [
+     [
+      "red",
+      "lost"
+     ]
+    ],
+    "report": [
+     [
+      "red",
+      "lost"
+     ]
+    ],
+    "same": true
+   },
+   "audit_bad": {
+    "repro": 0,
+    "report": 0,
+    "same": true
+   },
+   "abnormal_end": {
+    "repro": 0,
+    "report": 0,
+    "same": true
+   },
+   "bans": {
+    "repro": [
+     {
+      "t": 451.2269999962418,
+      "ev": "add",
+      "cls": "blue",
+      "body": 75,
+      "psi": 0.023804704150734324,
+      "why": "descent",
+      "n_pts": 6
+     },
+     {
+      "t": 1685.0929999670648,
+      "ev": "add",
+      "cls": "blue",
+      "body": 79,
+      "psi": 0.12832322768579374,
+      "why": "descent",
+      "n_pts": 6
+     }
+    ],
+    "report": [
+     {
+      "t": 451.2269999962418,
+      "ev": "add",
+      "cls": "blue",
+      "body": 75,
+      "psi": 0.023804704150734324,
+      "why": "descent",
+      "n_pts": 6
+     },
+     {
+      "t": 1685.0929999670648,
+      "ev": "add",
+      "cls": "blue",
+      "body": 79,
+      "psi": 0.12832322768579374,
+      "why": "descent",
+      "n_pts": 6
+     }
+    ],
+    "same": true
+   }
+  },
+  "wall_s": 802.0255174636841,
+  "interventions": [
+   {
+    "t0": 250.2460000008337,
+    "t1": 432.220999996677,
+    "D": 180.0,
+    "causes": [
+     "gripper_fault"
+    ],
+    "removed": []
+   },
+   {
+    "t0": 1493.6469999715778,
+    "t1": 1675.6219999672746,
+    "D": 180.0,
+    "causes": [
+     "gripper_fault"
+    ],
+    "removed": []
+   },
+   {
+    "t0": 1686.096999967027,
+    "t1": 1836.7749999634639,
+    "D": 150.0,
+    "causes": [
+     "part_lost",
+     "machine_blocked"
+    ],
+    "removed": [
+     {
+      "t": 1836.09699996348,
+      "body": 82,
+      "cls": "red",
+      "why": "lost",
+      "where": "machine",
+      "pos": [
+       0.21860567578760573,
+       -0.5395939506953343,
+       0.15383648185491589
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "held_t208d": {
+  "n": 22,
+  "success_f003": 20,
+  "success_f004": 20,
+  "b_c": [
+   0,
+   0
+  ],
+  "p": 1.0,
+  "wilson_f004": [
+   0.7218505315839417,
+   0.9747045710090046
+  ],
+  "silent_f004": 0,
+  "identical": 0,
+  "ban_events": {
+   "add": 22,
+   "expire": 0,
+   "skip": 0,
+   "escalate": 0
+  },
+  "dmakespan": [
+   0.145,
+   0.722,
+   -0.561,
+   -0.328,
+   -0.143,
+   -0.144,
+   0.011,
+   -0.465,
+   -0.634,
+   7.856,
+   0.356,
+   1.419,
+   -0.793,
+   -0.191,
+   0.149,
+   -0.144,
+   -0.74,
+   -0.519,
+   -0.08,
+   7.553,
+   0.3,
+   -6.834
+  ],
+  "pairs": [
+   {
+    "seed": 45,
+    "old": {
+     "outcome": "success",
+     "n_correct": 7,
+     "stops": 1,
+     "operator": [],
+     "makespan": 110.22600000016513,
+     "pick_fail": 0
+    },
+    "new": {
+     "outcome": "success",
+     "n_correct": 7,
+     "stops": 1,
+     "operator": [],
+     "makespan": 110.37100000016582,
+     "pick_fail": 0,
+     "bans": [
+      {
+       "t": 84.22800000003812,
+       "ev": "add",
+       "cls": "green",
+       "body": 70,
+       "psi": 0.0,
+       "why": "jaw_absent",
+       "n_pts": 0
+      }
+     ]
+    },
+    "identical": false
+   },
+   {
+    "seed": 46,
+    "old": {
+     "outcome": "success",
+     "n_correct": 7,
+     "stops": 1,
+     "operator": [],
+     "makespan": 110.81400000016794,
+     "pick_fail": 0
+    },
+    "new": {
+     "outcome": "success",
+     "n_correct": 7,
+     "stops": 1,
+     "operator": [],
+     "makespan": 111.53600000017138,
+     "pick_fail": 0,
+     "bans": [
+      {
+       "t": 8.583000000000682,
+       "ev": "add",
+       "cls": "red",
+       "body": 66,
+       "psi": 1.156289743643038,
+       "why": "descent",
+       "n_pts": 6
+      }
+     ]
+    },
+    "identical": false
+   },
+   {
+    "seed": 47,
+    "old": {
+     "outcome": "success",
+     "n_correct": 7,
+     "stops": 1,
+     "operator": [],
+     "makespan": 111.9150000001732,
+     "pick_fail": 0
+    },
+    "new": {
+     "outcome": "success",
+     "n_correct": 7,
+     "stops": 1,
+     "operator": [],
+     "makespan": 111.35400000017052,
+     "pick_fail": 0,
+     "bans": [
+      {
+       "t": 14.096999999997626,
+       "ev": "add",
+       "cls": "green",
+       "body": 68,
+       "psi": 1.1780972450961724,
+       "why": "descent",
+       "n_pts": 6
+      }
+     ]
+    },
+    "identical": false
+   },
+   {
+    "seed": 48,
+    "old": {
+     "outcome": "success",
+     "n_correct": 7,
+     "stops": 1,
+     "operator": [],
+     "makespan": 113.4230000001804,
+     "pick_fail": 0
+    },
+    "new": {
+     "outcome": "success",
+     "n_correct": 7,
+     "stops": 1,
+     "operator": [],
+     "makespan": 113.09500000017883,
+     "pick_fail": 0,
+     "bans": [
+      {
+       "t": 45.28599999998516,
+       "ev": "add",
+       "cls": "green",
+       "body": 68,
+       "psi": -1.1780972450961724,
+       "why": "jaw_absent",
+       "n_pts": 0
+      }
+     ]
+    },
+    "identical": false
+   },
+   {
+    "seed": 49,
+    "old": {
+     "outcome": "success",
+     "n_correct": 7,
+     "stops": 1,
+     "operator": [],
+     "makespan": 115.14400000018861,
+     "pick_fail": 0
+    },
+    "new": {
+     "outcome": "success",
+     "n_correct": 7,
+     "stops": 1,
+     "operator": [],
+     "makespan": 115.00100000018793,
+     "pick_fail": 0,
+     "bans": [
+      {
+       "t": 54.0199999999648,
+       "ev": "add",
+       "cls": "blue",
+       "body": 66,
+       "psi": -0.5917756094650652,
+       "why": "descent",
+       "n_pts": 6
+      }
+     ]
+    },
+    "identical": false
+   },
+   {
+    "seed": 50,
+    "old": {
+     "outcome": "success",
+     "n_correct": 7,
+     "stops": 1,
+     "operator": [],
+     "makespan": 111.53400000017137,
+     "pick_fail": 0
+    },
+    "new": {
+     "outcome": "success",
+     "n_correct": 7,
+     "stops": 1,
+     "operator": [],
+     "makespan": 111.39000000017069,
+     "pick_fail": 0,
+     "bans": [
+      {
+       "t": 85.34200000004344,
+       "ev": "add",
+       "cls": "blue",
+       "body": 70,
+       "psi": 0.14727024182574233,
+       "why": "jaw_absent",
+       "n_pts": 0
+      }
+     ]
+    },
+    "identical": false
+   },
+   {
+    "seed": 51,
+    "old": {
+     "outcome": "escalated",
+     "n_correct": 5,
+     "stops": 1,
+     "operator": [
+      "unverified_remaining"
+     ],
+     "makespan": 74.91999999999655,
+     "pick_fail": 0
+    },
+    "new": {
+     "outcome": "escalated",
+     "n_correct": 5,
+     "stops": 1,
+     "operator": [
+      "unverified_remaining"
+     ],
+     "makespan": 74.9309999999966,
+     "pick_fail": 0,
+     "bans": [
+      {
+       "t": 9.000000000000451,
+       "ev": "add",
+       "cls": "red",
+       "body": 69,
+       "psi": -0.11723464917507265,
+       "why": "jaw_absent",
+       "n_pts": 0
+      }
+     ]
+    },
+    "identical": false
+   },
+   {
+    "seed": 52,
+    "old": {
+     "outcome": "success",
+     "n_correct": 7,
+     "stops": 1,
+     "operator": [],
+     "makespan": 113.09600000017883,
+     "pick_fail": 0
+    },
+    "new": {
+     "outcome": "success",
+     "n_correct": 7,
+     "stops": 1,
+     "operator": [],
+     "makespan": 112.63100000017661,
+     "pick_fail": 0,
+     "bans": [
+      {
+       "t": 15.681999999996748,
+       "ev": "add",
+       "cls": "blue",
+       "body": 66,
+       "psi": 0.1684691673663039,
+       "why": "jaw_offset",
+       "n_pts": 0
+      }
+     ]
+    },
+    "identical": false
+   },
+   {
+    "seed": 53,
+    "old": {
+     "outcome": "success",
+     "n_correct": 7,
+     "stops": 1,
+     "operator": [],
+     "makespan": 114.57400000018589,
+     "pick_fail": 0
+    },
+    "new": {
+     "outcome": "success",
+     "n_correct": 7,
+     "stops": 1,
+     "operator": [],
+     "makespan": 113.94000000018286,
+     "pick_fail": 0,
+     "bans": [
+      {
+       "t": 43.5079999999893,
+       "ev": "add",
+       "cls": "green",
+       "body": 70,
+       "psi": 0.7853981633974483,
+       "why": "descent",
+       "n_pts": 3
+      }
+     ]
+    },
+    "identical": false
+   },
+   {
+    "seed": 54,
+    "old": {
+     "outcome": "success",
+     "n_correct": 7,
+     "stops": 1,
+     "operator": [],
+     "makespan": 106.34900000014662,
+     "pick_fail": 0
+    },
+    "new": {
+     "outcome": "success",
+     "n_correct": 7,
+     "stops": 1,
+     "operator": [],
+     "makespan": 114.20500000018413,
+     "pick_fail": 0,
+     "bans": [
+      {
+       "t": 58.171999999955126,
+       "ev": "add",
+       "cls": "blue",
+       "body": 68,
+       "psi": -0.24924560688498154,
+       "why": "descent",
+       "n_pts": 6
+      }
+     ]
+    },
+    "identical": false
+   },
+   {
+    "seed": 55,
+    "old": {
+     "outcome": "success",
+     "n_correct": 7,
+     "stops": 1,
+     "operator": [],
+     "makespan": 111.24900000017001,
+     "pick_fail": 0
+    },
+    "new": {
+     "outcome": "success",
+     "n_correct": 7,
+     "stops": 1,
+     "operator": [],
+     "makespan": 111.60500000017171,
+     "pick_fail": 0,
+     "bans": [
+      {
+       "t": 85.20400000004278,
+       "ev": "add",
+       "cls": "blue",
+       "body": 70,
+       "psi": -0.0984489551532004,
+       "why": "descent",
+       "n_pts": 6
+      }
+     ]
+    },
+    "identical": false
+   },
+   {
+    "seed": 56,
+    "old": {
+     "outcome": "success",
+     "n_correct": 7,
+     "stops": 1,
+     "operator": [],
+     "makespan": 111.17400000016966,
+     "pick_fail": 0
+    },
+    "new": {
+     "outcome": "success",
+     "n_correct": 7,
+     "stops": 1,
+     "operator": [],
+     "makespan": 112.59300000017643,
+     "pick_fail": 0,
+     "bans": [
+      {
+       "t": 9.475000000000188,
+       "ev": "add",
+       "cls": "red",
+       "body": 66,
+       "psi": -0.5933500310259987,
+       "why": "jaw_absent",
+       "n_pts": 0
+      }
+     ]
+    },
+    "identical": false
+   },
+   {
+    "seed": 57,
+    "old": {
+     "outcome": "success",
+     "n_correct": 7,
+     "stops": 1,
+     "operator": [],
+     "makespan": 113.5930000001812,
+     "pick_fail": 0
+    },
+    "new": {
+     "outcome": "success",
+     "n_correct": 7,
+     "stops": 1,
+     "operator": [],
+     "makespan": 112.80000000017742,
+     "pick_fail": 0,
+     "bans": [
+      {
+       "t": 13.848999999997764,
+       "ev": "add",
+       "cls": "green",
+       "body": 69,
+       "psi": 0.0,
+       "why": "jaw_absent",
+       "n_pts": 0
+      }
+     ]
+    },
+    "identical": false
+   },
+   {
+    "seed": 58,
+    "old": {
+     "outcome": "success",
+     "n_correct": 7,
+     "stops": 1,
+     "operator": [],
+     "makespan": 110.63400000016708,
+     "pick_fail": 0
+    },
+    "new": {
+     "outcome": "success",
+     "n_correct": 7,
+     "stops": 1,
+     "operator": [],
+     "makespan": 110.44300000016617,
+     "pick_fail": 0,
+     "bans": [
+      {
+       "t": 44.67199999998659,
+       "ev": "add",
+       "cls": "blue",
+       "body": 66,
+       "psi": 0.16830513102187972,
+       "why": "jaw_absent",
+       "n_pts": 0
+      }
+     ]
+    },
+    "identical": false
+   },
+   {
+    "seed": 59,
+    "old": {
+     "outcome": "success",
+     "n_correct": 7,
+     "stops": 1,
+     "operator": [],
+     "makespan": 112.98700000017831,
+     "pick_fail": 0
+    },
+    "new": {
+     "outcome": "success",
+     "n_correct": 7,
+     "stops": 1,
+     "operator": [],
+     "makespan": 113.13600000017902,
+     "pick_fail": 0,
+     "bans": [
+      {
+       "t": 52.6059999999681,
+       "ev": "add",
+       "cls": "green",
+       "body": 68,
+       "psi": -1.1780972450961724,
+       "why": "descent",
+       "n_pts": 6
+      }
+     ]
+    },
+    "identical": false
+   },
+   {
+    "seed": 60,
+    "old": {
+     "outcome": "success",
+     "n_correct": 7,
+     "stops": 1,
+     "operator": [],
+     "makespan": 113.10600000017888,
+     "pick_fail": 0
+    },
+    "new": {
+     "outcome": "success",
+     "n_correct": 7,
+     "stops": 1,
+     "operator": [],
+     "makespan": 112.9620000001782,
+     "pick_fail": 0,
+     "bans": [
+      {
+       "t": 87.79100000005513,
+       "ev": "add",
+       "cls": "green",
+       "body": 68,
+       "psi": -1.1780972450961724,
+       "why": "descent",
+       "n_pts": 1
+      }
+     ]
+    },
+    "identical": false
+   },
+   {
+    "seed": 61,
+    "old": {
+     "outcome": "escalated",
+     "n_correct": 5,
+     "stops": 2,
+     "operator": [
+      "unverified_remaining"
+     ],
+     "makespan": 78.08800000001168,
+     "pick_fail": 0
+    },
+    "new": {
+     "outcome": "escalated",
+     "n_correct": 5,
+     "stops": 1,
+     "operator": [
+      "unverified_remaining"
+     ],
+     "makespan": 77.34800000000814,
+     "pick_fail": 0,
+     "bans": [
+      {
+       "t": 8.67800000000063,
+       "ev": "add",
+       "cls": "red",
+       "body": 68,
+       "psi": 0.6223037417251351,
+       "why": "descent",
+       "n_pts": 3
+      }
+     ]
+    },
+    "identical": false
+   },
+   {
+    "seed": 62,
+    "old": {
+     "outcome": "success",
+     "n_correct": 7,
+     "stops": 1,
+     "operator": [],
+     "makespan": 112.75800000017722,
+     "pick_fail": 0
+    },
+    "new": {
+     "outcome": "success",
+     "n_correct": 7,
+     "stops": 1,
+     "operator": [],
+     "makespan": 112.23900000017474,
+     "pick_fail": 0,
+     "bans": [
+      {
+       "t": 13.573999999997916,
+       "ev": "add",
+       "cls": "blue",
+       "body": 66,
+       "psi": 1.041067755317405,
+       "why": "descent",
+       "n_pts": 6
+      }
+     ]
+    },
+    "identical": false
+   },
+   {
+    "seed": 63,
+    "old": {
+     "outcome": "success",
+     "n_correct": 7,
+     "stops": 1,
+     "operator": [],
+     "makespan": 113.3820000001802,
+     "pick_fail": 0
+    },
+    "new": {
+     "outcome": "success",
+     "n_correct": 7,
+     "stops": 1,
+     "operator": [],
+     "makespan": 113.30200000017982,
+     "pick_fail": 0,
+     "bans": [
+      {
+       "t": 45.69999999998419,
+       "ev": "add",
+       "cls": "green",
+       "body": 67,
+       "psi": 0.7853981633974483,
+       "why": "descent",
+       "n_pts": 1
+      }
+     ]
+    },
+    "identical": false
+   },
+   {
+    "seed": 64,
+    "old": {
+     "outcome": "success",
+     "n_correct": 7,
+     "stops": 1,
+     "operator": [],
+     "makespan": 107.11500000015027,
+     "pick_fail": 0
+    },
+    "new": {
+     "outcome": "success",
+     "n_correct": 7,
+     "stops": 1,
+     "operator": [],
+     "makespan": 114.66800000018634,
+     "pick_fail": 0,
+     "bans": [
+      {
+       "t": 57.27499999995722,
+       "ev": "add",
+       "cls": "green",
+       "body": 70,
+       "psi": 1.1780972450961724,
+       "why": "descent",
+       "n_pts": 6
+      }
+     ]
+    },
+    "identical": false
+   },
+   {
+    "seed": 65,
+    "old": {
+     "outcome": "success",
+     "n_correct": 7,
+     "stops": 1,
+     "operator": [],
+     "makespan": 109.91800000016366,
+     "pick_fail": 0
+    },
+    "new": {
+     "outcome": "success",
+     "n_correct": 7,
+     "stops": 1,
+     "operator": [],
+     "makespan": 110.21800000016509,
+     "pick_fail": 0,
+     "bans": [
+      {
+       "t": 84.0990000000375,
+       "ev": "add",
+       "cls": "green",
+       "body": 69,
+       "psi": 0.0,
+       "why": "jaw_absent",
+       "n_pts": 0
+      }
+     ]
+    },
+    "identical": false
+   },
+   {
+    "seed": 66,
+    "old": {
+     "outcome": "success",
+     "n_correct": 7,
+     "stops": 1,
+     "operator": [],
+     "makespan": 116.55700000019536,
+     "pick_fail": 0
+    },
+    "new": {
+     "outcome": "success",
+     "n_correct": 7,
+     "stops": 1,
+     "operator": [],
+     "makespan": 109.72300000016273,
+     "pick_fail": 0,
+     "bans": [
+      {
+       "t": 8.848000000000535,
+       "ev": "add",
+       "cls": "red",
+       "body": 67,
+       "psi": -0.12823738647399008,
+       "why": "descent",
+       "n_pts": 3
+      }
+     ]
+    },
+    "identical": false
+   }
+  ]
+ },
+ "t304_new": {
+  "n": 12,
+  "success_f004_off": 10,
+  "success_f004_on": 11,
+  "b_c": [
+   0,
+   1
+  ],
+  "p": 1.0,
+  "pick_fail_off": 0,
+  "pick_fail_on": 0,
+  "identical": 1,
+  "pairs": [
+   {
+    "name": "P1",
+    "nth": 1,
+    "seed": 37,
+    "old": {
+     "outcome": "rejected",
+     "makespan": 0.0,
+     "operator": [],
+     "pick_fail": 0,
+     "stops": 0
+    },
+    "new": {
+     "outcome": "rejected",
+     "makespan": 0.0,
+     "operator": [],
+     "pick_fail": 0,
+     "stops": 0,
+     "bans": []
+    },
+    "overlap_mm": [],
+    "identical": true
+   },
+   {
+    "name": "P1",
+    "nth": 1,
+    "seed": 49,
+    "old": {
+     "outcome": "escalated",
+     "makespan": 1.4969999999998795,
+     "operator": [
+      "no_feasible_action"
+     ],
+     "pick_fail": 0,
+     "stops": 1
+    },
+    "new": {
+     "outcome": "success",
+     "makespan": 117.25900000019871,
+     "operator": [],
+     "pick_fail": 0,
+     "stops": 1,
+     "bans": [
+      {
+       "t": 2.09699999999988,
+       "ev": "add",
+       "cls": "red",
+       "body": 71,
+       "psi": 0.8075954812133004,
+       "why": "descent",
+       "n_pts": 6,
+       "pts": [
+        [
+         0.35131739641033577,
+         0.01654380009153368,
+         0.15197007688401268
+        ],
+        [
+         0.35125384341344945,
+         0.0034577020758357604,
+         0.15188748745796452
+        ],
+        [
+         0.34803390156136577,
+         0.01311143048723508,
+         0.15131172229547787
+        ],
+        [
+         0.3611361051204196,
+         0.02029785955780668,
+         0.15111265286145273
+        ],
+        [
+         0.3545691152641504,
+         0.013433120430280254,
+         0.1504638942568149
+        ],
+        [
+         0.3611043288114823,
+         0.013754810452923318,
+         0.1502718815597006
+        ]
+       ]
+      }
+     ]
+    },
+    "overlap_mm": [
+     0.0
+    ],
+    "identical": false
+   },
+   {
+    "name": "P7",
+    "nth": 1,
+    "seed": 37,
+    "old": {
+     "outcome": "success",
+     "makespan": 142.31300000031834,
+     "operator": [],
+     "pick_fail": 0,
+     "stops": 1
+    },
+    "new": {
+     "outcome": "success",
+     "makespan": 142.24500000031802,
+     "operator": [],
+     "pick_fail": 0,
+     "stops": 1,
+     "bans": [
+      {
+       "t": 8.40800000000078,
+       "ev": "add",
+       "cls": "blue",
+       "body": 71,
+       "psi": 0.6031537961648716,
+       "why": "descent",
+       "n_pts": 6,
+       "pts": [
+        [
+         0.5311220509978918,
+         0.08339699445810302,
+         0.17185281995189222
+        ],
+        [
+         0.5454103367593593,
+         0.08777391012168098,
+         0.17175153937089582
+        ],
+        [
+         0.537586486701303,
+         0.08238527686223857,
+         0.1713282370173676
+        ],
+        [
+         0.5479628474328899,
+         0.08406787589579971,
+         0.17101905787030347
+        ],
+        [
+         0.52976263668966,
+         0.0769966436188886,
+         0.1707006523893708
+        ],
+        [
+         0.5389459014501922,
+         0.08878562785423866,
+         0.17054089871653638
+        ]
+       ]
+      }
+     ]
+    },
+    "overlap_mm": [
+     0.0
+    ],
+    "identical": false
+   },
+   {
+    "name": "P7",
+    "nth": 1,
+    "seed": 49,
+    "old": {
+     "outcome": "success",
+     "makespan": 148.8360000003495,
+     "operator": [],
+     "pick_fail": 0,
+     "stops": 1
+    },
+    "new": {
+     "outcome": "success",
+     "makespan": 148.5460000003481,
+     "operator": [],
+     "pick_fail": 0,
+     "stops": 1,
+     "bans": [
+      {
+       "t": 8.320000000000828,
+       "ev": "add",
+       "cls": "blue",
+       "body": 70,
+       "psi": 0.20539928526509232,
+       "why": "descent",
+       "n_pts": 6,
+       "pts": [
+        [
+         0.5724374822293258,
+         -0.040650769604687456,
+         0.17165304133641118
+        ],
+        [
+         0.5668695519063128,
+         -0.03721410681944163,
+         0.17126031793876087
+        ],
+        [
+         0.5687050870373462,
+         -0.04602494167484249,
+         0.1711621272677296
+        ],
+        [
+         0.5622193891178735,
+         -0.03818286146201291,
+         0.17098343041728514
+        ],
+        [
+         0.5733552499146921,
+         -0.04505618703193597,
+         0.17096513340983274
+        ],
+        [
+         0.5770876452000016,
+         -0.039682014961429035,
+         0.17095858801546898
+        ]
+       ]
+      }
+     ]
+    },
+    "overlap_mm": [
+     0.0
+    ],
+    "identical": false
+   },
+   {
+    "name": "P7",
+    "nth": 2,
+    "seed": 38,
+    "old": {
+     "outcome": "success",
+     "makespan": 144.14300000032708,
+     "operator": [],
+     "pick_fail": 0,
+     "stops": 2
+    },
+    "new": {
+     "outcome": "success",
+     "makespan": 144.53200000032894,
+     "operator": [],
+     "pick_fail": 0,
+     "stops": 2,
+     "bans": [
+      {
+       "t": 44.88999999998608,
+       "ev": "add",
+       "cls": "blue",
+       "body": 71,
+       "psi": -0.958845763752354,
+       "why": "jaw_absent",
+       "n_pts": 0,
+       "pts": []
+      },
+      {
+       "t": 79.98900000001788,
+       "ev": "add",
+       "cls": "blue",
+       "body": 70,
+       "psi": -0.9380465852958726,
+       "why": "descent",
+       "n_pts": 6,
+       "pts": [
+        [
+         0.45925255566608764,
+         0.005024555813251149,
+         0.15159763165893242
+        ],
+        [
+         0.4576129193409795,
+         -0.007958571416271664,
+         0.15128536564207085
+        ],
+        [
+         0.44918593948253616,
+         0.003532664834136407,
+         0.1509966513644307
+        ],
+        [
+         0.45480392605232134,
+         -0.0041281593300194885,
+         0.1508738169714432
+        ],
+        [
+         0.45281475092824724,
+         0.006193816368743834,
+         0.15087336948384383
+        ],
+        [
+         0.4519949327667005,
+         -0.00029774724713423,
+         0.15084376076618322
+        ]
+       ]
+      }
+     ]
+    },
+    "overlap_mm": [
+     17.25582763300935
+    ],
+    "identical": false
+   },
+   {
+    "name": "P7",
+    "nth": 2,
+    "seed": 50,
+    "old": {
+     "outcome": "success",
+     "makespan": 144.13900000032706,
+     "operator": [],
+     "pick_fail": 0,
+     "stops": 1
+    },
+    "new": {
+     "outcome": "success",
+     "makespan": 144.6090000003293,
+     "operator": [],
+     "pick_fail": 0,
+     "stops": 1,
+     "bans": [
+      {
+       "t": 43.51399999998929,
+       "ev": "add",
+       "cls": "blue",
+       "body": 67,
+       "psi": -0.08413730049923362,
+       "why": "descent",
+       "n_pts": 2,
+       "pts": [
+        [
+         0.4458446565782214,
+         0.018486281809626227,
+         0.17273804116878377
+        ],
+        [
+         0.44111145940052593,
+         0.018885449016825838,
+         0.17048190389086065
+        ]
+       ]
+      }
+     ]
+    },
+    "overlap_mm": [
+     0.0
+    ],
+    "identical": false
+   },
+   {
+    "name": "P7",
+    "nth": 3,
+    "seed": 39,
+    "old": {
+     "outcome": "success",
+     "makespan": 141.68000000031532,
+     "operator": [],
+     "pick_fail": 0,
+     "stops": 1
+    },
+    "new": {
+     "outcome": "success",
+     "makespan": 141.94100000031656,
+     "operator": [],
+     "pick_fail": 0,
+     "stops": 1,
+     "bans": [
+      {
+       "t": 79.08400000001356,
+       "ev": "add",
+       "cls": "blue",
+       "body": 67,
+       "psi": 0.25940932084873625,
+       "why": "descent",
+       "n_pts": 2,
+       "pts": [
+        [
+         0.4268659026800343,
+         -0.004230555558403495,
+         0.16767217299651874
+        ],
+        [
+         0.4257116398198358,
+         0.0001188901162061711,
+         0.16685586235156086
+        ]
+       ]
+      }
+     ]
+    },
+    "overlap_mm": [
+     0.0
+    ],
+    "identical": false
+   },
+   {
+    "name": "P7",
+    "nth": 3,
+    "seed": 51,
+    "old": {
+     "outcome": "success",
+     "makespan": 142.3670000003186,
+     "operator": [],
+     "pick_fail": 0,
+     "stops": 1
+    },
+    "new": {
+     "outcome": "success",
+     "makespan": 142.27000000031813,
+     "operator": [],
+     "pick_fail": 0,
+     "stops": 1,
+     "bans": [
+      {
+       "t": 79.43500000001524,
+       "ev": "add",
+       "cls": "blue",
+       "body": 67,
+       "psi": 0.22747567807224378,
+       "why": "jaw_absent",
+       "n_pts": 0,
+       "pts": []
+      }
+     ]
+    },
+    "overlap_mm": [
+     0.0
+    ],
+    "identical": false
+   },
+   {
+    "name": "P7",
+    "nth": 4,
+    "seed": 40,
+    "old": {
+     "outcome": "success",
+     "makespan": 146.06100000033624,
+     "operator": [],
+     "pick_fail": 0,
+     "stops": 1
+    },
+    "new": {
+     "outcome": "success",
+     "makespan": 145.8670000003353,
+     "operator": [],
+     "pick_fail": 0,
+     "stops": 1,
+     "bans": [
+      {
+       "t": 83.0720000000326,
+       "ev": "add",
+       "cls": "blue",
+       "body": 67,
+       "psi": 0.6400871903564633,
+       "why": "jaw_absent",
+       "n_pts": 0,
+       "pts": []
+      }
+     ]
+    },
+    "overlap_mm": [
+     0.0
+    ],
+    "identical": false
+   },
+   {
+    "name": "P7",
+    "nth": 4,
+    "seed": 52,
+    "old": {
+     "outcome": "success",
+     "makespan": 152.95400000036915,
+     "operator": [],
+     "pick_fail": 0,
+     "stops": 1
+    },
+    "new": {
+     "outcome": "success",
+     "makespan": 146.0740000003363,
+     "operator": [],
+     "pick_fail": 0,
+     "stops": 1,
+     "bans": [
+      {
+       "t": 108.7890000001554,
+       "ev": "add",
+       "cls": "red",
+       "body": 71,
+       "psi": -0.8315191894604927,
+       "why": "descent",
+       "n_pts": 3,
+       "pts": [
+        [
+         0.46937126966201953,
+         0.025812729183053735,
+         0.15080646732231984
+        ],
+        [
+         0.4661709266755391,
+         0.029322758511142497,
+         0.15009330798627116
+        ],
+        [
+         0.4629705836118158,
+         0.03283278781784835,
+         0.14915996487582478
+        ]
+       ]
+      }
+     ]
+    },
+    "overlap_mm": [
+     0.0
+    ],
+    "identical": false
+   },
+   {
+    "name": "P7",
+    "nth": 5,
+    "seed": 41,
+    "old": {
+     "outcome": "success",
+     "makespan": 145.54000000033375,
+     "operator": [],
+     "pick_fail": 0,
+     "stops": 1
+    },
+    "new": {
+     "outcome": "success",
+     "makespan": 145.2170000003322,
+     "operator": [],
+     "pick_fail": 0,
+     "stops": 1,
+     "bans": [
+      {
+       "t": 119.06300000020445,
+       "ev": "add",
+       "cls": "green",
+       "body": 70,
+       "psi": 0.0,
+       "why": "descent",
+       "n_pts": 6,
+       "pts": [
+        [
+         0.3774956969425485,
+         0.01963540602360496,
+         0.16219408196978427
+        ],
+        [
+         0.3679956969965484,
+         0.028635406176988832,
+         0.16069112182946596
+        ],
+        [
+         0.3632456969597598,
+         0.028635406258415024,
+         0.16021398395757908
+        ],
+        [
+         0.3679956967851564,
+         0.0196354061676983,
+         0.16015275155786998
+        ],
+        [
+         0.3774956969180579,
+         0.028635405980101343,
+         0.15967312149823584
+        ],
+        [
+         0.372745696912937,
+         0.028635406068615265,
+         0.15960670541724553
+        ]
+       ]
+      }
+     ]
+    },
+    "overlap_mm": [
+     0.0
+    ],
+    "identical": false
+   },
+   {
+    "name": "P7",
+    "nth": 5,
+    "seed": 53,
+    "old": {
+     "outcome": "success",
+     "makespan": 143.77900000032534,
+     "operator": [],
+     "pick_fail": 0,
+     "stops": 1
+    },
+    "new": {
+     "outcome": "success",
+     "makespan": 143.63600000032466,
+     "operator": [],
+     "pick_fail": 0,
+     "stops": 1,
+     "bans": [
+      {
+       "t": 117.24400000019577,
+       "ev": "add",
+       "cls": "blue",
+       "body": 70,
+       "psi": 0.2280297065768382,
+       "why": "jaw_absent",
+       "n_pts": 0,
+       "pts": []
+      }
+     ]
+    },
+    "overlap_mm": [
+     0.0
+    ],
+    "identical": false
+   }
+  ]
+ },
+ "f003_bench": {
+  "n": 32,
+  "identical": 32,
+  "locked_old": 6,
+  "locked_new": 0,
+  "rows": [
+   {
+    "case": [
+     "block60",
+     95,
+     0.8,
+     0.0,
+     false
+    ],
+    "identical": true,
+    "locked": false,
+    "locked_ref": false,
+    "n_stale": 4,
+    "both_pads": true,
+    "purges": 0,
+    "obj_dxy_mm": 0.0133968427828049,
+    "max_angle_deg": 96.5117743265703
+   },
+   {
+    "case": [
+     "block60",
+     95,
+     0.8,
+     0.0,
+     true
+    ],
+    "identical": true,
+    "locked": false,
+    "locked_ref": false,
+    "n_stale": 4,
+    "both_pads": true,
+    "purges": 1,
+    "obj_dxy_mm": 0.1303354963932621,
+    "max_angle_deg": 96.5117743265703
+   },
+   {
+    "case": [
+     "block60",
+     135,
+     0.8,
+     0.0,
+     false
+    ],
+    "identical": true,
+    "locked": false,
+    "locked_ref": false,
+    "n_stale": 4,
+    "both_pads": true,
+    "purges": 0,
+    "obj_dxy_mm": 0.18895433872569492,
+    "max_angle_deg": 135.60819214105706
+   },
+   {
+    "case": [
+     "block60",
+     135,
+     0.8,
+     0.0,
+     true
+    ],
+    "identical": true,
+    "locked": false,
+    "locked_ref": false,
+    "n_stale": 4,
+    "both_pads": true,
+    "purges": 1,
+    "obj_dxy_mm": 0.14579671632882252,
+    "max_angle_deg": 135.60819214105706
+   },
+   {
+    "case": [
+     "block60",
+     180,
+     0.8,
+     0.0,
+     false
+    ],
+    "identical": true,
+    "locked": true,
+    "locked_ref": true,
+    "n_stale": 4,
+    "both_pads": true,
+    "purges": 0,
+    "obj_dxy_mm": 0.03261178494028142,
+    "max_angle_deg": 179.43970814150384
+   },
+   {
+    "case": [
+     "block60",
+     180,
+     0.8,
+     0.0,
+     true
+    ],
+    "identical": true,
+    "locked": false,
+    "locked_ref": false,
+    "n_stale": 4,
+    "both_pads": true,
+    "purges": 1,
+    "obj_dxy_mm": 0.03272906101078341,
+    "max_angle_deg": 179.43970814150384
+   },
+   {
+    "case": [
+     "block60",
+     -135,
+     0.8,
+     0.0,
+     false
+    ],
+    "identical": true,
+    "locked": true,
+    "locked_ref": true,
+    "n_stale": 4,
+    "both_pads": true,
+    "purges": 0,
+    "obj_dxy_mm": 0.16970840441985965,
+    "max_angle_deg": 133.7478340965365
+   },
+   {
+    "case": [
+     "block60",
+     -135,
+     0.8,
+     0.0,
+     true
+    ],
+    "identical": true,
+    "locked": false,
+    "locked_ref": false,
+    "n_stale": 4,
+    "both_pads": true,
+    "purges": 1,
+    "obj_dxy_mm": 0.09645222195437932,
+    "max_angle_deg": 133.7478340965365
+   },
+   {
+    "case": [
+     "cube",
+     95,
+     0.8,
+     0.0,
+     false
+    ],
+    "identical": true,
+    "locked": false,
+    "locked_ref": false,
+    "n_stale": 4,
+    "both_pads": true,
+    "purges": 0,
+    "obj_dxy_mm": 0.08091716163038941,
+    "max_angle_deg": 96.31334683385614
+   },
+   {
+    "case": [
+     "cube",
+     95,
+     0.8,
+     0.0,
+     true
+    ],
+    "identical": true,
+    "locked": false,
+    "locked_ref": false,
+    "n_stale": 4,
+    "both_pads": true,
+    "purges": 1,
+    "obj_dxy_mm": 0.024321824643001835,
+    "max_angle_deg": 96.31334683385614
+   },
+   {
+    "case": [
+     "cube",
+     135,
+     0.8,
+     0.0,
+     false
+    ],
+    "identical": true,
+    "locked": false,
+    "locked_ref": false,
+    "n_stale": 4,
+    "both_pads": true,
+    "purges": 0,
+    "obj_dxy_mm": 0.7936753721094374,
+    "max_angle_deg": 136.2491323181418
+   },
+   {
+    "case": [
+     "cube",
+     135,
+     0.8,
+     0.0,
+     true
+    ],
+    "identical": true,
+    "locked": false,
+    "locked_ref": false,
+    "n_stale": 4,
+    "both_pads": true,
+    "purges": 1,
+    "obj_dxy_mm": 0.08281172096923912,
+    "max_angle_deg": 136.2491323181418
+   },
+   {
+    "case": [
+     "cube",
+     180,
+     0.8,
+     0.0,
+     false
+    ],
+    "identical": true,
+    "locked": true,
+    "locked_ref": true,
+    "n_stale": 4,
+    "both_pads": true,
+    "purges": 0,
+    "obj_dxy_mm": 0.0069151665375789505,
+    "max_angle_deg": 179.7668998349829
+   },
+   {
+    "case": [
+     "cube",
+     180,
+     0.8,
+     0.0,
+     true
+    ],
+    "identical": true,
+    "locked": false,
+    "locked_ref": false,
+    "n_stale": 4,
+    "both_pads": true,
+    "purges": 1,
+    "obj_dxy_mm": 0.04764036698736059,
+    "max_angle_deg": 179.7668998349829
+   },
+   {
+    "case": [
+     "cube",
+     -135,
+     0.8,
+     0.0,
+     false
+    ],
+    "identical": true,
+    "locked": true,
+    "locked_ref": true,
+    "n_stale": 4,
+    "both_pads": true,
+    "purges": 0,
+    "obj_dxy_mm": 0.14314326114255904,
+    "max_angle_deg": 133.4584686379054
+   },
+   {
+    "case": [
+     "cube",
+     -135,
+     0.8,
+     0.0,
+     true
+    ],
+    "identical": true,
+    "locked": false,
+    "locked_ref": false,
+    "n_stale": 4,
+    "both_pads": true,
+    "purges": 1,
+    "obj_dxy_mm": 0.0669596742186602,
+    "max_angle_deg": 133.4584686379054
+   },
+   {
+    "case": [
+     "block40",
+     95,
+     0.8,
+     0.0,
+     false
+    ],
+    "identical": true,
+    "locked": false,
+    "locked_ref": false,
+    "n_stale": 4,
+    "both_pads": true,
+    "purges": 0,
+    "obj_dxy_mm": 0.12614576167319888,
+    "max_angle_deg": 96.62393414503927
+   },
+   {
+    "case": [
+     "block40",
+     95,
+     0.8,
+     0.0,
+     true
+    ],
+    "identical": true,
+    "locked": false,
+    "locked_ref": false,
+    "n_stale": 4,
+    "both_pads": true,
+    "purges": 1,
+    "obj_dxy_mm": 0.1774523363796702,
+    "max_angle_deg": 96.62393414503927
+   },
+   {
+    "case": [
+     "block40",
+     135,
+     0.8,
+     0.0,
+     false
+    ],
+    "identical": true,
+    "locked": false,
+    "locked_ref": false,
+    "n_stale": 4,
+    "both_pads": true,
+    "purges": 0,
+    "obj_dxy_mm": 7.171893034978105,
+    "max_angle_deg": 135.54212022676256
+   },
+   {
+    "case": [
+     "block40",
+     135,
+     0.8,
+     0.0,
+     true
+    ],
+    "identical": true,
+    "locked": false,
+    "locked_ref": false,
+    "n_stale": 4,
+    "both_pads": true,
+    "purges": 1,
+    "obj_dxy_mm": 0.06713827169360591,
+    "max_angle_deg": 135.54212022676256
+   },
+   {
+    "case": [
+     "block40",
+     180,
+     0.8,
+     0.0,
+     false
+    ],
+    "identical": true,
+    "locked": true,
+    "locked_ref": true,
+    "n_stale": 4,
+    "both_pads": true,
+    "purges": 0,
+    "obj_dxy_mm": 0.0339697296577841,
+    "max_angle_deg": 179.70746474903595
+   },
+   {
+    "case": [
+     "block40",
+     180,
+     0.8,
+     0.0,
+     true
+    ],
+    "identical": true,
+    "locked": false,
+    "locked_ref": false,
+    "n_stale": 4,
+    "both_pads": true,
+    "purges": 1,
+    "obj_dxy_mm": 0.007344826372034764,
+    "max_angle_deg": 179.70746474903595
+   },
+   {
+    "case": [
+     "block40",
+     -135,
+     0.8,
+     0.0,
+     false
+    ],
+    "identical": true,
+    "locked": true,
+    "locked_ref": true,
+    "n_stale": 4,
+    "both_pads": true,
+    "purges": 0,
+    "obj_dxy_mm": 0.0750272576950302,
+    "max_angle_deg": 133.51776099598163
+   },
+   {
+    "case": [
+     "block40",
+     -135,
+     0.8,
+     0.0,
+     true
+    ],
+    "identical": true,
+    "locked": false,
+    "locked_ref": false,
+    "n_stale": 4,
+    "both_pads": true,
+    "purges": 1,
+    "obj_dxy_mm": 0.13435479855013818,
+    "max_angle_deg": 133.51776099598163
+   },
+   {
+    "case": [
+     "cyl",
+     95,
+     0.8,
+     0.0,
+     false
+    ],
+    "identical": true,
+    "locked": false,
+    "locked_ref": false,
+    "n_stale": 1,
+    "both_pads": false,
+    "purges": 0,
+    "obj_dxy_mm": 0.152778536413481,
+    "max_angle_deg": 93.85333470345107
+   },
+   {
+    "case": [
+     "cyl",
+     95,
+     0.8,
+     0.0,
+     true
+    ],
+    "identical": true,
+    "locked": false,
+    "locked_ref": false,
+    "n_stale": 1,
+    "both_pads": false,
+    "purges": 1,
+    "obj_dxy_mm": 0.04321288145520487,
+    "max_angle_deg": 93.85333470345107
+   },
+   {
+    "case": [
+     "cyl",
+     135,
+     0.8,
+     0.0,
+     false
+    ],
+    "identical": true,
+    "locked": false,
+    "locked_ref": false,
+    "n_stale": 2,
+    "both_pads": false,
+    "purges": 0,
+    "obj_dxy_mm": 1.3521270401394843,
+    "max_angle_deg": 99.74820421143556
+   },
+   {
+    "case": [
+     "cyl",
+     135,
+     0.8,
+     0.0,
+     true
+    ],
+    "identical": true,
+    "locked": false,
+    "locked_ref": false,
+    "n_stale": 2,
+    "both_pads": false,
+    "purges": 1,
+    "obj_dxy_mm": 0.03650935931678878,
+    "max_angle_deg": 99.74820421143556
+   },
+   {
+    "case": [
+     "cyl",
+     180,
+     0.8,
+     0.0,
+     false
+    ],
+    "identical": true,
+    "locked": false,
+    "locked_ref": false,
+    "n_stale": 2,
+    "both_pads": true,
+    "purges": 0,
+    "obj_dxy_mm": 5.609836297139979,
+    "max_angle_deg": 174.14262605547364
+   },
+   {
+    "case": [
+     "cyl",
+     180,
+     0.8,
+     0.0,
+     true
+    ],
+    "identical": true,
+    "locked": false,
+    "locked_ref": false,
+    "n_stale": 2,
+    "both_pads": true,
+    "purges": 1,
+    "obj_dxy_mm": 0.03374101116861129,
+    "max_angle_deg": 174.14262605547364
+   },
+   {
+    "case": [
+     "cyl",
+     -135,
+     0.8,
+     0.0,
+     false
+    ],
+    "identical": true,
+    "locked": false,
+    "locked_ref": false,
+    "n_stale": 1,
+    "both_pads": false,
+    "purges": 0,
+    "obj_dxy_mm": 10.115820027437087,
+    "max_angle_deg": 128.54378075278524
+   },
+   {
+    "case": [
+     "cyl",
+     -135,
+     0.8,
+     0.0,
+     true
+    ],
+    "identical": true,
+    "locked": false,
+    "locked_ref": false,
+    "n_stale": 1,
+    "both_pads": false,
+    "purges": 1,
+    "obj_dxy_mm": 0.054382786163357046,
+    "max_angle_deg": 128.54378075278524
+   }
+  ]
+ },
+ "wall_total_s": 1357.6,
+ "wall_note": "第一次 80 個工作 1357.6 s（3 行程，與 pytest 並行）；追加 f004shift r20 s2／r10 s2 各 849／802 s（各 1 行程）；本檔由快取重新彙總"
+}

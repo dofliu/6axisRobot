@@ -24,7 +24,7 @@
      之後依原因處置：重置夾爪（結束永久故障、移除指間零件）、移除偏離正常位置的零件（遺失/倒下/落帶/累計取料失敗達上限的件，
      以真值判定＝人員目視）、解除機台封鎖；最後手臂自行退到門外等待點（機台內先升到門洞高度）。
    * t_response、t_fix 為**假設值**（無工廠實測），停機時間對其為線性，報告以損失模型換算其他 MTTR。
-3. KPI（`fault_metrics`，班次窗 [0, T]）：T305a 指標＋故障（排程/發作/種類/參數）、警報、恢復、人員介入
+3. KPI（`fault_metrics`，班次窗 [t0, t0 + T]）：T305a 指標＋故障（排程/發作/種類/參數）、警報、恢復、人員介入
    （次數、原因、停機時間）、可用率 A = 1 − Σ停機/T、報廢（人員移除）件數、換箱/換板時的料箱內容稽核
    （真值類別 vs 料箱）、班末稽核（每個到達零件的最終狀態）。故障歸因、自動恢復率、產出損失分解在報告腳本
    `scripts/t305b_report.py` 計算。
@@ -508,8 +508,7 @@ class ShiftFaultCell(ShiftCell):
     def fault_metrics(self) -> dict:
         m = self.shift_metrics()
         t0, T = self.t0, self.scfg.T_shift
-        down = sum(max(0.0, min(r["t1"], T) - r["t0"]) for r in self.interventions if r["t0"] < T)
-        down_op = sum(max(0.0, min(r["t0"] + r["D"], T) - r["t0"]) for r in self.interventions if r["t0"] < T)
+        down, down_op, n_iv = window_downtime(self.interventions, t0, T)
         fin_audit = self.final_audit()
         for b in list(self.bin_bodies["binA"]) + list(self.bin_bodies["binB"]):
             nm = "binA" if b in self.bin_bodies["binA"] else "binB"
@@ -521,7 +520,7 @@ class ShiftFaultCell(ShiftCell):
             fault_counts=dict(self.inj.n),
             move_skips=getattr(self.inj, "move_skips", 0),
             interventions=self.interventions,
-            n_interventions=sum(1 for r in self.interventions if r["t0"] < T),
+            n_interventions=n_iv,
             downtime=down, downtime_operator=down_op, availability=1.0 - down / T,
             scrapped=sum(1 for d in self.done_log if d["where"] == "scrap" and d["t"] <= t0 + T + 1e-9),
             removed=self.removed, audit=self.audit, audit_bad=[a for a in self.audit if not a["ok"]],
@@ -535,16 +534,30 @@ class ShiftFaultCell(ShiftCell):
         return m
 
 
+# ---------------------------------------------------------------------- 班次窗停機
+def window_downtime(interventions: list[dict], t0: float, T: float) -> tuple[float, float, int]:
+    """班次窗 [t0, t0 + T] 內的（停機總和、人員等待部分 D 的總和、介入次數）。
+    介入紀錄的 t0/t1 是模擬絕對時間，跨過班末者截到 t0 + T（與 `shift_metrics` 的時窗相同；
+    QA 2026-12-09 前誤截在絕對時間 T，差 t0 = 0.6 s）。"""
+    t_end = t0 + T
+    ivs = [r for r in interventions if r["t0"] < t_end]
+    down = sum(max(0.0, min(r["t1"], t_end) - r["t0"]) for r in ivs)
+    down_op = sum(max(0.0, min(r["t0"] + r["D"], t_end) - r["t0"]) for r in ivs)
+    return down, down_op, len(ivs)
+
+
 # ---------------------------------------------------------------------- 損失模型
-def loss_model(interventions: list[dict], T_c: float, T: float) -> dict:
+def loss_model(interventions: list[dict], T_c: float, T: float, t0: float = 0.0) -> dict:
     """瓶頸時間損失：每次停機 D_i 開始時機台加工中（剩餘 r_i）→ 損失 max(0, D_i − r_i)，否則 D_i；
-    （只計班次窗內部分）。預測成品損失 ΔN = Σ 損失 / T_c。"""
+    （只計班次窗 [t0, t0 + T] 內部分；介入紀錄為模擬絕對時間，t0 為班次起點）。
+    預測成品損失 ΔN = Σ 損失 / T_c。"""
     lost = 0.0
     per = []
+    t_end = t0 + T
     for r in interventions:
-        if r["t0"] >= T:
+        if r["t0"] >= t_end:
             continue
-        D = min(r["t1"], T) - r["t0"]
+        D = min(r["t1"], t_end) - r["t0"]
         slack = r["t_rem"] if r["machine"] in ("BUSY", "STARTING") else 0.0
         x = max(0.0, D - slack)
         per.append(x)
@@ -561,4 +574,5 @@ def run_fault_shift(scfg, fcfg: FaultConfig, **kw) -> dict:
 
 
 __all__ = ["BELT_YC", "FAULT_MIX", "FaultConfig", "OperatorModel", "ShiftFault", "ShiftFaultCell",
-           "ShiftFaultInjector", "fault_schedule", "loss_model", "run_fault_shift", "schedule_faults"]
+           "ShiftFaultInjector", "fault_schedule", "loss_model", "run_fault_shift", "schedule_faults",
+           "window_downtime"]

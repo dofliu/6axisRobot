@@ -18,6 +18,7 @@ from sixaxis.shiftfault import (
     fault_schedule,
     loss_model,
     schedule_faults,
+    window_downtime,
 )
 
 
@@ -58,6 +59,31 @@ def test_operator_model_and_loss_model():
     lm = loss_model(ints, T_c=50.0, T=1800.0)
     assert np.allclose(lm["per"], [160.0, 90.0, 0.0, 50.0])
     assert np.isclose(lm["t_lost"], 300.0) and np.isclose(lm["dN_pred"], 6.0)
+
+
+def test_downtime_window_is_shift_window():
+    """QA 2026-12-09：介入紀錄是模擬絕對時間，班次窗為 [t0, t0 + T]（t0 = 0.6 s，與 shift_metrics 相同）；
+    修正前停機與損失模型截在絕對時間 T，跨過班末的介入少算 t0。"""
+    t0, T = 0.6, 1800.0
+    ints = [{"t0": 250.0, "t1": 432.0, "D": 180.0, "machine": "DONE", "t_rem": 0.0},
+            {"t0": 1686.0, "t1": 1836.0, "D": 150.0, "machine": "BLOCKED", "t_rem": 0.0},  # 跨過班末
+            {"t0": 1800.3, "t1": 1900.0, "D": 90.0, "machine": "DONE", "t_rem": 0.0},  # 班末前 0.3 s 開始
+            {"t0": 1801.0, "t1": 1900.0, "D": 90.0, "machine": "DONE", "t_rem": 0.0}]  # 班次窗外
+    down, down_op, n = window_downtime(ints, t0, T)
+    assert n == 3
+    assert np.isclose(down, 182.0 + (t0 + T - 1686.0) + (t0 + T - 1800.3))
+    assert np.isclose(down_op, 180.0 + (t0 + T - 1686.0) + (t0 + T - 1800.3))
+    lm = loss_model(ints, T_c=50.0, T=T, t0=t0)
+    assert np.isclose(lm["t_lost"], down) and len(lm["per"]) == 3
+    assert np.isclose(loss_model(ints, 50.0, T)["t_lost"], window_downtime(ints, 0.0, T)[0])  # t0 = 0：舊行為
+    # T305b 報告 λ_f = 10/h seed 2：最後一次介入跨過班末，舊截斷少 0.6 s（477.88 → 478.48 s）
+    import json
+    from pathlib import Path
+
+    D = json.loads((Path(__file__).resolve().parents[1] / "data" / "2026-12-09_T305b.json").read_text())
+    r = next(x for x in D["runs"] if x["cond"] == "r10" and x["seed"] == 2)
+    new = window_downtime(r["interventions"], r["t0"], T)[0]
+    assert np.isclose(new - r["downtime"], r["t0"]) and np.isclose(new, 478.48, atol=0.01)
 
 
 def _short(cls, T, **kw):

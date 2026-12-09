@@ -155,7 +155,7 @@ def summarize(runs: list[dict]) -> dict:
             att = attribute(r) if cond != "nominal" else []
             ua = unattributed_calls(r) if cond != "nominal" else []
             ints = r.get("interventions", [])
-            lm = loss_model(ints, T_c, T_SHIFT) if T_c else None
+            lm = loss_model(ints, T_c, T_SHIFT, r.get("t0", 0.0)) if T_c else None  # 班次窗 [t0, t0 + T]
             idle = machine_idle(r, T_SHIFT)
             row = {"seed": r["seed"], "finished": r["finished"], "sorted": r["sorted"],
                    "good": r["finished"] + r["sorted"], "scrapped": r.get("scrapped", 0),
