@@ -162,6 +162,12 @@ class CellFaultInjector:
         self._pre = wc.pre_step
         wc.pre_step = self._pre_step
 
+    # ------------------------------------------------------------ 觸發判定
+    def _due(self, s: "_FState", n: int, prev: str | None = None) -> bool:
+        """第 n 個該類事件是否觸發故障 s（T208d：事件序號 == nth）。T305b 的時間觸發版本覆寫此函式
+        （prev：張開指令前一個夾爪指令，供「只在夾爪閉合時張開才算」的觸發條件使用）。"""
+        return n == s.nth
+
     # ------------------------------------------------------------ 夾爪指令
     def _blocked(self, which: str) -> bool:
         for s in self.states:
@@ -179,17 +185,18 @@ class CellFaultInjector:
                         if g.obj is not None else None)
         self._lifted = False
         for s in self.states:
-            if s.spec.kind == "no_close" and not s.fired and self.n["close"] == s.nth:
+            if s.spec.kind == "no_close" and not s.fired and self._due(s, self.n["close"]):
                 self._fire(s, cmd=self.n["close"])
         if not self._blocked("close"):
             self._oc(force)
 
     def _open(self, force: float = 50.0):
         self.n["open"] += 1
+        prev = self.last_cmd[0]
         self.last_cmd = ("open", force)
         self._grip_body = None
         for s in self.states:
-            if s.spec.kind == "no_open" and not s.fired and self.n["open"] == s.nth:
+            if s.spec.kind == "no_open" and not s.fired and self._due(s, self.n["open"], prev=prev):
                 self._fire(s, cmd=self.n["open"])
         if not self._blocked("open"):
             self._oo(force)
@@ -239,7 +246,7 @@ class CellFaultInjector:
         self._lifted = True
         self.n["lift"] += 1
         for s in self.states:
-            if s.spec.kind == "drop" and not s.fired and s.t_arm is None and self.n["lift"] == s.nth:
+            if s.spec.kind == "drop" and not s.fired and s.t_arm is None and self._due(s, self.n["lift"]):
                 s.t_arm = self.cell.t + (s.level or 0.0)
 
     def _bench_live(self):
@@ -266,7 +273,7 @@ class CellFaultInjector:
         self._appr_body = hit.body
         self.n["approach"] += 1
         for s in self.states:
-            if s.spec.kind == "move" and not s.fired and self.n["approach"] == s.nth:
+            if s.spec.kind == "move" and not s.fired and self._due(s, self.n["approach"]):
                 self._fire(s, approach=self.n["approach"], cls=hit.cls)
                 s.info.update(self._displace(hit, s))
                 s.active = False
@@ -370,6 +377,7 @@ class GuardConfig:
 class GuardCell(TaskCell):
     gcfg: GuardConfig = field(default_factory=GuardConfig)
     inject: tuple = ()  # CellFault（名稱避開 TendCell.faults 紀錄）
+    injector_cls = CellFaultInjector  # 類別屬性（非 dataclass 欄位）：T305b 以時間觸發的子類別取代
 
     def __post_init__(self):
         super().__post_init__()
@@ -384,7 +392,7 @@ class GuardCell(TaskCell):
         self._kmon = 0
         self._recount: list = []  # F001：取料失敗待清點的 (物件, 失敗當下 TCP xy)
         self._missing_ack: dict = {}  # F001：各類別已升級、但無法指認是哪一件的缺件數
-        self.inj = CellFaultInjector(self, self.inject, self.ccfg.seed)
+        self.inj = self.injector_cls(self, self.inject, self.ccfg.seed)
         if self.gcfg.guard:
             ex = self.ex
             self._ex_grip, self._ex_run_one = ex._grip, ex.run_one
@@ -626,6 +634,13 @@ class GuardCell(TaskCell):
             return "machine"
         return "bench"
 
+    def _owners(self, body):
+        """持握物件的 (BenchItem, Part)：清單中第一個 body 相符者（T208d/T304 單回合不移除物件，id 不重複）。
+        T305b 長班次會移除物件、PyBullet 重用 body id → 子類別改用存活物件登錄表。"""
+        it = next((x for x in self.items if x.body == body), None)
+        part = next((p for p in self.parts if p.body == body), None)
+        return it, part
+
     def _recover_lost(self, skill, t0) -> bool:
         s = self.s
         t_det = self.t
@@ -648,8 +663,7 @@ class GuardCell(TaskCell):
         else:
             self.lin((float(tcp[0]), float(tcp[1]), max(float(tcp[2]), Z_CLEAR)), "lost_up")
         body = ctx["body"]
-        it = next((x for x in self.items if x.body == body), None)
-        part = next((p for p in self.parts if p.body == body), None)
+        it, part = self._owners(body)
         info = {"src": src, "t_detect": t_det, "skill": skill}
         ok = False
         if src == "bench" and it is not None:

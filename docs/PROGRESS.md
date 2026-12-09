@@ -1119,3 +1119,27 @@
 - 媒體：docs/media/2026-12-09_F003.mp4/.gif，以及 `_{key_bench_lock,key_bench_drag,key_seed51_release,key_seed51_end,seed51_curves,bench}.png`，新增二進位 ≈ 3.0 MB。
 - ROADMAP：F003 [x]；T305b 相依已滿足，並加註推移旗標應要求相機可分辨的最小間隙。
 - 下一步：T305b 隨機故障班次與 KPI（時間觸發故障、人員介入 MTTR、可用率/自動恢復率/介入次數，與 T305a 同種子配對）。
+
+## 2026-12-09（台北 08:37 排程，開發執行）｜T305b 隨機故障班次與 KPI（完成 [x]；T305 [x]；新增 F004）
+- 依時段規則（08 時）為開發執行；ROADMAP 的 `[~]` T305 下一子項 T305b（相依 F003 已完成）。
+- 新容器重新安裝依賴：pybullet 3.2.7 以 setuptools 69.5.1＋wheel 0.45.1 `pip wheel` 編譯（torch 安裝會把 setuptools 升到 78，需在其後重裝）；numpy 保持容器預裝 2.5.3。
+- 實作 `sixaxis/shiftfault.py`：
+  - `fault_schedule`：Poisson λ_f 次/h、種類 no_close_tr 0.25／no_close_perm 0.10／no_open_tr 0.25／drop 0.20／move 0.20，亂數 [seed, 3051]，共同亂數（λ_f = 20 為 λ_f = 10 序列時間壓縮）；第 i 個故障參數沿用 [seed, 301, i]。
+  - `ShiftFaultInjector`：時間觸發（到達後下一個適用事件發作；no_open 只在指實際閉合時）；輸送帶推移改為帶寬內且與其他零件俯視 AABB 間隙 ≥ 12 mm（找不到即延後），T208d 舊推移保留。
+  - `ShiftFaultCell(ShiftCell)`：最高優先分支 `do_intervene`（保護停止 D = 60 s＋原因別修復，假設值 → 重置夾爪、以真值移除異常件（報廢）、解除機台封鎖 → 退到門外）；換箱/換板料箱內容稽核、班末稽核；`loss_model`。
+  - 中性 hook：`CellFaultInjector._due`、`GuardCell.injector_cls`、`GuardCell._owners`（T208d/T304 行為不變）。
+  - 開發中發現並修正：PyBullet 重用已移除物體的 body id，長班次以「清單第一個相符者」找物件會找到舊物件（第一版料箱稽核誤報）→ 存活物件登錄表；no_open 第一版在 no_close 恢復的重新張開上發作（無物理效果）→ 改看指編碼器。
+- 評估 `scripts/t305b_report.py`（飽和 T_a 15 s × {標稱, λ_f 10, 20 次/h} × 種子 1–3，30 分鐘班次，3 行程；每班牆鐘 770–1018 s）：
+  - 55 個故障發作、偵測 55/55、靜默失敗 0（料箱/棧板/班末稽核 0 異常、無未歸因人員呼叫）。
+  - 自動恢復 48/55（87.3 %，Wilson [76.0, 93.7] %）；不含永久 no_close 48/51；暫態 no_close 12/12、no_open 17/17、推移 14/15、掉落 5/7。
+  - T208d 恢復時間模型在班次中逐次成立：失敗閉合次數 = reclose_needed(D) 12/12、等待張開 = open_wait(D) 17/17。
+  - 人員介入 7 次（永久 no_close 4、下料掉落掉出虎鉗→機台封鎖 2、F002 ψ 排除記憶造成取料失敗升級 1）；停機合計 1081 s。
+  - 可用率 λ_f = 10：0.912 ± 0.153、20：0.888 ± 0.152（種子間差異由永久故障是否出現決定；seed 1、3 的 λ_f = 10 成品 = 標稱）。
+  - 成品損失：量測 25 件 vs 瓶頸損失模型 Σmax(0, D_i − r_i)/T_c 22.35（＋上下料恢復耗時 23.46）；逐班 11/10.14、2/1.62、12/11.15。
+  - 標稱（F003 預設）成品 37/37/37、完工間隔 47.87 ± 0.29 s（= T305a）；預觸最小預測間隙 8.69–8.83 mm、0 次停止。
+- 發現（未修 → ROADMAP 插入 F004）：λ_f = 20 seed 1 的藍色件只有一個抓取 ψ，預觸停止後被記入 `bad_psi`；行為樹 `first_fit` 不套用此排除而選中它、`_pick_bench` 套用後無候選 → 0 s 立即失敗計入 fails ×2 → `pick_failed` → 人員報廢一件可抓的件。以加裝紀錄的重播（警報時刻逐筆相同）確認。
+- 測試：新增 `tests/test_shiftfault.py` 6 項（Poisson/共同亂數、MTTR 與損失模型、λ_f = 0 與 ShiftCell 逐位元相同、推移落點、body id 重用登錄表、永久 no_close → 介入 → 續跑）；全套 **565 passed**（925 s，與評估並行）；`ruff check` 通過。
+- 報告：docs/test-reports/2026-12-09_T305b.md；資料：data/2026-12-09_T305b{,_demo}.json（逐班快取 data/t305b_runs/ 不入庫）。
+- 媒體：docs/media/2026-12-09_T305b.mp4/.gif（60 次/h 示範兩段：推移/no_open/掉落；永久 no_close → 人員介入 → 續跑），以及 `_{key_push,key_drop,key_intervention,key_resume,cumulative,kpi,timeline,loss,recovery,joint_curves,gantt}.png`，新增二進位 ≈ 4.3 MB。
+- Repo：.git 425 MB、models 104 MB、docs/media 234 MB（提交前）。
+- 下一步：F004（ψ 排除記憶失效與選件一致性），之後 T306 人機協作安全。
