@@ -1143,3 +1143,29 @@
 - 媒體：docs/media/2026-12-09_T305b.mp4/.gif（60 次/h 示範兩段：推移/no_open/掉落；永久 no_close → 人員介入 → 續跑），以及 `_{key_push,key_drop,key_intervention,key_resume,cumulative,kpi,timeline,loss,recovery,joint_curves,gantt}.png`，新增二進位 ≈ 4.3 MB。
 - Repo：.git 425 MB、models 104 MB、docs/media 234 MB（提交前）。
 - 下一步：F004（ψ 排除記憶失效與選件一致性），之後 T306 人機協作安全。
+
+## 2026-12-09（台北 14:37 排程，開發執行）｜F004 修正：預觸中止後的抓取角排除——失效條件、選件一致與升級診斷（完成 [x]）
+- 依時段規則（14 時）為開發執行；ROADMAP 無 `[~]`，第一個待辦為 F004（T306 相依 F004）。
+- 新容器重新安裝依賴：torch 2.15.0+cpu 先裝（避免 SB3 拉 CUDA 版）、pybullet 3.2.7 以 setuptools 69.5.1＋wheel 0.45.1 `pip wheel` 編譯（容器 setuptools 78 與 debian wheel 混裝需先移除）；numpy 保持 2.5.3。
+- **先查證 T305b §7.1 的判讀**（`scripts/f004_report.py --cf`，真值只用於量測）：
+  - 重播 λ_f = 20 seed 1：警報時刻與 T305b JSON 逐筆相同。紅#75 補料時被推移 5.2 cm 後中止；同一 tick 以推移前的影像分類藍#68（唯一 ψ）→ 預觸停止。
+  - 輸送帶把走道外的紅#75 帶到擋料板前，停在藍#68 旁（側面 ≈ 1.4 mm）；相機把兩件合併成一個藍色偵測（4909 → 9712 px），紅#75 從偵測清單消失。補料取走的是紅#76，不是障礙。
+  - 反事實（只對那次下降關閉預觸停止與指間檢查）：指尖 302 N 壓在紅#75 上把它壓倒 90°、藍#68 夾斜 7.1° → 之後仍 pick_failed，人員報廢 2 件。→ 停止必要、排除正確、藍#68 當時不可抓。
+  - 結論：T305b §7.1 兩個前提不成立（已在 T305b 報告加註更正）；ROADMAP 原定「鄰域改變即失效」在此案會錯誤解除排除。
+- 實作（`CellConfig.ban_fix`，預設開；`run_guard_cell/run_order(f004=)`、`ShiftConfig(ban_fix=)`）：
+  - `PsiBan`（前 3 欄同舊三元組）另存中止時刻與預觸命中點（c < δ 的光束命中點，最多 6 點）；有效＝偵測位置不變且新深度影像中命中點 4 mm 內仍有高度 ≥ z − 10 mm 的表面，表面移走即 `expire`（相機 `detect(out=)` 另回傳反投影點與手臂遮罩）。
+  - 選件一致：`_grasp_psi`（first_fit）、`loadable`/`raw_available`（上料，三棵樹）、`side_capacity`、`_pick_bench` 共用 `_grasp_cands`；全部被排除＝暫不可抓（`skip` 不計中止/失敗）。
+  - 中止/skip 後技能回 RUNNING 結束本次 tick（下一次 tick 先重拍）。
+  - GuardCell：只因排除而無候選 > 60 s → `pretouch_blocked`（附命中點）；ShiftFaultCell 人員移除命中點上的其他零件（找不到才移除目標）。
+  - 舊行為固定：f002/f003/t305a/t305b 的 report/media 腳本、f003_shift_check、qa_t6（經 f002_report）。
+- 評估（`scripts/f004_report.py`，3 行程 ≈ 60 分鐘＋T304 重跑 8 分鐘）：
+  - 迴歸案例（30 分鐘班次）：取料失敗警報 2 → 0；升級 163.2 s pick_failed → 218.1 s pretouch_blocked；人員移除紅#75（非藍#68）；308.5 s 排除因表面移走失效、藍#68 正常分類；成品 35/分類 47/報廢 1/停機 90 s 兩臂相同（障礙為真）。
+  - 6 個故障班次：16 次預觸中止；排除新增 16／升級 1／失效 1、skip 0；自動恢復 λ_f = 10：18/21 → 18/21、λ_f = 20：30/34 → 31/34；成品差異（r20 s2 25 → 29、r10 s3 分類 56 → 53）經查為故障發作事件改變的軌跡分歧，非 F004 直接效果。稽核 0 異常。
+  - T208d/T304 推移 62 對（F003 關，對 F002 JSON）：成功 55 → 59（0/4，McNemar p = 0.125）；T208d 43 → 43（結果全同），T304 12 → 16（P1 s1/s13、P7 s16＝中止後同一 tick 無可行動作 → 現在先重拍；P7 s25＝0 s 無候選失敗 → 選件一致）；取料失敗警報 3 → 1；排除新增 65、失效/升級 0。
+  - 驗證：`f004=False` 重跑 T208d s2、s6、T304 P7 s25 與 F002 JSON 逐位元相同 3/3；無中止回合 F004 開/關相同。
+- 測試：新增 `tests/test_f004.py` 10 項（旗標、命中表面失效、選件與取料一致/skip、上料與側工作量、60 s 升級、中止簿記、相機深度查詢、無中止逐位元、seed 51 在 F004 下不鎖死、迴歸案例 170 s）；`test_f003.py` seed 51 改固定 `f004=False`（F003 情境在 F002 行為下發現）、`test_taskcell.py` 替身加入新介面；全套 **575 passed**；`ruff check` 通過。
+- 報告：docs/test-reports/2026-12-09_F004.md；資料：data/2026-12-09_F004{,_cf,_demo}.json（逐回合快取 data/f004_runs/ 不入庫）。
+- 媒體：docs/media/2026-12-09_F004.mp4/.gif（迴歸案例兩臂），以及 `_{key_stop,key_intervention,key_resume,key_old_intervention,camera_merge,timeline,joint_curves,shift_kpi,cells}.png`，新增二進位 ≈ 2.7 MB。
+- Repo：.git 430 MB、models 104 MB、docs/media 236 MB（提交前）。
+- 未解決（報告 §7）：相機合併偵測（被藏住的零件只能靠預觸發現、靠人員移除）；移動中零件在下降期間進入指墊範圍。
+- 下一步：T306 人機協作安全（相依 T110、T305、F004 皆已完成）；建議同時考慮感知分層（合併偵測）。

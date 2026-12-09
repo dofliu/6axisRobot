@@ -413,6 +413,7 @@ class OrderCell(GuardCell):
             "faults": self.inj.stats(),
             "pick_release": self.pick_release,
             "pretouch": self.pretouch_log,
+            "bans": self.ban_log,
             "gripper_fault": self.gripper_fault,
             "blocked": self.blocked,
             "errors": [m.get("error") for m in self.motion_log if m.get("error")],
@@ -459,7 +460,7 @@ def build_stage_tree(cell: OrderCell) -> bt.Node:
                 [
                     C("machine_empty", lambda bb: bb["machine"] == "EMPTY"),
                     C("load_quota", lambda bb: cell.q_load > 0),
-                    C("raw_available", lambda bb: any(bb["tray"]) or bool(bb["bench_red"])),
+                    C("raw_available", cell.raw_available),
                     A("do_load", cell.sk_load),
                 ],
             ),
@@ -507,13 +508,15 @@ def run_order(
     f001: bool = True,
     f002: bool = True,
     f003: bool = True,
+    f004: bool = True,
     **kw,
 ) -> dict:
     """f001：F001 修正（置中失敗放回＋取料失敗後清點）；False＝T304 報告當時的行為。
     f002：F002 預觸防護下降；False＝F001 時的行為。
-    f003：F003 鬆爪接觸修正＋未張開原因判別；False＝F002 時的行為。"""
+    f003：F003 鬆爪接觸修正＋未張開原因判別；False＝F002 時的行為。
+    f004：F004 預觸排除失效條件與選件一致（`CellConfig.ban_fix`）；False＝F003 時的行為。"""
     cfg = CellConfig(policy="bt", seed=seed, T_m=T_m, n_tray=n_tray, t_limit=t_limit, low_release=f001,
-                     pretouch=f002, release_fix=f003)
+                     pretouch=f002, release_fix=f003, ban_fix=f004)
     if mix is not None:
         cfg.mix = mix
     w = time.perf_counter()

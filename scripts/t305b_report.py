@@ -45,7 +45,7 @@ def job(args):
     from sixaxis.shiftfault import FaultConfig, ShiftFaultCell
 
     w = time.time()
-    sc = ShiftConfig(seed=seed, T_a=T_A, T_shift=T_SHIFT)
+    sc = ShiftConfig(seed=seed, T_a=T_A, T_shift=T_SHIFT, ban_fix=False)  # F004 前（重現報告）
     if cond == "nominal":  # 標稱：T305a ShiftCell（F003 預設）；ShiftFaultCell(λ = 0) 與其逐位元相同（測試）
         c = ShiftCell(scfg=sc)
         try:

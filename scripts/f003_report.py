@@ -113,11 +113,12 @@ def cell_job(a):
         from sixaxis.guard import CellFault
         from sixaxis.ordercell import run_order
 
-        m = run_order(T304_PROGS[name], seed=seed, n_tray=3, T_m=15.0, faults=[CellFault("move", nth=nth)], f003=f003)
+        m = run_order(T304_PROGS[name], seed=seed, n_tray=3, T_m=15.0, faults=[CellFault("move", nth=nth)], f003=f003,
+                      f004=False)
     else:
         from sixaxis.guard import run_guard_cell
 
-        m = run_guard_cell(seed, name, guard=guard, f003=f003, release_fix=rf)
+        m = run_guard_cell(seed, name, guard=guard, f003=f003, release_fix=rf, f004=False)
     s = F._slim(m)
     s.update(kind=kind, name=name, seed=seed, nth=nth, guard=guard, f003=f003, release_fix=f003 if rf is None else rf,
              release_purges=m.get("release_purges", []), census=list(CENSUS), wall=time.time() - w,

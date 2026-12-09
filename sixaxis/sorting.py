@@ -396,9 +396,11 @@ class OverheadCamera:
         fg = ((P[..., 0] > x0) & (P[..., 0] < x1) & (P[..., 1] > y0) & (P[..., 1] < y1)
               & (P[..., 2] > base + 0.006) & (P[..., 2] < 0.20))
         occluded = 0
+        robot_px = None
         if robot_id is not None:  # 機器人自我遮罩（已知自身模型與姿態）：統計 ROI 內被手臂遮住的像素
             in_roi = (P[..., 0] > x0) & (P[..., 0] < x1) & (P[..., 1] > y0) & (P[..., 1] < y1)
-            occluded = int(np.sum(in_roi & ((seg & ((1 << 24) - 1)) == robot_id)))
+            robot_px = (seg & ((1 << 24) - 1)) == robot_id
+            occluded = int(np.sum(in_roi & robot_px))
         lab, n = ndimage.label(fg, structure=np.ones((3, 3)))
         dets = []
         for k in range(1, n + 1):
@@ -421,7 +423,7 @@ class OverheadCamera:
                                                                          == (spec.shape == "cylinder")))
             dets.append(d)
         if out is not None:
-            out.update(rgb=rgb, fg=fg, labels=lab, occluded_px=occluded)
+            out.update(rgb=rgb, fg=fg, labels=lab, occluded_px=occluded, P=P, robot=robot_px)
         return dets
 
 

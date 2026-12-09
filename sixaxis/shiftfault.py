@@ -353,6 +353,25 @@ class ShiftFaultCell(ShiftCell):
         self.removed.append({"t": self.t - self.t0, "body": b, "cls": cls, "why": why,
                              "where": where(pos), "pos": [float(v) for v in pos]})
 
+    def _clear_blocker(self, call: dict, keep: set):
+        """F004 `pretouch_blocked`：人員目視（真值）移除命中點所在的其他零件
+        （俯視 AABB ± 3 mm 含任一命中點）；找不到（命中的就是目標本身）→ 移除目標件。"""
+        cid = self.s.cid
+        tgt = call.get("body")
+        pts = call.get("pts") or []
+        hit = []
+        for b in list(self.s.wc.parts):
+            if b == tgt or b in keep:
+                continue
+            lo, hi = pb.getAABB(b, physicsClientId=cid)
+            if any(lo[0] - 0.003 <= p[0] <= hi[0] + 0.003 and lo[1] - 0.003 <= p[1] <= hi[1] + 0.003
+                   and p[2] <= hi[2] + 0.01 for p in pts):
+                hit.append(b)
+        for b in hit:
+            self._remove(b, "pretouch_obstacle")
+        if not hit and tgt in self.s.wc.parts:
+            self._remove(tgt, "pretouch_blocked")
+
     def _in_gripper(self) -> list[int]:
         g = self.s.g
         parts = set(self.s.wc.parts)
@@ -412,6 +431,9 @@ class ShiftFaultCell(ShiftCell):
         self.held = None
         self.cc.detach()
         keep = self._expected_bodies() | set(self._in_gripper())
+        for c in calls:  # F004：預觸排除升級 → 人員依中止位置/命中點找出相機未分辨的障礙件並移除
+            if c["why"] == "pretouch_blocked":
+                self._clear_blocker(c, keep)
         for b in list(s.wc.parts):
             if b in keep:
                 continue

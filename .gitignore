@@ -5,3 +5,4 @@ __pycache__/
 *.egg-info/
 data/t305a_runs/
 data/t305b_runs/
+data/f004_runs/

@@ -88,6 +88,11 @@ class StubCell:
     all_done = TaskCell.all_done
     fits = TaskCell.fits
     side_capacity = TaskCell.side_capacity
+    loadable = TaskCell.loadable
+    raw_available = TaskCell.raw_available
+
+    def _all_banned(self, det):  # F004：替身沒有排除記憶
+        return False
 
     def sk_unload(self, bb):
         self.calls.append("unload")

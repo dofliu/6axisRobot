@@ -183,6 +183,9 @@ class ShiftConfig:
     # False＝T305a 報告當時
     release_fix: bool = True
     jam_detect: bool = True
+    # F004：預觸排除以命中表面為證據失效＋選件一致＋中止後結束 tick（CellConfig.ban_fix）；
+    # False＝T305b 報告當時
+    ban_fix: bool = True
 
 
 @dataclass
@@ -194,7 +197,7 @@ class ShiftCell(GuardCell):
         sc = self.scfg
         self.ccfg = CellConfig(policy="bt", seed=sc.seed, T_m=sc.T_m, n_tray=sc.n_tray, mix=(),
                                t_limit=sc.T_shift + 300.0, rrt_time=sc.rrt_time, low_release=sc.low_release,
-                               pretouch=sc.pretouch, release_fix=sc.release_fix)
+                               pretouch=sc.pretouch, release_fix=sc.release_fix, ban_fix=sc.ban_fix)
         self.gcfg.jam_detect = sc.jam_detect
         super().__post_init__()
         s = self.s
@@ -599,6 +602,7 @@ class ShiftCell(GuardCell):
             "alarms": self.alarms, "operator": self.operator, "recoveries": self.recoveries,
             "pick_release": self.pick_release,
             "pretouch_stops": sum(1 for r in self.pretouch_log if r["stopped"]),
+            "bans": self.ban_log,
             "pretouch_cmin_mm": min((r["c_min_mm"] for r in self.pretouch_log), default=None),
             "errors": [m.get("error") for m in self.motion_log if m.get("error")],
             "n_ticks": len(self.trace.ticks) if self.trace is not None else 0,
@@ -636,7 +640,7 @@ def build_shift_tree(cell: ShiftCell) -> bt.Node:
                             C("pallet_ready", lambda bb: bb["pallet_ready"]),
                             A("do_unload", cell.sk_unload)]),
         Seq("tend_load", [C("machine_empty", lambda bb: bb["machine"] == "EMPTY"),
-                          C("raw_available", lambda bb: any(bb["tray"]) or bool(bb["bench_red"])),
+                          C("raw_available", cell.raw_available),
                           A("do_load", cell.sk_load)]),
         Fb("side_work", [
             Seq("refill", [machine_busy,

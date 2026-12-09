@@ -61,7 +61,7 @@ from . import scene as S
 from .commands import CommandError
 from .gripper import F_MAX, PAD_L
 from .sorting import CLASSES, Z_CLEAR, ZONE
-from .taskcell import CellConfig, TaskCell, build_tree
+from .taskcell import BAN_ESC, CellConfig, TaskCell, build_tree
 from .tending import P_OUT, Z_ENTRY
 
 OPEN_FORCE = 50.0  # Gripper.open 預設張開馬達力 [N]（Executor release）
@@ -731,6 +731,31 @@ class GuardCell(TaskCell):
             if not it.done and it.fails >= self.ccfg.max_fail and not getattr(it, "escalated", False):
                 it.escalated = True
                 self._call_operator("pick_failed", cls=it.cls, fails=it.fails)
+        if self.ccfg.ban_fix:
+            self._check_banned(bb)
+
+    def _check_banned(self, bb):
+        """F004：物件只因預觸排除而無抓取候選（指墊會落上的表面在新影像中仍在）持續 BAN_ESC
+        → 升級 pretouch_blocked（每個排除期間一次；附中止位置與命中點，供人員找出相機未分辨的障礙）。
+        排除失效後重新計時。"""
+        seen = set()
+        for d in list(bb.get("sortable", [])) + list(bb.get("bench_red", [])):
+            it = self._item(bb, d)
+            if it is None or id(it) in seen:
+                continue
+            seen.add(id(it))
+            if not self._all_banned(d):
+                it.ban_since, it.ban_escalated = None, False
+                continue
+            if it.ban_since is None:
+                it.ban_since = self.t
+            elif self.t - it.ban_since > BAN_ESC and not getattr(it, "ban_escalated", False):
+                it.ban_escalated = True
+                b = it.bad_psi[-1]
+                self.ban_log.append({"t": self.t, "ev": "escalate", "cls": it.cls, "body": it.body})
+                self._call_operator("pretouch_blocked", cls=it.cls, body=it.body, xy=[float(v) for v in d.xy],
+                                    psi=[float(x.psi) for x in it.bad_psi], pts=[list(p) for p in b.pts],
+                                    since=it.ban_since)
 
     def all_done(self, bb) -> bool:
         if getattr(self, "blocked", False):
@@ -822,15 +847,17 @@ def scenarios(seed: int | None = None) -> dict[str, list[CellFault]]:
 
 def run_guard_cell(seed: int, scenario: str = "nominal", guard: bool = True, T_m: float = 15.0,
                    t_limit: float = 300.0, f001: bool = True, f002: bool = True, f003: bool = True,
-                   release_fix: bool | None = None, **kw) -> dict:
+                   release_fix: bool | None = None, f004: bool = True, **kw) -> dict:
     """f001：F001 修正（`CellConfig.low_release` 置中失敗放回＋`GuardConfig.recount` 取料失敗後清點）；
     False＝T208d 報告當時的行為。f002：F002 預觸防護下降（`CellConfig.pretouch`）；False＝F001 時的行為。
     f003：F003 鬆爪接觸修正（`CellConfig.release_fix`）＋未張開原因判別（`GuardConfig.jam_detect`）；
-    False＝F002 時的行為。release_fix 給定時單獨覆寫接觸修正（例如舊接觸模型＋新判別）。"""
+    False＝F002 時的行為。release_fix 給定時單獨覆寫接觸修正（例如舊接觸模型＋新判別）。
+    f004：F004 預觸排除以命中表面為證據失效＋選件一致＋中止後結束 tick（`CellConfig.ban_fix`）；
+    False＝F003 時的行為。"""
     faults = tuple(scenarios(seed)[scenario])
     rf = f003 if release_fix is None else release_fix
     c = GuardCell(ccfg=CellConfig(policy="bt", seed=seed, T_m=T_m, t_limit=t_limit, low_release=f001,
-                                  pretouch=f002, release_fix=rf),
+                                  pretouch=f002, release_fix=rf, ban_fix=f004),
                   gcfg=GuardConfig(guard=guard, recount=f001, jam_detect=f003),
                   inject=faults, **kw)
     try:

@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass, field
+from typing import NamedTuple
 
 import numpy as np
 import pybullet as pb
@@ -103,6 +104,29 @@ C_PRIOR = {"sort": 2.9, "refill": 4.7}
 # 指墊下緣至少高於台面 PAD_FLOOR，避免物件在指間上移時指尖撞台面
 RELEASE_GAP = 0.003
 PAD_FLOOR = 0.002
+# F004：預觸中止的抓取角排除（ban）以「預觸看到的表面」為證據：
+# 下降停止時，c_j < PT_MARGIN 的光束 j 命中點 p_j = o_j + d_j·u_j（o 起點、u 方向、d 量測距離）
+# 即「指墊會落上的表面」。之後每張新的俯視深度影像查詢 p_j 周圍 BAN_R 內的最高點 z_cam：
+# z_cam ≥ z_j − BAN_DZ（任一點）＝表面仍在 → 排除有效；全部低於 → 表面已移走（障礙被取走/移開）→ 排除失效。
+# 只看物理證據，不看偵測清單：相機把相鄰兩件合併成一個偵測時障礙不在偵測清單中
+# （T305b λ_f = 20 seed 1 的紅色件），以清單判斷「鄰域改變」會錯誤地解除排除。
+# 命中點在影像外（無像素）→ 視為仍在（保守）。指間檢查拒絕（jaw_*）沒有障礙物命中點，
+# 沿用 F002 規則（物件偵測位置不變即有效）。
+BAN_R = 0.004  # 命中點周圍查詢半徑 [m]（≈ 5 像素）
+BAN_DZ = 0.010  # 表面高度容差 [m]（深度量化 + 命中點測距雜訊 σ 1 mm 的 10 倍）
+BAN_ESC = 60.0  # 物件只因排除而無抓取候選超過此時間 [s] → 升級 pretouch_blocked（GuardCell）
+
+
+class PsiBan(NamedTuple):
+    """F002/F004 被中止的抓取：偵測位置 (x, y)、抓取角 ψ；F004 另記中止時刻、預觸命中點（N×3）、階段。
+    索引 [0:3] 與 F002 的 (x, y, ψ) 三元組相同。"""
+
+    x: float
+    y: float
+    psi: float
+    t: float = 0.0
+    pts: tuple = ()
+    why: str = ""
 
 
 # ---------------------------------------------------------------------- 幾何
@@ -202,6 +226,12 @@ class CellConfig:
     # 持物淨轉角 > 90° 後會把指墊拉回物件：兩指皆有＝鎖死、單指＝物件被拖走；見 `contactfix`）。
     # 只在偵測到反向點時重建指連桿接觸，其餘回合逐位元相同；False＝F003 之前各報告的接觸模型
     release_fix: bool = True
+    # F004：預觸中止後的抓取角排除（1）以預觸命中點為證據、新深度影像顯示表面已移走即失效；
+    # （2）選件（行為樹 first_fit／上料選件／側工作容量估計）與取料用同一排除；（3）所有候選都被排除＝暫不可抓
+    # （等待場景改變，不計中止/失敗）；（4）中止後結束本次 tick
+    # （下一次 tick 先重拍再決策，不以中止前的影像規劃下一個技能）。
+    # 只在發生過預觸中止的物件上有作用：無中止的回合逐位元相同；False＝F002/F003/T305b 報告當時的行為
+    ban_fix: bool = True
 
 
 @dataclass
@@ -214,7 +244,8 @@ class BenchItem:
     fails: int = 0
     done: bool = False
     aborts: int = 0  # F002 預觸中止次數（不計入 fails）
-    bad_psi: list = field(default_factory=list)  # F002 被中止的 (偵測 x, y, ψ)：重規劃時避開
+    bad_psi: list = field(default_factory=list)  # F002 被中止的 PsiBan（偵測 x, y, ψ, …）：重規劃時避開
+    ban_since: float | None = None  # F004：開始「只因排除而無候選」的時刻
 
 
 @dataclass
@@ -267,6 +298,13 @@ class TaskCell(TendCell):
         self.pretouch_log: list = []  # 每次受監控下降一筆（含標稱：最小預測間隙，供誤報餘裕統計）
         self._pt: dict | None = None
         self._aborted = False
+        # F004：排除事件紀錄、最近一張深度影像（命中點查詢）、選件用的偵測→物件對應
+        self.ban_log: list = []
+        self._cam_img: dict | None = None
+        self._assoc_last: dict = {}
+        self._ban_skip = False
+        self._end_tick = False
+        self._ban_cache: dict = {}
         if c.pretouch:
             self.pt_sensor = PreTouch(s.cid, s.sim.id, np.random.default_rng([c.seed, 2002]))
             wc = s.wc
@@ -293,6 +331,9 @@ class TaskCell(TendCell):
         self.cam_ms.append((time.perf_counter() - w) * 1e3)
         self.dets = dets
         self._dirty = False
+        if self.ccfg.ban_fix and "P" in info:  # F004：保留深度反投影點（只讀，供預觸命中點查詢）
+            self._cam_img = {"t": self.t, "P": info["P"], "robot": info.get("robot")}
+            self._ban_cache = {}
 
     def machine_state(self) -> tuple[str, float]:
         """(狀態, 剩餘時間 t_rem)。狀態：EMPTY / STARTING（關門中，門全關後 PLC 自動啟動）/ BUSY / DONE。
@@ -315,6 +356,7 @@ class TaskCell(TendCell):
         bench = [d for d in self.dets if d.consistent]
         live = {id(it): it for it in self.items if not it.done and it.fails < self.ccfg.max_fail}
         assoc = self._assoc(bench)
+        self._assoc_last = assoc
         bb.update(
             t=self.t, machine=st, t_rem=t_rem, tray=tray, dets=bench, assoc=assoc,
             bench_red=[d for d in bench if d.cls == "red" and assoc.get(id(d)) in live],
@@ -372,8 +414,73 @@ class TaskCell(TendCell):
         return [(o.poly, o.top) for o in self.dets if o is not det]
 
     def _grasp_psi(self, det):
-        g = grasp_candidates(det, self._grasp_others(det))
+        """第一個抓取候選的 ψ（無候選 → None）。F004：套用該物件的有效排除（與 `_pick_bench` 同一條件）。"""
+        if self.ccfg.ban_fix:
+            g = self._grasp_cands(det, self._item({"assoc": self._assoc_last}, det))
+        else:
+            g = grasp_candidates(det, self._grasp_others(det))
         return g[0].psi if g else None
+
+    # ------------------------------------------------------------ F004 排除（ban）
+    def _surface_present(self, p) -> bool:
+        """最近一張深度影像中，命中點 p 周圍 BAN_R 內（不含手臂像素）是否仍有高度 ≥ p_z − BAN_DZ 的表面。
+        無像素（影像外）→ True（保守）。"""
+        P = self._cam_img["P"]
+        m = (np.abs(P[..., 0] - p[0]) <= BAN_R) & (np.abs(P[..., 1] - p[1]) <= BAN_R)
+        if self._cam_img.get("robot") is not None:
+            m &= ~self._cam_img["robot"]
+        if not m.any():
+            return True
+        return bool(P[..., 2][m].max() >= p[2] - BAN_DZ)
+
+    def _ban_valid(self, it: BenchItem, b: PsiBan, det) -> bool:
+        """排除 b 是否適用於此偵測：偵測位置與中止時相同（< 5 mm，F002）；F004 另要求預觸命中的表面仍在
+        （以中止之後拍攝的影像判斷；尚無新影像時沿用）。表面已移走 → 自物件移除此排除並記錄。"""
+        if np.hypot(det.xy[0] - b.x, det.xy[1] - b.y) >= 0.005:
+            return False
+        if not self.ccfg.ban_fix or not b.pts or self._cam_img is None or self._cam_img["t"] <= b.t:
+            return True
+        key = (b, self._cam_img["t"])
+        if key not in self._ban_cache:
+            self._ban_cache[key] = any(self._surface_present(p) for p in b.pts)
+        if self._ban_cache[key]:
+            return True
+        it.bad_psi.remove(b)
+        self.ban_log.append({"t": self.t, "ev": "expire", "cls": it.cls, "body": it.body, "psi": b.psi,
+                             "t_ban": b.t, "why": "surface_gone"})
+        return False
+
+    def _banned(self, it: BenchItem | None, det, psi: float) -> bool:
+        """ψ（mod π，±10°）是否被此物件的有效排除涵蓋。"""
+        if it is None or not it.bad_psi:
+            return False
+        return any(self._ban_valid(it, b, det) and abs(wrap_pi(2 * (psi - b.psi))) < np.radians(20)
+                   for b in list(it.bad_psi))
+
+    def _grasp_cands(self, det, it: BenchItem | None):
+        """F004：T111 抓取候選扣除有效排除（選件與取料共用）。"""
+        gr = grasp_candidates(det, self._grasp_others(det))
+        if self.ccfg.pretouch and it is not None and it.bad_psi:
+            gr = [g for g in gr if not self._banned(it, det, g.psi)]
+        return gr
+
+    def _all_banned(self, det) -> bool:
+        """F004：此偵測有幾何上可行的抓取，但全部被排除（暫不可抓，等待場景改變）。"""
+        if not self.ccfg.ban_fix:
+            return False
+        it = self._item({"assoc": self._assoc_last}, det)
+        if it is None or not it.bad_psi:
+            return False
+        return bool(grasp_candidates(det, self._grasp_others(det))) and not self._grasp_cands(det, it)
+
+    def loadable(self, bb) -> list:
+        """可上料的取料區紅色胚料（T208a：全部 `bench_red`；F004：扣除全部候選被排除者）。"""
+        if not self.ccfg.ban_fix:
+            return bb["bench_red"]
+        return [d for d in bb["bench_red"] if not self._all_banned(d)]
+
+    def raw_available(self, bb) -> bool:
+        return any(bb["tray"]) or bool(self.loadable(bb))
 
     def _free_pocket(self):
         tray = self.tray_presence()
@@ -414,6 +521,10 @@ class TaskCell(TendCell):
         if rem < JAW_ZONE:  # 閉合前指間檢查的取樣（只讀；保留最近 JAW_N 次）
             pt["jaw"] = (pt["jaw"] + [self.pt_sensor.read_jaw()])[-JAW_N:]
         if pt["n_pos"] >= PT_DEBOUNCE:
+            if self.ccfg.ban_fix:  # F004：指墊會落上的表面點（光束命中點，只讀；最多 6 點，間隙最小者優先）
+                P, D = self.pt_sensor.rays()
+                sel = [k for k in np.argsort(c) if c[k] < PT_MARGIN and np.isfinite(d[k])][:6]
+                pt["pts"] = tuple(tuple(float(v) for v in P[k] + d[k] * D[k]) for k in sel)
             j = int(np.argmin(c))
             pt["hit"] = {"t": self.t, "z_tcp": float(tcp[2]), "rem_mm": rem * 1e3, "v_tcp": v,
                          "c_mm": cmin * 1e3, "d_mm": float(d[j] * 1e3), "ray": j,
@@ -451,10 +562,17 @@ class TaskCell(TendCell):
         gr = grasp_candidates(det, self._grasp_others(det))
         if self.ccfg.pretouch and it.bad_psi:
             # 重規劃：同一位置（偵測 xy 差 < 5 mm）上次被預觸/指間檢查中止的 ψ（mod π，±10°）不再使用
+            # （F004：排除另以預觸命中表面是否仍在判定有效，見 `_ban_valid`）
+            n_geo = len(gr)
             def _bad(psi):
-                return any(np.hypot(det.xy[0] - x, det.xy[1] - y) < 0.005
-                           and abs(wrap_pi(2 * (psi - b))) < np.radians(20) for x, y, b in it.bad_psi)
-            gr = [x for x in gr if not _bad(x.psi)]
+                return any(np.hypot(det.xy[0] - b[0], det.xy[1] - b[1]) < 0.005
+                           and abs(wrap_pi(2 * (psi - b[2]))) < np.radians(20) for b in it.bad_psi)
+            gr = self._grasp_cands(det, it) if self.ccfg.ban_fix else [x for x in gr if not _bad(x.psi)]
+            if self.ccfg.ban_fix and n_geo and not gr:
+                # F004：全部候選被排除＝暫不可抓（選件已套用同一排除，正常不會走到這裡）→ 不計中止/失敗
+                self._aborted = self._ban_skip = True
+                self.ban_log.append({"t": self.t, "ev": "skip", "cls": it.cls, "body": it.body})
+                return False, 0.0
         if not gr:
             return False, 0.0
         g = gr[0]
@@ -484,7 +602,13 @@ class TaskCell(TendCell):
                     rec.update(stopped=True, stage=v["why"], cls=it.cls, body=it.body)
                     self._lin_z(Z_CLEAR, "jaw_up")
             if rec["stopped"]:
-                it.bad_psi.append((float(det.xy[0]), float(det.xy[1]), float(g.psi)))
+                ban = PsiBan(float(det.xy[0]), float(det.xy[1]), float(g.psi), float(self.t),
+                             pt.get("pts", ()), str(rec.get("stage", "")))
+                it.bad_psi.append(ban)
+                if self.ccfg.ban_fix:
+                    self.ban_log.append({"t": self.t, "ev": "add", "cls": it.cls, "body": it.body,
+                                         "psi": ban.psi, "why": ban.why, "n_pts": len(ban.pts),
+                                         "pts": [list(p) for p in ban.pts]})
                 self._aborted = True
                 return False, g.psi
         self.s.g.obj = it.body
@@ -569,12 +693,27 @@ class TaskCell(TendCell):
             self._fail(it)
 
     def _pick_failed(self, it: BenchItem):
-        """取料技能失敗的簿記：本次 `_pick_bench` 為預觸中止 → `_abort`，否則 `_fail`（T208a 原行為）。"""
-        if self._aborted:
+        """取料技能失敗的簿記：本次 `_pick_bench` 為預觸中止 → `_abort`，否則 `_fail`（T208a 原行為）。
+        F004：全部候選被排除（`_ban_skip`）→ 只標記重拍；中止或排除時結束本次 tick（`_end_tick`）。"""
+        if self.ccfg.ban_fix and self._aborted:
+            self._end_tick = True
+        if self._ban_skip:
+            self._aborted = self._ban_skip = False
+            self._dirty = True
+        elif self._aborted:
             self._aborted = False
             self._abort(it)
         else:
             self._fail(it)
+
+    def _skill_status(self, ok: bool):
+        """技能回傳值：F004 中止/排除後回 RUNNING（結束本次 tick → 下一次 tick 先重拍再決策；
+        T208a 回 FAILURE 時 Fallback 會在同一次 tick 以中止前的影像規劃下一個技能）。"""
+        if not ok and self._end_tick:
+            self._end_tick = False
+            return bt.Status.RUNNING
+        self._end_tick = False
+        return ok
 
     def sk_sort(self, bb, det) -> bool:
         t0 = self.t
@@ -604,7 +743,7 @@ class TaskCell(TendCell):
             self.dur.update("sort", tm, actual)
         self._record("sort", t0, ok, cls=det.cls, est=est, t_move=tm, t_rem0=bb["t_rem"],
                      machine0=bb["machine"])
-        return ok
+        return self._skill_status(ok)
 
     def sk_refill(self, bb, det) -> bool:
         t0 = self.t
@@ -628,7 +767,7 @@ class TaskCell(TendCell):
             self.dur.update("refill", tm, self.t - t0)
         self._record("refill", t0, ok, est=est, t_move=tm, t_rem0=bb["t_rem"], machine0=bb["machine"],
                      pocket=k)
-        return ok
+        return self._skill_status(ok)
 
     def _pick_pocket(self, k: int) -> Part | None:
         x, y = S.pocket_centers()[k]
@@ -658,8 +797,8 @@ class TaskCell(TendCell):
         k = next((i for i, v in enumerate(bb["tray"]) if v), None)
         if k is not None:
             part, src = self._pick_pocket(k), f"tray{k}"
-        elif bb["bench_red"]:
-            det = bb["bench_red"][0]
+        elif self.loadable(bb):
+            det = self.loadable(bb)[0]
             it = self._item(bb, det)
             ok, _ = self._pick_bench(det, it)
             if ok:
@@ -671,7 +810,7 @@ class TaskCell(TendCell):
             self.cc.detach()
             self._dirty = True
             self._record("load", t0, False, src=src)
-            return False
+            return self._skill_status(False)
         self._dirty = src == "bench"
         self.to_door()
         rec = self.load(part)
@@ -712,9 +851,11 @@ class TaskCell(TendCell):
     def side_capacity(self, bb) -> tuple[float, float]:
         """(W, K)：剩餘側工作總估計時間 W = Σ T̂_j（分類＋可補料），
         剩餘機台加工窗容量 K = t_rem + n_future·T_m（n_future = 尚未上料的胚料數）。"""
-        W = sum(self.est_side("sort", d)[0] for d in bb["sortable"])
+        # F004：全部候選被排除的物件暫不可抓，不計入側工作量（否則 T̂ = ∞ 使 W > K 恆成立）
+        sortable = [d for d in bb["sortable"] if not self._all_banned(d)]
+        W = sum(self.est_side("sort", d)[0] for d in sortable)
         n_free = sum(1 for v in bb["tray"] if not v)
-        W += sum(self.est_side("refill", d)[0] for d in bb["bench_red"][:n_free])
+        W += sum(self.est_side("refill", d)[0] for d in self.loadable(bb)[:n_free])
         n_future = sum(bb["tray"]) + len(bb["bench_red"])
         return float(W), float(bb["t_rem"] + n_future * self.cfg.T_m)
 
@@ -844,6 +985,7 @@ class TaskCell(TendCell):
             "cam_ms": self.cam_ms,
             "pick_release": self.pick_release,
             "pretouch": self.pretouch_log,
+            "bans": self.ban_log,
             "release_purges": list(self.s.g.release_fix.log) if self.s.g.release_fix is not None else [],
             "torque_util": max((r.get("torque_ratio", 0.0) for r in mv), default=0.0),
             "errors": [m.get("error") for m in self.motion_log if m.get("error")],
@@ -875,7 +1017,7 @@ def build_tree(cell: TaskCell, fit_check: bool = True) -> bt.Node:
         Seq("tend_unload", [C("machine_done", lambda bb: bb["machine"] == "DONE"),
                             A("do_unload", cell.sk_unload)]),
         Seq("tend_load", [C("machine_empty", lambda bb: bb["machine"] == "EMPTY"),
-                          C("raw_available", lambda bb: any(bb["tray"]) or bool(bb["bench_red"])),
+                          C("raw_available", cell.raw_available),
                           A("do_load", cell.sk_load)]),
         Fb("side_work", [
             Seq("refill", [machine_busy,
