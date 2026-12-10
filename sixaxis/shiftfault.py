@@ -489,6 +489,10 @@ class ShiftFaultCell(ShiftCell):
         self.ex.t = self.t
         self.cc.set_movable([])
         self._dirty = True
+        # QA 2026-12-10：已升級但介入後仍可能在 R 的死結件 → 自介入結束重新計時（`ShiftCell._check_deadlock`）
+        for it in self.items:
+            if getattr(it, "dl_escalated", False) and getattr(it, "dl_since", None) is not None:
+                it.dl_rearm = self.t
         rec["t1"] = self.t - self.t0
         self.interventions.append(rec)
         self._record("intervene", t_start, True, causes=",".join(causes))

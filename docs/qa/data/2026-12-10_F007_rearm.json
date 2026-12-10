@@ -1,0 +1,185 @@
+{
+ "script": "scripts/qa_t8_rearm.py 400",
+ "numpy": "2.5.3",
+ "before_770cec4": {
+  "placements": [
+   [
+    "red",
+    [
+     0.476,
+     0.5069
+    ],
+    0.0
+   ],
+   [
+    "red",
+    [
+     0.476,
+     0.393
+    ],
+    0.0
+   ]
+  ],
+  "operator": [
+   [
+    "grasp_deadlock",
+    66.809
+   ]
+  ],
+  "removed": [
+   [
+    "red",
+    "grasp_deadlock",
+    156.809,
+    [
+     0.476,
+     0.5069
+    ]
+   ]
+  ],
+  "deadlocks": [
+   {
+    "t": 6.909000000000642,
+    "ev": "enter",
+    "cls": "red",
+    "body": 68,
+    "kind": "static"
+   },
+   {
+    "t": 6.909000000000642,
+    "ev": "enter",
+    "cls": "red",
+    "body": 69,
+    "kind": "static"
+   },
+   {
+    "t": 67.40899999995781,
+    "ev": "escalate"
+   }
+  ],
+  "final_audit": {
+   "normal": 2,
+   "abnormal": [
+    {
+     "body": 69,
+     "cls": "red",
+     "why": "deadlock",
+     "pos": [
+      0.476,
+      0.393,
+      0.1249899363375346
+     ]
+    }
+   ]
+  },
+  "sorted": 0,
+  "wall": 170.5914762020111
+ },
+ "after_fix": {
+  "T_shift": 400.0,
+  "placements": [
+   [
+    "red",
+    [
+     0.476,
+     0.5069
+    ],
+    0.0
+   ],
+   [
+    "red",
+    [
+     0.476,
+     0.393
+    ],
+    0.0
+   ]
+  ],
+  "operator": [
+   [
+    "grasp_deadlock",
+    66.809
+   ],
+   [
+    "grasp_deadlock",
+    217.209
+   ]
+  ],
+  "removed": [
+   [
+    "red",
+    "grasp_deadlock",
+    156.809,
+    [
+     0.476,
+     0.5069
+    ]
+   ],
+   [
+    "red",
+    "grasp_deadlock",
+    307.209,
+    [
+     0.476,
+     0.393
+    ]
+   ]
+  ],
+  "interventions": [
+   {
+    "t0": 66.80899999995782,
+    "D": 90.0,
+    "causes": [
+     "grasp_deadlock"
+    ],
+    "t1": 157.20900000038947
+   },
+   {
+    "t0": 217.20900000067596,
+    "D": 90.0,
+    "causes": [
+     "grasp_deadlock"
+    ],
+    "t1": 307.50899999962604
+   }
+  ],
+  "deadlocks": [
+   {
+    "t": 6.909000000000642,
+    "ev": "enter",
+    "cls": "red",
+    "body": 68,
+    "kind": "static"
+   },
+   {
+    "t": 6.909000000000642,
+    "ev": "enter",
+    "cls": "red",
+    "body": 69,
+    "kind": "static"
+   },
+   {
+    "t": 67.40899999995781,
+    "ev": "escalate"
+   },
+   {
+    "t": 217.80900000067595,
+    "ev": "escalate"
+   }
+  ],
+  "final_audit": {
+   "normal": 2,
+   "abnormal": []
+  },
+  "sorted": 0,
+  "wall": 164.51191878318787
+ },
+ "fix_bench_regression": {
+  "note": "修正後重跑 F007 試驗台 A/B/D（F007 開）與 data/2026-12-10_F007.json 比對（wall/numpy 除外）的差異清單",
+  "diff": {
+   "A_on": [],
+   "B_on": [],
+   "D_on": []
+  }
+ }
+}

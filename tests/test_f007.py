@@ -209,3 +209,33 @@ def test_no_deadlock_shift_bitwise_identical():
     assert a["fin_times"] == b["fin_times"]
     assert a["sorted"] == b["sorted"] and a["t_end"] == b["t_end"]
     assert not any(e["ev"] == "enter" for e in a["deadlocks"])
+
+TWO_STATIC = [("red", (0.476, 0.5069), 0.0), ("red", (0.476, 0.3930), 0.0)]
+
+
+def test_rearm_after_intervention(monkeypatch):
+    """兩件各自被護欄＋擋料板卡住（static、互不阻擋，釋放數皆 0）：第一次升級只移走建議件，
+    另一件仍在 R → 人員介入結束後重新計時，> DL_ESC 再升級一次
+    （QA 2026-12-10：修正前已升級旗標不重設 → 永不再升級，只在班末稽核標 deadlock）。
+    縮短 DL_ESC 與人員時間以加速（邏輯與時間常數無關）。"""
+    import sixaxis.shift as SH
+    import sixaxis.shiftfault as SF
+    from sixaxis.shiftfault import OperatorModel, belt_cell
+
+    monkeypatch.setattr(SH, "DL_ESC", 8.0)
+    monkeypatch.setattr(SF, "DL_ESC", 8.0)
+    c = belt_cell(TWO_STATIC, T_shift=60.0, deadlock_fix=True)
+    c.fcfg.operator = OperatorModel(t_response=4.0, t_fix_default=2.0)
+    try:
+        m = c.run()
+    finally:
+        c.close()
+    calls = [o for o in m["operator"] if o["why"] == "grasp_deadlock"]
+    assert len(calls) == 2
+    assert len(calls[0]["members"]) == 2 and calls[0]["freed"] == 0
+    assert [x["kind"] for x in calls[1]["members"]] == ["static"]
+    assert calls[0]["remove"]["body"] != calls[1]["remove"]["body"]
+    assert [(r["cls"], r["why"]) for r in m["removed"]] == [("red", "grasp_deadlock")] * 2
+    iv1_end = m["interventions"][0]["t1"] + m["t0"]
+    assert calls[1]["t"] - iv1_end == pytest.approx(8.0, abs=1.0)  # 從第一次介入結束重新計時
+    assert m["final_audit"]["abnormal"] == []

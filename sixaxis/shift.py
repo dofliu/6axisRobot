@@ -494,7 +494,11 @@ class ShiftCell(GuardCell):
         """閉包分析（`deadlock.analyse`：可取＝`_dl_targets`，其餘偵測＝不可取障礙）。
         物件在 R 中的計時只在它被評估時更新：評估為不在 R → 歸零；暫時沒被評估（影像間隔太短判不出靜止、
         被遮擋）→ 保留。任一 R 成員連續 > DL_ESC 且本期間未升級 → 呼叫人員一次
-        （列出全部 R 成員與建議移走者）。"""
+        （列出全部 R 成員與建議移走者）。
+        QA 2026-12-10：人員一次只移走建議件；介入結束後仍在 R 的已升級成員
+        （例：兩件各自被護欄卡住、釋放數皆 0）由 `ShiftFaultCell` 設 `dl_rearm`＝介入結束時刻，
+        自該時刻再連續 > DL_ESC 即再升級（修正前已升級旗標不重設 → 永不再升級，只在班末稽核標 deadlock）。
+        `dl_since`/`dl_escalated` 與事件紀錄不變（離開 R 的 dur 照舊自進入起算）。"""
         tg = self._dl_targets(bb)
         key = (id(self.dets), tuple(id(d) for d, _ in tg))
         if self._dl_cache is None or self._dl_cache[0] != key:
@@ -507,21 +511,27 @@ class ShiftCell(GuardCell):
             since = getattr(it, "dl_since", None)
             if id(d) in inR:
                 if since is None:
-                    it.dl_since, it.dl_escalated = self.t, False
+                    it.dl_since, it.dl_escalated, it.dl_rearm = self.t, False, None
                     self.dl_log.append({"t": self.t, "ev": "enter", "cls": it.cls, "body": it.body,
                                         "kind": a.status[id(d)], "xy": [float(v) for v in d.xy]})
             elif since is not None:
                 self.dl_log.append({"t": self.t, "ev": "exit", "cls": it.cls, "body": it.body,
                                     "dur": self.t - since,
                                     "escalated": bool(getattr(it, "dl_escalated", False))})
-                it.dl_since, it.dl_escalated = None, False
-        due = [it for d, it in tg if id(d) in inR and self.t - it.dl_since > DL_ESC
-               and not it.dl_escalated]
+                it.dl_since, it.dl_escalated, it.dl_rearm = None, False, None
+
+        def _due(it):
+            if not it.dl_escalated:
+                return self.t - it.dl_since > DL_ESC
+            rearm = getattr(it, "dl_rearm", None)
+            return rearm is not None and self.t - rearm > DL_ESC
+
+        due = [it for d, it in tg if id(d) in inR and _due(it)]
         if not due:
             return
         mem = [(d, it) for d, it in tg if id(d) in inR]
         for _, it in mem:
-            it.dl_escalated = True
+            it.dl_escalated, it.dl_rearm = True, None
         sg = a.suggest
         s_it = next((it for d, it in mem if d is sg), None)
         info = {"members": [{"cls": it.cls, "body": it.body, "xy": [float(v) for v in d.xy],
