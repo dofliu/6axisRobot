@@ -206,6 +206,8 @@ class Executor:
             tool_pose([PED_X, 0, 0.25]), Q_REF)[0]
         self.t = 0.0
         self.holding = False
+        # T306：速度覆寫（路徑參數時間縮放 τ̇ = α ∈ [0, 1]）；None＝原本逐步播放（逐位元不變）
+        self.override = None
 
     # --- 運動學輔助
     def tcp_of(self, q) -> np.ndarray:
@@ -224,6 +226,8 @@ class Executor:
             self.t += T
             self.q = q_end
             return {"tcp_err_mm": 0.0}
+        if self.override is not None:
+            return self._play_scaled(i, c, traj, T, q_end)
         n = int(round(T / sc.dt))
         t = np.arange(1, n + 1) * sc.dt
         q, qd, qdd = traj(t)
@@ -236,6 +240,38 @@ class Executor:
                     raise CommandError(i, c["cmd"], "COLLISION", f"手臂與 {hit} 接觸（t={sc.t:.3f}s）")
             if self.frame_cb and k % self.cb_every == 0:
                 self.frame_cb(sc)
+        sc._hold(q_end)
+        self.t = sc.t
+        self.q = q_end
+        act = sc.sim.get_state()[0]
+        return {"tcp_err_mm": float(np.linalg.norm(self.tcp_of(act) - self.tcp_of(q_end)) * 1e3)}
+
+    def _play_scaled(self, i, c, traj, T, q_end):
+        """T306 速度覆寫播放：路徑參數 τ 以 τ̇ = α(t) 前進（α 由 `override` 在每個子步更新），
+        參考軌跡 q(τ)、q̇ = q'(τ)·α、q̈ = q''(τ)·α² + q'(τ)·α̇（路徑一致的時間縮放，Hollerbach 1984）。
+        路徑（關節/TCP 幾何軌跡）不變，只改變沿路徑的速度；α = 0 時停在路徑上（零速度設定點）。"""
+        sc = self.scene
+        ov = self.override
+        ov.begin_motion(traj, T)
+        tau, k = 0.0, 0
+        try:
+            while tau < T - 1e-12:
+                a, ad = ov.alpha, ov.alpha_dot
+                tau1 = min(tau + a * sc.dt, T)
+                q, qd, qdd = (np.asarray(x)[0] for x in traj(np.array([tau1])))
+                sc._hold(q, qd * a, qdd * (a * a) + qd * ad)
+                ov.tau = tau1
+                sc.step()
+                k += 1
+                if k % 50 == 49 and self.collision_check:
+                    hit = sc.wc.arm_collisions()
+                    if hit:
+                        raise CommandError(i, c["cmd"], "COLLISION", f"手臂與 {hit} 接觸（t={sc.t:.3f}s）")
+                if self.frame_cb and k % self.cb_every == 0:
+                    self.frame_cb(sc)
+                tau = tau1
+        finally:
+            ov.end_motion()
         sc._hold(q_end)
         self.t = sc.t
         self.q = q_end
