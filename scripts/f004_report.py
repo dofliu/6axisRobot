@@ -73,7 +73,7 @@ def job(j):
         from sixaxis.shiftfault import FaultConfig, ShiftFaultCell
 
         rate = {"r10": 10.0, "r20": 20.0}[name]
-        c = ShiftFaultCell(scfg=ShiftConfig(seed=seed, T_a=15.0, T_shift=1800.0, ban_fix=f4),
+        c = ShiftFaultCell(scfg=ShiftConfig(seed=seed, T_a=15.0, T_shift=1800.0, ban_fix=f4, seg_fix=False),
                            fcfg=FaultConfig(rate_h=rate))
         try:
             m = c.run()
@@ -91,9 +91,9 @@ def job(j):
         base = name.split(":")[-1]
         if kind == "t304" or base.startswith("P"):
             m = run_order(T304_PROGS[base], seed=seed, n_tray=3, T_m=15.0, faults=[CellFault("move", nth=nth)],
-                          f003=False, f004=f4, f005=False)
+                          f003=False, f004=f4, f005=False, f006=False)
         else:
-            m = run_guard_cell(seed, "move", guard=True, f003=False, f004=f4, f005=False)
+            m = run_guard_cell(seed, "move", guard=True, f003=False, f004=f4, f005=False, f006=False)
         m = _slim_cell(m)
     m.update(kind=kind, name=name, seed=seed, nth=nth, f004=f4, wall=time.time() - w, numpy=np.__version__)
     CACHE.mkdir(parents=True, exist_ok=True)
@@ -260,7 +260,7 @@ def cf_job(mode: str) -> dict:
                                       "pick_release": self.pick_release[-1] if self.pick_release else None})
             return r
 
-    c = CF(scfg=ShiftConfig(seed=1, T_a=15.0, T_shift=200.0, ban_fix=False), fcfg=FaultConfig(rate_h=20.0))
+    c = CF(scfg=ShiftConfig(seed=1, T_a=15.0, T_shift=200.0, ban_fix=False, seg_fix=False), fcfg=FaultConfig(rate_h=20.0))
     inner = c.s.wc.pre_step
 
     def hook():

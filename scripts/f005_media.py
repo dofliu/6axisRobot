@@ -64,7 +64,7 @@ def episode(a):
     win = (t_f - 1.0, t_f + 9.0)
     xy = ((flt["from"][0] + 0.48) / 2, (flt["from"][1] + 0.11) / 2)  # 推移起點與治具之間
     cfg = CellConfig(policy="bt", seed=seed, T_m=15.0, t_limit=300.0, low_release=True, pretouch=True,
-                     release_fix=True, ban_fix=True)
+                     release_fix=True, ban_fix=True, seg_fix=False)
     cell = GuardCell(ccfg=cfg, gcfg=GuardConfig(guard=True, recount=True, jam_detect=True),
                      inject=tuple(scenarios(seed)["move"]), inject_static=f5)
     s = cell.s

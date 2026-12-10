@@ -27,7 +27,7 @@ OUT = Path(__file__).resolve().parents[1] / "docs" / "qa" / "data" / "2026-12-07
 def main(n: int = 100):
     rows = {}
     for seed in range(1, n + 1):
-        c = OrderCell(ccfg=CellConfig(policy="bt", seed=seed, T_m=R4.T_M, n_tray=R4.N_TRAY, t_limit=600.0),
+        c = OrderCell(ccfg=CellConfig(policy="bt", seed=seed, T_m=R4.T_M, n_tray=R4.N_TRAY, t_limit=600.0, seg_fix=False),
                       gcfg=GuardConfig(guard=True), inject=(), program=R4.PROGS["P1"])
         try:
             bb = {}

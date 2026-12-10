@@ -186,6 +186,8 @@ class ShiftConfig:
     # F004：預觸排除以命中表面為證據失效＋選件一致＋中止後結束 tick（CellConfig.ban_fix）；
     # False＝T305b 報告當時
     ban_fix: bool = True
+    # F006：輸送帶末端相機感知分層（CellConfig.seg_fix）；False＝F005 以前（T305a/T305b/F004 報告）
+    seg_fix: bool = True
 
 
 @dataclass
@@ -197,7 +199,8 @@ class ShiftCell(GuardCell):
         sc = self.scfg
         self.ccfg = CellConfig(policy="bt", seed=sc.seed, T_m=sc.T_m, n_tray=sc.n_tray, mix=(),
                                t_limit=sc.T_shift + 300.0, rrt_time=sc.rrt_time, low_release=sc.low_release,
-                               pretouch=sc.pretouch, release_fix=sc.release_fix, ban_fix=sc.ban_fix)
+                               pretouch=sc.pretouch, release_fix=sc.release_fix, ban_fix=sc.ban_fix,
+                               seg_fix=sc.seg_fix)
         self.gcfg.jam_detect = sc.jam_detect
         super().__post_init__()
         s = self.s
@@ -215,7 +218,7 @@ class ShiftCell(GuardCell):
         self.cc.set_movable = lambda boxes: cc_set(list(boxes) + self._pallet_boxes())
         # 輸送帶末端相機（取代取料區相機；背景＝空帶）
         self.cam = OverheadCamera(eye=BELT_CAM_EYE, target=BELT_CAM_TARGET, fov=BELT_CAM_FOV,
-                                  size=BELT_CAM_SIZE, roi=BELT_ROI, roi_margin=0.0)
+                                  size=BELT_CAM_SIZE, roi=BELT_ROI, roi_margin=0.0, segment=sc.seg_fix)
         self.cam.calibrate(cid)
         # 狀態
         self.schedule = arrival_schedule(sc.seed, sc.T_shift, sc.T_a, sc.jitter, sc.mix)

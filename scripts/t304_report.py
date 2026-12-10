@@ -210,15 +210,15 @@ def job(a):
 
     kind, name, seed, extra = a
     if kind == "nominal":
-        m = run_order(PROGS[name], seed=seed, n_tray=N_TRAY, T_m=T_M, f001=F001, f002=F002, f003=F003)
+        m = run_order(PROGS[name], seed=seed, n_tray=N_TRAY, T_m=T_M, f001=F001, f002=F002, f003=F003, f006=False)
     elif kind == "reject":
-        m = run_order(REJECT[name][0], seed=seed, n_tray=N_TRAY, T_m=T_M, f001=F001, f002=F002, f003=F003)
+        m = run_order(REJECT[name][0], seed=seed, n_tray=N_TRAY, T_m=T_M, f001=F001, f002=F002, f003=F003, f006=False)
         m["expect_code"] = REJECT[name][1]
     else:
         fk, nth = extra
         base = fk.replace("_tr", "")
         m = run_order(PROGS[name], seed=seed, n_tray=N_TRAY, T_m=T_M, faults=[CellFault(base, nth=nth)],
-                      f001=F001, f002=F002, f003=F003, f005=False)
+                      f001=F001, f002=F002, f003=F003, f005=False, f006=False)
         m["fault"], m["nth"] = fk, nth
     m["name"], m["kind"] = name, kind
     return _slim(m)

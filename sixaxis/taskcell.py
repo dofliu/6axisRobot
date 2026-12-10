@@ -232,6 +232,10 @@ class CellConfig:
     # （下一次 tick 先重拍再決策，不以中止前的影像規劃下一個技能）。
     # 只在發生過預觸中止的物件上有作用：無中止的回合逐位元相同；False＝F002/F003/T305b 報告當時的行為
     ban_fix: bool = True
+    # F006：俯視相機感知分層（`OverheadCamera.segment`，`sixaxis/segment.py`）——前景連通區含多個水平頂面核心／
+    # 頂面大於單一零件／有輪廓外的未解釋區域時，分割成各零件偵測或標為「含未知零件」的障礙（不一致偵測）。
+    # 未觸發合併判別的影像偵測結果逐位元相同；False＝F005 以前各報告的偵測
+    seg_fix: bool = True
 
 
 @dataclass
@@ -267,7 +271,7 @@ class TaskCell(TendCell):
         self.cc.close()
         static = [b for b in workcell_boxes() if b.name != "cube"] + machine_boxes("both") + bin_boxes()
         self.cc = CollisionChecker(static)
-        self.cam = OverheadCamera()
+        self.cam = OverheadCamera(segment=c.seg_fix)
         self.cam.calibrate(s.cid)
         # 取料區散置
         self.items: list[BenchItem] = []

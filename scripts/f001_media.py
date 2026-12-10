@@ -94,7 +94,7 @@ def controlled(low: bool):
     from sixaxis.sorting import CLASSES, grasp_candidates
     from sixaxis.taskcell import CellConfig, TaskCell, lowest_offset
 
-    c = TaskCell(ccfg=CellConfig(policy="bt", seed=1, T_m=15.0, t_limit=300.0, low_release=low, pretouch=False, release_fix=False))
+    c = TaskCell(ccfg=CellConfig(policy="bt", seed=1, T_m=15.0, t_limit=300.0, low_release=low, pretouch=False, release_fix=False, seg_fix=False))
     s = c.s
     bb: dict = {}
     c.observe(bb)
@@ -180,14 +180,14 @@ def real_case(case: dict, low: bool, window: tuple, xy: tuple):
 
         progs = {"P1": "把紅色物件放到料箱 A，然後幫 CNC 上料 3 件", "P7": "Sort all objects while machining 4 parts"}
         cell = OrderCell(ccfg=CellConfig(policy="bt", seed=case["seed"], T_m=15.0, n_tray=3, t_limit=600.0,
-                                         low_release=low, pretouch=False, release_fix=False),
+                                         low_release=low, pretouch=False, release_fix=False, seg_fix=False),
                          gcfg=GuardConfig(guard=True, recount=low, jam_detect=False), inject=(CellFault("move", nth=case["nth"]),),
                          program=progs[case["name"]], inject_static=False)
     else:
         from sixaxis.guard import scenarios
 
         cell = GuardCell(ccfg=CellConfig(policy="bt", seed=case["seed"], T_m=15.0, t_limit=300.0, low_release=low,
-                                         pretouch=False, release_fix=False),
+                                         pretouch=False, release_fix=False, seg_fix=False),
                          gcfg=GuardConfig(guard=True, recount=low, jam_detect=False), inject=tuple(scenarios(case["seed"])["move"]),
                          inject_static=False)
     s = cell.s

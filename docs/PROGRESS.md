@@ -1210,3 +1210,23 @@
 - 媒體：docs/media/2026-12-10_F005.mp4/.gif（seed 61、51 舊/新注入器上下並排），以及 `_{key_s61_eject,key_s61_after,key_s51_eject,key_s51_after,key_s61_old_end,key_s61_new_end,key_s51_old_end,key_s51_new_end,eject,geom,clearance,camera,joint_curves}.png`，新增二進位 ≈ 4.8 MB。
 - Repo：.git 432 MB、models 104 MB、docs/media 241 MB（提交前）。
 - 下一步：F006（相機合併偵測的感知分層），之後 T306 人機協作安全。
+
+## 2026-12-10（台北 08:37 排程，開發執行）｜F006 修正：俯視相機把相鄰零件合併成一個偵測（感知分層）（完成 [x]；新增 F007）
+- 依時段規則（08 時）為開發執行；ROADMAP 無 `[~]`，第一個待辦為 F006（F005 插入，排在 T306 前）。
+- 新容器重新安裝依賴：torch 2.15.0+cpu、其餘 requirements（numpy 保持容器預裝 2.5.3，與 F002–F005 報告相同）、pybullet 3.2.7 `--no-build-isolation` 編譯；基準 pytest 587 passed（1117 s）。
+- 實作：
+  - `sixaxis/segment.py`：水平頂面核心（3×3 高度極差 ≤ 0.5 mm、≥ 400 px、σ ≤ 1.5 mm）＋合併判別 cores（≥ 2 核心或唯一核心低於頂面帶：凸體朝上的水平面必在最高處）／oversize（頂面高度合類別且凸包面積 > 1.5 × 類別頂面；單件上限 1.17）／residual（一致偵測輪廓∪與頂面帶平滑相連表面的凸包之外 ≥ 150 px、最遠 ≥ 25 mm）→ 核心長回頂面成零件偵測（split）、同類貼合 2-means 二分須合類別尺寸 ±4 mm（split2）、像素依俯視輪廓半平面距離歸屬（色度/像素數）、未解釋區域 → `source="unknown"`、consistent=False 障礙；手臂遮擋 > 50 px 的影像不分割、經手臂像素相連的同高核心合併。
+  - `OverheadCamera(segment=)`、`detect` = `capture` + `detect_image(..., segment=)`、`Detection.source`；`CellConfig.seg_fix`/`ShiftConfig.seg_fix`（預設開）、`run_guard_cell/run_order(f006=)`；`OrderCell.check_blocking` 不把未知障礙當取物目標。
+  - 受控試驗台 `segment.PairBench`（工作站＋兩相機、零件以精確俯視間隙擺放不推進模擬、`pair_offset`）。
+  - 舊偵測固定：25 個既有報告/媒體腳本 48 處（t208a/t208d/t304/t305a/t305b/f001–f005/qa_t6/qa_t7/qa_t304）、`test_f003` seed 51、`test_f004` seed 51 與 170 s 迴歸重播。
+  - 開發中依受控試驗修正三次判別（皆在回合重跑之前定案，之前的部分重跑作廢）：oversize 的「邊長 +8 mm」把側躺藍柱誤判 → 只留面積判據；residual 10 mm 門檻在傾斜 5–10° 單件誤觸發 12/48 → 25 mm＋平滑相連表面；傾斜鄰件比直立件高時直立件被藏（2/28）→ 「唯一核心低於頂面帶」。回合重跑第一版發現手臂橫過頂面切出兩核心（T304 P1/P7 s73，影像本會被丟棄）→ 遮擋影像不分割。
+- 評估 `scripts/f006_report.py`（受控 1068 組 41 s／4 行程；回合 80＋班次 3＋驗證 2 ≈ 45 分鐘／4 行程，與 pytest 並行）：
+  - 受控：成對 720 組合併 384；合併影像中零件找到 舊 178/768（23.2 %）→ F006 762/768（99.2 %，Wilson [98.3, 99.6] %），覆蓋 768/768，誤差中位 0.49、最大 0.78 mm；未合併 336/336 逐位元相同；單件 180 張（直立/傾斜 5–20°/側躺）觸發 0；側躺鄰件 45/45、傾斜鄰件 20/28 找到（其餘覆蓋）、三件成團 178/180。合併率 1 mm 內 ≈ 100 %、3 mm ≈ 36 %、6 mm 2–9 %。
+  - F005 回合集：T208d 54/56 → 55/56、T304 22/24 → 23/24（P1 s37 照舊正確拒絕）；變化 4 回合：T304 P7 s61 escalated → success（F006 先分類綠柱）、T208d 92 escalated → success、T208d 76 與 T304 P7 s38 維持成功；無合併 75/75 與 F005 JSON 逐位元相同；b/c 0/2；`f006=False` 重跑 P7 s61、T208d 76 與 F005 JSON 2/2 逐位元相同。唯一失敗 T208d 77（注入假象造成兩藍柱貼合 → 未知障礙 → unverified_remaining，兩臂相同）。
+  - 普查 1255 張（遮擋 89 張不分割）：真值合併連通區 178、判別觸發 178/178、零件找到 舊 173/357（48.5 %）→ 351/357（98.3 %）、覆蓋 357/357、誤分割 0、有變化的影像＝觸發的 178 張。
+  - T305b λ_f = 20：seed 2/3 與 F004/F005 相同；**seed 1**：0 人員呼叫（舊 `pretouch_blocked`）、停機 0（舊 90.4 s）、報廢 0（舊 1）、成品 37（舊 35）——但藍#68 與紅#75（間隙 2.43 mm，紅件另一側護欄、前方擋料板）互相擋住所有抓取角，兩件「幾何上無候選」，ShiftCell「無事可做＝等待」不升級 → 靜默滯留（全長重播驗證：154.8 s 起 170 張影像 168 張含此對、最後 1774.4 s，班末 1805.7 s 兩件仍在原位未完成）→ **新增 F007**（ROADMAP，排在 T306 前；T306 相依加 F007）。
+- 測試：新增 `tests/test_f006.py` 17 項（核心/手臂合併、半平面距離、oversize、二分、渲染受控 4 組 × 8 方向、同類貼合、單件與傾斜不觸發、側躺/傾斜鄰件、旗標、T304 P7 s61 場景）；全套 **604 passed**（1313 s，與評估並行）；`ruff check` 通過。
+- 報告：docs/test-reports/2026-12-10_F006.md；資料：data/2026-12-10_F006{,_demo,_gallery}.json（逐回合快取 data/f006_runs/ 不入庫）。
+- 媒體：docs/media/2026-12-10_F006.mp4/.gif（P7 s61、T305b seed 1 × 新舊，含相機偵測輪廓），`_{key_p7_camera,key_p7_end,key_shift_camera,key_shift_end,gallery,control,census,joint_curves}.png`，新增二進位 ≈ 3.5 MB。
+- Repo：.git 437 MB、models 104 MB、docs/media 241 MB（提交前）。
+- 下一步：F007（班次中抓取幾何互相阻擋的偵測與升級），之後 T306 人機協作安全。

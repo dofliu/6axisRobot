@@ -68,10 +68,10 @@ def job(c: dict) -> dict:
     from sixaxis.taskcell import CellConfig
 
     if c["kind"] == "t208d":
-        cell = GuardCell(ccfg=CellConfig(policy="bt", seed=c["seed"], T_m=15.0, t_limit=1.0),
+        cell = GuardCell(ccfg=CellConfig(policy="bt", seed=c["seed"], T_m=15.0, t_limit=1.0, seg_fix=False),
                          gcfg=GuardConfig(guard=True), inject=tuple(scenarios(c["seed"])["move"]))
     else:
-        cell = OrderCell(ccfg=CellConfig(policy="bt", seed=c["seed"], T_m=15.0, n_tray=3, t_limit=1.0),
+        cell = OrderCell(ccfg=CellConfig(policy="bt", seed=c["seed"], T_m=15.0, n_tray=3, t_limit=1.0, seg_fix=False),
                          gcfg=GuardConfig(guard=True), inject=(), program=T304_PROGS[c["name"]])
     try:
         cid = cell.s.cid

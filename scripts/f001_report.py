@@ -82,12 +82,12 @@ def job(a):
         from sixaxis.ordercell import run_order
 
         m = run_order(T304_PROGS[name], seed=seed, n_tray=3, T_m=15.0, faults=[CellFault("move", nth=nth)],
-                      f001=lr, f002=False, f003=False, f005=False)
+                      f001=lr, f002=False, f003=False, f005=False, f006=False)
     else:
         from sixaxis.guard import run_guard_cell
 
         m = run_guard_cell(seed, "nominal" if kind == "nominal" else "move", guard=True, f001=lr, f002=False, f003=False,
-                           f005=False)
+                           f005=False, f006=False)
     s = _slim(m)
     s.update(kind=kind, name=name, seed=seed, nth=nth, low_release=lr, wall=time.time() - w)
     return s
@@ -144,7 +144,7 @@ def repro_job(a):
     from sixaxis.guard import run_guard_cell
 
     sc, seed, lr = a
-    m = run_guard_cell(seed, sc, guard=True, f001=lr, f002=False, f003=False, f005=False)
+    m = run_guard_cell(seed, sc, guard=True, f001=lr, f002=False, f003=False, f005=False, f006=False)
     return {"scenario": sc, "seed": seed, "low_release": lr, "outcome": m["outcome"], "makespan": m["makespan"],
             "skills": [(r["action"], bool(r["ok"]), r["t0"], r["t1"]) for r in m["skills"]],
             "alarms": [a["kind"] for a in m["alarms"]], "n_correct": m["n_correct"]}

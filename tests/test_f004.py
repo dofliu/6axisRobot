@@ -179,8 +179,8 @@ def test_no_ban_episode_identical_to_f003():
 def test_seed51_f004_no_lock():
     """T208d 推移 seed 51（F003 情境）在 F004 預設下：補料指間拒絕後結束 tick、重拍再分類，藍柱進料箱 A、
     無反向舊點清除、無夾爪故障；排除記錄 1 筆。
-    固定 f005=False：F005 前的注入器（落點與治具重疊＝F003 情境）。"""
-    m = run_guard_cell(51, "move", guard=True, t_limit=25.0, f005=False)
+    固定 f005=False：F005 前的注入器（落點與治具重疊＝F003 情境）；f006=False：F006 前的相機。"""
+    m = run_guard_cell(51, "move", guard=True, t_limit=25.0, f005=False, f006=False)
     assert m["gripper_fault"] is None and m["release_purges"] == []
     assert [b["ev"] for b in m["bans"]] == ["add"]
     sk = [(s["action"], s["ok"]) for s in m["skills"]]
@@ -193,10 +193,12 @@ def test_seed51_f004_no_lock():
 def test_t305b_regression_replay_170s():
     """迴歸案例（T305b λ_f = 20、seed 1、前 170 s）：F002/T305b 行為在 155.6／162.7 s 兩次 0 s「無候選」失敗 →
     163.2 s pick_failed。F004：藍色件（唯一 ψ 被排除）不再被選中、無取料失敗、無人員呼叫；
-    被推移的紅色件與藍色件在相機中合併（偵測像素數 > 8000），排除因命中表面仍在而保持有效。"""
+    被推移的紅色件與藍色件在相機中合併（偵測像素數 > 8000），排除因命中表面仍在而保持有效。
+    固定 seg_fix=False：F006 前的相機（合併偵測＝F004 情境；F006 的分割見 test_f006）。"""
     from sixaxis.shiftfault import FaultConfig, ShiftFaultCell
 
-    c = ShiftFaultCell(scfg=ShiftConfig(seed=1, T_a=15.0, T_shift=170.0), fcfg=FaultConfig(rate_h=20.0))
+    c = ShiftFaultCell(scfg=ShiftConfig(seed=1, T_a=15.0, T_shift=170.0, seg_fix=False),
+                       fcfg=FaultConfig(rate_h=20.0))
     try:
         m = c.run()
         assert not any(a["kind"] == "pick_fail" for a in m["alarms"])

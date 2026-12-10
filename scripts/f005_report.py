@@ -185,7 +185,7 @@ def job(j):
         from sixaxis.shift import ShiftConfig
         from sixaxis.shiftfault import FaultConfig, ShiftFaultCell
 
-        c = ShiftFaultCell(scfg=ShiftConfig(seed=seed, T_a=15.0, T_shift=1800.0, ban_fix=True),
+        c = ShiftFaultCell(scfg=ShiftConfig(seed=seed, T_a=15.0, T_shift=1800.0, ban_fix=True, seg_fix=False),
                            fcfg=FaultConfig(rate_h=20.0))
         instrument_camera(c, log)
         try:
@@ -204,14 +204,14 @@ def job(j):
         from sixaxis.ordercell import run_order
 
         if name == "t208d-F002":
-            m = run_guard_cell(seed, "move", guard=True, f003=False, f004=False, f005=True)
+            m = run_guard_cell(seed, "move", guard=True, f003=False, f004=False, f005=True, f006=False)
         elif name == "t304-F002":
             m = run_order(T304_PROGS["P7"], seed=seed, n_tray=3, T_m=15.0, faults=[CellFault("move", nth=nth)],
-                          f003=False, f004=False, f005=True)
+                          f003=False, f004=False, f005=True, f006=False)
         elif name == "t208d-F001":
-            m = run_guard_cell(seed, "move", guard=True, f001=True, f002=False, f003=False, f004=False, f005=True)
+            m = run_guard_cell(seed, "move", guard=True, f001=True, f002=False, f003=False, f004=False, f005=True, f006=False)
         else:  # t208d-F003
-            m = run_guard_cell(seed, "move", guard=True, f003=True, f004=False, f005=True)
+            m = run_guard_cell(seed, "move", guard=True, f003=True, f004=False, f005=True, f006=False)
         m = _slim_cell(m)
     else:
         from sixaxis.guard import CellFault, GuardCell, GuardConfig, scenarios
@@ -221,12 +221,12 @@ def job(j):
         gcfg = GuardConfig(guard=True, recount=True, jam_detect=True)
         if kind == "t304":  # = run_order 預設（F001–F004 開）
             cfg = CellConfig(policy="bt", seed=seed, T_m=15.0, n_tray=3, t_limit=600.0, low_release=True,
-                             pretouch=True, release_fix=True, ban_fix=True)
+                             pretouch=True, release_fix=True, ban_fix=True, seg_fix=False)
             c = OrderCell(ccfg=cfg, gcfg=gcfg, inject=(CellFault("move", nth=nth),), program=T304_PROGS[name],
                           inject_static=f5)
         else:  # = run_guard_cell 預設
             cfg = CellConfig(policy="bt", seed=seed, T_m=15.0, t_limit=300.0, low_release=True, pretouch=True,
-                             release_fix=True, ban_fix=True)
+                             release_fix=True, ban_fix=True, seg_fix=False)
             c = GuardCell(ccfg=cfg, gcfg=gcfg, inject=tuple(scenarios(seed)["move"]), inject_static=f5)
         instrument_camera(c, log)
         try:
@@ -270,10 +270,10 @@ def geom_job(c: dict) -> dict:
     from sixaxis.taskcell import CellConfig
 
     if c["kind"] == "t208d":
-        cell = GuardCell(ccfg=CellConfig(policy="bt", seed=c["seed"], T_m=15.0, t_limit=1.0),
+        cell = GuardCell(ccfg=CellConfig(policy="bt", seed=c["seed"], T_m=15.0, t_limit=1.0, seg_fix=False),
                          gcfg=GuardConfig(guard=True), inject=tuple(scenarios(c["seed"])["move"]))
     else:
-        cell = OrderCell(ccfg=CellConfig(policy="bt", seed=c["seed"], T_m=15.0, n_tray=3, t_limit=1.0),
+        cell = OrderCell(ccfg=CellConfig(policy="bt", seed=c["seed"], T_m=15.0, n_tray=3, t_limit=1.0, seg_fix=False),
                          gcfg=GuardConfig(guard=True), inject=(), program=T304_PROGS[c["name"]])
     try:
         cid = cell.s.cid

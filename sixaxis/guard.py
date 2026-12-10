@@ -948,18 +948,20 @@ def scenarios(seed: int | None = None) -> dict[str, list[CellFault]]:
 
 def run_guard_cell(seed: int, scenario: str = "nominal", guard: bool = True, T_m: float = 15.0,
                    t_limit: float = 300.0, f001: bool = True, f002: bool = True, f003: bool = True,
-                   release_fix: bool | None = None, f004: bool = True, f005: bool = True, **kw) -> dict:
+                   release_fix: bool | None = None, f004: bool = True, f005: bool = True, f006: bool = True,
+                   **kw) -> dict:
     """f001：F001 修正（`CellConfig.low_release` 置中失敗放回＋`GuardConfig.recount` 取料失敗後清點）；
     False＝T208d 報告當時的行為。f002：F002 預觸防護下降（`CellConfig.pretouch`）；False＝F001 時的行為。
     f003：F003 鬆爪接觸修正（`CellConfig.release_fix`）＋未張開原因判別（`GuardConfig.jam_detect`）；
     False＝F002 時的行為。release_fix 給定時單獨覆寫接觸修正（例如舊接觸模型＋新判別）。
     f004：F004 預觸排除以命中表面為證據失效＋選件一致＋中止後結束 tick（`CellConfig.ban_fix`）；
     False＝F003 時的行為。f005：推移注入器落點的靜態體間隙檢查（`GuardCell.inject_static`，屬測試平台而非
-    機器人行為）；False＝T208d～F004 報告的注入器（無重疊落點的回合兩者逐位元相同）。"""
+    機器人行為）；False＝T208d～F004 報告的注入器（無重疊落點的回合兩者逐位元相同）。
+    f006：俯視相機感知分層（`CellConfig.seg_fix`）；False＝F005 以前的偵測（無合併影像的回合逐位元相同）。"""
     faults = tuple(scenarios(seed)[scenario])
     rf = f003 if release_fix is None else release_fix
     c = GuardCell(ccfg=CellConfig(policy="bt", seed=seed, T_m=T_m, t_limit=t_limit, low_release=f001,
-                                  pretouch=f002, release_fix=rf, ban_fix=f004),
+                                  pretouch=f002, release_fix=rf, ban_fix=f004, seg_fix=f006),
                   gcfg=GuardConfig(guard=guard, recount=f001, jam_detect=f003),
                   inject=faults, inject_static=f005, **kw)
     try:

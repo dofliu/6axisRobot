@@ -100,10 +100,10 @@ def job(a):
     if kind in ("t304", "t304nom") or (kind == "verify" and name.startswith("P")):
         faults = [CellFault("move", nth=nth)] if nth else []
         m = run_order(T304_PROGS[name], seed=seed, n_tray=3, T_m=15.0, faults=faults, f002=f2, f003=False, f004=False,
-                      f005=False)
+                      f005=False, f006=False)
     else:
         sc = name if kind in ("other", "verify") else ("nominal" if kind == "nominal" else "move")
-        m = run_guard_cell(seed, sc, guard=True, f002=f2, f003=False, f004=False, f005=False)
+        m = run_guard_cell(seed, sc, guard=True, f002=f2, f003=False, f004=False, f005=False, f006=False)
     s = _slim(m)
     if kind == "t304nom":
         s["skills_full"] = [(r["action"], bool(r["ok"]), r["t0"], r["t1"]) for r in m.get("skills", [])]
@@ -205,12 +205,12 @@ def probe_job(a):
         from sixaxis.ordercell import OrderCell
 
         c = OrderCell(ccfg=CellConfig(policy="bt", seed=seed, T_m=15.0, n_tray=3, t_limit=600.0, release_fix=False,
-                                      ban_fix=False),
+                                      ban_fix=False, seg_fix=False),
                       gcfg=GuardConfig(jam_detect=False), inject=(CellFault("move", nth=nth),), program=T304_PROGS[name],
                       inject_static=False)
     else:
         c = GuardCell(ccfg=CellConfig(policy="bt", seed=seed, T_m=15.0, t_limit=300.0, release_fix=False,
-                                      ban_fix=False),
+                                      ban_fix=False, seg_fix=False),
                       gcfg=GuardConfig(jam_detect=False),
                       inject=tuple(scenarios(seed)["move"]), inject_static=False)
     out = {}

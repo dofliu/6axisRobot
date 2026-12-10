@@ -1,0 +1,268 @@
+[
+ {
+  "case": "red cube 0.5 mm from blue block",
+  "old": [
+   [
+    "blue",
+    "cc",
+    true
+   ]
+  ],
+  "new": [
+   [
+    "blue",
+    "split",
+    true
+   ],
+   [
+    "red",
+    "split",
+    true
+   ]
+  ],
+  "flags": [
+   {
+    "reason": "cores",
+    "cores": 2,
+    "far_mm": null,
+    "n_px": 13371,
+    "parts": 2,
+    "split2": 0,
+    "unknown": 0,
+    "cls": [
+     "blue",
+     "red"
+    ],
+    "src": [
+     "split",
+     "split"
+    ],
+    "label": 1
+   }
+  ]
+ },
+ {
+  "case": "blue 2 mm from green (T304 P7 s61)",
+  "old": [
+   [
+    "blue",
+    "cc",
+    true
+   ]
+  ],
+  "new": [
+   [
+    "green",
+    "split",
+    true
+   ],
+   [
+    "blue",
+    "split",
+    true
+   ]
+  ],
+  "flags": [
+   {
+    "reason": "cores",
+    "cores": 2,
+    "far_mm": null,
+    "n_px": 12549,
+    "parts": 2,
+    "split2": 0,
+    "unknown": 0,
+    "cls": [
+     "green",
+     "blue"
+    ],
+    "src": [
+     "split",
+     "split"
+    ],
+    "label": 1
+   }
+  ]
+ },
+ {
+  "case": "belt: red 2.4 mm from blue (T305b)",
+  "old": [
+   [
+    "blue",
+    "cc",
+    true
+   ]
+  ],
+  "new": [
+   [
+    "red",
+    "split",
+    true
+   ],
+   [
+    "blue",
+    "split",
+    true
+   ]
+  ],
+  "flags": [
+   {
+    "reason": "cores",
+    "cores": 2,
+    "far_mm": null,
+    "n_px": 9271,
+    "parts": 2,
+    "split2": 0,
+    "unknown": 0,
+    "cls": [
+     "red",
+     "blue"
+    ],
+    "src": [
+     "split",
+     "split"
+    ],
+    "label": 1
+   }
+  ]
+ },
+ {
+  "case": "two blue blocks 0.5 mm",
+  "old": [
+   [
+    "blue",
+    "cc",
+    false
+   ]
+  ],
+  "new": [
+   [
+    "blue",
+    "split",
+    true
+   ],
+   [
+    "blue",
+    "split",
+    true
+   ]
+  ],
+  "flags": [
+   {
+    "reason": "cores",
+    "cores": 2,
+    "far_mm": null,
+    "n_px": 13485,
+    "parts": 2,
+    "split2": 0,
+    "unknown": 0,
+    "cls": [
+     "blue",
+     "blue"
+    ],
+    "src": [
+     "split",
+     "split"
+    ],
+    "label": 1
+   }
+  ]
+ },
+ {
+  "case": "two green cylinders touching",
+  "old": [
+   [
+    "green",
+    "cc",
+    true
+   ]
+  ],
+  "new": [
+   [
+    "green",
+    "split2",
+    true
+   ],
+   [
+    "green",
+    "split2",
+    true
+   ]
+  ],
+  "flags": [
+   {
+    "reason": "oversize",
+    "cores": 1,
+    "far_mm": null,
+    "n_px": 11139,
+    "parts": 2,
+    "split2": 1,
+    "unknown": 0,
+    "cls": [
+     "green",
+     "green"
+    ],
+    "src": [
+     "split2",
+     "split2"
+    ],
+    "label": 1
+   }
+  ]
+ },
+ {
+  "case": "cylinder lying next to blue block",
+  "old": [
+   [
+    "blue",
+    "cc",
+    true
+   ]
+  ],
+  "new": [
+   [
+    "blue",
+    "split",
+    true
+   ],
+   [
+    "green",
+    "split",
+    false
+   ],
+   [
+    "green",
+    "unknown",
+    false
+   ],
+   [
+    "green",
+    "unknown",
+    false
+   ]
+  ],
+  "flags": [
+   {
+    "reason": "cores",
+    "cores": 2,
+    "far_mm": null,
+    "n_px": 14701,
+    "parts": 2,
+    "split2": 0,
+    "unknown": 2,
+    "cls": [
+     "blue",
+     "green",
+     "green",
+     "green"
+    ],
+    "src": [
+     "split",
+     "split",
+     "unknown",
+     "unknown"
+    ],
+    "label": 1
+   }
+  ]
+ }
+]

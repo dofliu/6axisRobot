@@ -23,7 +23,7 @@ def main():
     from sixaxis.shift import ShiftCell, ShiftConfig
 
     w = time.time()
-    c = ShiftCell(scfg=ShiftConfig(seed=seed, T_shift=1800.0, **CONDS[cond], ban_fix=False))
+    c = ShiftCell(scfg=ShiftConfig(seed=seed, T_shift=1800.0, **CONDS[cond], ban_fix=False, seg_fix=False))
     try:
         m = c.run()
         rf = c.s.g.release_fix

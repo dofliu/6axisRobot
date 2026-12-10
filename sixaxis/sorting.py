@@ -305,6 +305,10 @@ class Detection:
     n_px: int
     chroma: np.ndarray
     consistent: bool = True
+    # F006：偵測來源——"cc"＝整個前景連通區（舊版）；
+    # "split"/"split2"/"oversize"/"residual"＝合併連通區分割出的零件；
+    # "unknown"＝未解釋區域（含未知零件的障礙，consistent=False）
+    source: str = "cc"
 
     @property
     def spec(self) -> ObjectSpec:
@@ -352,8 +356,12 @@ class OverheadCamera:
     """俯視針孔相機；`detect` 只用 RGB/深度影像（不讀模擬真值）。"""
 
     def __init__(self, eye=CAM_EYE, target=CAM_TARGET, fov: float = 21.0, size: int = 480, near: float = 0.5,
-                 far: float = 1.2, roi=ZONE, roi_margin: float = 0.02):
+                 far: float = 1.2, roi=ZONE, roi_margin: float = 0.02, segment: bool = False):
         self.eye, self.target, self.fov, self.size = eye, target, fov, size
+        # F006 感知分層（`segment.segment_component`）：合併連通區分割成各零件＋未解釋區域標為未知障礙。
+        # False＝F005 以前的偵測；未觸發合併判別的連通區兩者逐位元相同
+        self.segment = segment
+        self.seg_log: list = []  # 觸發合併判別的連通區紀錄（只在 segment=True 時寫入）
         self.near, self.far = near, far
         self.roi = (roi[0] - roi_margin, roi[1] + roi_margin, roi[2] - roi_margin, roi[3] + roi_margin)
         self.bg_z = None  # 空場景高度圖（背景模型）
@@ -390,6 +398,12 @@ class OverheadCamera:
 
     def detect(self, cid: int, robot_id: int | None = None, min_px: int = 150, out: dict | None = None):
         rgb, depth, seg = self.capture(cid)
+        return self.detect_image(rgb, depth, seg, robot_id, min_px, out)
+
+    def detect_image(self, rgb, depth, seg, robot_id: int | None = None, min_px: int = 150,
+                     out: dict | None = None, segment: bool | None = None):
+        """由一張已拍攝的影像偵測（`detect` = capture + 本函式）；segment 未給時用 `self.segment`。"""
+        segment = self.segment if segment is None else segment
         P = self.deproject(depth)
         x0, x1, y0, y1 = self.roi
         base = S.BENCH_TOP if self.bg_z is None else self.bg_z
@@ -403,6 +417,7 @@ class OverheadCamera:
             occluded = int(np.sum(in_roi & robot_px))
         lab, n = ndimage.label(fg, structure=np.ones((3, 3)))
         dets = []
+        seg_info: list = []
         for k in range(1, n + 1):
             m = lab == k
             if m.sum() < min_px:
@@ -421,9 +436,23 @@ class OverheadCamera:
             spec = CLASSES[cls].spec
             d.consistent = bool(abs(d.height - spec.height) < 0.01 and ((d.roundness < ROUND_T)
                                                                          == (spec.shape == "cylinder")))
+            # F006：合併判別成立才以分割結果取代此連通區的偵測。手臂遮住 ROI 超過 OCCL_PX 的影像不分割
+            # （所有使用者都會丟棄該影像、退到觀測姿態重拍；手臂橫過頂面會把一個頂面切成兩個核心）
+            if segment and occluded <= OCCL_PX:
+                from .segment import segment_component
+
+                rep = segment_component(m, P, rgb, d, min_px, CLASSES, Detection, ROUND_T, seg_info, robot_px)
+                if rep is not None:
+                    seg_info[-1]["label"] = k
+                    dets.extend(rep)
+                    continue
             dets.append(d)
+        if segment and seg_info:
+            self.seg_log.append(seg_info)
         if out is not None:
             out.update(rgb=rgb, fg=fg, labels=lab, occluded_px=occluded, P=P, robot=robot_px)
+            if segment:
+                out["segment"] = seg_info
         return dets
 
 
