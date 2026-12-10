@@ -45,6 +45,7 @@ import pybullet as pb
 
 from . import bt
 from . import scene as S
+from .deadlock import DL_ESC, analyse
 from .guard import GuardCell
 from .planning import Box, CollisionChecker
 from .scenarios import workcell_boxes
@@ -188,6 +189,11 @@ class ShiftConfig:
     ban_fix: bool = True
     # F006：輸送帶末端相機感知分層（CellConfig.seg_fix）；False＝F005 以前（T305a/T305b/F004 報告）
     seg_fix: bool = True
+    # F007：抓取幾何死結（`sixaxis/deadlock.py`）——一致、已累積且靜止的零件位於貪婪閉包不動點 R
+    # （不論以何種順序取走可夾件都無法夾取）持續 > DL_ESC → 升級 grasp_deadlock（附建議移走的件）；
+    # 上料選件排除無抓取候選者（與補料/分類的 first_fit 一致）；班末稽核另列死結件與相機看不見的滯留件。
+    # 只讀（不推進模擬、不耗用亂數）：無死結、無「上料首選件無候選」的班次逐位元相同；False＝F006 以前
+    deadlock_fix: bool = True
 
 
 @dataclass
@@ -243,6 +249,10 @@ class ShiftCell(GuardCell):
         self._next_series = 0.0
         self._prev_dets: list = []
         self._t_cam = -np.inf
+        # F007：死結事件紀錄、閉包分析快取（同一張影像＋同一可取集合不重算）、零件靜止起點（班末稽核）
+        self.dl_log: list[dict] = []
+        self._dl_cache = None
+        self._dwell: dict = {}
         self.t0 = self.t
         # 班次開始時料盤上的胚料＝初始在製品（到達時刻 = 班次起點）
         for p in self.parts:
@@ -355,6 +365,8 @@ class ShiftCell(GuardCell):
             self.s.wc.parts.remove(b)
         self._acc.pop(b, None)
         self._belt_hold.pop(b, None)
+        if hasattr(self, "_dwell"):
+            self._dwell.pop(b, None)
 
     # ------------------------------------------------------------ 換箱／換板
     def _service(self):
@@ -455,7 +467,89 @@ class ShiftCell(GuardCell):
         bb["bench_red"] = [d for d in bb["bench_red"] if id(d) in acc]
         bb["sortable"] = [d for d in bb["sortable"] if id(d) in acc and self._bin_ready(self.dest_of(d.cls))]
         bb["pallet_ready"] = self.pallet_swap is None and self.pallet_n < PALLET_N
+        if self.scfg.deadlock_fix:
+            self._track_dwell()
+            self._check_deadlock(bb)
         self._sample_series(bb)
+
+    # ------------------------------------------------------------ F007 抓取幾何死結
+    def _static_fp(self) -> list:
+        """抓取 2.5D 檢查的靜態俯視障礙（與 `_grasp_others` 加入的相同：輸送帶護欄/擋料板）。"""
+        return BELT_FP
+
+    def _dl_targets(self, bb) -> list:
+        """機器人會取走的偵測：一致、已累積且靜止、對應到存活物件（未完成、未達失敗上限）。"""
+        acc = bb.get("acc", set())
+        out = []
+        for d in bb["dets"]:
+            if id(d) not in acc:
+                continue
+            it = self._item(bb, d)
+            if it is None or it.done or it.fails >= self.ccfg.max_fail:
+                continue
+            out.append((d, it))
+        return out
+
+    def _check_deadlock(self, bb):
+        """閉包分析（`deadlock.analyse`：可取＝`_dl_targets`，其餘偵測＝不可取障礙）。
+        物件在 R 中的計時只在它被評估時更新：評估為不在 R → 歸零；暫時沒被評估（影像間隔太短判不出靜止、
+        被遮擋）→ 保留。任一 R 成員連續 > DL_ESC 且本期間未升級 → 呼叫人員一次
+        （列出全部 R 成員與建議移走者）。"""
+        tg = self._dl_targets(bb)
+        key = (id(self.dets), tuple(id(d) for d, _ in tg))
+        if self._dl_cache is None or self._dl_cache[0] != key:
+            tid = {id(d) for d, _ in tg}
+            obst = [d for d in self.dets if id(d) not in tid]
+            self._dl_cache = (key, analyse([d for d, _ in tg], obst, self._static_fp()), self.dets)
+        a = self._dl_cache[1]
+        inR = {id(d) for d in a.R}
+        for d, it in tg:
+            since = getattr(it, "dl_since", None)
+            if id(d) in inR:
+                if since is None:
+                    it.dl_since, it.dl_escalated = self.t, False
+                    self.dl_log.append({"t": self.t, "ev": "enter", "cls": it.cls, "body": it.body,
+                                        "kind": a.status[id(d)], "xy": [float(v) for v in d.xy]})
+            elif since is not None:
+                self.dl_log.append({"t": self.t, "ev": "exit", "cls": it.cls, "body": it.body,
+                                    "dur": self.t - since,
+                                    "escalated": bool(getattr(it, "dl_escalated", False))})
+                it.dl_since, it.dl_escalated = None, False
+        due = [it for d, it in tg if id(d) in inR and self.t - it.dl_since > DL_ESC
+               and not it.dl_escalated]
+        if not due:
+            return
+        mem = [(d, it) for d, it in tg if id(d) in inR]
+        for _, it in mem:
+            it.dl_escalated = True
+        sg = a.suggest
+        s_it = next((it for d, it in mem if d is sg), None)
+        info = {"members": [{"cls": it.cls, "body": it.body, "xy": [float(v) for v in d.xy],
+                             "kind": a.status[id(d)], "since": it.dl_since} for d, it in mem],
+                "remove": {"cls": sg.cls, "body": s_it.body if s_it is not None else None,
+                           "xy": [float(v) for v in sg.xy], "poly": sg.poly.tolist(),
+                           "consistent": bool(sg.consistent), "source": sg.source},
+                "freed": a.freed, "since": min(it.dl_since for _, it in mem)}
+        self.dl_log.append({"t": self.t, "ev": "escalate", **{k: v for k, v in info.items() if k != "remove"},
+                            "remove": {k: v for k, v in info["remove"].items() if k != "poly"}})
+        self._call_operator("grasp_deadlock", **info)
+
+    def _track_dwell(self):
+        """每個零件的靜止起點（真值位置變化 > 2 mm 即重設；只讀，供班末稽核的滯留時間）。"""
+        cid = self.s.cid
+        for b in self.s.wc.parts:
+            p = pb.getBasePositionAndOrientation(b, physicsClientId=cid)[0]
+            a = self._dwell.get(b)
+            if a is None or max(abs(p[0] - a[0][0]), abs(p[1] - a[0][1]), abs(p[2] - a[0][2])) > 0.002:
+                self._dwell[b] = (p, self.t)
+
+    def loadable(self, bb) -> list:
+        """F007：上料選件只列有抓取候選者（補料/分類的 first_fit 已如此）。舊行為（False）：首選件無候選時
+        `_pick_bench` 不動作即回傳失敗、計入 fails（暫時阻擋的胚料會被累計失敗 → pick_failed）。"""
+        base = super().loadable(bb)
+        if not self.scfg.deadlock_fix:
+            return base
+        return [d for d in base if self._grasp_psi(d) is not None]
 
     def _n_expect(self, cls: str) -> int:
         return sum(1 for x in self.items if x.cls == cls and not x.done and getattr(x, "seen", True)
@@ -606,6 +700,7 @@ class ShiftCell(GuardCell):
             "pick_release": self.pick_release,
             "pretouch_stops": sum(1 for r in self.pretouch_log if r["stopped"]),
             "bans": self.ban_log,
+            "deadlocks": self.dl_log,
             "pretouch_cmin_mm": min((r["c_min_mm"] for r in self.pretouch_log), default=None),
             "errors": [m.get("error") for m in self.motion_log if m.get("error")],
             "n_ticks": len(self.trace.ticks) if self.trace is not None else 0,

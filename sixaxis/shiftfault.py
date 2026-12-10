@@ -47,8 +47,9 @@ import pybullet as pb
 
 from . import bt
 from . import scene as S
+from .deadlock import DL_ESC, T_STALE, point_poly_dist
 from .guard import CellFault, CellFaultInjector
-from .shift import BELT_YC, PALLET_C, PALLET_HALF, ShiftCell, build_shift_tree
+from .shift import BELT_ROI, BELT_YC, PALLET_C, PALLET_HALF, ShiftCell, build_shift_tree
 from .sorting import CLASSES, Z_CLEAR
 from .taskcell import where
 from .tending import P_OUT, Z_ENTRY
@@ -372,6 +373,27 @@ class ShiftFaultCell(ShiftCell):
         if not hit and tgt in self.s.wc.parts:
             self._remove(tgt, "pretouch_blocked")
 
+    def _clear_deadlock(self, call: dict, keep: set):
+        """F007 `grasp_deadlock`：人員移走呼叫中建議的那一件（`deadlock.suggest_removal`：釋放最多死結件者）。
+        建議件有對應物件（body）且仍在場 → 移走它；否則（不一致偵測/未知障礙）以真值找俯視位置落在
+        建議偵測輪廓 ± 3 mm 內的零件。"""
+        rm = call.get("remove") or {}
+        tgt = rm.get("body")
+        parts = list(self.s.wc.parts)
+        if tgt is not None and tgt in parts and tgt not in keep:
+            self._remove(tgt, "grasp_deadlock")
+            return
+        poly = np.asarray(rm.get("poly") or [], float)
+        if len(poly) < 3:
+            return
+        for b in parts:
+            if b in keep:
+                continue
+            p = pb.getBasePositionAndOrientation(b, physicsClientId=self.s.cid)[0]
+            if point_poly_dist(poly, p) <= 0.003:
+                self._remove(b, "grasp_deadlock")
+                return
+
     def _in_gripper(self) -> list[int]:
         g = self.s.g
         parts = set(self.s.wc.parts)
@@ -434,6 +456,8 @@ class ShiftFaultCell(ShiftCell):
         for c in calls:  # F004：預觸排除升級 → 人員依中止位置/命中點找出相機未分辨的障礙件並移除
             if c["why"] == "pretouch_blocked":
                 self._clear_blocker(c, keep)
+            elif c["why"] == "grasp_deadlock":  # F007
+                self._clear_deadlock(c, keep)
         for b in list(s.wc.parts):
             if b in keep:
                 continue
@@ -497,6 +521,8 @@ class ShiftFaultCell(ShiftCell):
                 out["normal"] += 1
                 continue
             why = self._stray(b)
+            if why is None and self.scfg.deadlock_fix:
+                why = self._stuck(b)
             if why is None:
                 out["normal"] += 1
             else:
@@ -504,6 +530,25 @@ class ShiftFaultCell(ShiftCell):
                 out["abnormal"].append({"body": b, "cls": self._cls_of(b), "why": why,
                                         "pos": [float(v) for v in pos]})
         return out
+
+    def _stuck(self, b: int) -> str | None:
+        """F007 班末稽核：帶上直立零件的滯留——死結件（R 成員連續 > DL_ESC、尚未被處置）或
+        在末端相機 ROI 內靜止 > T_STALE 卻沒有任何一致偵測對應（相機看不見/不一致，機器人不會去取）。"""
+        pos = pb.getBasePositionAndOrientation(b, physicsClientId=self.s.cid)[0]
+        if where(pos) != "belt":
+            return None
+        it, _ = self._owners(b)
+        since = getattr(it, "dl_since", None) if it is not None else None
+        if since is not None and self.t - since > DL_ESC:
+            return "deadlock"
+        a = self._dwell.get(b)
+        lo = pb.getAABB(b, physicsClientId=self.s.cid)[0]
+        if a is None or self.t - a[1] <= T_STALE or lo[0] < BELT_ROI[0] + 0.003:
+            return None
+        seen = set(self._assoc_last.values())
+        if it is not None and id(it) in seen:
+            return None
+        return "hidden"
 
     def fault_metrics(self) -> dict:
         m = self.shift_metrics()
@@ -565,6 +610,26 @@ def loss_model(interventions: list[dict], T_c: float, T: float, t0: float = 0.0)
     return {"t_lost": lost, "per": per, "dN_pred": lost / T_c}
 
 
+def belt_cell(placements, T_shift: float = 300.0, T_m: float = 600.0, seed: int = 0,
+              **scfg_kw) -> ShiftFaultCell:
+    """F007 受控試驗台：班次工作站（`ShiftFaultCell`，λ_f = 0、人員介入照常）清空到達排程，
+    零件以指定俯視位姿 (cls, (x, y), yaw) 直接擺在輸送帶上（底面離帶面 1 mm，之後由模擬落下靜置）。
+    預設 T_m = 600 s：機台在試驗期間一直加工（不會因料盤用完去取帶上胚料），只留分類/補料/等待。"""
+    from .shift import ShiftConfig
+
+    c = ShiftFaultCell(scfg=ShiftConfig(seed=seed, T_shift=T_shift, T_m=T_m, **scfg_kw), fcfg=FaultConfig())
+    c.schedule = []
+    for cls, xy, yaw in placements:
+        c._spawn({"t": 0.0, "cls": cls, "dy": 0.0, "yaw": float(yaw)})
+        it = c.items[-1]
+        z = S.BENCH_TOP + CLASSES[cls].spec.height / 2 + 1e-3
+        pb.resetBasePositionAndOrientation(it.body, [float(xy[0]), float(xy[1]), z],
+                                           [0.0, 0.0, math.sin(yaw / 2), math.cos(yaw / 2)],
+                                           physicsClientId=c.s.cid)
+        it.xy0 = (float(xy[0]), float(xy[1]))
+    return c
+
+
 def run_fault_shift(scfg, fcfg: FaultConfig, **kw) -> dict:
     c = ShiftFaultCell(scfg=scfg, fcfg=fcfg, **kw)
     try:
@@ -574,5 +639,5 @@ def run_fault_shift(scfg, fcfg: FaultConfig, **kw) -> dict:
 
 
 __all__ = ["BELT_YC", "FAULT_MIX", "FaultConfig", "OperatorModel", "ShiftFault", "ShiftFaultCell",
-           "ShiftFaultInjector", "fault_schedule", "loss_model", "run_fault_shift", "schedule_faults",
-           "window_downtime"]
+           "ShiftFaultInjector", "belt_cell", "fault_schedule", "loss_model", "run_fault_shift",
+           "schedule_faults", "window_downtime"]

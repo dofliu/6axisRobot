@@ -1230,3 +1230,23 @@
 - 媒體：docs/media/2026-12-10_F006.mp4/.gif（P7 s61、T305b seed 1 × 新舊，含相機偵測輪廓），`_{key_p7_camera,key_p7_end,key_shift_camera,key_shift_end,gallery,control,census,joint_curves}.png`，新增二進位 ≈ 3.5 MB。
 - Repo：.git 437 MB、models 104 MB、docs/media 241 MB（提交前）。
 - 下一步：F007（班次中抓取幾何互相阻擋的偵測與升級），之後 T306 人機協作安全。
+
+## 2026-12-10（台北 14:37 排程，開發執行）｜F007 修正：抓取幾何互相阻擋（死結）在班次中不升級（完成 [x]）
+- 依時段規則（14 時）為開發執行；ROADMAP 無 `[~]`，第一個待辦為 F007（F006 插入，排在 T306 前）。
+- 新容器重新安裝依賴：torch 2.15.0+cpu、其餘 requirements（numpy 保持容器預裝 2.5.3，與 F002–F006 報告相同）、pybullet 3.2.7 `--no-build-isolation` 編譯（基準 pytest 中途停止以釋出 CPU；F006 紀錄 604 passed）。
+- 先重播 T305b λ_f = 20 seed 1 到 246 s：藍#68 無候選（單獨時 1 個 ψ）、紅#75 連「只有護欄＋擋料板」都無候選（離擋料板 20 mm、離護欄 18 mm）→ 不是對稱的互相阻擋，而是紅件被治具卡住、藍件被紅件擋住。
+- 實作：
+  - `sixaxis/deadlock.py`：`closure`（貪婪閉包，不動點 R 與順序無關：單調性＋證明寫在模組說明）、`analyse`（ok/temporary/static/mutual/obstacle）、`suggest_removal`（釋放最多 → 單獨候選最少 → 最靠擋料板）、`point_poly_dist`；`DL_ESC` 60 s（與 F004 `BAN_ESC` 同）、`T_STALE` 60 s。
+  - `ShiftConfig.deadlock_fix`（預設開）：`ShiftCell._check_deadlock`（每張影像分析一次並快取；R 成員計時只在被評估時更新）→ `grasp_deadlock` 人員呼叫；`ShiftCell.loadable` 只列有候選的胚料；`_track_dwell`（只讀靜止起點）；`shift_metrics["deadlocks"]`。
+  - `ShiftFaultCell._clear_deadlock`（人員移走建議件；不一致偵測以真值輪廓 ± 3 mm 找件）、`final_audit` 新增 `_stuck`（deadlock/hidden）、受控試驗台 `belt_cell`。
+  - 只在班次啟用（T208d/T304 不變）；舊行為固定：t305a/t305b/f003_shift_check/f004/f005/f006/qa_t6 報告與 media 腳本 13 處、`test_f004` 170 s 迴歸重播。
+- 評估 `scripts/f007_report.py`（相機 486 組 255 s／1 行程；試驗台 8 組 ≈ 11 分鐘；班次 7 班 ≈ 58 分鐘／4 行程，與 pytest/動畫並行）＋`scripts/f007_shadow.py`（影子模式 2 班）：
+  - 相機 vs 真值幾何：並排 306 組決策 298/306、每件 602/612（第一版橫向 ±20 mm 掃描 306/306、607/612）；角落 119/120；標稱排隊 60/60 無 R。不一致 8 組全在幾何邊界 ±1 mm 內（相機誤差 ≤ 0.70 mm）。邊界：並排 < 24–29 mm 互相阻擋（ZPA 停止間隙 19–20 mm 使靠板零件只能跨帶閉合）、紅/綠離護欄 ≤ 28 mm static、藍不會 static（夾持時指墊在 20 mm 護欄之上）。
+  - 試驗台：A（seed 1 位姿）/B（並排 5 mm）/D（角落單件）F007 開 6.3 s 進 R、66.8 s 升級、156.8 s 人員移走建議件、剩餘件隨即分類/補料；關＝靜默；C（暫時阻擋）開/關逐位元相同、不升級。
+  - T305b λ_f = 20：seed 1 218.2 s `grasp_deadlock`（藍 mutual、紅 static，建議紅）→ 人員移走紅#75 → 藍#68 分類；成品 35／分類 47／停機 90.4 s／報廢 1／可用率 0.9498＝F004 相同 KPI、診斷正確（F006：37／47 但 2 件靜默滯留）。seed 2/3 與 F006 JSON 相同；seed 4 開/關逐位元相同；seed 5 兩次推移故障把紅件推進角落 → 兩次真死結升級＋分歧後一次 part_lost，成品 24 vs 關 31、分類 48 vs 65；影子模式確認關閉臂紅#76/#82 從 704 s 靜默卡到班末。5 個 F007 班次：升級 3 次全為真死結、0 誤升級；暫態 R 1 段（seed 3 綠#72 static 49.4 s：ZPA 停止中橫向蠕移 3.2 mm 越過 28 mm 邊界，疑為接觸求解蠕移；距 60 s 門檻餘裕 10.6 s）；上料過濾觸發 0 次、班末稽核新增 0 件。
+- 測試：新增 `tests/test_f007.py` 14 項（旗標、點–多邊形距離、單調性＋全排列不動點相同、並排互相阻擋 × 4 序對、暫時阻擋、角落 static 與 seed 1 幾何建議、排隊無死結、試驗台升級與清除/關閉臂靜默、人員未到時班末稽核 deadlock/hidden、暫時阻擋試驗台、無死結班次片段開/關逐位元相同）；全套 **618 passed**（1687.7 s，與班次評估並行）；`ruff check` 通過。
+- 報告：docs/test-reports/2026-12-10_F007.md；資料：data/2026-12-10_F007{,_demo}.json（逐組快取 data/f007_runs/ 不入庫）。
+- 媒體：docs/media/2026-12-10_F007.mp4/.gif（seed 1 150–330 s，上 F006／下 F007，相機輪廓依閉包狀態著色），`_{key_camera,key_end,control,bench,shift,joint_curves}.png`，新增二進位 ≈ 2.2 MB。
+- Repo：.git 440 MB、models 104 MB、docs/media 246 MB（提交前）。
+- 限制：每次升級為 90 s 保護停止（假設值），seed 5 KPI 因此低於舊行為（舊行為的產出來自靜默留件）；人員處置＝報廢；持續門檻 60 s 與唯一暫態段 49.4 s 餘裕不大。降低升級代價（人員不全線停止進入取件）屬 T306。
+- 下一步：T306 人機協作安全（SSM 分區降速／停止；相依 T110、T305、F004、F007 皆完成）。

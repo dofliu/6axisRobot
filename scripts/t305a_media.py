@@ -51,7 +51,7 @@ def animate():
     rec = {"t": [], "q": [], "qd": [], "tau": [], "err": []}
     st = {"last": -1.0, "phase": "", "tau": [0.0] * 6, "k": 0, "cur": None, "t_cur": 0.0}
     cell = ShiftCell(scfg=ShiftConfig(seed=1, T_a=15.0, T_shift=DEMO_T, release_fix=False, jam_detect=False,
-                                                      ban_fix=False, seg_fix=False), render=True)
+                                                      ban_fix=False, seg_fix=False, deadlock_fix=False), render=True)
     s = cell.s
     orig_torque = s._arm_torque
 

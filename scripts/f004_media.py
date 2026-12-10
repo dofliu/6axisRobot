@@ -63,7 +63,7 @@ def clip(fix: bool, T: float, title: str, rec_curves: bool = False, snap_t: floa
     frames, ftimes = [], []
     rec = {"t": [], "q": [], "qd": [], "tau": [], "err": []}
     st = {"last": -1.0, "phase": "", "tau": [0.0] * 6, "k": 0, "int": None, "snap": None}
-    cell = ShiftFaultCell(scfg=ShiftConfig(seed=SEED, T_a=15.0, T_shift=T, ban_fix=fix, seg_fix=False), fcfg=FaultConfig(rate_h=RATE))
+    cell = ShiftFaultCell(scfg=ShiftConfig(seed=SEED, T_a=15.0, T_shift=T, ban_fix=fix, seg_fix=False, deadlock_fix=False), fcfg=FaultConfig(rate_h=RATE))
     s = cell.s
     orig_torque = s._arm_torque
 

@@ -197,7 +197,7 @@ def test_t305b_regression_replay_170s():
     固定 seg_fix=False：F006 前的相機（合併偵測＝F004 情境；F006 的分割見 test_f006）。"""
     from sixaxis.shiftfault import FaultConfig, ShiftFaultCell
 
-    c = ShiftFaultCell(scfg=ShiftConfig(seed=1, T_a=15.0, T_shift=170.0, seg_fix=False),
+    c = ShiftFaultCell(scfg=ShiftConfig(seed=1, T_a=15.0, T_shift=170.0, seg_fix=False, deadlock_fix=False),
                        fcfg=FaultConfig(rate_h=20.0))
     try:
         m = c.run()

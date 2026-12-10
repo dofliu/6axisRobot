@@ -455,7 +455,7 @@ def cell_job(j):
         from sixaxis.shift import ShiftConfig
         from sixaxis.shiftfault import FaultConfig, ShiftFaultCell
 
-        c = ShiftFaultCell(scfg=ShiftConfig(seed=seed, T_a=15.0, T_shift=1800.0, ban_fix=True, seg_fix=f6),
+        c = ShiftFaultCell(scfg=ShiftConfig(seed=seed, T_a=15.0, T_shift=1800.0, ban_fix=True, seg_fix=f6, deadlock_fix=False),
                            fcfg=FaultConfig(rate_h=20.0))
         instrument_camera(c, log)
         try:

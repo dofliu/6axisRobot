@@ -73,7 +73,7 @@ def job(j):
         from sixaxis.shiftfault import FaultConfig, ShiftFaultCell
 
         rate = {"r10": 10.0, "r20": 20.0}[name]
-        c = ShiftFaultCell(scfg=ShiftConfig(seed=seed, T_a=15.0, T_shift=1800.0, ban_fix=f4, seg_fix=False),
+        c = ShiftFaultCell(scfg=ShiftConfig(seed=seed, T_a=15.0, T_shift=1800.0, ban_fix=f4, seg_fix=False, deadlock_fix=False),
                            fcfg=FaultConfig(rate_h=rate))
         try:
             m = c.run()
@@ -260,7 +260,7 @@ def cf_job(mode: str) -> dict:
                                       "pick_release": self.pick_release[-1] if self.pick_release else None})
             return r
 
-    c = CF(scfg=ShiftConfig(seed=1, T_a=15.0, T_shift=200.0, ban_fix=False, seg_fix=False), fcfg=FaultConfig(rate_h=20.0))
+    c = CF(scfg=ShiftConfig(seed=1, T_a=15.0, T_shift=200.0, ban_fix=False, seg_fix=False, deadlock_fix=False), fcfg=FaultConfig(rate_h=20.0))
     inner = c.s.wc.pre_step
 
     def hook():

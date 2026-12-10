@@ -1,0 +1,3410 @@
+{
+ "tag": "2026-12-10_F007",
+ "numpy": "2.5.3",
+ "control": {
+  "n": 486,
+  "wall": 254.84652137756348,
+  "side": {
+   "n": 306,
+   "n_parts": 612,
+   "status_agree": 602,
+   "status_ci": [
+    0.9701856325698048,
+    0.9911007367072011
+   ],
+   "decision_agree": 298,
+   "decision_ci": [
+    0.9492683018430813,
+    0.9866942420456098
+   ],
+   "R_truth": 218,
+   "R_cam": 216,
+   "suggest_same": [
+    202,
+    213
+   ],
+   "disagree": [
+    {
+     "pair": "red-red",
+     "gap_mm": 40.0,
+     "rep": 1,
+     "truth": [
+      "ok",
+      "static"
+     ],
+     "cam": [
+      "ok",
+      "ok"
+     ]
+    },
+    {
+     "pair": "red-green",
+     "gap_mm": 40.0,
+     "rep": 0,
+     "truth": [
+      "ok",
+      "ok"
+     ],
+     "cam": [
+      "static",
+      "ok"
+     ]
+    },
+    {
+     "pair": "blue-red",
+     "gap_mm": 32.5,
+     "rep": 1,
+     "truth": [
+      "ok",
+      "static"
+     ],
+     "cam": [
+      "ok",
+      "ok"
+     ]
+    },
+    {
+     "pair": "blue-red",
+     "gap_mm": 37.5,
+     "rep": 0,
+     "truth": [
+      "ok",
+      "static"
+     ],
+     "cam": [
+      "ok",
+      "ok"
+     ]
+    },
+    {
+     "pair": "blue-green",
+     "gap_mm": 35.0,
+     "rep": 0,
+     "truth": [
+      "ok",
+      "static"
+     ],
+     "cam": [
+      "ok",
+      "ok"
+     ]
+    },
+    {
+     "pair": "blue-green",
+     "gap_mm": 40.0,
+     "rep": 1,
+     "truth": [
+      "ok",
+      "static"
+     ],
+     "cam": [
+      "ok",
+      "ok"
+     ]
+    },
+    {
+     "pair": "green-green",
+     "gap_mm": 27.5,
+     "rep": 0,
+     "truth": [
+      "ok",
+      "ok"
+     ],
+     "cam": [
+      "mutual",
+      "mutual"
+     ]
+    },
+    {
+     "pair": "green-green",
+     "gap_mm": 27.5,
+     "rep": 1,
+     "truth": [
+      "ok",
+      "ok"
+     ],
+     "cam": [
+      "mutual",
+      "mutual"
+     ]
+    }
+   ],
+   "out_of_roi": 0,
+   "err_mm_max": 0.7041304520234952
+  },
+  "corner": {
+   "n": 120,
+   "n_parts": 120,
+   "status_agree": 119,
+   "status_ci": [
+    0.9543037087549505,
+    0.998527444266658
+   ],
+   "decision_agree": 119,
+   "decision_ci": [
+    0.9543037087549505,
+    0.998527444266658
+   ],
+   "R_truth": 55,
+   "R_cam": 54,
+   "suggest_same": [
+    54,
+    54
+   ],
+   "disagree": [
+    {
+     "pair": "red",
+     "gap_mm": 28.000000000000004,
+     "rep": 0,
+     "truth": [
+      "static"
+     ],
+     "cam": [
+      "ok"
+     ]
+    }
+   ],
+   "out_of_roi": 0,
+   "err_mm_max": 0.6091798553363205
+  },
+  "queue": {
+   "n": 60,
+   "n_parts": 158,
+   "status_agree": 158,
+   "status_ci": [
+    0.9762640620723142,
+    1.0
+   ],
+   "decision_agree": 60,
+   "decision_ci": [
+    0.93982814785791,
+    0.9999999999999998
+   ],
+   "R_truth": 0,
+   "R_cam": 0,
+   "suggest_same": [
+    0,
+    0
+   ],
+   "disagree": [],
+   "out_of_roi": 29,
+   "err_mm_max": 0.85688040428334
+  },
+  "side_bound": {
+   "blue-blue": {
+    "max_dead": 22.5,
+    "min_free": 25.0,
+    "status_by_gap": {
+     "0.0": [
+      "mutual/mutual"
+     ],
+     "2.5": [
+      "mutual/mutual"
+     ],
+     "5.0": [
+      "mutual/mutual"
+     ],
+     "7.5": [
+      "mutual/mutual"
+     ],
+     "10.0": [
+      "mutual/mutual"
+     ],
+     "12.5": [
+      "mutual/mutual"
+     ],
+     "15.0": [
+      "mutual/mutual"
+     ],
+     "17.5": [
+      "mutual/mutual"
+     ],
+     "20.0": [
+      "mutual/mutual"
+     ],
+     "22.5": [
+      "mutual/mutual"
+     ],
+     "25.0": [
+      "ok/ok"
+     ],
+     "27.5": [
+      "ok/ok"
+     ],
+     "30.0": [
+      "ok/ok"
+     ],
+     "32.5": [
+      "ok/ok"
+     ],
+     "35.0": [
+      "ok/ok"
+     ],
+     "37.5": [
+      "ok/ok"
+     ],
+     "40.0": [
+      "ok/ok"
+     ]
+    }
+   },
+   "blue-green": {
+    "max_dead": 40.0,
+    "min_free": 25.0,
+    "status_by_gap": {
+     "0.0": [
+      "mutual/mutual"
+     ],
+     "2.5": [
+      "mutual/mutual"
+     ],
+     "5.0": [
+      "mutual/mutual"
+     ],
+     "7.5": [
+      "mutual/mutual"
+     ],
+     "10.0": [
+      "mutual/mutual"
+     ],
+     "12.5": [
+      "mutual/mutual"
+     ],
+     "15.0": [
+      "mutual/mutual"
+     ],
+     "17.5": [
+      "mutual/mutual"
+     ],
+     "20.0": [
+      "mutual/mutual"
+     ],
+     "22.5": [
+      "mutual/mutual"
+     ],
+     "25.0": [
+      "ok/temporary"
+     ],
+     "27.5": [
+      "ok/temporary"
+     ],
+     "30.0": [
+      "ok/ok"
+     ],
+     "32.5": [
+      "ok/ok"
+     ],
+     "35.0": [
+      "ok/ok",
+      "ok/static"
+     ],
+     "37.5": [
+      "ok/ok",
+      "ok/static"
+     ],
+     "40.0": [
+      "ok/static"
+     ]
+    }
+   },
+   "blue-red": {
+    "max_dead": 40.0,
+    "min_free": 25.0,
+    "status_by_gap": {
+     "0.0": [
+      "mutual/mutual"
+     ],
+     "2.5": [
+      "mutual/mutual"
+     ],
+     "5.0": [
+      "mutual/mutual"
+     ],
+     "7.5": [
+      "mutual/mutual"
+     ],
+     "10.0": [
+      "mutual/mutual"
+     ],
+     "12.5": [
+      "mutual/mutual"
+     ],
+     "15.0": [
+      "mutual/mutual"
+     ],
+     "17.5": [
+      "mutual/mutual"
+     ],
+     "20.0": [
+      "mutual/mutual"
+     ],
+     "22.5": [
+      "mutual/mutual"
+     ],
+     "25.0": [
+      "ok/temporary"
+     ],
+     "27.5": [
+      "ok/temporary"
+     ],
+     "30.0": [
+      "ok/ok"
+     ],
+     "32.5": [
+      "ok/ok",
+      "ok/static"
+     ],
+     "35.0": [
+      "ok/static"
+     ],
+     "37.5": [
+      "ok/ok",
+      "ok/static"
+     ],
+     "40.0": [
+      "ok/static"
+     ]
+    }
+   },
+   "green-blue": {
+    "max_dead": 40.0,
+    "min_free": 25.0,
+    "status_by_gap": {
+     "0.0": [
+      "mutual/mutual"
+     ],
+     "2.5": [
+      "mutual/mutual"
+     ],
+     "5.0": [
+      "mutual/mutual"
+     ],
+     "7.5": [
+      "mutual/mutual"
+     ],
+     "10.0": [
+      "mutual/mutual"
+     ],
+     "12.5": [
+      "mutual/mutual"
+     ],
+     "15.0": [
+      "mutual/mutual"
+     ],
+     "17.5": [
+      "mutual/mutual"
+     ],
+     "20.0": [
+      "mutual/mutual"
+     ],
+     "22.5": [
+      "mutual/mutual"
+     ],
+     "25.0": [
+      "temporary/ok"
+     ],
+     "27.5": [
+      "temporary/ok"
+     ],
+     "30.0": [
+      "ok/ok"
+     ],
+     "32.5": [
+      "ok/ok"
+     ],
+     "35.0": [
+      "ok/ok",
+      "static/ok"
+     ],
+     "37.5": [
+      "static/ok"
+     ],
+     "40.0": [
+      "ok/ok",
+      "static/ok"
+     ]
+    }
+   },
+   "green-green": {
+    "max_dead": 40.0,
+    "min_free": 27.5,
+    "status_by_gap": {
+     "0.0": [
+      "mutual/mutual"
+     ],
+     "2.5": [
+      "mutual/mutual"
+     ],
+     "5.0": [
+      "mutual/mutual"
+     ],
+     "7.5": [
+      "mutual/mutual"
+     ],
+     "10.0": [
+      "mutual/mutual"
+     ],
+     "12.5": [
+      "mutual/mutual"
+     ],
+     "15.0": [
+      "mutual/mutual"
+     ],
+     "17.5": [
+      "mutual/mutual"
+     ],
+     "20.0": [
+      "mutual/mutual"
+     ],
+     "22.5": [
+      "mutual/mutual"
+     ],
+     "25.0": [
+      "mutual/mutual"
+     ],
+     "27.5": [
+      "ok/ok"
+     ],
+     "30.0": [
+      "ok/ok"
+     ],
+     "32.5": [
+      "ok/ok"
+     ],
+     "35.0": [
+      "ok/ok"
+     ],
+     "37.5": [
+      "ok/ok"
+     ],
+     "40.0": [
+      "ok/ok",
+      "ok/static"
+     ]
+    }
+   },
+   "green-red": {
+    "max_dead": 40.0,
+    "min_free": 30.0,
+    "status_by_gap": {
+     "0.0": [
+      "mutual/mutual"
+     ],
+     "2.5": [
+      "mutual/mutual"
+     ],
+     "5.0": [
+      "mutual/mutual"
+     ],
+     "7.5": [
+      "mutual/mutual"
+     ],
+     "10.0": [
+      "mutual/mutual"
+     ],
+     "12.5": [
+      "mutual/mutual"
+     ],
+     "15.0": [
+      "mutual/mutual"
+     ],
+     "17.5": [
+      "mutual/mutual"
+     ],
+     "20.0": [
+      "mutual/mutual"
+     ],
+     "22.5": [
+      "mutual/mutual"
+     ],
+     "25.0": [
+      "mutual/mutual"
+     ],
+     "27.5": [
+      "mutual/mutual"
+     ],
+     "30.0": [
+      "ok/ok"
+     ],
+     "32.5": [
+      "ok/ok"
+     ],
+     "35.0": [
+      "ok/ok"
+     ],
+     "37.5": [
+      "ok/ok"
+     ],
+     "40.0": [
+      "ok/ok",
+      "static/ok"
+     ]
+    }
+   },
+   "red-blue": {
+    "max_dead": 40.0,
+    "min_free": 25.0,
+    "status_by_gap": {
+     "0.0": [
+      "mutual/mutual"
+     ],
+     "2.5": [
+      "mutual/mutual"
+     ],
+     "5.0": [
+      "mutual/mutual"
+     ],
+     "7.5": [
+      "mutual/mutual"
+     ],
+     "10.0": [
+      "mutual/mutual"
+     ],
+     "12.5": [
+      "mutual/mutual"
+     ],
+     "15.0": [
+      "mutual/mutual"
+     ],
+     "17.5": [
+      "mutual/mutual"
+     ],
+     "20.0": [
+      "mutual/mutual"
+     ],
+     "22.5": [
+      "mutual/mutual"
+     ],
+     "25.0": [
+      "temporary/ok"
+     ],
+     "27.5": [
+      "temporary/ok"
+     ],
+     "30.0": [
+      "ok/ok"
+     ],
+     "32.5": [
+      "ok/ok",
+      "static/ok"
+     ],
+     "35.0": [
+      "ok/ok",
+      "static/ok"
+     ],
+     "37.5": [
+      "static/ok"
+     ],
+     "40.0": [
+      "static/ok"
+     ]
+    }
+   },
+   "red-green": {
+    "max_dead": 40.0,
+    "min_free": 30.0,
+    "status_by_gap": {
+     "0.0": [
+      "mutual/mutual"
+     ],
+     "2.5": [
+      "mutual/mutual"
+     ],
+     "5.0": [
+      "mutual/mutual"
+     ],
+     "7.5": [
+      "mutual/mutual"
+     ],
+     "10.0": [
+      "mutual/mutual"
+     ],
+     "12.5": [
+      "mutual/mutual"
+     ],
+     "15.0": [
+      "mutual/mutual"
+     ],
+     "17.5": [
+      "mutual/mutual"
+     ],
+     "20.0": [
+      "mutual/mutual"
+     ],
+     "22.5": [
+      "mutual/mutual"
+     ],
+     "25.0": [
+      "mutual/mutual"
+     ],
+     "27.5": [
+      "mutual/mutual"
+     ],
+     "30.0": [
+      "ok/ok"
+     ],
+     "32.5": [
+      "ok/ok"
+     ],
+     "35.0": [
+      "ok/ok"
+     ],
+     "37.5": [
+      "ok/ok"
+     ],
+     "40.0": [
+      "ok/ok",
+      "static/ok"
+     ]
+    }
+   },
+   "red-red": {
+    "max_dead": 40.0,
+    "min_free": 27.5,
+    "status_by_gap": {
+     "0.0": [
+      "mutual/mutual"
+     ],
+     "2.5": [
+      "mutual/mutual"
+     ],
+     "5.0": [
+      "mutual/mutual"
+     ],
+     "7.5": [
+      "mutual/mutual"
+     ],
+     "10.0": [
+      "mutual/mutual"
+     ],
+     "12.5": [
+      "mutual/mutual"
+     ],
+     "15.0": [
+      "mutual/mutual"
+     ],
+     "17.5": [
+      "mutual/mutual"
+     ],
+     "20.0": [
+      "mutual/mutual"
+     ],
+     "22.5": [
+      "mutual/mutual"
+     ],
+     "25.0": [
+      "mutual/mutual"
+     ],
+     "27.5": [
+      "ok/ok",
+      "temporary/ok"
+     ],
+     "30.0": [
+      "ok/ok"
+     ],
+     "32.5": [
+      "ok/ok"
+     ],
+     "35.0": [
+      "ok/ok"
+     ],
+     "37.5": [
+      "ok/ok",
+      "static/ok"
+     ],
+     "40.0": [
+      "ok/static"
+     ]
+    }
+   }
+  },
+  "side_mutual": {
+   "blue-blue": {
+    "max_mutual": 22.5,
+    "min_free": 25.0,
+    "temporary_gaps": [],
+    "n": 34
+   },
+   "blue-green": {
+    "max_mutual": 22.5,
+    "min_free": 25.0,
+    "temporary_gaps": [
+     25.0,
+     27.5
+    ],
+    "n": 30
+   },
+   "blue-red": {
+    "max_mutual": 22.5,
+    "min_free": 25.0,
+    "temporary_gaps": [
+     25.0,
+     27.5
+    ],
+    "n": 28
+   },
+   "green-blue": {
+    "max_mutual": 22.5,
+    "min_free": 25.0,
+    "temporary_gaps": [
+     25.0,
+     27.5
+    ],
+    "n": 30
+   },
+   "green-green": {
+    "max_mutual": 25.0,
+    "min_free": 27.5,
+    "temporary_gaps": [],
+    "n": 33
+   },
+   "green-red": {
+    "max_mutual": 27.5,
+    "min_free": 30.0,
+    "temporary_gaps": [],
+    "n": 33
+   },
+   "red-blue": {
+    "max_mutual": 22.5,
+    "min_free": 25.0,
+    "temporary_gaps": [
+     25.0,
+     27.5
+    ],
+    "n": 28
+   },
+   "red-green": {
+    "max_mutual": 27.5,
+    "min_free": 30.0,
+    "temporary_gaps": [],
+    "n": 33
+   },
+   "red-red": {
+    "max_mutual": 25.0,
+    "min_free": 27.5,
+    "temporary_gaps": [
+     27.5
+    ],
+    "n": 31
+   }
+  },
+  "side_static_trials": 26,
+  "corner_bound": {
+   "red": {
+    "max_static": 28.000000000000004,
+    "min_free": 28.000000000000004
+   },
+   "blue": {
+    "max_static": null,
+    "min_free": 2.0
+   },
+   "green": {
+    "max_static": 28.000000000000004,
+    "min_free": 30.0
+   }
+  }
+ },
+ "bench": {
+  "A_on": {
+   "kind": "bench",
+   "name": "A",
+   "fix": true,
+   "sorted": 1,
+   "finished": 0,
+   "operator": [
+    {
+     "t": 66.82999999995792,
+     "why": "grasp_deadlock",
+     "remove": {
+      "cls": "red",
+      "body": 69,
+      "xy": [
+       0.4754270105681917,
+       0.5064403019545506
+      ],
+      "consistent": true,
+      "source": "split"
+     },
+     "members": [
+      {
+       "cls": "blue",
+       "body": 68,
+       "xy": [
+        0.4777444211665078,
+        0.4471480600595065
+       ],
+       "kind": "mutual",
+       "since": 6.930000000000649
+      },
+      {
+       "cls": "red",
+       "body": 69,
+       "xy": [
+        0.4754270105681917,
+        0.5064403019545506
+       ],
+       "kind": "static",
+       "since": 6.930000000000649
+      }
+     ],
+     "freed": 1
+    }
+   ],
+   "removed": [
+    {
+     "t": 156.83000000038766,
+     "body": 69,
+     "cls": "red",
+     "why": "grasp_deadlock",
+     "where": "belt",
+     "pos": [
+      0.47516,
+      0.5069,
+      0.1249899363375346
+     ]
+    }
+   ],
+   "deadlocks": [
+    {
+     "t": 6.930000000000649,
+     "ev": "enter",
+     "cls": "blue",
+     "body": 68,
+     "kind": "mutual",
+     "xy": [
+      0.4777444211665078,
+      0.4471480600595065
+     ]
+    },
+    {
+     "t": 6.930000000000649,
+     "ev": "enter",
+     "cls": "red",
+     "body": 69,
+     "kind": "static",
+     "xy": [
+      0.4754270105681917,
+      0.5064403019545506
+     ]
+    },
+    {
+     "t": 67.42999999995791,
+     "ev": "escalate",
+     "members": [
+      {
+       "cls": "blue",
+       "body": 68,
+       "xy": [
+        0.4777444211665078,
+        0.4471480600595065
+       ],
+       "kind": "mutual",
+       "since": 6.930000000000649
+      },
+      {
+       "cls": "red",
+       "body": 69,
+       "xy": [
+        0.4754270105681917,
+        0.5064403019545506
+       ],
+       "kind": "static",
+       "since": 6.930000000000649
+      }
+     ],
+     "freed": 1,
+     "since": 6.930000000000649,
+     "remove": {
+      "cls": "red",
+      "body": 69,
+      "xy": [
+       0.4754270105681917,
+       0.5064403019545506
+      ],
+      "consistent": true,
+      "source": "split"
+     }
+    },
+    {
+     "t": 157.83000000038956,
+     "ev": "exit",
+     "cls": "blue",
+     "body": 68,
+     "dur": 150.9000000003889,
+     "escalated": true
+    }
+   ],
+   "final_audit": {
+    "normal": 3,
+    "abnormal": []
+   },
+   "interventions": [
+    {
+     "t0": 66.82999999995792,
+     "D": 90.0,
+     "causes": [
+      "grasp_deadlock"
+     ],
+     "t1": 157.23000000038957
+    }
+   ],
+   "skills": [
+    [
+     "load",
+     true,
+     0.0,
+     6.33
+    ],
+    [
+     "intervene",
+     true,
+     66.83,
+     157.23
+    ],
+    [
+     "sort",
+     true,
+     157.23,
+     166.084
+    ]
+   ],
+   "done": [
+    {
+     "i": 3,
+     "t": 156.83000000038766,
+     "where": "scrap"
+    },
+    {
+     "i": 2,
+     "t": 166.08400000043184,
+     "where": "binA"
+    }
+   ],
+   "alarms": [],
+   "wall": 80.60460710525513,
+   "numpy": "2.5.3"
+  },
+  "A_off": {
+   "kind": "bench",
+   "name": "A",
+   "fix": false,
+   "sorted": 0,
+   "finished": 0,
+   "operator": [],
+   "removed": [],
+   "deadlocks": [],
+   "final_audit": {
+    "normal": 4,
+    "abnormal": []
+   },
+   "interventions": [],
+   "skills": [
+    [
+     "load",
+     true,
+     0.0,
+     6.33
+    ]
+   ],
+   "done": [],
+   "alarms": [],
+   "wall": 103.96317505836487,
+   "numpy": "2.5.3"
+  },
+  "B_on": {
+   "kind": "bench",
+   "name": "B",
+   "fix": true,
+   "sorted": 0,
+   "finished": 0,
+   "operator": [
+    {
+     "t": 66.80899999995782,
+     "why": "grasp_deadlock",
+     "remove": {
+      "cls": "blue",
+      "body": 69,
+      "xy": [
+       0.48103684349225195,
+       0.47987189350481463
+      ],
+      "consistent": true,
+      "source": "cc"
+     },
+     "members": [
+      {
+       "cls": "blue",
+       "body": 69,
+       "xy": [
+        0.48103684349225195,
+        0.47987189350481463
+       ],
+       "kind": "mutual",
+       "since": 6.909000000000642
+      },
+      {
+       "cls": "red",
+       "body": 68,
+       "xy": [
+        0.4761328957761844,
+        0.4197357795700313
+       ],
+       "kind": "mutual",
+       "since": 6.909000000000642
+      }
+     ],
+     "freed": 1
+    }
+   ],
+   "removed": [
+    {
+     "t": 156.80900000038756,
+     "body": 69,
+     "cls": "blue",
+     "why": "grasp_deadlock",
+     "where": "belt",
+     "pos": [
+      0.481,
+      0.47999999999997284,
+      0.134989973934827
+     ]
+    }
+   ],
+   "deadlocks": [
+    {
+     "t": 6.909000000000642,
+     "ev": "enter",
+     "cls": "blue",
+     "body": 69,
+     "kind": "mutual",
+     "xy": [
+      0.48103684349225195,
+      0.47987189350481463
+     ]
+    },
+    {
+     "t": 6.909000000000642,
+     "ev": "enter",
+     "cls": "red",
+     "body": 68,
+     "kind": "mutual",
+     "xy": [
+      0.4761328957761844,
+      0.4197357795700313
+     ]
+    },
+    {
+     "t": 67.40899999995781,
+     "ev": "escalate",
+     "members": [
+      {
+       "cls": "blue",
+       "body": 69,
+       "xy": [
+        0.48103684349225195,
+        0.47987189350481463
+       ],
+       "kind": "mutual",
+       "since": 6.909000000000642
+      },
+      {
+       "cls": "red",
+       "body": 68,
+       "xy": [
+        0.4761328957761844,
+        0.4197357795700313
+       ],
+       "kind": "mutual",
+       "since": 6.909000000000642
+      }
+     ],
+     "freed": 1,
+     "since": 6.909000000000642,
+     "remove": {
+      "cls": "blue",
+      "body": 69,
+      "xy": [
+       0.48103684349225195,
+       0.47987189350481463
+      ],
+      "consistent": true,
+      "source": "cc"
+     }
+    },
+    {
+     "t": 157.80900000038946,
+     "ev": "exit",
+     "cls": "red",
+     "body": 68,
+     "dur": 150.90000000038881,
+     "escalated": true
+    }
+   ],
+   "final_audit": {
+    "normal": 3,
+    "abnormal": []
+   },
+   "interventions": [
+    {
+     "t0": 66.80899999995782,
+     "D": 90.0,
+     "causes": [
+      "grasp_deadlock"
+     ],
+     "t1": 157.20900000038947
+    }
+   ],
+   "skills": [
+    [
+     "load",
+     true,
+     0.0,
+     6.309
+    ],
+    [
+     "intervene",
+     true,
+     66.809,
+     157.209
+    ],
+    [
+     "refill",
+     true,
+     157.209,
+     163.57
+    ]
+   ],
+   "done": [
+    {
+     "i": 3,
+     "t": 156.80900000038756,
+     "where": "scrap"
+    }
+   ],
+   "alarms": [],
+   "wall": 84.00924825668335,
+   "numpy": "2.5.3"
+  },
+  "B_off": {
+   "kind": "bench",
+   "name": "B",
+   "fix": false,
+   "sorted": 0,
+   "finished": 0,
+   "operator": [],
+   "removed": [],
+   "deadlocks": [],
+   "final_audit": {
+    "normal": 4,
+    "abnormal": []
+   },
+   "interventions": [],
+   "skills": [
+    [
+     "load",
+     true,
+     0.0,
+     6.309
+    ]
+   ],
+   "done": [],
+   "alarms": [],
+   "wall": 95.36886620521545,
+   "numpy": "2.5.3"
+  },
+  "C_on": {
+   "kind": "bench",
+   "name": "C",
+   "fix": true,
+   "sorted": 2,
+   "finished": 0,
+   "operator": [],
+   "removed": [],
+   "deadlocks": [],
+   "final_audit": {
+    "normal": 4,
+    "abnormal": []
+   },
+   "interventions": [],
+   "skills": [
+    [
+     "load",
+     true,
+     0.0,
+     6.309
+    ],
+    [
+     "sort",
+     true,
+     6.309,
+     14.906
+    ],
+    [
+     "sort",
+     true,
+     14.906,
+     25.343
+    ]
+   ],
+   "done": [
+    {
+     "i": 2,
+     "t": 14.905999999996846,
+     "where": "binA"
+    },
+    {
+     "i": 3,
+     "t": 25.343000000008722,
+     "where": "binB"
+    }
+   ],
+   "alarms": [],
+   "wall": 70.57308459281921,
+   "numpy": "2.5.3"
+  },
+  "C_off": {
+   "kind": "bench",
+   "name": "C",
+   "fix": false,
+   "sorted": 2,
+   "finished": 0,
+   "operator": [],
+   "removed": [],
+   "deadlocks": [],
+   "final_audit": {
+    "normal": 4,
+    "abnormal": []
+   },
+   "interventions": [],
+   "skills": [
+    [
+     "load",
+     true,
+     0.0,
+     6.309
+    ],
+    [
+     "sort",
+     true,
+     6.309,
+     14.906
+    ],
+    [
+     "sort",
+     true,
+     14.906,
+     25.343
+    ]
+   ],
+   "done": [
+    {
+     "i": 2,
+     "t": 14.905999999996846,
+     "where": "binA"
+    },
+    {
+     "i": 3,
+     "t": 25.343000000008722,
+     "where": "binB"
+    }
+   ],
+   "alarms": [],
+   "wall": 73.75527477264404,
+   "numpy": "2.5.3"
+  },
+  "D_on": {
+   "kind": "bench",
+   "name": "D",
+   "fix": true,
+   "sorted": 0,
+   "finished": 0,
+   "operator": [
+    {
+     "t": 66.80899999995782,
+     "why": "grasp_deadlock",
+     "remove": {
+      "cls": "red",
+      "body": 68,
+      "xy": [
+       0.4761328957825744,
+       0.5064184507260604
+      ],
+      "consistent": true,
+      "source": "cc"
+     },
+     "members": [
+      {
+       "cls": "red",
+       "body": 68,
+       "xy": [
+        0.4761328957825744,
+        0.5064184507260604
+       ],
+       "kind": "static",
+       "since": 6.909000000000642
+      }
+     ],
+     "freed": 0
+    }
+   ],
+   "removed": [
+    {
+     "t": 156.80900000038756,
+     "body": 68,
+     "cls": "red",
+     "why": "grasp_deadlock",
+     "where": "belt",
+     "pos": [
+      0.476,
+      0.5069,
+      0.1249899363375346
+     ]
+    }
+   ],
+   "deadlocks": [
+    {
+     "t": 6.909000000000642,
+     "ev": "enter",
+     "cls": "red",
+     "body": 68,
+     "kind": "static",
+     "xy": [
+      0.4761328957825744,
+      0.5064184507260604
+     ]
+    },
+    {
+     "t": 67.40899999995781,
+     "ev": "escalate",
+     "members": [
+      {
+       "cls": "red",
+       "body": 68,
+       "xy": [
+        0.4761328957825744,
+        0.5064184507260604
+       ],
+       "kind": "static",
+       "since": 6.909000000000642
+      }
+     ],
+     "freed": 0,
+     "since": 6.909000000000642,
+     "remove": {
+      "cls": "red",
+      "body": 68,
+      "xy": [
+       0.4761328957825744,
+       0.5064184507260604
+      ],
+      "consistent": true,
+      "source": "cc"
+     }
+    }
+   ],
+   "final_audit": {
+    "normal": 2,
+    "abnormal": []
+   },
+   "interventions": [
+    {
+     "t0": 66.80899999995782,
+     "D": 90.0,
+     "causes": [
+      "grasp_deadlock"
+     ],
+     "t1": 157.20900000038947
+    }
+   ],
+   "skills": [
+    [
+     "load",
+     true,
+     0.0,
+     6.309
+    ],
+    [
+     "intervene",
+     true,
+     66.809,
+     157.209
+    ]
+   ],
+   "done": [
+    {
+     "i": 2,
+     "t": 156.80900000038756,
+     "where": "scrap"
+    }
+   ],
+   "alarms": [],
+   "wall": 74.2632007598877,
+   "numpy": "2.5.3"
+  },
+  "D_off": {
+   "kind": "bench",
+   "name": "D",
+   "fix": false,
+   "sorted": 0,
+   "finished": 0,
+   "operator": [],
+   "removed": [],
+   "deadlocks": [],
+   "final_audit": {
+    "normal": 3,
+    "abnormal": []
+   },
+   "interventions": [],
+   "skills": [
+    [
+     "load",
+     true,
+     0.0,
+     6.309
+    ]
+   ],
+   "done": [],
+   "alarms": [],
+   "wall": 89.39904308319092,
+   "numpy": "2.5.3"
+  }
+ },
+ "shifts": [
+  {
+   "finished": 35,
+   "sorted": 47,
+   "pretouch_stops": 3,
+   "downtime": 90.39999999891822,
+   "availability": 0.9497777777783788,
+   "scrapped": 1,
+   "n_interventions": 1,
+   "kind": "shift",
+   "seed": 1,
+   "fix": true,
+   "pick_fail": 0,
+   "operator": [
+    "grasp_deadlock"
+   ],
+   "operator_t": [
+    218.247
+   ],
+   "dl_calls": [
+    {
+     "t": 218.2470000006809,
+     "remove": {
+      "cls": "red",
+      "body": 75,
+      "xy": [
+       0.47542701104309215,
+       0.5064402979093141
+      ],
+      "consistent": true,
+      "source": "split"
+     },
+     "members": [
+      {
+       "cls": "blue",
+       "body": 68,
+       "xy": [
+        0.4777469048697632,
+        0.44715437415967246
+       ],
+       "kind": "mutual",
+       "since": 154.781000000375
+      },
+      {
+       "cls": "red",
+       "body": 75,
+       "xy": [
+        0.47542701104309215,
+        0.5064402979093141
+       ],
+       "kind": "static",
+       "since": 155.6590000003792
+      }
+     ],
+     "freed": 1
+    }
+   ],
+   "removed": [
+    [
+     "red",
+     "grasp_deadlock",
+     308.247
+    ]
+   ],
+   "audit_bad": 0,
+   "final_audit": {
+    "normal": 13,
+    "abnormal": []
+   },
+   "deadlocks": [
+    {
+     "t": 154.781000000375,
+     "ev": "enter",
+     "cls": "blue",
+     "body": 68,
+     "kind": "obstacle",
+     "xy": [
+      0.4777469048697632,
+      0.44715437415967246
+     ]
+    },
+    {
+     "t": 155.6590000003792,
+     "ev": "enter",
+     "cls": "red",
+     "body": 75,
+     "kind": "static",
+     "xy": [
+      0.47542701104309215,
+      0.5064402979093141
+     ]
+    },
+    {
+     "t": 218.8470000006809,
+     "ev": "escalate",
+     "members": [
+      {
+       "cls": "blue",
+       "body": 68,
+       "xy": [
+        0.4777469048697632,
+        0.44715437415967246
+       ],
+       "kind": "mutual",
+       "since": 154.781000000375
+      },
+      {
+       "cls": "red",
+       "body": 75,
+       "xy": [
+        0.47542701104309215,
+        0.5064402979093141
+       ],
+       "kind": "static",
+       "since": 155.6590000003792
+      }
+     ],
+     "freed": 1,
+     "since": 154.781000000375,
+     "remove": {
+      "cls": "red",
+      "body": 75,
+      "xy": [
+       0.47542701104309215,
+       0.5064402979093141
+      ],
+      "consistent": true,
+      "source": "split"
+     }
+    },
+    {
+     "t": 309.24699999959915,
+     "ev": "exit",
+     "cls": "blue",
+     "body": 68,
+     "dur": 154.46599999922415,
+     "escalated": true
+    }
+   ],
+   "load_skips": 0,
+   "alarms": [
+    [
+     "pretouch",
+     112.202
+    ],
+    [
+     "pretouch",
+     153.012
+    ],
+    [
+     "pretouch",
+     200.601
+    ],
+    [
+     "no_open",
+     317.23
+    ],
+    [
+     "lost",
+     369.016
+    ],
+    [
+     "no_close",
+     576.04
+    ],
+    [
+     "no_open",
+     715.228
+    ],
+    [
+     "no_close",
+     1127.075
+    ],
+    [
+     "no_close",
+     1127.775
+    ],
+    [
+     "no_close",
+     1128.475
+    ],
+    [
+     "no_close",
+     1129.175
+    ],
+    [
+     "no_close",
+     1341.475
+    ],
+    [
+     "no_close",
+     1342.175
+    ],
+    [
+     "no_open",
+     1467.433
+    ],
+    [
+     "no_open",
+     1609.897
+    ]
+   ],
+   "interventions": [
+    {
+     "t0": 218.2470000006809,
+     "D": 90.0,
+     "causes": [
+      "grasp_deadlock"
+     ],
+     "t1": 308.64699999959913
+    }
+   ],
+   "fin_times": [
+    46.80799999998021,
+    94.77500000009135,
+    142.60100000031971,
+    190.2860000005474,
+    318.45299999936725,
+    365.77799999824816,
+    415.4199999970743,
+    462.91999999595106,
+    510.6879999948215,
+    558.6299999936879,
+    606.3389999925597,
+    654.2279999914273,
+    701.6369999903062,
+    749.1459999891828,
+    796.2989999880677,
+    843.9729999869404,
+    891.8419999858085,
+    939.6399999846782,
+    987.5119999835462,
+    1035.262999982417,
+    1082.8319999812923,
+    1133.332999980098,
+    1180.5999999789803,
+    1228.1639999778556,
+    1276.0929999767222,
+    1323.8959999755918,
+    1371.803999974459,
+    1419.7719999733247,
+    1467.6559999721924,
+    1515.0239999710723,
+    1562.353999969953,
+    1612.1199999687763,
+    1659.8259999676482,
+    1707.446999966522,
+    1755.3159999653901
+   ],
+   "wall": 1813.0298047065735,
+   "numpy": "2.5.3",
+   "f006": {
+    "finished": 37,
+    "sorted": 47,
+    "operator": [],
+    "downtime": 0,
+    "availability": 1.0,
+    "scrapped": 0,
+    "abnormal_end": 0,
+    "alarms": [
+     [
+      "pretouch",
+      112.202
+     ],
+     [
+      "pretouch",
+      153.012
+     ],
+     [
+      "pretouch",
+      200.601
+     ],
+     [
+      "no_open",
+      292.846
+     ],
+     [
+      "lost",
+      383.936
+     ],
+     [
+      "no_close",
+      581.637
+     ],
+     [
+      "no_open",
+      713.583
+     ],
+     [
+      "no_close",
+      1120.621
+     ],
+     [
+      "no_close",
+      1121.321
+     ],
+     [
+      "no_close",
+      1122.021
+     ],
+     [
+      "no_close",
+      1122.721
+     ],
+     [
+      "no_close",
+      1342.689
+     ],
+     [
+      "no_close",
+      1343.389
+     ],
+     [
+      "no_open",
+      1470.134
+     ],
+     [
+      "no_open",
+      1599.348
+     ]
+    ]
+   },
+   "same_as_f006": false
+  },
+  {
+   "finished": 29,
+   "sorted": 45,
+   "pretouch_stops": 3,
+   "downtime": 361.3559999949469,
+   "availability": 0.799246666669474,
+   "scrapped": 0,
+   "n_interventions": 2,
+   "kind": "shift",
+   "seed": 2,
+   "fix": true,
+   "pick_fail": 2,
+   "operator": [
+    "gripper_fault",
+    "gripper_fault"
+   ],
+   "operator_t": [
+    130.188,
+    754.761
+   ],
+   "dl_calls": [],
+   "removed": [],
+   "audit_bad": 0,
+   "final_audit": {
+    "normal": 15,
+    "abnormal": []
+   },
+   "deadlocks": [],
+   "load_skips": 0,
+   "alarms": [
+    [
+     "no_close",
+     127.088
+    ],
+    [
+     "no_close",
+     127.788
+    ],
+    [
+     "no_close",
+     128.488
+    ],
+    [
+     "no_close",
+     129.188
+    ],
+    [
+     "no_close",
+     129.888
+    ],
+    [
+     "no_close",
+     130.588
+    ],
+    [
+     "pick_fail",
+     131.527
+    ],
+    [
+     "no_close",
+     317.934
+    ],
+    [
+     "no_close",
+     318.634
+    ],
+    [
+     "no_close",
+     319.334
+    ],
+    [
+     "pretouch",
+     328.044
+    ],
+    [
+     "no_open",
+     371.203
+    ],
+    [
+     "no_close",
+     751.661
+    ],
+    [
+     "no_close",
+     752.361
+    ],
+    [
+     "no_close",
+     753.061
+    ],
+    [
+     "no_close",
+     753.761
+    ],
+    [
+     "no_close",
+     754.461
+    ],
+    [
+     "no_close",
+     755.161
+    ],
+    [
+     "pick_fail",
+     756.1
+    ],
+    [
+     "lost",
+     943.118
+    ],
+    [
+     "lost",
+     948.712
+    ],
+    [
+     "pretouch",
+     967.518
+    ],
+    [
+     "pretouch",
+     1022.077
+    ],
+    [
+     "lost",
+     1286.984
+    ],
+    [
+     "no_open",
+     1343.543
+    ]
+   ],
+   "interventions": [
+    {
+     "t0": 132.54000000027168,
+     "D": 180.0,
+     "causes": [
+      "gripper_fault"
+     ],
+     "t1": 313.21799999949104
+    },
+    {
+     "t0": 757.1019999889946,
+     "D": 180.0,
+     "causes": [
+      "gripper_fault"
+     ],
+     "t1": 937.7799999847222
+    }
+   ],
+   "fin_times": [
+    47.08699999997956,
+    95.17400000009326,
+    323.876999999239,
+    387.5689999977329,
+    435.24299999660553,
+    482.6629999954842,
+    533.0649999942924,
+    580.4329999931723,
+    628.2969999920405,
+    675.8719999909155,
+    723.6649999897853,
+    957.3429999842596,
+    1004.7639999831382,
+    1052.05399998202,
+    1099.459999980899,
+    1146.9759999797755,
+    1194.781999978645,
+    1242.394999977519,
+    1295.6339999762602,
+    1346.4159999750593,
+    1394.0769999739323,
+    1441.624999972808,
+    1488.7919999716926,
+    1536.2809999705696,
+    1584.1249999694382,
+    1631.755999968312,
+    1679.2289999671893,
+    1727.0109999660594,
+    1774.2949999649413
+   ],
+   "wall": 1934.189663887024,
+   "numpy": "2.5.3",
+   "f006": {
+    "finished": 29,
+    "sorted": 45,
+    "operator": [
+     "gripper_fault",
+     "gripper_fault"
+    ],
+    "downtime": 361.3559999949469,
+    "availability": 0.799246666669474,
+    "scrapped": 0,
+    "abnormal_end": 0,
+    "alarms": [
+     [
+      "no_close",
+      127.088
+     ],
+     [
+      "no_close",
+      127.788
+     ],
+     [
+      "no_close",
+      128.488
+     ],
+     [
+      "no_close",
+      129.188
+     ],
+     [
+      "no_close",
+      129.888
+     ],
+     [
+      "no_close",
+      130.588
+     ],
+     [
+      "pick_fail",
+      131.527
+     ],
+     [
+      "no_close",
+      317.934
+     ],
+     [
+      "no_close",
+      318.634
+     ],
+     [
+      "no_close",
+      319.334
+     ],
+     [
+      "pretouch",
+      328.044
+     ],
+     [
+      "no_open",
+      371.203
+     ],
+     [
+      "no_close",
+      751.661
+     ],
+     [
+      "no_close",
+      752.361
+     ],
+     [
+      "no_close",
+      753.061
+     ],
+     [
+      "no_close",
+      753.761
+     ],
+     [
+      "no_close",
+      754.461
+     ],
+     [
+      "no_close",
+      755.161
+     ],
+     [
+      "pick_fail",
+      756.1
+     ],
+     [
+      "lost",
+      943.118
+     ],
+     [
+      "lost",
+      948.712
+     ],
+     [
+      "pretouch",
+      967.518
+     ],
+     [
+      "pretouch",
+      1022.077
+     ],
+     [
+      "lost",
+      1286.984
+     ],
+     [
+      "no_open",
+      1343.543
+     ]
+    ]
+   },
+   "same_as_f006": true
+  },
+  {
+   "finished": 37,
+   "sorted": 55,
+   "pretouch_stops": 2,
+   "downtime": 0,
+   "availability": 1.0,
+   "scrapped": 0,
+   "n_interventions": 0,
+   "kind": "shift",
+   "seed": 3,
+   "fix": true,
+   "pick_fail": 0,
+   "operator": [],
+   "operator_t": [],
+   "dl_calls": [],
+   "removed": [],
+   "audit_bad": 0,
+   "final_audit": {
+    "normal": 16,
+    "abnormal": []
+   },
+   "deadlocks": [
+    {
+     "t": 781.8899999884227,
+     "ev": "enter",
+     "cls": "green",
+     "body": 72,
+     "kind": "static",
+     "xy": [
+      0.4816907943540336,
+      0.4977056989885213
+     ]
+    },
+    {
+     "t": 831.2959999872544,
+     "ev": "exit",
+     "cls": "green",
+     "body": 72,
+     "dur": 49.4059999988317,
+     "escalated": false
+    }
+   ],
+   "load_skips": 0,
+   "alarms": [
+    [
+     "no_open",
+     124.397
+    ],
+    [
+     "no_close",
+     138.552
+    ],
+    [
+     "no_close",
+     139.252
+    ],
+    [
+     "pretouch",
+     212.312
+    ],
+    [
+     "no_close",
+     406.595
+    ],
+    [
+     "no_close",
+     407.295
+    ],
+    [
+     "no_close",
+     407.995
+    ],
+    [
+     "no_close",
+     408.695
+    ],
+    [
+     "no_close",
+     493.706
+    ],
+    [
+     "no_close",
+     494.406
+    ],
+    [
+     "no_close",
+     495.106
+    ],
+    [
+     "pretouch",
+     779.398
+    ],
+    [
+     "no_open",
+     837.386
+    ],
+    [
+     "lost",
+     1145.992
+    ],
+    [
+     "no_open",
+     1488.674
+    ],
+    [
+     "no_open",
+     1551.648
+    ],
+    [
+     "no_open",
+     1681.463
+    ],
+    [
+     "no_open",
+     1737.83
+    ]
+   ],
+   "interventions": [],
+   "fin_times": [
+    46.7699999999803,
+    94.76900000009132,
+    143.7940000003254,
+    191.46600000055304,
+    238.9750000007799,
+    286.3420000001266,
+    333.94799999900084,
+    381.62499999787343,
+    432.5959999966681,
+    480.40199999553766,
+    530.755999994347,
+    578.3929999932205,
+    625.8779999920977,
+    673.56499999097,
+    720.8919999898509,
+    768.5969999887228,
+    816.5369999875892,
+    864.1019999864644,
+    911.9209999853337,
+    959.7579999842025,
+    1007.182999983081,
+    1054.383999981965,
+    1101.5589999808494,
+    1154.354999979601,
+    1202.306999978467,
+    1250.2819999773326,
+    1297.8159999762086,
+    1345.3859999750837,
+    1393.0059999739576,
+    1440.606999972832,
+    1490.3969999716546,
+    1537.9219999705308,
+    1585.7099999694008,
+    1633.4149999682727,
+    1683.8359999670804,
+    1731.7909999659464,
+    1781.9279999647608
+   ],
+   "wall": 1896.9927220344543,
+   "numpy": "2.5.3",
+   "f006": {
+    "finished": 37,
+    "sorted": 55,
+    "operator": [],
+    "downtime": 0,
+    "availability": 1.0,
+    "scrapped": 0,
+    "abnormal_end": 0,
+    "alarms": [
+     [
+      "no_open",
+      124.397
+     ],
+     [
+      "no_close",
+      138.552
+     ],
+     [
+      "no_close",
+      139.252
+     ],
+     [
+      "pretouch",
+      212.312
+     ],
+     [
+      "no_close",
+      406.595
+     ],
+     [
+      "no_close",
+      407.295
+     ],
+     [
+      "no_close",
+      407.995
+     ],
+     [
+      "no_close",
+      408.695
+     ],
+     [
+      "no_close",
+      493.706
+     ],
+     [
+      "no_close",
+      494.406
+     ],
+     [
+      "no_close",
+      495.106
+     ],
+     [
+      "pretouch",
+      779.398
+     ],
+     [
+      "no_open",
+      837.386
+     ],
+     [
+      "lost",
+      1145.992
+     ],
+     [
+      "no_open",
+      1488.674
+     ],
+     [
+      "no_open",
+      1551.648
+     ],
+     [
+      "no_open",
+      1681.463
+     ],
+     [
+      "no_open",
+      1737.83
+     ]
+    ]
+   },
+   "same_as_f006": true
+  },
+  {
+   "finished": 29,
+   "sorted": 43,
+   "pretouch_stops": 3,
+   "downtime": 361.6629999914478,
+   "availability": 0.7990761111158623,
+   "scrapped": 0,
+   "n_interventions": 2,
+   "kind": "shift",
+   "seed": 4,
+   "fix": true,
+   "pick_fail": 0,
+   "operator": [
+    "gripper_fault",
+    "gripper_fault"
+   ],
+   "operator_t": [
+    1056.059,
+    1242.899
+   ],
+   "dl_calls": [],
+   "removed": [],
+   "audit_bad": 0,
+   "final_audit": {
+    "normal": 16,
+    "abnormal": []
+   },
+   "deadlocks": [],
+   "load_skips": 0,
+   "alarms": [
+    [
+     "pretouch",
+     57.081
+    ],
+    [
+     "pretouch",
+     839.338
+    ],
+    [
+     "no_close",
+     1052.959
+    ],
+    [
+     "no_close",
+     1053.659
+    ],
+    [
+     "no_close",
+     1054.359
+    ],
+    [
+     "no_close",
+     1055.059
+    ],
+    [
+     "no_close",
+     1055.759
+    ],
+    [
+     "no_close",
+     1056.459
+    ],
+    [
+     "no_close",
+     1239.799
+    ],
+    [
+     "no_close",
+     1240.499
+    ],
+    [
+     "no_close",
+     1241.199
+    ],
+    [
+     "no_close",
+     1241.899
+    ],
+    [
+     "no_close",
+     1242.599
+    ],
+    [
+     "no_close",
+     1243.299
+    ],
+    [
+     "no_close",
+     1426.66
+    ],
+    [
+     "lost",
+     1427.632
+    ],
+    [
+     "pretouch",
+     1579.853
+    ],
+    [
+     "no_open",
+     1718.562
+    ]
+   ],
+   "interventions": [
+    {
+     "t0": 1056.957999981904,
+     "D": 180.0,
+     "causes": [
+      "gripper_fault"
+     ],
+     "t1": 1237.7789999776282
+    },
+    {
+     "t0": 1243.797999977486,
+     "D": 180.0,
+     "causes": [
+      "gripper_fault"
+     ],
+     "t1": 1424.6399999732096
+    }
+   ],
+   "fin_times": [
+    46.570999999980764,
+    94.70900000009104,
+    144.8780000003306,
+    192.6330000005586,
+    240.1520000007855,
+    287.5470000000981,
+    334.9089999989781,
+    382.51299999785243,
+    430.64599999671424,
+    478.2149999955894,
+    525.7849999944646,
+    573.6339999933331,
+    621.0229999922125,
+    668.6429999910864,
+    716.1129999899639,
+    763.4159999888453,
+    811.3199999877125,
+    859.3219999865775,
+    906.9929999854502,
+    954.7099999843218,
+    1002.3309999831957,
+    1049.9699999820693,
+    1474.011999972042,
+    1521.5239999709186,
+    1569.4279999697858,
+    1617.0869999686588,
+    1664.8009999675305,
+    1712.522999966402,
+    1761.3169999652482
+   ],
+   "wall": 1573.9205605983734,
+   "numpy": "2.5.3"
+  },
+  {
+   "finished": 29,
+   "sorted": 43,
+   "pretouch_stops": 3,
+   "downtime": 361.6629999914478,
+   "availability": 0.7990761111158623,
+   "scrapped": 0,
+   "n_interventions": 2,
+   "kind": "shift",
+   "seed": 4,
+   "fix": false,
+   "pick_fail": 0,
+   "operator": [
+    "gripper_fault",
+    "gripper_fault"
+   ],
+   "operator_t": [
+    1056.059,
+    1242.899
+   ],
+   "dl_calls": [],
+   "removed": [],
+   "audit_bad": 0,
+   "final_audit": {
+    "normal": 16,
+    "abnormal": []
+   },
+   "deadlocks": [],
+   "load_skips": 0,
+   "alarms": [
+    [
+     "pretouch",
+     57.081
+    ],
+    [
+     "pretouch",
+     839.338
+    ],
+    [
+     "no_close",
+     1052.959
+    ],
+    [
+     "no_close",
+     1053.659
+    ],
+    [
+     "no_close",
+     1054.359
+    ],
+    [
+     "no_close",
+     1055.059
+    ],
+    [
+     "no_close",
+     1055.759
+    ],
+    [
+     "no_close",
+     1056.459
+    ],
+    [
+     "no_close",
+     1239.799
+    ],
+    [
+     "no_close",
+     1240.499
+    ],
+    [
+     "no_close",
+     1241.199
+    ],
+    [
+     "no_close",
+     1241.899
+    ],
+    [
+     "no_close",
+     1242.599
+    ],
+    [
+     "no_close",
+     1243.299
+    ],
+    [
+     "no_close",
+     1426.66
+    ],
+    [
+     "lost",
+     1427.632
+    ],
+    [
+     "pretouch",
+     1579.853
+    ],
+    [
+     "no_open",
+     1718.562
+    ]
+   ],
+   "interventions": [
+    {
+     "t0": 1056.957999981904,
+     "D": 180.0,
+     "causes": [
+      "gripper_fault"
+     ],
+     "t1": 1237.7789999776282
+    },
+    {
+     "t0": 1243.797999977486,
+     "D": 180.0,
+     "causes": [
+      "gripper_fault"
+     ],
+     "t1": 1424.6399999732096
+    }
+   ],
+   "fin_times": [
+    46.570999999980764,
+    94.70900000009104,
+    144.8780000003306,
+    192.6330000005586,
+    240.1520000007855,
+    287.5470000000981,
+    334.9089999989781,
+    382.51299999785243,
+    430.64599999671424,
+    478.2149999955894,
+    525.7849999944646,
+    573.6339999933331,
+    621.0229999922125,
+    668.6429999910864,
+    716.1129999899639,
+    763.4159999888453,
+    811.3199999877125,
+    859.3219999865775,
+    906.9929999854502,
+    954.7099999843218,
+    1002.3309999831957,
+    1049.9699999820693,
+    1474.011999972042,
+    1521.5239999709186,
+    1569.4279999697858,
+    1617.0869999686588,
+    1664.8009999675305,
+    1712.522999966402,
+    1761.3169999652482
+   ],
+   "wall": 1638.9690763950348,
+   "numpy": "2.5.3"
+  },
+  {
+   "finished": 24,
+   "sorted": 48,
+   "pretouch_stops": 4,
+   "downtime": 526.3800000242918,
+   "availability": 0.7075666666531713,
+   "scrapped": 3,
+   "n_interventions": 5,
+   "kind": "shift",
+   "seed": 5,
+   "fix": true,
+   "pick_fail": 2,
+   "operator": [
+    "gripper_fault",
+    "grasp_deadlock",
+    "part_lost",
+    "grasp_deadlock",
+    "gripper_fault"
+   ],
+   "operator_t": [
+    215.759,
+    762.87,
+    861.371,
+    1097.709,
+    1783.457
+   ],
+   "dl_calls": [
+    {
+     "t": 762.8699999888582,
+     "remove": {
+      "cls": "red",
+      "body": 76,
+      "xy": [
+       0.4862306331557222,
+       0.5040207610333742
+      ],
+      "consistent": true,
+      "source": "cc"
+     },
+     "members": [
+      {
+       "cls": "red",
+       "body": 76,
+       "xy": [
+        0.4862306331557222,
+        0.5040207610333742
+       ],
+       "kind": "static",
+       "since": 704.1109999902619
+      },
+      {
+       "cls": "red",
+       "body": 82,
+       "xy": [
+        0.4747511167874714,
+        0.4473260446764795
+       ],
+       "kind": "mutual",
+       "since": 703.2329999902827
+      }
+     ],
+     "freed": 1
+    },
+    {
+     "t": 1097.7089999809405,
+     "remove": {
+      "cls": "red",
+      "body": 82,
+      "xy": [
+       0.47584346008078704,
+       0.4970845110884108
+      ],
+      "consistent": true,
+      "source": "cc"
+     },
+     "members": [
+      {
+       "cls": "red",
+       "body": 82,
+       "xy": [
+        0.47584346008078704,
+        0.4970845110884108
+       ],
+       "kind": "static",
+       "since": 1033.2919999824778
+      }
+     ],
+     "freed": 0
+    }
+   ],
+   "removed": [
+    [
+     "red",
+     "grasp_deadlock",
+     852.87
+    ],
+    [
+     "red",
+     "lost",
+     1011.871
+    ],
+    [
+     "red",
+     "grasp_deadlock",
+     1187.709
+    ]
+   ],
+   "audit_bad": 0,
+   "final_audit": {
+    "normal": 9,
+    "abnormal": []
+   },
+   "deadlocks": [
+    {
+     "t": 703.2329999902827,
+     "ev": "enter",
+     "cls": "red",
+     "body": 82,
+     "kind": "obstacle",
+     "xy": [
+      0.4747511167874714,
+      0.4473260446764795
+     ]
+    },
+    {
+     "t": 704.1109999902619,
+     "ev": "enter",
+     "cls": "red",
+     "body": 76,
+     "kind": "static",
+     "xy": [
+      0.4862306331557222,
+      0.5040207610333742
+     ]
+    },
+    {
+     "t": 763.4699999888583,
+     "ev": "escalate",
+     "members": [
+      {
+       "cls": "red",
+       "body": 76,
+       "xy": [
+        0.4862306331557222,
+        0.5040207610333742
+       ],
+       "kind": "static",
+       "since": 704.1109999902619
+      },
+      {
+       "cls": "red",
+       "body": 82,
+       "xy": [
+        0.4747511167874714,
+        0.4473260446764795
+       ],
+       "kind": "mutual",
+       "since": 703.2329999902827
+      }
+     ],
+     "freed": 1,
+     "since": 703.2329999902827,
+     "remove": {
+      "cls": "red",
+      "body": 76,
+      "xy": [
+       0.4862306331557222,
+       0.5040207610333742
+      ],
+      "consistent": true,
+      "source": "cc"
+     }
+    },
+    {
+     "t": 853.769999986723,
+     "ev": "exit",
+     "cls": "red",
+     "body": 82,
+     "dur": 150.53699999644027,
+     "escalated": true
+    },
+    {
+     "t": 1033.2919999824778,
+     "ev": "enter",
+     "cls": "red",
+     "body": 82,
+     "kind": "static",
+     "xy": [
+      0.47584346008078704,
+      0.4970845110884108
+     ]
+    },
+    {
+     "t": 1098.3089999809404,
+     "ev": "escalate",
+     "members": [
+      {
+       "cls": "red",
+       "body": 82,
+       "xy": [
+        0.47584346008078704,
+        0.4970845110884108
+       ],
+       "kind": "static",
+       "since": 1033.2919999824778
+      }
+     ],
+     "freed": 0,
+     "since": 1033.2919999824778,
+     "remove": {
+      "cls": "red",
+      "body": 82,
+      "xy": [
+       0.47584346008078704,
+       0.4970845110884108
+      ],
+      "consistent": true,
+      "source": "cc"
+     }
+    }
+   ],
+   "load_skips": 0,
+   "alarms": [
+    [
+     "no_close",
+     212.659
+    ],
+    [
+     "no_close",
+     213.359
+    ],
+    [
+     "no_close",
+     214.059
+    ],
+    [
+     "no_close",
+     214.759
+    ],
+    [
+     "no_close",
+     215.459
+    ],
+    [
+     "no_close",
+     216.159
+    ],
+    [
+     "pick_fail",
+     217.098
+    ],
+    [
+     "pretouch",
+     411.127
+    ],
+    [
+     "no_close",
+     481.202
+    ],
+    [
+     "no_close",
+     481.902
+    ],
+    [
+     "no_close",
+     482.602
+    ],
+    [
+     "no_close",
+     483.302
+    ],
+    [
+     "no_close",
+     568.366
+    ],
+    [
+     "no_open",
+     664.543
+    ],
+    [
+     "pretouch",
+     701.568
+    ],
+    [
+     "lost",
+     858.487
+    ],
+    [
+     "no_close",
+     1014.291
+    ],
+    [
+     "no_open",
+     1017.981
+    ],
+    [
+     "pretouch",
+     1024.687
+    ],
+    [
+     "no_close",
+     1397.133
+    ],
+    [
+     "no_close",
+     1397.833
+    ],
+    [
+     "no_close",
+     1398.533
+    ],
+    [
+     "pretouch",
+     1740.919
+    ],
+    [
+     "no_close",
+     1770.44
+    ],
+    [
+     "no_close",
+     1771.14
+    ],
+    [
+     "no_close",
+     1771.84
+    ],
+    [
+     "no_close",
+     1780.357
+    ],
+    [
+     "no_close",
+     1781.057
+    ],
+    [
+     "no_close",
+     1781.757
+    ],
+    [
+     "no_close",
+     1782.457
+    ],
+    [
+     "no_close",
+     1783.157
+    ],
+    [
+     "no_close",
+     1783.857
+    ],
+    [
+     "pick_fail",
+     1784.796
+    ]
+   ],
+   "interventions": [
+    {
+     "t0": 218.1590000006805,
+     "D": 180.0,
+     "causes": [
+      "gripper_fault"
+     ],
+     "t1": 398.8369999974664
+    },
+    {
+     "t0": 762.8699999888582,
+     "D": 90.0,
+     "causes": [
+      "grasp_deadlock"
+     ],
+     "t1": 853.1699999867229
+    },
+    {
+     "t0": 861.8709999865172,
+     "D": 150.0,
+     "causes": [
+      "part_lost",
+      "machine_blocked"
+     ],
+     "t1": 1012.2709999829607
+    },
+    {
+     "t0": 1097.7089999809405,
+     "D": 90.0,
+     "causes": [
+      "grasp_deadlock"
+     ],
+     "t1": 1188.1089999788028
+    },
+    {
+     "t0": 1785.9979999646646,
+     "D": 180.0,
+     "causes": [
+      "gripper_fault"
+     ],
+     "t1": 1966.6759999603921
+    }
+   ],
+   "fin_times": [
+    46.77699999998028,
+    94.57300000009039,
+    144.96800000033102,
+    192.6910000005589,
+    407.14299999727,
+    525.7899999944644,
+    596.0159999928038,
+    643.3759999916839,
+    691.2179999905526,
+    739.1819999894184,
+    1062.0679999817833,
+    1196.6649999786005,
+    1244.0799999774792,
+    1291.6019999763555,
+    1339.1619999752309,
+    1386.4889999741117,
+    1434.557999972975,
+    1482.2429999718474,
+    1529.8079999707227,
+    1577.4849999695953,
+    1624.9689999684724,
+    1672.473999967349,
+    1719.8129999662297,
+    1767.2759999651073
+   ],
+   "wall": 1560.918325662613,
+   "numpy": "2.5.3"
+  },
+  {
+   "finished": 31,
+   "sorted": 65,
+   "pretouch_stops": 4,
+   "downtime": 193.19200003217063,
+   "availability": 0.8926711110932386,
+   "scrapped": 0,
+   "n_interventions": 2,
+   "kind": "shift",
+   "seed": 5,
+   "fix": false,
+   "pick_fail": 1,
+   "operator": [
+    "gripper_fault",
+    "gripper_fault"
+   ],
+   "operator_t": [
+    215.759,
+    1787.187
+   ],
+   "dl_calls": [],
+   "removed": [],
+   "audit_bad": 0,
+   "final_audit": {
+    "normal": 16,
+    "abnormal": []
+   },
+   "deadlocks": [],
+   "load_skips": 0,
+   "alarms": [
+    [
+     "no_close",
+     212.659
+    ],
+    [
+     "no_close",
+     213.359
+    ],
+    [
+     "no_close",
+     214.059
+    ],
+    [
+     "no_close",
+     214.759
+    ],
+    [
+     "no_close",
+     215.459
+    ],
+    [
+     "no_close",
+     216.159
+    ],
+    [
+     "pick_fail",
+     217.098
+    ],
+    [
+     "pretouch",
+     411.127
+    ],
+    [
+     "no_close",
+     481.202
+    ],
+    [
+     "no_close",
+     481.902
+    ],
+    [
+     "no_close",
+     482.602
+    ],
+    [
+     "no_close",
+     483.302
+    ],
+    [
+     "no_close",
+     568.366
+    ],
+    [
+     "no_open",
+     664.543
+    ],
+    [
+     "pretouch",
+     701.568
+    ],
+    [
+     "pretouch",
+     805.203
+    ],
+    [
+     "lost",
+     811.396
+    ],
+    [
+     "no_open",
+     882.808
+    ],
+    [
+     "no_close",
+     961.641
+    ],
+    [
+     "no_close",
+     1401.75
+    ],
+    [
+     "no_close",
+     1402.45
+    ],
+    [
+     "no_close",
+     1403.15
+    ],
+    [
+     "pretouch",
+     1740.639
+    ],
+    [
+     "no_close",
+     1765.289
+    ],
+    [
+     "no_close",
+     1765.989
+    ],
+    [
+     "no_close",
+     1766.689
+    ],
+    [
+     "no_close",
+     1784.087
+    ],
+    [
+     "no_close",
+     1784.787
+    ],
+    [
+     "no_close",
+     1785.487
+    ],
+    [
+     "no_close",
+     1786.187
+    ],
+    [
+     "no_close",
+     1786.887
+    ],
+    [
+     "no_close",
+     1787.587
+    ]
+   ],
+   "interventions": [
+    {
+     "t0": 218.1590000006805,
+     "D": 180.0,
+     "causes": [
+      "gripper_fault"
+     ],
+     "t1": 398.8369999974664
+    },
+    {
+     "t0": 1788.0859999646152,
+     "D": 180.0,
+     "causes": [
+      "gripper_fault"
+     ],
+     "t1": 1969.0209999603367
+    }
+   ],
+   "fin_times": [
+    46.77699999998028,
+    94.57300000009039,
+    144.96800000033102,
+    192.6910000005589,
+    407.14299999727,
+    525.7899999944644,
+    596.0159999928038,
+    643.3759999916839,
+    691.2179999905526,
+    739.1819999894184,
+    786.9289999882893,
+    834.9619999871535,
+    885.0309999859695,
+    932.2729999848524,
+    979.7879999837288,
+    1027.1809999826082,
+    1075.1679999814735,
+    1122.8769999803453,
+    1170.504999979219,
+    1218.2419999780902,
+    1265.6359999769695,
+    1313.2159999758444,
+    1360.76599997472,
+    1419.2439999733372,
+    1471.1199999721105,
+    1520.8189999709352,
+    1577.3129999695993,
+    1630.4759999683422,
+    1682.9519999671013,
+    1730.2909999659819,
+    1780.9179999647847
+   ],
+   "wall": 1571.515986919403,
+   "numpy": "2.5.3"
+  }
+ ],
+ "pairs": {
+  "4": {
+   "identical": true,
+   "on": {
+    "finished": 29,
+    "sorted": 43,
+    "operator": [
+     "gripper_fault",
+     "gripper_fault"
+    ],
+    "downtime": 361.6629999914478
+   },
+   "off": {
+    "finished": 29,
+    "sorted": 43,
+    "operator": [
+     "gripper_fault",
+     "gripper_fault"
+    ],
+    "downtime": 361.6629999914478
+   },
+   "dl_enter_on": 0,
+   "abnormal_off": []
+  },
+  "5": {
+   "identical": false,
+   "on": {
+    "finished": 24,
+    "sorted": 48,
+    "operator": [
+     "gripper_fault",
+     "grasp_deadlock",
+     "part_lost",
+     "grasp_deadlock",
+     "gripper_fault"
+    ],
+    "downtime": 526.3800000242918
+   },
+   "off": {
+    "finished": 31,
+    "sorted": 65,
+    "operator": [
+     "gripper_fault",
+     "gripper_fault"
+    ],
+    "downtime": 193.19200003217063
+   },
+   "dl_enter_on": 3,
+   "abnormal_off": []
+  }
+ },
+ "shadow": {
+  "4": {
+   "dl": [],
+   "stuck_end": [],
+   "t0": 0.6000000000000004,
+   "same_as_off": true
+  },
+  "5": {
+   "dl": [
+    {
+     "t": 703.2329999902827,
+     "ev": "enter",
+     "cls": "red",
+     "body": 82,
+     "kind": "obstacle",
+     "xy": [
+      0.4747511167874714,
+      0.4473260446764795
+     ]
+    },
+    {
+     "t": 704.1109999902619,
+     "ev": "enter",
+     "cls": "red",
+     "body": 76,
+     "kind": "static",
+     "xy": [
+      0.4862306331557222,
+      0.5040207610333742
+     ]
+    }
+   ],
+   "stuck_end": [
+    {
+     "body": 76,
+     "cls": "red",
+     "why": "deadlock",
+     "pos": [
+      0.48597097470482375,
+      0.5044625101818259,
+      0.12498995771362899
+     ],
+     "since": 704.1109999902619,
+     "where": "belt"
+    },
+    {
+     "body": 82,
+     "cls": "red",
+     "why": "deadlock",
+     "pos": [
+      0.4744999999999698,
+      0.447687222895043,
+      0.12498996882707239
+     ],
+     "since": 703.2329999902827,
+     "where": "belt"
+    }
+   ],
+   "t0": 0.6000000000000004,
+   "same_as_off": true
+  }
+ },
+ "transient_dur": {
+  "n": 1,
+  "max": 49.4059999988317,
+  "all": [
+   49.4059999988317
+  ]
+ }
+}
