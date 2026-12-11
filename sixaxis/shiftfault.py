@@ -436,6 +436,22 @@ class ShiftFaultCell(ShiftCell):
         rec = {"t0": t_start - self.t0, "D": D, "causes": causes, "calls": [dict(c) for c in calls],
                "machine": st, "t_rem": t_rem, "tcp": tcp0, "gripper_fault": self.gripper_fault,
                "removed": [], "unblocked": False}
+        self._operator_fix(calls, causes, rec)
+        self._wait_chunked(0.3)
+        rec["t_op_done"] = self.t - self.t0
+        # --- 手臂自行退到門外等待點（機台內先升到門洞高度）
+        self._operator_retreat(rec)
+        self._after_intervention()
+        rec["t1"] = self.t - self.t0
+        self.interventions.append(rec)
+        self._record("intervene", t_start, True, causes=",".join(causes))
+        return bt.Status.RUNNING
+
+    def _operator_fix(self, calls: list, causes: list, rec: dict):
+        """人員處置（T305b `sk_intervene` 的處置段；T306b 在人員作業停留結束時呼叫）：
+        夾爪故障/卡件 → 移除指間零件、結束作用中故障、重置夾爪；依呼叫原因移除障礙/死結建議件；
+        移除偏離正常位置的零件（真值＝人員目視）；解除機台封鎖。"""
+        s = self.s
         n_rm0 = len(self.removed)
         if self.gripper_fault is not None or "part_jammed" in causes:
             for b in self._in_gripper():
@@ -472,9 +488,9 @@ class ShiftFaultCell(ShiftCell):
             rec["unblocked"] = True
         self._missing_ack = {}
         rec["removed"] = self.removed[n_rm0:]
-        self._wait_chunked(0.3)
-        rec["t_op_done"] = self.t - self.t0
-        # --- 手臂自行退到門外等待點（機台內先升到門洞高度）
+
+    def _operator_retreat(self, rec: dict):
+        """手臂自行退到門外等待點（機台內先升到門洞高度）。"""
         tcp = self.tcp()
         self.ex.t = self.t
         try:
@@ -486,6 +502,8 @@ class ShiftFaultCell(ShiftCell):
                 self.to_door()
         except Exception as e:  # noqa: BLE001 — 退離失敗只記錄（下一個技能自行規劃）
             rec["retreat_error"] = repr(e)
+
+    def _after_intervention(self):
         self.ex.t = self.t
         self.cc.set_movable([])
         self._dirty = True
@@ -493,10 +511,6 @@ class ShiftFaultCell(ShiftCell):
         for it in self.items:
             if getattr(it, "dl_escalated", False) and getattr(it, "dl_since", None) is not None:
                 it.dl_rearm = self.t
-        rec["t1"] = self.t - self.t0
-        self.interventions.append(rec)
-        self._record("intervene", t_start, True, causes=",".join(causes))
-        return bt.Status.RUNNING
 
     # ------------------------------------------------------------ 執行
     def run(self) -> dict:
@@ -614,14 +628,16 @@ def loss_model(interventions: list[dict], T_c: float, T: float, t0: float = 0.0)
     return {"t_lost": lost, "per": per, "dN_pred": lost / T_c}
 
 
-def belt_cell(placements, T_shift: float = 300.0, T_m: float = 600.0, seed: int = 0,
-              **scfg_kw) -> ShiftFaultCell:
+def belt_cell(placements, T_shift: float = 300.0, T_m: float = 600.0, seed: int = 0, cell_cls=None,
+              cell_kw: dict | None = None, **scfg_kw) -> ShiftFaultCell:
     """F007 受控試驗台：班次工作站（`ShiftFaultCell`，λ_f = 0、人員介入照常）清空到達排程，
     零件以指定俯視位姿 (cls, (x, y), yaw) 直接擺在輸送帶上（底面離帶面 1 mm，之後由模擬落下靜置）。
     預設 T_m = 600 s：機台在試驗期間一直加工（不會因料盤用完去取帶上胚料），只留分類/補料/等待。"""
     from .shift import ShiftConfig
 
-    c = ShiftFaultCell(scfg=ShiftConfig(seed=seed, T_shift=T_shift, T_m=T_m, **scfg_kw), fcfg=FaultConfig())
+    cls = ShiftFaultCell if cell_cls is None else cell_cls  # T306b：`CobotShiftCell`（cell_kw＝crew 等）
+    c = cls(scfg=ShiftConfig(seed=seed, T_shift=T_shift, T_m=T_m, **scfg_kw), fcfg=FaultConfig(),
+            **(cell_kw or {}))
     c.schedule = []
     for cls, xy, yaw in placements:
         c._spawn({"t": 0.0, "cls": cls, "dy": 0.0, "yaw": float(yaw)})

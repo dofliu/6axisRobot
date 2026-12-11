@@ -1288,3 +1288,31 @@
 - Repo：.git 442 MB、models 104 MB、docs/media 252 MB（提交前）。
 - 限制：參數為假設值；人員為單一膠囊、無遮擋/漏偵測；速度上界不分方向（保守）；只有 SSM（靜止接觸屬 PFL，不涵蓋）；班次中直接設定點的停止段尚未經覆寫。
 - 下一步：T306b 班次整合（T305 換棧板/換箱/人員介入改為人員走入工作站、安全層取代全線保護停止，量測班次 KPI）。
+
+## 2026-12-11（台北 08:37 排程，開發執行）｜T306b 人機協作安全——班次整合：人員實際走入工作站＋SSM 安全層（完成 [x]；T306 完成 → Phase 4 全部完成）
+- 依時段規則（08 時）為開發執行；ROADMAP 唯一 `[~]` 為 T306（T306a 完成），接續 T306b。
+- 新容器重新安裝依賴：torch 2.15.0+cpu、其餘 requirements（numpy 保持容器預裝 2.5.3，與 T305b/F007/T306a 報告相同）、pybullet 3.2.7 `--no-build-isolation` 編譯。
+- 實作：
+  - `sixaxis/ssmshift.py`：`CobotShiftCell(ShiftFaultCell)`——換箱/換棧板＝料箱滿即派遣人員、T_swap 內走入＋更換（完成時刻與 T305a 相同）後走出；人員介入保留 T305b 的 D（t_call + t_response 抵達站位、停留 Σt_fix、t_call + D 後第一個 tick 套用 T305b 處置），
+    **不全線保護停止**（行為樹照常；夾爪故障/卡件才 `do_await` 原地等待，重置後同 T305b 退到門外）；人員出發前的新呼叫併入、出發後另派一人。
+    站位 `ACCESS`（棧板/輸送帶末端/料箱 A/料箱 B/機台操作側）：膠囊離家具 ≥ 50 mm（路線全程）、在輸送帶相機視錐外（渲染驗證 > 40 點）、待命點離基座 4 m（> R_stop）。
+  - `CrewLayer(SSMLayer)`：人員池（不足時動態增加、停放於地面下 10 m 外）；**安全監控的世界模型在另一個 DIRECT client**（手臂關節由編碼器鏡像、持握件代理體、人員/影子膠囊）——
+    實測在物理世界新增 8 個碰撞遮罩 0 的膠囊就改變接觸求解順序（技能結束時刻差 0.05 s），改為分離世界後 none（只觀測）與 T305b 逐位元相同。損失時間 ∫(1−α)dt 逐人員作業歸因。
+  - `ShiftFaultCell.sk_intervene` 拆出 `_operator_fix`/`_operator_retreat`/`_after_intervention`（行為不變，既有測試全過）、`belt_cell(cell_cls=, cell_kw=)`；`SSMLayer._move_humans` hook 與 `part_half`（預設不變）。
+  - 開發中修正：待命點 3 → 4 m（班次速度上界 1.563 m/s → v_max 1.6、R_stop 2.52 m）；評估中發現重疊介入重複計入狀態原因（機台封鎖已由未處置介入涵蓋時新呼叫又加 60 s、站位被拉到機台側）→ 修正＋回歸測試，重跑受影響的 stop seed 2（其餘 14 班次檢查無重疊）。
+- 評估 `scripts/t306b_report.py`（--calib seed 0 600 s；legacy/none/stop/zone/ssm × seed 1–3、30 分鐘、T_a 15 s、λ_f 20 次/h；4 行程 ≈ 2 小時，與動畫、pytest 並行；`--events` 重跑 ssm s1/s2 存停止事件明細，與評估逐位元相同）：
+  - 重現：legacy 3 班次＝F007 報告（35/47、29/45、37/55）；none seed 3（無介入、37 次人員走入）與 legacy 整個班次逐位元相同。
+  - 安全：none 運動中最小分離距離 10 / 62 / −28 mm（seed 3 料箱 A 換箱時穿過人員 28 mm、235 次接觸取樣）；stop/zone/ssm 0 接觸，最小 1.73 / 0.437 / 0.330 m（≥ C 0.208 m）。
+    停止事件 stop 37、zone 93、ssm 205：stop/zone 全部在模型內；ssm 重跑 141 次中 1 次非 Executor 的夾持接觸瞬態（0.103 m/s、15 ms > T_cyc、0.21 mm）、1 次位移超出 1.1 µm。
+  - 產能（相對 none，同種子）：ssm 成品 −3.7 ± 0.6、分類 −3.3 ± 1.5（總產出 −8.0 %）；zone −5.0 / −6.7（−12 %）；stop −6.0 / −6.7（−13 %）；損失時間 193 ± 23 / 226 ± 41 / 255 ± 76 s（每次走入 7.1 / 8.6 / 9.7 s）。
+    棧板換板每次 19–21 s（三策略相同：站位在取料路徑旁 < S₀）；門外等待姿態的肘部（L3）離料箱 B 站位 0.243 m < S₀ → B 換箱時手臂不能啟動（133 次中 84 次）。
+  - 介入不停線（none − legacy）：死結 seed 1 +2 成品/+2 分類、夾爪故障 seed 2 0/−1、seed 3 無介入；legacy → ssm 成品 −3.0 ± 1.7、總產出 −6.9 %（T305 的計時器換箱低估人員進場代價）。
+  - 處置套用延遲（tick 邊界）平均 3–5 s、最大 11.2 s；死結升級 none 1 / ssm 2 / zone 4 / stop 5（手臂越慢帶上積壓越多，種子少不做因果結論）；15 班次班末稽核/換箱稽核 0 異常。
+- 測試：新增 `tests/test_t306b.py` 9 項（站位/路線淨空與待命點 > R_stop、圓–矩形間隙幾何、作業時間軸、相機視錐（渲染）、動態人員池派遣/增加/停放與 S_est < S₀ 禁止啟動、
+  死結介入人員走入（不停線、移走紅件、藍件被分類、≥ C）、夾爪故障等待與重置後恢復、none 與 T305b 逐位元相同（80 s 含一次走入）、重疊介入不重複計入狀態原因）；
+  全套 **640 passed**（1747.5 s；最慢 test_f007 試驗台 122 s、test_t306b none 逐位元相同 79 s）；`ruff check` 通過。
+- 報告：docs/test-reports/2026-12-11_T306b.md；資料：data/2026-12-11_T306b{,_demo}.json（逐班次快取 data/t306b_runs/ 不入庫，已加入 .gitignore）。
+- 媒體：docs/media/2026-12-11_T306b.mp4/.gif（seed 1 0–330 s，左 stop、右 ssm，高處俯視）、`_{key_swap,key_operator,kpi,lost,separation,cumulative,series,joint_curves}.png`，新增二進位 ≈ 4.0 MB。
+- Repo：.git 448 MB、models 104 MB、docs/media 255 MB（提交前）。
+- 限制：參數/人員時間/站位為假設值；人員為定速膠囊、無遮擋；速度上界不分方向；非指令運動（預觸停止、夾持瞬態）不受縮放；處置在 tick 邊界套用；料箱 2 格使走入頻繁（損失約與走入次數成比例）；3 種子。
+- 下一步：Phase 4 完成，接 Phase 5 T401 測試分層（pytest 標記 fast/slow/model）。本項的改進方向（避開人員站位的等待姿態、方向性速度上界、依人員位置排程）可另立 F 項。

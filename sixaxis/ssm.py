@@ -43,7 +43,7 @@
 人員膠囊（半徑 R_H = 0.25 m、身高 1.80 m）只是運動學體：碰撞群組/遮罩為 0，不與任何物體產生接觸力
 （`none` 策略下手臂會「穿過」人員，以分離距離 ≤ 0 記為接觸）。人員路徑為折線＋定速＋停留。
 
-T306b（班次整合、人員介入改走入工作站）另見 ROADMAP。
+T306b（班次整合：人員實際走入工作站、介入不全線停止）見 `sixaxis/ssmshift.py`。
 """
 
 from __future__ import annotations
@@ -335,7 +335,8 @@ class SSMLayer:
 
     def __init__(self, scene: GraspScene, ex: Executor, humans=(), policy: str = "ssm",
                  cfg: SSMConfig | None = None, seed: int = 0, held=None, visible: bool = True,
-                 t_trig: float | None = None, trig_target: float = 0.0, t_release: float | None = None):
+                 t_trig: float | None = None, trig_target: float = 0.0, t_release: float | None = None,
+                 part_half=None):
         if policy not in (*POLICIES, "trigger"):
             raise ValueError(policy)
         self.s, self.ex = scene, ex
@@ -344,7 +345,9 @@ class SSMLayer:
         self.t_trig, self.trig_target, self.t_release = t_trig, trig_target, t_release
         self.fields = static_fields(self.cfg)
         self.r = scene.r
-        self.geom = link_geometry(scene.sim, scene.r)
+        # 持握件包絡（預設 50 mm 方塊；T306b 班次以各類別最大外形 `part_half` 取代）
+        self.geom = link_geometry(scene.sim, scene.r) if part_half is None else \
+            link_geometry(scene.sim, scene.r, part_half=tuple(part_half))
         self.rho = [float(np.max(np.linalg.norm(g, axis=1))) for g in self.geom]
         cid = scene.cid
         self.humans = [HumanBody(cid, p, visible) for p in humans]
@@ -426,13 +429,17 @@ class SSMLayer:
         self.target = self._target(t, self.S_est, self._vbar())
 
     # --- 每子步
+    def _move_humans(self, t: float):
+        """人員依路徑移動（T306b `CrewLayer` 覆寫：動態派遣/停放）。"""
+        for h in self.humans:
+            h.set(t)
+
     def _pre(self):
         self._wc_pre()
         s, c = self.s, self.cfg
         dt = s.dt
         t = s.t + dt  # 本子步結束時刻
-        for h in self.humans:
-            h.set(t)
+        self._move_humans(t)
         if self.humans and t >= self._next_scan - 1e-9:
             self.trk.scan(t, [h.path.pos(t) for h in self.humans])
             self._next_scan += c.T_scan

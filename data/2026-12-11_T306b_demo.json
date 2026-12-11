@@ -1,0 +1,380 @@
+{
+ "stop": {
+  "m": {
+   "finished": 6,
+   "sorted": 7,
+   "n_entries": {
+    "binA": 1,
+    "binB": 2,
+    "pallet": 0,
+    "intervene": 1
+   },
+   "presence": 73.4333333333334,
+   "t_await": 0,
+   "operator": [
+    {
+     "t": 218.64800000067996,
+     "why": "grasp_deadlock",
+     "skill": null,
+     "members": [
+      {
+       "cls": "blue",
+       "body": 77,
+       "xy": [
+        0.4777469048453821,
+        0.44715437414961595
+       ],
+       "kind": "mutual",
+       "since": 154.60300000037415
+      },
+      {
+       "cls": "red",
+       "body": 84,
+       "xy": [
+        0.47542701106524143,
+        0.5064402979466134
+       ],
+       "kind": "static",
+       "since": 155.48100000037834
+      }
+     ],
+     "remove": {
+      "cls": "red",
+      "body": 84,
+      "xy": [
+       0.47542701106524143,
+       0.5064402979466134
+      ],
+      "poly": [
+       [
+        0.45139498614282964,
+        0.5323682102392001
+       ],
+       [
+        0.44950104361644516,
+        0.4824061749218918
+       ],
+       [
+        0.49945903598765323,
+        0.4805123856540266
+       ],
+       [
+        0.5013529785140377,
+        0.530474420971335
+       ]
+      ],
+      "consistent": true,
+      "source": "split"
+     },
+     "freed": 1,
+     "since": 154.60300000037415
+    }
+   ],
+   "ssm": {
+    "min_S": 0.24251264370070347,
+    "min_S_moving": 2.9271373544929666,
+    "n_contact_moving": 0,
+    "t_motion": 226.04200000071526,
+    "t_alpha0": 23.017000000005147,
+    "t_reduced": 1.8759999999999042,
+    "t_lost": 23.955219303361915,
+    "n_stops": 3,
+    "v_seen": 1.5634227678875408,
+    "v_obs": 1.5627508509982755,
+    "n_events": 0,
+    "stop_ratio_max": null,
+    "disp_ratio_max": null,
+    "n_grow": 0
+   },
+   "jobs": [
+    {
+     "kind": "binB",
+     "access": "binB",
+     "t_appear": 73.62499999999037,
+     "t_arrive": 76.4083333333237,
+     "t_done": 83.62499999999037,
+     "t_gone": 86.4083333333237,
+     "causes": [],
+     "slot": 0,
+     "fixed": false,
+     "min_S": 0.24251264370070347,
+     "min_S_moving": Infinity,
+     "t_lost": 0.0,
+     "t_alpha0": 0.0,
+     "n_contact_moving": 0
+    },
+    {
+     "kind": "binA",
+     "access": "binA",
+     "t_appear": 218.04800000067996,
+     "t_arrive": 220.69800000067997,
+     "t_done": 228.04800000067996,
+     "t_gone": 230.69800000067997,
+     "causes": [],
+     "slot": 0,
+     "fixed": false,
+     "min_S": 0.47175612724393223,
+     "min_S_moving": 3.055469637595483,
+     "t_lost": 2.2491202259001133,
+     "t_alpha0": 1.7609999999999169,
+     "n_contact_moving": 0
+    },
+    {
+     "kind": "intervene",
+     "access": "belt",
+     "t_appear": 275.4396666673466,
+     "t_arrive": 278.04800000067996,
+     "t_done": 308.04800000067996,
+     "t_gone": 310.6563333340133,
+     "causes": [
+      "grasp_deadlock"
+     ],
+     "slot": 1,
+     "fixed": true,
+     "min_S": 0.6257301554440533,
+     "min_S_moving": 2.9271373544929666,
+     "t_lost": 21.697231858296824,
+     "t_alpha0": 21.256000000002995,
+     "n_contact_moving": 0
+    },
+    {
+     "kind": "binB",
+     "access": "binB",
+     "t_appear": 271.95300000046683,
+     "t_arrive": 274.7363333338002,
+     "t_done": 281.95300000046683,
+     "t_gone": 284.7363333338002,
+     "causes": [],
+     "slot": 0,
+     "fixed": false,
+     "min_S": 0.24251264370070347,
+     "min_S_moving": Infinity,
+     "t_lost": 0.0,
+     "t_alpha0": 0.0,
+     "n_contact_moving": 0
+    }
+   ],
+   "iv_log": [
+    {
+     "t_call": 218.04800000067996,
+     "t_done": 308.04800000067996,
+     "t_fix": 319.2799999993477,
+     "D": 90.00000000000003,
+     "causes": [
+      "grasp_deadlock"
+     ],
+     "access": "belt",
+     "machine": "EMPTY",
+     "t_rem": 0.0,
+     "gripper_fault": null,
+     "removed": [
+      {
+       "t": 319.2799999993477,
+       "body": 84,
+       "cls": "red",
+       "why": "grasp_deadlock",
+       "where": "belt",
+       "pos": [
+        0.4751577936681021,
+        0.5068993640416763,
+        0.12498987978972734
+       ]
+      }
+     ],
+     "unblocked": false,
+     "t1": 319.2799999993477
+    }
+   ]
+  },
+  "n_frames": 665
+ },
+ "ssm": {
+  "m": {
+   "finished": 6,
+   "sorted": 7,
+   "n_entries": {
+    "binA": 1,
+    "binB": 2,
+    "pallet": 0,
+    "intervene": 1
+   },
+   "presence": 73.4333333333334,
+   "t_await": 0,
+   "operator": [
+    {
+     "t": 218.64800000067996,
+     "why": "grasp_deadlock",
+     "skill": null,
+     "members": [
+      {
+       "cls": "blue",
+       "body": 77,
+       "xy": [
+        0.4777469048453821,
+        0.44715437414961595
+       ],
+       "kind": "mutual",
+       "since": 154.60300000037415
+      },
+      {
+       "cls": "red",
+       "body": 84,
+       "xy": [
+        0.47542701106524143,
+        0.5064402979466134
+       ],
+       "kind": "static",
+       "since": 155.48100000037834
+      }
+     ],
+     "remove": {
+      "cls": "red",
+      "body": 84,
+      "xy": [
+       0.47542701106524143,
+       0.5064402979466134
+      ],
+      "poly": [
+       [
+        0.45139498614282964,
+        0.5323682102392001
+       ],
+       [
+        0.44950104361644516,
+        0.4824061749218918
+       ],
+       [
+        0.49945903598765323,
+        0.4805123856540266
+       ],
+       [
+        0.5013529785140377,
+        0.530474420971335
+       ]
+      ],
+      "consistent": true,
+      "source": "split"
+     },
+     "freed": 1,
+     "since": 154.60300000037415
+    }
+   ],
+   "ssm": {
+    "min_S": 0.24251264370070347,
+    "min_S_moving": 0.4361292673197964,
+    "n_contact_moving": 0,
+    "t_motion": 227.19800000072078,
+    "t_alpha0": 1.1459999999999846,
+    "t_reduced": 20.743000000002368,
+    "t_lost": 17.503853596012572,
+    "n_stops": 21,
+    "v_seen": 1.5634227678875408,
+    "v_obs": 1.5627508509982755,
+    "n_events": 13,
+    "stop_ratio_max": 0.5453402403429671,
+    "disp_ratio_max": 0.8650360007706522,
+    "n_grow": 0
+   },
+   "jobs": [
+    {
+     "kind": "binB",
+     "access": "binB",
+     "t_appear": 73.62499999999037,
+     "t_arrive": 76.4083333333237,
+     "t_done": 83.62499999999037,
+     "t_gone": 86.4083333333237,
+     "causes": [],
+     "slot": 0,
+     "fixed": false,
+     "min_S": 0.24251264370070347,
+     "min_S_moving": Infinity,
+     "t_lost": 0.0,
+     "t_alpha0": 0.0,
+     "n_contact_moving": 0
+    },
+    {
+     "kind": "binA",
+     "access": "binA",
+     "t_appear": 218.04800000067996,
+     "t_arrive": 220.69800000067997,
+     "t_done": 228.04800000067996,
+     "t_gone": 230.69800000067997,
+     "causes": [],
+     "slot": 0,
+     "fixed": false,
+     "min_S": 0.47175612724393223,
+     "min_S_moving": 1.0084132268098682,
+     "t_lost": 0.5471051708948412,
+     "t_alpha0": 0.0,
+     "n_contact_moving": 0
+    },
+    {
+     "kind": "intervene",
+     "access": "belt",
+     "t_appear": 275.4396666673466,
+     "t_arrive": 278.04800000067996,
+     "t_done": 308.04800000067996,
+     "t_gone": 310.6563333340133,
+     "causes": [
+      "grasp_deadlock"
+     ],
+     "slot": 1,
+     "fixed": true,
+     "min_S": 0.4361179545501681,
+     "min_S_moving": 0.4361292673197964,
+     "t_lost": 16.956748425117347,
+     "t_alpha0": 1.1459999999999846,
+     "n_contact_moving": 0
+    },
+    {
+     "kind": "binB",
+     "access": "binB",
+     "t_appear": 270.17100000050897,
+     "t_arrive": 272.9543333338423,
+     "t_done": 280.17100000050897,
+     "t_gone": 282.9543333338423,
+     "causes": [],
+     "slot": 0,
+     "fixed": false,
+     "min_S": 0.24251264370070358,
+     "min_S_moving": Infinity,
+     "t_lost": 0.0,
+     "t_alpha0": 0.0,
+     "n_contact_moving": 0
+    }
+   ],
+   "iv_log": [
+    {
+     "t_call": 218.04800000067996,
+     "t_done": 308.04800000067996,
+     "t_fix": 312.75599999950197,
+     "D": 90.00000000000003,
+     "causes": [
+      "grasp_deadlock"
+     ],
+     "access": "belt",
+     "machine": "EMPTY",
+     "t_rem": 0.0,
+     "gripper_fault": null,
+     "removed": [
+      {
+       "t": 312.75599999950197,
+       "body": 84,
+       "cls": "red",
+       "why": "grasp_deadlock",
+       "where": "belt",
+       "pos": [
+        0.4751577936681021,
+        0.5068993640416763,
+        0.12498987978972734
+       ]
+      }
+     ],
+     "unblocked": false,
+     "t1": 312.75599999950197
+    }
+   ]
+  },
+  "n_frames": 669
+ }
+}
