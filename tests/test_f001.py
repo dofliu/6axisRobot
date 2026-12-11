@@ -74,6 +74,7 @@ def _tilted_pick(low_release: bool, tilt_deg: float = 25.0, cls: str = "red"):
     return c, it, ok, pos
 
 
+@pytest.mark.slow
 def test_centering_failure_puts_object_back_low():
     """新行為：張爪時物件最低點離台面 ≤ RELEASE_GAP（＋容差）；傾角小於翻倒角（方塊 45°）
     → 放回後自行回正、留在原處台面上；夾爪張開、TCP 回到搬運高度、下次觀測重拍。
@@ -131,6 +132,7 @@ def test_grip_miss_opens_in_place():
         c.close()
 
 
+@pytest.mark.slow
 def test_recount_after_pick_fail_escalates_missing_object():
     """取料失敗後重拍清點：物件離開視野（滾落台面）→ 升級 part_lost、該物件標記遺失；
     物件仍在（一致偵測數足夠）→ 不升級；recount=False（修正前）→ 靜默從黑板消失。"""

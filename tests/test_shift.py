@@ -104,6 +104,7 @@ def belt_cell():
     c.close()
 
 
+@pytest.mark.slow
 def test_zpa_accumulates_without_line_pressure_and_camera_sees_only_stopped(belt_cell):
     c = belt_cell
     c.s.step(25000)
@@ -168,6 +169,7 @@ def test_robot_zone_interlock_stops_belt():
         c.close()
 
 
+@pytest.mark.slow
 def test_short_shift_kpis_conserve_parts_and_little_identity():
     m = run_shift(ShiftConfig(seed=4, T_shift=150.0, T_a=20.0))
     assert m["tree_status"] == "SUCCESS" and m["t_end"] >= 150.0
@@ -182,6 +184,7 @@ def test_short_shift_kpis_conserve_parts_and_little_identity():
     assert m["torque_util"] < 1.0
 
 
+@pytest.mark.slow
 def test_backlogged_arrivals_enter_one_at_a_time_without_overlap():
     """到達比輸送帶消化快（T_a = 1 s）：入口被佔時延後、一次只放入一件；不得重疊生成（曾把零件彈飛）。"""
     c = ShiftCell(scfg=ShiftConfig(seed=5, T_a=1.0, T_shift=60.0))

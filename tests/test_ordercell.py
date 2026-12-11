@@ -19,6 +19,7 @@ def _cell(program, seed=1, n_tray=3):
     )
 
 
+@pytest.mark.slow
 def test_roadmap_example_executes():
     m = run_order("把紅色物件放到料箱 A，然後幫 CNC 上料 3 件", seed=1)
     assert m["outcome"] == "success" and m["goal_ok"] and m["order_ok"] and m["decomp_ok"]
@@ -33,6 +34,7 @@ def test_roadmap_example_executes():
     assert max(r["t1"] for r in s0) <= min(r["t0"] for r in s1)
 
 
+@pytest.mark.slow
 def test_partial_counts_leave_other_objects():
     m = run_order("把 1 個綠色圓柱放到料箱 B，然後把一個藍色長方柱放到 A 箱", seed=2)
     assert m["outcome"] == "success"
@@ -47,6 +49,7 @@ def test_partial_counts_leave_other_objects():
     assert m["disturbed"] == [] and m["n_cycles"] == 0
 
 
+@pytest.mark.slow
 def test_parallel_stage_interleaves_side_work():
     """「同時」：同一階段由行為樹交錯——加工期間做分類（T208a 機台中心派工）。"""
     m = run_order("幫 CNC 加工 2 件，同時分類藍色物件", seed=1)
@@ -116,6 +119,7 @@ def test_blocked_target_rejected_before_motion():
         c.close()
 
 
+@pytest.mark.slow
 def test_grasp_check_is_monotone():
     """貪婪閉包正確性的前提：移走任一鄰物不會讓可夾的物件變成不可夾。"""
     for seed in (1, 5, 9):

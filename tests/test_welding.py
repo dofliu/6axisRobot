@@ -210,6 +210,7 @@ def test_weld_records_arc_and_series(nominal):
     assert d["speed"].max() < 0.0205 and d["speed"][0] < 0.001  # 由靜止起弧、不超速
 
 
+@pytest.mark.slow
 def test_blend_reduces_corner_transient(cell):
     """R5 小圓角：航向平滑降低關節加速度需求與速度波動，代價是接點航向偏差 ≈ κb/4。"""
     res = {}

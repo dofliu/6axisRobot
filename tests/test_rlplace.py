@@ -127,8 +127,9 @@ MODELS = Path(__file__).resolve().parents[1] / "models"
 SEL = MODELS / "T204_best.txt"
 
 
+@pytest.mark.model
 @pytest.mark.skipif(not SEL.exists(), reason="尚未訓練")
-def test_trained_place_model():
+def test_trained_place_model(record_property):
     """已存最佳 place 模型（models/T204_best.txt）在訓練/評估外的位置上確定性執行。"""
     from sixaxis.rltrain import evaluate, load
 
@@ -137,4 +138,6 @@ def test_trained_place_model():
     e = PlaceEnv()
     out = evaluate(m, e, range(1000, 1020))
     e.close()
+    record_property("success_rate", out["success_rate"])
+    record_property("threshold", float(SEL.read_text().split()[1]))
     assert out["success_rate"] >= float(SEL.read_text().split()[1]) and out["collision_rate"] == 0.0

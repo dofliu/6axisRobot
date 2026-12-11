@@ -126,6 +126,7 @@ def cell():
     c.close()
 
 
+@pytest.mark.slow
 def test_spray_nominal(cell):
     P = Panel(**PANEL, res=0.005)
     cell.add_panel(P)
@@ -146,6 +147,7 @@ def test_spray_nominal(cell):
     assert np.max(np.abs(H1 - H)) < 0.01 * H.mean()
 
 
+@pytest.mark.slow
 def test_spray_limit_and_tilted_panel(cell):
     P = Panel(**PANEL, res=0.01)
     cell.add_panel(P)

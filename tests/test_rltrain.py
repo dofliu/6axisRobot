@@ -12,6 +12,7 @@ from sixaxis.rlenv import ReachEnv, run_episode  # noqa: E402
 from sixaxis.rltrain import MODELS, SB3Policy, evaluate, load, train  # noqa: E402
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("algo", ["ppo", "sac"])
 def test_short_train_save_resume(tmp_path, algo):
     hp = {"n_steps": 64, "batch_size": 32, "n_epochs": 1} if algo == "ppo" else {"learning_starts": 50,
@@ -32,6 +33,7 @@ def test_short_train_save_resume(tmp_path, algo):
     assert ts == sorted(ts)
 
 
+@pytest.mark.slow
 def test_resume_without_best_zip_saves_new_best(tmp_path):
     """QA 2026-12-06：續訓時上一輪 _best.zip 不存在（T302b 只提交 _last.zip）且 log 的 best 不可能被超過，
     本輪仍須產生 _best.zip，且 log["best"] 對應本輪存檔、上一輪紀錄移到 best_prev_missing。"""
@@ -57,6 +59,7 @@ def test_resume_without_best_zip_saves_new_best(tmp_path):
     assert best.stat().st_mtime_ns == m0 and log3["best"]["success_rate"] == 2.0
 
 
+@pytest.mark.slow
 def test_wall_budget_stops_training(tmp_path):
     log = train("ppo", "ee", total_timesteps=10**7, wall_budget_s=3.0, eval_freq=10**6, eval_seeds=[5000],
                 models_dir=tmp_path, hparams={"n_steps": 64, "batch_size": 32, "n_epochs": 1})
@@ -77,17 +80,21 @@ def test_policy_adapter_deterministic(tmp_path):
 BEST = sorted(Path(MODELS).glob("*_best.zip"))
 
 
+@pytest.mark.model
 @pytest.mark.skipif(not (Path(MODELS) / "sac_ee_best.zip").exists(), reason="尚未訓練")
-def test_trained_sac_ee_reaches():
+def test_trained_sac_ee_reaches(record_property):
     """已存的 SAC（ee 動作）最佳模型：在與訓練/評估不同的目標上確定性執行應幾乎全成功且無碰撞。"""
     m = load(Path(MODELS) / "sac_ee_best.zip")
     env = ReachEnv(action_mode="ee")
     out = evaluate(m, env, range(1000, 1020))
     env.close()
+    record_property("success_rate", out["success_rate"])
+    record_property("threshold", 0.9)
     assert out["success_rate"] >= 0.9 and out["collision_rate"] == 0.0
     assert out["tau_ratio_max"] <= 1.0
 
 
+@pytest.mark.model
 @pytest.mark.parametrize("path", BEST, ids=[p.stem for p in BEST])
 def test_saved_models_load_and_small(path):
     assert path.stat().st_size < 50e6
@@ -120,6 +127,7 @@ def test_saved_models_load_and_small(path):
     assert a.shape == env.action_space.shape and np.all(np.abs(a) <= 1.0)
 
 
+@pytest.mark.slow
 def test_init_from_finetune(tmp_path):
     """init_from：由既有模型微調（T302b）：網路權重載入、num_timesteps 歸零、t = 0 評估為起點模型、
     感知訓練環境 task="perceptplace"。"""

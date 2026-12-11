@@ -138,6 +138,7 @@ def test_stop_performance_within_model():
 
 
 # ---------------------------------------------------------------------- 安全性質
+@pytest.mark.slow
 @pytest.mark.parametrize("policy", ["ssm", "zone"])
 def test_intrusion_keeps_separation(policy):
     """1.6 m/s 筆直闖入（假設上限）：運動中真值分離距離 ≥ C（保證：C + Z_d + Z_r − 感測誤差 ≥ C）。"""
@@ -150,11 +151,13 @@ def test_intrusion_keeps_separation(policy):
     assert out["min_S"] < 0.05  # 人員走到 0.30 m（穿過家具）：靜止的手臂與人員重疊不算危害
 
 
+@pytest.mark.slow
 def test_no_monitoring_contacts():
     out = ssm.run_bench("none", "in0", v_h=1.6, t0=0.0, n=2, cfg=ssm.SSMConfig(v_max=0.95))
     assert out["n_contact_moving"] > 0 and out["min_S_moving"] <= 0.0
 
 
+@pytest.mark.slow
 def test_zone_reduced_speed_respected():
     c = ssm.SSMConfig(v_max=0.95)
     out = ssm.run_bench("zone", "near", v_h=1.2, t0=0.0, n=2, cfg=c, keep_log=True)

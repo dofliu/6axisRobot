@@ -180,6 +180,7 @@ def test_bins_geometry():
 
 
 # ---------------------------------------------------------------------- 物理整合
+@pytest.mark.slow
 def test_cell_bt_overlaps_side_work_with_machining():
     """小情境實跑：1 胚料（料盤）＋取料區 1 藍 1 綠；行為樹在加工期間做分類，全部正確且機台幾乎不等手臂。"""
     m = run_cell(CellConfig(policy="bt", seed=3, T_m=20.0, n_tray=1, mix=(("blue", 1), ("green", 1))))

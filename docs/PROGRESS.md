@@ -1316,3 +1316,24 @@
 - Repo：.git 448 MB、models 104 MB、docs/media 255 MB（提交前）。
 - 限制：參數/人員時間/站位為假設值；人員為定速膠囊、無遮擋；速度上界不分方向；非指令運動（預觸停止、夾持瞬態）不受縮放；處置在 tick 邊界套用；料箱 2 格使走入頻繁（損失約與走入次數成比例）；3 種子。
 - 下一步：Phase 4 完成，接 Phase 5 T401 測試分層（pytest 標記 fast/slow/model）。本項的改進方向（避開人員站位的等待姿態、方向性速度上界、依人員位置排程）可另立 F 項。
+
+## 2026-12-11（台北 14:37 排程，開發執行）｜T401 測試分層：pytest 標記 fast／slow／model（完成 [x]）
+- 依時段規則（14 時）為開發執行；ROADMAP 無 `[~]` 與 Fxxx 待辦，Phase 4 已完成，第一個相依皆完成的 `[ ]` 為 T401（無相依）。
+- 新容器重新安裝依賴：torch 2.15.0+cpu、其餘 requirements（numpy 保持容器預裝 2.5.3）、pybullet 3.2.7 `--no-build-isolation` 編譯；numpy 2.4.6 另以 `pip install --target` 裝在 scratch 目錄供版本比較。
+- 實作：
+  - `tests/conftest.py`：互斥三層 `tier_of`（model > slow > fast，fast 與 slow/model 同標報錯）；`pytest_collection_modifyitems(tryfirst=True)` 在 `-m` 選取前替未標記者加 `fast`（新測試預設 fast）；
+    `sys.addaudithook` 監看 `open`：非 model 層測試開啟 `models/*.zip` → teardown 報錯（`-m "not model"` 不依賴模型檔）；終端「T401 測試分層」摘要（fast 單項 ≥ 5 s 提示、合計 > 300 s 警告）；`SIXAXIS_TIER_DUMP` 分層傾印。
+    `pyproject.toml` 註冊標記＋`--strict-markers`。
+  - 分界：未分層基準（6d11abd，640 passed、1470 s）逐項耗時以函式為單位掃描——10 s 分界 fast 合計 514 s、5 s 325 s 皆超過上限 → 3 s（fast 198 s）；88 個函式標 `@pytest.mark.slow`（`test_shiftfault.py` 補 import）。
+  - model 層：7 個讀模型檔的既有測試標 `@pytest.mark.model`（門檻測試加 `record_property` 記錄成功率）；新增 `tests/test_models.py`：20 個已提交模型（T207a 14＋T205 無 DR 3＋T302b 感知 3）種子 1000–1019 重跑，對報告 JSON 同種子成功旗標。
+  - `tests/test_tiers.py`（fast）：分層規則、strict 標記、稽核 hook 只記 models/*.zip、子行程收集驗證 `-m fast` 選取＝fast 層且讀模型的測試都在 model 層。另以臨時探針確認 guard 攔截（探針未入庫）。
+  - `scripts/t401_tiers.py`（--baseline/--propose/--run/--regress/--plots）、`scripts/t401_write_md.py`（JSON → 報告＋README 分層表）；新增 `README.md`（安裝、三層指令、新測試規則、目錄）；CLAUDE.md 加分層與 numpy 說明。
+- 發現：同種子回歸在 numpy 2.5.3 下 13/400 回合（9 個模型）與報告翻轉；以 numpy 2.4.6 重跑 **400/400 逐回合相同** → 翻轉全部來自 numpy 版本，推定 T205/T207a/T302b 報告為 2.4.6 產生；2.5.3 的翻轉在 pytest 內與獨立執行 20/20 相同。
+  → model 層改為「有快照的 numpy 版本逐回合精確比對」（2.4.6＝報告、2.5.3＝T401 記錄的翻轉），未知版本用容許值（≥ 參考 − 2、翻轉 ≤ 4，依唯一跨版本資料的兩倍）。
+- 測試結果（單行程、依序、無其他負載）：fast **514 passed 3.6 分（215 s）**（最終程式再跑 204 s）、slow **92 passed 20.2 分**、model **59 passed 3.3 分**（numpy 2.4.6 下亦 59 passed、3.2 分）＝全部 665 passed；`ruff check` 通過。
+  既有門檻：T206 obstplace 在 2.5.3 下 0.05＝門檻 0.05（最接近失敗；2.4.6 下 0.10）。
+- 報告：docs/test-reports/2026-12-11_T401.md；資料：docs/test-reports/data/2026-12-11_T401.json（基準與三層逐項耗時、model 屬性、兩版本 regress 快照）。
+- 媒體：docs/media/2026-12-11_T401.mp4/.gif（分層執行重播，實測逐項耗時）、`_{durations,tiers,modules,model_regression}.png`，新增二進位 ≈ 0.7 MB。
+- Repo：.git 451 MB、models 104 MB、docs/media 256 MB（提交前）。
+- 限制：分界依參考機器量測；參數化測試以函式為單位分層（2 個函式共 4.4 s 的 < 3 s 參數項歸 slow）；guard 不涵蓋子行程讀檔；未知 numpy 版本的容許值只由一次跨版本資料推估。
+- 下一步：T402 文件網站（GitHub Pages 首頁彙整各任務摘要、指標、動畫與報告連結）。

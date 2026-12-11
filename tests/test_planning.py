@@ -16,6 +16,7 @@ def wall():
     sc.cc.close()
 
 
+@pytest.mark.slow
 def test_boxes_from_workcell_and_chunking():
     """場景 33 個方塊（> 16，需分批複合體）：分批後的最近距離 = 逐一方塊最近距離的最小值。"""
     s = GraspScene(CUBE, workcell=True)
@@ -81,6 +82,7 @@ def test_gamma_star_and_informed_sampling(wall):
     assert np.all(s <= c + 1e-9)
 
 
+@pytest.mark.slow
 def test_wall_scenario_needs_planning(wall):
     """直接關節直線到任一目標 IK 解皆碰撞；RRT*（第一解即停）找到路徑；
     捷徑後各段仍通過保證式檢查且不變長。"""
@@ -96,6 +98,7 @@ def test_wall_scenario_needs_planning(wall):
     assert P.path_min_clearance(cc, sc, 0.02) > P.M_OBS - 1e-3
 
 
+@pytest.mark.slow
 def test_rrt_star_cost_monotone(wall):
     res = P.RRTStar(wall.cc, star=True, seed=3).plan(wall.q_start, wall.goals, max_iter=250)
     assert res.success

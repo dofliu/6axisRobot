@@ -112,6 +112,7 @@ def test_stop_model_helpers():
     assert fine == pytest.approx(1.0 / WN, rel=0.005)
 
 
+@pytest.mark.slow
 def test_push_under_pad_stops_before_contact():
     """控制情境：下降中指墊下緣離圓柱頂 30 mm 時，圓柱被推到指墊正下方（沿閉合軸 45 mm）。
     預觸：在接觸前停止（無接觸力、圓柱直立）、延遲在取樣＋去彈跳範圍內、超越量與 v/(e ω_n) 相符；
@@ -132,6 +133,7 @@ def test_push_under_pad_stops_before_contact():
     assert old["contact"] and old["tilt_deg"] > 45.0
 
 
+@pytest.mark.slow
 def test_jaw_check_rejects_offcenter_cylinder():
     """控制情境：T208d move seed 4 的推移幾何（沿指墊寬 18 mm、沿閉合軸 13 mm，圓柱不在指墊正下方）。
     下降預觸看不到（不在指墊下），閉合前指間檢查拒絕 → 不閉合、圓柱不被推倒；舊行為閉合時把圓柱推倒。"""
@@ -142,6 +144,7 @@ def test_jaw_check_rejects_offcenter_cylinder():
     assert not old["ok"] and old["tilt_deg"] > 5.0
 
 
+@pytest.mark.slow
 def test_nominal_pick_bitwise_identical():
     """沒有推移時，預觸只讀感測（含指間取樣，不額外推進模擬）：一次取料的物理軌跡與時間逐位元相同。"""
     res = []

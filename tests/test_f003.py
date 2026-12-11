@@ -46,6 +46,7 @@ def test_one_pad_stale_drags_object():
     assert b["purges"] == 1 and b["obj_dxy_mm"] < 0.5
 
 
+@pytest.mark.slow
 def test_seed51_cell_fix_and_jam_diagnosis():
     """T208d 推移 seed 51（QA 重現指令）：
     F003 前：料箱鬆爪鎖死 → no_open → gripper_fault（誤診）；
@@ -67,6 +68,7 @@ def test_seed51_cell_fix_and_jam_diagnosis():
     assert not any(a["kind"] == "no_open" for a in jam["alarms"])
 
 
+@pytest.mark.slow
 def test_injected_no_open_stays_driver_fault():
     """注入「驅動器無回應」（第 1 次張開指令被忽略 D 秒）：出力仍朝閉合方向 → 判為 no_open（原 T208d 路徑），
     不是 jammed；F003 開/關逐位元相同。"""

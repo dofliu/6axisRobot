@@ -90,6 +90,7 @@ def test_place_pose_rules():
     assert z_cube + SO.PALM_BOTTOM - (BENCH_TOP + 0.07) > SO.GRIP_MARGIN
 
 
+@pytest.mark.slow
 def test_sequence_optimal_not_worse_and_respects_blocking():
     q0 = np.asarray(wrap_pi(SO.home_q()), float)
     for seed in range(3):
@@ -147,6 +148,7 @@ def test_perception_accuracy(cell):
         assert abs(d.height - p.cls.spec.height) < 2.5e-3
 
 
+@pytest.mark.slow
 def test_full_sort_run(cell):
     r = cell.run()
     assert r["success"] and r["n_correct"] == 3

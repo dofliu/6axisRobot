@@ -133,8 +133,9 @@ MODELS = Path(__file__).resolve().parents[1] / "models"
 TRAINED = sorted(MODELS.glob("*_pick_*_best.zip"))
 
 
+@pytest.mark.model
 @pytest.mark.skipif(not TRAINED, reason="尚未訓練")
-def test_trained_pick_model():
+def test_trained_pick_model(record_property):
     """已存最佳 pick 模型（評估集最高者，見 models/T203_best.txt）在訓練/評估外的物件位置上確定性執行。"""
     from sixaxis.rltrain import evaluate, load
 
@@ -144,4 +145,6 @@ def test_trained_pick_model():
     e = PickEnv()
     out = evaluate(m, e, range(1000, 1020))
     e.close()
+    record_property("success_rate", out["success_rate"])
+    record_property("threshold", 0.8)
     assert out["success_rate"] >= 0.8 and out["collision_rate"] == 0.0

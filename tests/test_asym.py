@@ -40,6 +40,7 @@ def test_privileged_obs_layout():
     e.close()
 
 
+@pytest.mark.model
 @pytest.mark.skipif(not SRC.exists(), reason="需要 T205 模型")
 def test_from_standard_and_export(tmp_path):
     """由 T205 模型建立的非對稱 SAC：actor 只看前 42 維（後段改成 0 動作不變）、與原模型動作相同；
@@ -68,6 +69,7 @@ def test_from_standard_and_export(tmp_path):
     env.close()
 
 
+@pytest.mark.slow
 def test_asym_train_from_scratch_and_resume(tmp_path):
     """asym=True 從頭訓練＋續訓（存檔含自訂 policy 類別、可讀回）。"""
     kw = dict(algo="sac", action_mode="randplace", task="perceptplace", eval_freq=10**6, eval_seeds=[5000],

@@ -252,6 +252,7 @@ def _replay_gap(e, pol, seed):
     return ok, bool(info.get("success")), gap
 
 
+@pytest.mark.slow
 def test_demo_actions_replay_transitions():
     """QA 2026-11-30 回歸：示範的動作標籤必須「重播即重現」——同種子下逐步重播記錄的動作，
     軌跡與成敗與原回合一致（off-policy 示範 (o, a, o′) 的必要條件）。對照：PlannedPlacePolicy
@@ -265,6 +266,7 @@ def test_demo_actions_replay_transitions():
     e.close()
 
 
+@pytest.mark.slow
 def test_train_smoke_obstplace(tmp_path: Path):
     from sixaxis.rltrain import train
 
@@ -296,6 +298,7 @@ def test_curriculum_stages_change_obstacle_distribution():
     assert e.n_obstacles == (1, 3) and e.p_wall == 0.35  # 最後一階＝建構子預設分佈
 
 
+@pytest.mark.slow
 def test_train_curriculum_switch_and_resume(tmp_path: Path):
     """課程升級邏輯：門檻 0 → 每次評估升一階；force_frac 0 → 不論成功率都升；續訓沿用已達階段；
     學習曲線記錄 stage。"""
@@ -315,8 +318,9 @@ def test_train_curriculum_switch_and_resume(tmp_path: Path):
 BEST = Path(__file__).resolve().parents[1] / "models" / "T206_best.txt"
 
 
+@pytest.mark.model
 @pytest.mark.skipif(not BEST.exists(), reason="T206b 最終模型尚未選定")
-def test_trained_obstplace_model():
+def test_trained_obstplace_model(record_property):
     """已訓練模型門檻回歸：測試種子 1000–1019 成功率 ≥ 門檻。"""
     from sixaxis.rltrain import SB3Policy, load
 
@@ -325,4 +329,6 @@ def test_trained_obstplace_model():
     pol = SB3Policy(load(BEST.parent / f"{name}_best.zip"))
     rate = np.mean([run_obst_episode(e, pol, s)["success"] for s in range(1000, 1020)])
     e.close()
+    record_property("success_rate", float(rate))
+    record_property("threshold", float(thr))
     assert rate >= float(thr)

@@ -55,6 +55,7 @@ def _random_scene(rng, n):
     return ds
 
 
+@pytest.mark.slow
 def test_monotone_and_order_independent():
     """單調性（移走物件不會減少任何物件的抓取候選）與閉包不動點和掃描順序無關（模組說明的證明）。"""
     rng = np.random.default_rng(7)
@@ -115,6 +116,7 @@ def test_corner_static_and_seed1_geometry():
     assert a1.status[id(b)] == "obstacle" and a1.suggest is r
 
 
+@pytest.mark.slow
 def test_queue_never_deadlocks():
     """標稱累積（2–4 件沿 x 排隊、間隙 20 mm、橫向 ±8 mm、yaw ±10°）：永遠沒有永久阻擋。"""
     rng = np.random.default_rng(3)
@@ -150,6 +152,7 @@ def _run(placements, T, fix, **kw):
         c.close()
 
 
+@pytest.mark.slow
 def test_seed1_pair_escalates_and_is_cleared():
     """F007 開：兩件進入 R 後 > DL_ESC 升級 grasp_deadlock（建議移走紅）→ 人員移走紅 → 藍被分類；
     F007 關：兩件靜默留在帶上、無人員呼叫、班末稽核正常（舊行為）。"""
@@ -166,6 +169,7 @@ def test_seed1_pair_escalates_and_is_cleared():
     assert m0["final_audit"]["abnormal"] == [] and "deadlocks" in m0 and m0["deadlocks"] == []
 
 
+@pytest.mark.slow
 def test_audit_flags_unhandled_deadlock():
     """升級後人員未到（介入分支關閉）：班末稽核把兩件列為 deadlock；去掉死結計時且相機看不見 → hidden。"""
     from sixaxis.shiftfault import belt_cell
@@ -186,6 +190,7 @@ def test_audit_flags_unhandled_deadlock():
         c.close()
 
 
+@pytest.mark.slow
 def test_temporary_bench_no_escalation():
     """暫時阻擋：藍先被分類、綠接著可抓，無升級。"""
     ds = side("blue", "green", 0.02625)
@@ -195,6 +200,7 @@ def test_temporary_bench_no_escalation():
     assert not any(e["ev"] == "enter" for e in m["deadlocks"])
 
 
+@pytest.mark.slow
 def test_no_deadlock_shift_bitwise_identical():
     """無死結的故障班次片段（T305b λ_f = 20 seed 2 前 90 s）：F007 開/關逐位元相同（只讀分析）。"""
     from sixaxis.shiftfault import FaultConfig, run_fault_shift
@@ -213,6 +219,7 @@ def test_no_deadlock_shift_bitwise_identical():
 TWO_STATIC = [("red", (0.476, 0.5069), 0.0), ("red", (0.476, 0.3930), 0.0)]
 
 
+@pytest.mark.slow
 def test_rearm_after_intervention(monkeypatch):
     """兩件各自被護欄＋擋料板卡住（static、互不阻擋，釋放數皆 0）：第一次升級只移走建議件，
     另一件仍在 R → 人員介入結束後重新計時，> DL_ESC 再升級一次

@@ -124,6 +124,7 @@ def test_interlocks_and_curtain():
         c.close()
 
 
+@pytest.mark.slow
 def test_serial_run_with_empty_pocket():
     c = T.TendCell(T.TendConfig(strategy="serial", T_m=3.0, n_parts=3, empty_pockets=(1,)))
     try:
@@ -142,6 +143,7 @@ def test_serial_run_with_empty_pocket():
         c.close()
 
 
+@pytest.mark.slow
 def test_buffer_run_chip_recovery():
     c = T.TendCell(T.TendConfig(strategy="buffer", T_m=4.0, n_parts=2, chip_at=(1,)))
     try:

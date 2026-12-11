@@ -118,6 +118,7 @@ def test_lateral_offset():
     assert not m["success"] and m["error"] == "LATERAL"
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("period, all_tracked", [(8.0, True), (5.0, False)])
 def test_flow(period, all_tracked):
     s = GraspScene(workcell=True)

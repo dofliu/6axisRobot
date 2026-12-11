@@ -61,6 +61,7 @@ def test_flat_contact_force_friction_torque():
     assert pad.contact(s, s.world(0, 0, 1e-3), -s.n, np.zeros(3), 0.0)[0] == 0.0
 
 
+@pytest.mark.slow
 def test_single_pass_depth_matches_preston():
     """墊以固定壓縮沿 u 等速掃過（運動學驅動），移除剖面 vs 解析 h(w)。"""
     pad = PadModel(k_e=5e4)
@@ -107,6 +108,7 @@ def flat_run():
     return m, s, lam
 
 
+@pytest.mark.slow
 def test_admittance_holds_force_on_flat(flat_run):
     m, s, _ = flat_run
     assert m["ok"] and m["error"] is None
@@ -125,6 +127,7 @@ def test_touchdown_matches_servo_model(flat_run):
     assert m["land_overshoot"] == pytest.approx(pr["overshoot"], abs=0.03)
 
 
+@pytest.mark.slow
 def test_offset_surface_position_vs_admittance():
     """實際表面比名目高 0.4 mm：位置控制力 ≈ F_d + k_e·Δh，導納維持 F_d。"""
     out = {}
@@ -138,6 +141,7 @@ def test_offset_surface_position_vs_admittance():
     assert out["admittance"]["F_rms_err"] < 0.3
 
 
+@pytest.mark.slow
 def test_slope_ramp_error_and_integral():
     """沿行進方向 1.5° 上坡（表面以 ż_s = v·tanα 抬升）：穩態力超出 ≈ D·v·tanα；K_i > 0 時消除。"""
     out = {}
@@ -157,6 +161,7 @@ def test_slope_ramp_error_and_integral():
     assert abs(out[20.0] - 20.0) < 0.15 * e_pred
 
 
+@pytest.mark.slow
 def test_deburr_hard_pad_removes_burr():
     pad = PadModel(k_e=5e5)
     c = FinishCell(pad=pad)

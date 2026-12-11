@@ -274,6 +274,7 @@ def test_leaning_neighbor_core_below_top(bench):
     assert cov and not any(d.consistent and d.cls == "blue" for d in new)
 
 
+@pytest.mark.slow
 def test_cell_flag_plumbing():
     """CellConfig.seg_fix → 取料區相機 segment；ShiftConfig.seg_fix → 輸送帶末端相機。"""
     from sixaxis.guard import GuardCell
@@ -292,6 +293,7 @@ def test_cell_flag_plumbing():
             s.close()
 
 
+@pytest.mark.slow
 def test_t304_p7_s61_scene_split():
     """F005 唯一變差回合（T304 P7 s61）：推移把藍柱推到綠柱旁 2.09 mm（8.06 s，該次分類預觸停止）。
     推移後第一張未遮擋影像：舊偵測（同一張影像）綠柱被藏住；F006 兩件各一個一致偵測（位置誤差 < 2 mm）。

@@ -86,7 +86,7 @@
   - [x] **T306b 班次整合**（2026-12-11 完成，報告 docs/test-reports/2026-12-11_T306b.md；`sixaxis/ssmshift.py`：`CobotShiftCell(ShiftFaultCell)`——換箱/換棧板/介入改為人員實際走入（`HumanJob`、站位 `ACCESS` 離家具 ≥ 50 mm 且在輸送帶相機視錐外（渲染驗證）、待命點 4 m＞R_stop）；換箱完成時刻同 T305a、介入保留 T305b 的 D 但不全線停止（手臂做其他工作，夾爪故障/卡件才 `do_await`）；`CrewLayer(SSMLayer)` 安全監控世界模型在另一個 DIRECT client（手臂/持握件鏡像）→ none（只觀測）與 T305b 逐位元相同（無介入的整個 30 分鐘班次含 37 次走入）；v_max 校正 1.6 m/s（R_stop 2.52 m）；legacy/none/stop/zone/ssm × 3 種子：none 運動中最小分離距離 10/62/−28 mm（接觸）、stop/zone/ssm 0 接觸且 ≥ 1.73/0.437/0.330 m（≥ C）；相對 none 總產出 ssm −8.0 %、zone −12 %、stop −13 %（損失時間 193/226/255 s，每次走入 7.1/8.6/9.7 s；棧板與門外等待姿態 vs 料箱 B 站位 < S₀ 時任何策略都只能停）；介入不停線：死結 +2 成品、夾爪故障 0；評估中修正重疊介入重複計入狀態原因（重跑 stop s2）；停止事件除一次夾持接觸瞬態（0.1 m/s、15 ms、0.2 mm）與 1 µm 外符合模型）
 
 ## Phase 5｜工程品質與交付
-- [ ] **T401 測試分層**：pytest 標記 `fast`（< 5 分鐘）／`slow`／`model`（已訓練模型門檻回歸），README 寫明三種執行指令。相依：無（可在 RL 空檔插入）
+- [x] **T401 測試分層**（2026-12-11 完成，報告 docs/test-reports/2026-12-11_T401.md；`tests/conftest.py`：互斥三層、未標記者自動 fast（`tryfirst` 在 `-m` 選取前）、`--strict-markers`、稽核 hook 讓非 model 層讀 `models/*.zip` 報錯、終端分層摘要；分界由 fast 預算反推＝3 s（88 個函式標 slow）；fast 514 項 3.6 分／slow 92 項 20.2 分／model 59 項 3.3 分；model 層新增 20 個模型同種子回歸（numpy 2.4.6 與報告 400/400 相同、2.5.3 13/400 翻轉 → 兩版本快照精確比對）；README 新增）：pytest 標記 `fast`（< 5 分鐘）／`slow`／`model`（已訓練模型門檻回歸），README 寫明三種執行指令。相依：無（可在 RL 空檔插入）
 - [ ] **T402 文件網站**：GitHub Pages 首頁彙整各任務一句話摘要、關鍵指標、動畫與報告連結。相依：T401
 - [ ] **T403 使用手冊與範例**：從安裝、下達 JSON 指令、跑任務、訓練／評估 RL 到讀報告的完整教學，附 3 個可直接執行的範例腳本。相依：T402
 - [ ] **T404 技術總報告**：整合全專案模型、方法、量化結果與限制，寫成 docs/FINAL_REPORT.md（含圖表索引與參考文獻）。相依：Phase 4 完成

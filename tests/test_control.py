@@ -85,6 +85,7 @@ def test_computed_torque_beats_pd_tracking(r, sim):
     assert e_pd > 10 * e_ct
 
 
+@pytest.mark.slow
 def test_computed_torque_model_mismatch_degrades_but_stable(r, sim):
     from sixaxis.robot import RobotParams
 
@@ -108,6 +109,7 @@ def test_cartesian_impedance_stiffness(r, sim):
     assert np.abs(dz[:2]).max() < 1e-4
 
 
+@pytest.mark.slow
 def test_admittance_steady_state(r, sim):
     prepare(sim, Q0)
     T0 = r.fk(Q0)

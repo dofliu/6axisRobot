@@ -65,6 +65,7 @@ def test_job_path_timing():
 
 
 # ---------------------------------------------------------------------- 相機
+@pytest.mark.slow
 def test_humans_never_in_belt_camera(tmp_path):
     """人員在任一站位或路線上（每 0.25 m 取樣）都不出現在輸送帶末端相機影像中（分割遮罩無人員/頭部像素）。"""
     from sixaxis.shiftfault import FaultConfig
@@ -139,6 +140,7 @@ SEED1 = [("blue", (0.4775, 0.44749), 2 * np.arctan2(-0.06867, 0.99764)),
          ("red", (0.47516, 0.5069), 2 * np.arctan2(-0.01877, 0.99982))]
 
 
+@pytest.mark.slow
 def test_deadlock_intervention_walk_in(monkeypatch):
     """F007 死結試驗台（seed 1 位姿）：升級後不做全線保護停止——人員於 t_call + t_response 走到輸送帶末端站位、
     停留 t_fix、於 t_call + D 移走建議的紅件後走出；手臂未等待（t_await = 0）、運動中最小分離距離 ≥ C；
@@ -169,6 +171,7 @@ def test_deadlock_intervention_walk_in(monkeypatch):
     assert m["ssm"]["n_contact_moving"] == 0
 
 
+@pytest.mark.slow
 def test_gripper_fault_await_and_reset(monkeypatch):
     """永久 no_close：夾爪故障升級 → 手臂原地等待（do_await），人員走到離 TCP 最近的站位、
     於 t_call + D 重置夾爪 → 手臂退離後恢復工作（之後有成功的技能）；介入期間沒有全線保護停止紀錄。"""
@@ -196,6 +199,7 @@ def test_gripper_fault_await_and_reset(monkeypatch):
     assert m["ssm"]["n_contact_moving"] == 0
 
 
+@pytest.mark.slow
 def test_observer_none_bitwise_identical_to_t305b():
     """policy = 'none'（只觀測、安全世界與物理模擬分開）：手臂運動與 T305b 逐位元相同，
     含一次人員走入換箱（seed 1 前 80 s：料箱 B 於 ≈ 73 s 滿箱 → 人員走入）。"""

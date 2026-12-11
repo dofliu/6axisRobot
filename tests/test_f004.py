@@ -69,6 +69,7 @@ def test_ban_expires_only_when_hit_surface_is_gone():
         c.close()
 
 
+@pytest.mark.slow
 def test_selection_matches_execution_and_all_banned_is_not_a_failure():
     """全部候選被排除（命中表面＝目標自身頂面，仍在）：F004 選件看不到它（`_grasp_psi` None、`_all_banned`），
     取料不動手臂、不計中止/失敗，技能回 RUNNING（結束本次 tick）。
@@ -169,6 +170,7 @@ def test_camera_keeps_depth_for_queries():
         c.close()
 
 
+@pytest.mark.slow
 def test_no_ban_episode_identical_to_f003():
     """無預觸中止的回合：F004 開/關逐位元相同（T208d 標稱 seed 1，前 40 s）。"""
     a = run_guard_cell(1, "nominal", guard=True, t_limit=40.0)
@@ -176,6 +178,7 @@ def test_no_ban_episode_identical_to_f003():
     assert a["skills"] == b["skills"] and a["makespan"] == b["makespan"] and a["bans"] == []
 
 
+@pytest.mark.slow
 def test_seed51_f004_no_lock():
     """T208d 推移 seed 51（F003 情境）在 F004 預設下：補料指間拒絕後結束 tick、重拍再分類，藍柱進料箱 A、
     無反向舊點清除、無夾爪故障；排除記錄 1 筆。
@@ -190,6 +193,7 @@ def test_seed51_f004_no_lock():
     assert sum(f["cls"] == "blue" and f["where"] == "binA" for f in m["final"]) >= 1
 
 
+@pytest.mark.slow
 def test_t305b_regression_replay_170s():
     """迴歸案例（T305b λ_f = 20、seed 1、前 170 s）：F002/T305b 行為在 155.6／162.7 s 兩次 0 s「無候選」失敗 →
     163.2 s pick_failed。F004：藍色件（唯一 ψ 被排除）不再被選中、無取料失敗、無人員呼叫；

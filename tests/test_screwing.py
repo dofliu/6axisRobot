@@ -134,6 +134,7 @@ def test_fasten_nominal(cell):
     assert r["turns_rundown"] == pytest.approx(r["turns_nom"], abs=0.05)
 
 
+@pytest.mark.slow
 def test_fasten_offset_search(cell):
     h = cell.add_hole("S1", cell.top + np.array([-0.03, -0.02, 0]))
     r = cell.fasten(h, FastenParams(pick=False, hole_err=(1.2e-3, 0.5e-3, 0.0), search=False))
@@ -143,6 +144,7 @@ def test_fasten_offset_search(cell):
     assert r["lat_cap_mm"] <= ((4.5 - 4.0) / 2 + 0.5) + 1e-6
 
 
+@pytest.mark.slow
 def test_fasten_tilt_cross_thread(cell):
     h = cell.add_hole("X1", cell.top + np.array([0.0, 0.03, 0]))
     r = cell.fasten(h, FastenParams(pick=False, tilt_err_deg=3.0))
@@ -151,6 +153,7 @@ def test_fasten_tilt_cross_thread(cell):
     assert r["cross"] and r["error"] == "CROSS_THREAD"
 
 
+@pytest.mark.slow
 def test_fasten_feed_and_reaction(cell):
     h = cell.add_hole("F1", cell.top + np.array([0.05, -0.03, 0]))
     r = cell.fasten(h, FastenParams(pick=False, feed="fixed"))
@@ -161,6 +164,7 @@ def test_fasten_feed_and_reaction(cell):
     assert r["roll_dev_deg"] > 10  # 無前饋：計算力矩控制的 J6 等效剛性 M66·ωn² 太低
 
 
+@pytest.mark.slow
 def test_tilted_plate_and_job():
     c = ScrewCell()
     try:

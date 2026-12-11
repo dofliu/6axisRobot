@@ -65,6 +65,7 @@ def test_margin_of_aligned_tower_is_half_width():
     assert np.allclose(stack_margins(_xy(tower_slots(5))), A / 2)
 
 
+@pytest.mark.slow
 def test_tower_of_four():
     m = _run(tower_slots(4))
     assert m["success"] and m["built"] == 4, m["error"]
@@ -74,12 +75,14 @@ def test_tower_of_four():
     assert np.allclose(np.diff(z), H, atol=5e-4)
 
 
+@pytest.mark.slow
 def test_pyramid_3_2_1():
     m = _run(pyramid_slots(3))
     assert m["success"] and m["built"] == 6, m["error"]
     assert m["xy_max_mm"] < 1.5 and m["tilt_max_deg"] < 0.5
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("d", [0.012, 0.018])
 def test_staggered_tower_collapses_at_predicted_height(d):
     slots = tower_slots(6, stagger=d)

@@ -185,6 +185,7 @@ def test_orientation_needed_for_long_object():
     e.close()
 
 
+@pytest.mark.slow
 def test_train_smoke(tmp_path: Path):
     from sixaxis.rltrain import train
 
@@ -197,8 +198,9 @@ def test_train_smoke(tmp_path: Path):
 BEST = Path(__file__).resolve().parents[1] / "models" / "T205_best.txt"
 
 
+@pytest.mark.model
 @pytest.mark.skipif(not BEST.exists(), reason="T205 最終模型尚未選定")
-def test_trained_randplace_model():
+def test_trained_randplace_model(record_property):
     from sixaxis.rltrain import SB3Policy, load
 
     name, thr = BEST.read_text().split()
@@ -206,4 +208,6 @@ def test_trained_randplace_model():
     pol = SB3Policy(load(BEST.parent / f"{name}_best.zip"))
     rate = np.mean([run_place_episode(e, pol, s)["success"] for s in range(1000, 1020)])
     e.close()
+    record_property("success_rate", float(rate))
+    record_property("threshold", float(thr))
     assert rate >= float(thr)

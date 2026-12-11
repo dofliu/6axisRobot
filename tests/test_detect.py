@@ -90,6 +90,7 @@ def test_nominal_no_alarm_and_camera_accuracy(cell):
     assert np.linalg.norm(np.array(r["cam"]["xy"]) - np.array(r["xy_true"])) < 0.003
 
 
+@pytest.mark.slow
 def test_fault_scenario_identical_to_nominal(cell):
     """故障亂數不消耗 env.np_random：物件/目標與標稱相同；同種子故障水準可重現。"""
     env = cell[0]
@@ -102,6 +103,7 @@ def test_fault_scenario_identical_to_nominal(cell):
     assert a["level"] is None
 
 
+@pytest.mark.slow
 def test_grip_force_drop_slip_matches_coulomb(cell):
     """夾持力降到 F_min ≈ 1.23 N 以下才滑落；偵測器（開口/負載）與真值一致。"""
     for seed in (1000, 1002):

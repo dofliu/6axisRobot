@@ -7,6 +7,13 @@ requires-python = ">=3.11"
 pythonpath = ["."]
 testpaths = ["tests"]
 filterwarnings = ["ignore::DeprecationWarning"]
+addopts = "--strict-markers"
+# T401 測試分層（互斥；分層規則與自我檢查見 tests/conftest.py，執行指令見 README.md）
+markers = [
+    "fast: 快速層（未標 slow/model 者自動加上；全層 < 5 分鐘）",
+    "slow: 慢速層（參考執行中單項 ≥ 3 s 的整合/班次/迴歸重播/訓練煙霧測試）",
+    "model: 已訓練模型門檻回歸（讀取 models/*.zip）",
+]
 
 [tool.ruff]
 line-length = 110

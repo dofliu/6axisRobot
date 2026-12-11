@@ -83,6 +83,7 @@ def test_open_door_when_open_keeps_signal():
 
 
 # ---------------------------------------------------------------------- 物理整合
+@pytest.mark.slow
 def test_nominal_guard_identical_to_t208a():
     """無故障時守護層只讀感測器：兩個技能後關節狀態與時間逐位元相同，且無任何警報。"""
     out = []
@@ -130,6 +131,7 @@ def test_no_close_permanent_escalates_and_stops_tree():
         c.close()
 
 
+@pytest.mark.slow
 def test_drop_at_tray_lift_detected_and_relocated():
     """料盤抬升中失電掉落：指行程 5 ms 監控 → 停止、上升 → 料盤存在感測器確認 → 重抓成功。"""
     c = _cell(faults=[CellFault("drop", nth=1, level=0.05)])
@@ -147,6 +149,7 @@ def test_drop_at_tray_lift_detected_and_relocated():
         c.close()
 
 
+@pytest.mark.slow
 def test_drop_in_machine_reclamp_and_reunload():
     """下料抬升中掉回虎鉗：再夾緊 → 鉗口位置窗＋座面檢知 → 恢復「待下料」→ 重新下料到輸送帶；
     第二次下料時門已全開（T112 開門信號修正，否則進門等待 30 s）。"""
@@ -167,6 +170,7 @@ def test_drop_in_machine_reclamp_and_reunload():
         c.close()
 
 
+@pytest.mark.slow
 def test_no_open_transient_waits_in_place():
     D = 1.5
     c = _cell(faults=[CellFault("no_open", nth=1, duration=D)])
@@ -181,6 +185,7 @@ def test_no_open_transient_waits_in_place():
         c.close()
 
 
+@pytest.mark.slow
 def test_move_fault_displacement_reproducible():
     """最後下降段推移：位移量＝抽樣 d、留在取料區；同 seed 兩次抽樣相同；情境與無故障時相同。"""
     res = []
@@ -267,6 +272,7 @@ def test_grip_classifier_blocked_vs_actuator_vs_miss():
         assert f.operator == (["gripper_fault"] if fault else [])
 
 
+@pytest.mark.slow
 def test_drop_in_machine_reclamp_fails_blocks_machine():
     """掉落延遲 δ = 50 ms 時零件彈離虎鉗：再夾緊後鉗口窗/座面檢知不成立 → 鬆鉗、機台 BLOCKED、呼叫人員；
     技能回傳 False（未恢復），上下料分支不再成立。"""

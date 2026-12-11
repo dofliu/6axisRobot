@@ -13,6 +13,7 @@ imageio/ffmpeg（GIF/MP4）、matplotlib；Phase 3 加入 Gymnasium + Stable-Bas
 直接執行 scripts 需 `PYTHONPATH=.`。
 numpy 版本：容器預裝 numpy 2.5.3，`pip install -r requirements.txt` 會降到 2.4.6。工作站類模擬（T112/T208/T304）的完工時間對 numpy 版本敏感
 （成敗與決策相同、時間差 ms–0.5 s；T304 報告為 2.5.3，見 docs/qa/2026-12-07.md）。重現時用報告所用版本，新報告請在 JSON 記錄 `numpy.__version__`。
+RL 取放回合也敏感：T205/T207a/T302b 報告為 2.4.6（T401 實測 400/400 回合逐回合相同），2.5.3 下 13/400 回合成敗翻轉（9 個模型；`tests/test_models.py` 以兩版本快照精確比對）。
 
 ## 程式結構
 * `sixaxis/robot.py`：參數、FK/IK/Jacobian、RNE 動力學（`SixAxisRobot`）
@@ -122,6 +123,9 @@ numpy 版本：容器預裝 numpy 2.5.3，`pip install -r requirements.txt` 會�
   表格 `scripts/t303_write_md.py`（需 `PYTHONPATH=.:scripts`）、圖與動畫 `scripts/t303_media.py`。不改寫 robots/，可平行
 * `sixaxis/stats.py`：多種子統計（Wilson 成功率區間、種子間平均 ± 標準差與 t 區間、Welch 檢定）；T205 多種子交叉評估 `scripts/t205_seeds.py`（最終等預算版 `scripts/t205_final.py`，最佳模型 `models/T205_best.txt`；T205 的 `_last.zip` 已移除）
 * `tests/`、`scripts/`（報告/動畫產生）、`docs/`（ROADMAP、PROGRESS、test-reports、media）
+* T401 測試分層（`tests/conftest.py`、README）：`-m fast`（≈ 3.6 分）／`-m slow`（≈ 20 分）／`-m model`（≈ 3.4 分）互斥；未標記者自動 fast；
+  新測試在參考執行中 ≥ 3 s 標 `@pytest.mark.slow`，讀 `models/*.zip` 必須標 `@pytest.mark.model`（稽核 hook 會讓非 model 層讀模型檔在 teardown 報錯）；
+  `scripts/t401_tiers.py --propose <junit.xml>` 檢查分層、`--regress` 記錄新 numpy 版本的 model 層快照。推送前仍須 `python3 -m pytest` 全過
 
 ## 每次執行流程
 0. **取得 repo 寫入權（務必最先做）**：用 ToolSearch 載入 `select:mcp__claude-code-remote__add_repo`，

@@ -19,6 +19,7 @@ def _sq(cx, cy, h=0.5):
     return np.array([[cx - h, cy - h], [cx + h, cy - h], [cx + h, cy + h], [cx - h, cy + h]])
 
 
+@pytest.mark.slow
 def test_poly_sdist_cases():
     """分離（面對面、頂點對頂點）、相交（最小平移距離）與暴力取樣比較。"""
     assert poly_sdist(_sq(0, 0), _sq(3, 0)) == pytest.approx(2.0)
@@ -218,6 +219,7 @@ def test_displace_blocked_keeps_object_in_place():
         c.close()
 
 
+@pytest.mark.slow
 def test_seed61_landing_now_clear():
     """QA 2026-12-09 新保留種子 61：舊注入器把紅方塊瞬移進治具後擋板（−18.2 mm）；F005 換到不重疊落點，
     f005=False 仍為舊落點（F003/F004 報告與測試的重現路徑）。"""
@@ -233,6 +235,7 @@ def test_seed61_landing_now_clear():
     assert fn["items_clear_mm"] is None or fn["items_clear_mm"] >= 0.0
 
 
+@pytest.mark.slow
 def test_nonoverlap_episode_bitwise_identical():
     """舊落點不重疊的回合（seed 1，nth 1）：f005 開/關逐位元相同（技能序列、完工時間、注入落點）。"""
     a = run_guard_cell(1, "move", guard=True, t_limit=30.0)

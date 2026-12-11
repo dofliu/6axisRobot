@@ -126,6 +126,7 @@ def test_peg_hangs_statically():
     assert np.linalg.norm(b.v) < 1e-9
 
 
+@pytest.mark.slow
 def test_chamfer_bench_matches_quasistatic():
     e = 0.8e-3
     fl, fa, dd, b = _bench(e)
@@ -172,6 +173,7 @@ def urdf(tmp_path):
     return tmp_path / "ur5_peg.urdf"
 
 
+@pytest.mark.slow
 def test_rcc_admittance_insertion(urdf):
     c = InsertCell(hole_err=(0.6e-3, 0.0), urdf_path=urdf)
     m = c.insert(InsertParams())
@@ -182,6 +184,7 @@ def test_rcc_admittance_insertion(urdf):
     assert m["lat_final_mm"] < 0.1  # 銷端位於孔內（徑向間隙 80 µm）
 
 
+@pytest.mark.slow
 def test_rigid_position_fails_overforce(urdf):
     c = InsertCell(hole_err=(0.6e-3, 0.0), rcc=RIGID, urdf_path=urdf)
     m = c.insert(InsertParams(strategy="position"))
@@ -190,6 +193,7 @@ def test_rigid_position_fails_overforce(urdf):
     assert m["F_max"] >= 80.0
 
 
+@pytest.mark.slow
 def test_miss_then_spiral_search(urdf):
     e = 1.4e-3  # > 捕捉半徑 1.08 mm
     c = InsertCell(hole_err=(e, 0.0), urdf_path=urdf)

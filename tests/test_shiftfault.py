@@ -5,6 +5,7 @@ from types import SimpleNamespace
 
 import numpy as np
 import pybullet as pb
+import pytest
 
 from sixaxis import scene as S
 from sixaxis.guard import GuardCell
@@ -96,6 +97,7 @@ def _short(cls, T, **kw):
     return m, q
 
 
+@pytest.mark.slow
 def test_no_faults_bit_identical_to_t305a_cell():
     m0, q0 = _short(ShiftCell, 70.0)
     m1, q1 = _short(ShiftFaultCell, 70.0, fcfg=FaultConfig(rate_h=0.0))
@@ -123,6 +125,7 @@ def _aabb_gap(c, a, others):
     return g, lo, hi
 
 
+@pytest.mark.slow
 def test_belt_push_target_inside_belt_and_camera_resolvable():
     c = _cell_with_belt_parts()
     try:
@@ -155,6 +158,7 @@ def test_belt_push_target_inside_belt_and_camera_resolvable():
         c.close()
 
 
+@pytest.mark.slow
 def test_live_registry_handles_body_id_reuse():
     c = _cell_with_belt_parts(30.0)
     try:
@@ -174,6 +178,7 @@ def test_live_registry_handles_body_id_reuse():
         c.close()
 
 
+@pytest.mark.slow
 def test_permanent_no_close_operator_intervention_and_resume():
     """seed 2、λ = 60 次/小時：第一個故障是永久 no_close（≈ 41 s）→ 6 次閉合失敗 → 夾爪故障升級 → 人員介入
     （縮短的 MTTR）→ 重置後班次繼續、之後有成功技能；no_open 只在指實際閉合時發作。"""
