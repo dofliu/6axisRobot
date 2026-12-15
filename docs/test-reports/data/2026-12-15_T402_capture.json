@@ -1,0 +1,121 @@
+{
+ "errors": [],
+ "desktop_initial": {
+  "html_bytes": 101576,
+  "dom_content_loaded_ms": 21.0999999998603,
+  "load_ms": 24.5,
+  "requests": 20,
+  "bytes": 278613,
+  "img_requests": 19,
+  "img_bytes": 177037
+ },
+ "desktop_full": {
+  "html_bytes": 101576,
+  "dom_content_loaded_ms": 21.0999999998603,
+  "load_ms": 24.5,
+  "requests": 52,
+  "bytes": 741766,
+  "img_requests": 51,
+  "img_bytes": 640190
+ },
+ "desktop_scroll": {
+  "width": 1280,
+  "height": 10904,
+  "inner": 1280
+ },
+ "cards": 54,
+ "imgs_alt": "52/52",
+ "imgs_broken": [],
+ "search": {
+  "SAC": [
+   "T202",
+   "T203",
+   "T204",
+   "T206b",
+   "T302b"
+  ],
+  "碰撞": [
+   "T002a",
+   "T006",
+   "T110",
+   "T202",
+   "T208b"
+  ],
+  "T305": [
+   "T305a",
+   "T305b",
+   "F007"
+  ],
+  "pybullet": [
+   "T002",
+   "T003",
+   "T004",
+   "T303",
+   "F003",
+   "F005"
+  ],
+  "zzzz": []
+ },
+ "search_empty_msg": "block",
+ "dialog": {
+  "open": true,
+  "src": "media/2026-12-09_T305b.mp4",
+  "readyState": 4,
+  "paused": false,
+  "t": 1.4815
+ },
+ "dialog_closed": {
+  "open": false,
+  "src": null
+ },
+ "phone": {
+  "scrollWidth": 390,
+  "inner": 390,
+  "height": 26666
+ },
+ "phone_initial": {
+  "html_bytes": 101576,
+  "dom_content_loaded_ms": 164.20000000018626,
+  "load_ms": 164.30000000004657,
+  "requests": 7,
+  "bytes": 152306,
+  "img_requests": 6,
+  "img_bytes": 50730
+ },
+ "frames": 275,
+ "frame_count_with_hold": 413,
+ "png": {
+  "desktop": {
+   "bytes_raw": 571861,
+   "bytes": 167957,
+   "size": [
+    2560,
+    1720
+   ]
+  },
+  "phone": {
+   "bytes_raw": 738663,
+   "bytes": 256581,
+   "size": [
+    1170,
+    1992
+   ]
+  },
+  "dark": {
+   "bytes_raw": 1398545,
+   "bytes": 485393,
+   "size": [
+    2560,
+    1720
+   ]
+  }
+ },
+ "video": {
+  "video_frames": 413,
+  "video_seconds": 27.533333333333335,
+  "gif_frames": 104,
+  "mp4_bytes": 3560471,
+  "gif_bytes": 3986022
+ },
+ "overview_bytes": 74125
+}

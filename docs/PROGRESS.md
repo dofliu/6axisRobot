@@ -1337,3 +1337,21 @@
 - Repo：.git 451 MB、models 104 MB、docs/media 256 MB（提交前）。
 - 限制：分界依參考機器量測；參數化測試以函式為單位分層（2 個函式共 4.4 s 的 < 3 s 參數項歸 slow）；guard 不涵蓋子行程讀檔；未知 numpy 版本的容許值只由一次跨版本資料推估。
 - 下一步：T402 文件網站（GitHub Pages 首頁彙整各任務摘要、指標、動畫與報告連結）。
+
+## 2026-12-15（台北 20:37 排程，開發執行）｜T402 文件網站：GitHub Pages 首頁（完成 [x]）
+- 時段為 20 時（驗證與整備時段），但 PROGRESS 沒有 12-15 的開發紀錄（12-12～12-14 無任何紀錄）→ 依例外規則改為開發執行。ROADMAP 無 `[~]` 與 Fxxx 待辦，第一個相依皆完成的 `[ ]` 為 T402（相依 T401）。
+- 新容器重新安裝依賴：系統 Debian setuptools 68 編譯 pybullet 在 install 階段失敗（`AttributeError: install_layout`）→ `pip install --ignore-installed "setuptools<70" wheel` 後 `--no-build-isolation` 重新編譯成功；torch 2.15.0+cpu、requirements（numpy 2.4.6）。
+- 實作：
+  - `sixaxis/docsite.py`（＋`docsite.css`/`docsite.js`）：`parse_roadmap`（階段/狀態/子項/續行）、`parse_index`（報告、`../media/` 連結、max N passed）、`verify_catalog`（條目完整、摘要 ≤ 90 字、2–4 個指標、quote 正規化後 ≥ 6 字且逐字在該任務報告、value ⊂ quote、報告檔存在）、
+    `perturbation_control`（數字 +1 負對照）、WCAG `contrast`/`theme_tokens`、`collect`/`render_html`/`build`（決定性、無產生時刻）、`make_thumbs`（主要 MP4 40 % 時刻 → 寬 480 JPEG）。
+  - `docs/site/catalog.json`：53 個已完成葉項目的一句話摘要＋164 個關鍵指標（T001 指定 T002 報告）；第一版由 ROADMAP 轉寫的 quote 被擋下 33 個（32 個措辭與報告不同、1 個太短），全部改為報告原句。
+  - `docs/index.html`（單檔 101 KB、內嵌 CSS/JS、無外部資源）：統計磚、測試數成長圖（INDEX N passed）、5 階段 54 張卡片（摘要、指標、縮圖、報告/MP4/GIF/圖連結、階段報告摺疊）、F 修正項分組、搜尋、`<dialog>` 播放、深淺色主題、QA 報告清單；`docs/.nojekyll`；縮圖 `docs/site/thumbs/` 51 個 0.62 MB。
+  - `scripts/t402_site.py`（產生/`--check`/`--draft`/`--stats`）、`scripts/t402_media.py`＋`scripts/t402_capture.js`（本機 HTTP 伺服器＋Node 版 Playwright 量測、截圖、導覽影格 → MP4/GIF、總覽圖）。
+  - `tests/test_docsite.py`（fast 20 項 < 1 s）：可溯源、頁面最新且決定性、連結全部存在、59 份報告與 12 份 QA 全部被連結、每項卡片與指標上頁、縮圖規格、HTML 結構/alt/lazy/無外部資源、文字對比 ≥ 4.5、合成資料解析與 7 種錯誤偵測、負對照 ≥ 95 %、成長圖。
+  - README 加網站連結與維護方式；CLAUDE.md 程式結構加 docsite 與「每次完成任務或 QA 後重新產生」規則。
+- 量化：164/164 指標原文出處逐字存在；數字竄改負對照 162/162 抓到；419 個連結（相對 343＋blob 76）0 失效；桌面首屏 20 請求 279 KB、捲到底 52 請求 742 KB；手機無水平捲動（390 = 390）；JS 錯誤 0；13 組文字對比最低 4.68（淺色「進行中」）。
+- 未完成：GitHub Pages 尚未啟用（repo `has_pages: false`，Pages 設定 API 經本環境代理回 403）→ 需 Dof 在 Settings → Pages 設定 Deploy from a branch：main /docs，網址 https://dofliu.github.io/6axisRobot/。
+- 報告：docs/test-reports/2026-12-15_T402.md；資料：docs/test-reports/data/2026-12-15_T402.json（網站統計、負對照、對比）、`_capture.json`（瀏覽器量測）。
+- 媒體：docs/media/2026-12-15_T402.mp4（27.5 s）/.gif（3.99 MB）、`_desktop/_phone/_dark/_overview.png`；新增二進位 ≈ 9.2 MB（含縮圖）。
+- 測試：既有全套 665 passed（1714.6 s，numpy 2.4.6；fast 514／slow 92／model 59）＋新增 test_docsite 20 passed＝685 passed；`ruff check .` 通過。最慢：test_f007 seed1 103.0 s。Repo（提交前）：.git 438 MB、models 104 MB、docs/media 264 MB。
+- 下一步：T403 使用手冊與範例（安裝、JSON 指令、跑任務、訓練/評估 RL、讀報告＋3 個可執行範例腳本）。

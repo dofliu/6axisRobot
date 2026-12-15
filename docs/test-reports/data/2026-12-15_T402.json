@@ -1,0 +1,87 @@
+{
+ "stats": {
+  "done": 52,
+  "total": 54,
+  "reports": 59,
+  "qa": 12,
+  "tests": 685,
+  "videos": 60,
+  "first": "2026-11-01",
+  "last": "2026-12-15",
+  "metrics": 164
+ },
+ "cards": 54,
+ "cards_with_video": 52,
+ "cards_with_metrics": 52,
+ "html_bytes": 101302,
+ "thumbs": 51,
+ "thumb_bytes_total": 624881,
+ "thumb_bytes_max": 25508,
+ "links": {
+  "local": 343,
+  "local_unique": 236,
+  "blob": 76,
+  "blob_unique": 75,
+  "missing": []
+ },
+ "perturbation": {
+  "total": 162,
+  "caught": 162,
+  "missed": []
+ },
+ "contrast": {
+  "light": {
+   "ink/bg": 15.45,
+   "ink/panel": 16.56,
+   "muted/panel": 6.0,
+   "muted/bg": 5.59,
+   "muted/chip": 5.33,
+   "ink/chip": 14.72,
+   "accent/panel": 5.67,
+   "accent/bg": 5.29,
+   "done/panel": 5.37,
+   "wip/panel": 4.68,
+   "todo/panel": 4.83,
+   "fix/panel": 6.63,
+   "fix/bg": 6.19
+  },
+  "dark": {
+   "ink/bg": 15.3,
+   "ink/panel": 14.07,
+   "muted/panel": 6.78,
+   "muted/bg": 7.38,
+   "muted/chip": 5.88,
+   "ink/chip": 12.21,
+   "accent/panel": 7.23,
+   "accent/bg": 7.86,
+   "done/panel": 7.59,
+   "wip/panel": 7.63,
+   "todo/panel": 5.64,
+   "fix/panel": 6.38,
+   "fix/bg": 6.94
+  }
+ },
+ "numpy": "2.4.6",
+ "per_phase": {
+  "1": {
+   "cards": 8,
+   "done": 8
+  },
+  "2": {
+   "cards": 12,
+   "done": 12
+  },
+  "3": {
+   "cards": 14,
+   "done": 14
+  },
+  "4": {
+   "cards": 16,
+   "done": 16
+  },
+  "5": {
+   "cards": 4,
+   "done": 2
+  }
+ }
+}

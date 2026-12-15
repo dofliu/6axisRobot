@@ -87,6 +87,6 @@
 
 ## Phase 5｜工程品質與交付
 - [x] **T401 測試分層**（2026-12-11 完成，報告 docs/test-reports/2026-12-11_T401.md；`tests/conftest.py`：互斥三層、未標記者自動 fast（`tryfirst` 在 `-m` 選取前）、`--strict-markers`、稽核 hook 讓非 model 層讀 `models/*.zip` 報錯、終端分層摘要；分界由 fast 預算反推＝3 s（88 個函式標 slow）；fast 514 項 3.6 分／slow 92 項 20.2 分／model 59 項 3.3 分；model 層新增 20 個模型同種子回歸（numpy 2.4.6 與報告 400/400 相同、2.5.3 13/400 翻轉 → 兩版本快照精確比對）；README 新增）：pytest 標記 `fast`（< 5 分鐘）／`slow`／`model`（已訓練模型門檻回歸），README 寫明三種執行指令。相依：無（可在 RL 空檔插入）
-- [ ] **T402 文件網站**：GitHub Pages 首頁彙整各任務一句話摘要、關鍵指標、動畫與報告連結。相依：T401
+- [x] **T402 文件網站**（2026-12-15 完成，報告 docs/test-reports/2026-12-15_T402.md；`sixaxis/docsite.py`＋`scripts/t402_site.py`：解析 ROADMAP 與報告索引、合併人工整理的 `docs/site/catalog.json`（每項一句話摘要＋2–4 個關鍵指標，指標原文 quote 必須逐字存在於該任務報告，`tests/test_docsite.py` 強制）→ 單檔 `docs/index.html`（內嵌 CSS/JS、深淺色主題、搜尋、動畫播放對話框、測試數成長圖）＋MP4 縮圖；GitHub Pages 來源為 main 分支 /docs（`.nojekyll`），需 Dof 在 repo 設定啟用）：GitHub Pages 首頁彙整各任務一句話摘要、關鍵指標、動畫與報告連結。相依：T401
 - [ ] **T403 使用手冊與範例**：從安裝、下達 JSON 指令、跑任務、訓練／評估 RL 到讀報告的完整教學，附 3 個可直接執行的範例腳本。相依：T402
 - [ ] **T404 技術總報告**：整合全專案模型、方法、量化結果與限制，寫成 docs/FINAL_REPORT.md（含圖表索引與參考文獻）。相依：Phase 4 完成

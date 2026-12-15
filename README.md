@@ -7,6 +7,11 @@ UR5 類六軸手臂的模擬平台：自寫運動學與動力學（DH、封閉�
 專案由排程 Routine 逐項開發，進度見 [docs/ROADMAP.md](docs/ROADMAP.md)、[docs/PROGRESS.md](docs/PROGRESS.md)，
 每項的量化測試報告與動畫見 [docs/test-reports/INDEX.md](docs/test-reports/INDEX.md)。
 
+**文件網站**（T402）：<https://dofliu.github.io/6axisRobot/>——各任務一句話摘要、關鍵指標（皆附報告原文出處）、動畫與報告連結。
+原始檔 [docs/index.html](docs/index.html) 由 `PYTHONPATH=. python3 scripts/t402_site.py` 依 ROADMAP、報告索引與
+[docs/site/catalog.json](docs/site/catalog.json) 產生；GitHub Pages 設定為 main 分支 `/docs` 目錄（`docs/.nojekyll` 原樣提供）。
+完成新任務後在 catalog.json 加條目並重新產生（`tests/test_docsite.py` 會檢查）。
+
 ## 安裝
 
 需要 Python 3.11+。pybullet 3.2.7 沒有現成 wheel，需自行編譯；系統 `pip` 可能對應其他 Python，請一律用 `python3 -m pip`。
@@ -62,5 +67,5 @@ fast 層若有單項 ≥ 5 s 會提示改標 `@pytest.mark.slow`。
 | `models/` | 已訓練 SB3 模型（`*_best.zip`）、訓練紀錄 `*_log.json`、各任務最終模型與門檻 `T20x_best.txt` |
 | `scripts/` | 各任務的評估、報告與動畫產生腳本 |
 | `tests/` | pytest（分層見上） |
-| `docs/` | ROADMAP、PROGRESS、測試報告 `test-reports/`、驗證紀錄 `qa/`、動畫與圖 `media/` |
+| `docs/` | ROADMAP、PROGRESS、測試報告 `test-reports/`、驗證紀錄 `qa/`、動畫與圖 `media/`、文件網站 `index.html`＋`site/`（摘要目錄與縮圖） |
 | `data/` | 評估結果 JSON 與語料 |

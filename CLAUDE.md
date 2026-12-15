@@ -122,7 +122,12 @@ RL 取放回合也敏感：T205/T207a/T302b 報告為 2.4.6（T401 實測 400/40
   腳本外迴路一自由度取樣資料代理 `outer_loop_matrix`/`spectral_radius`/`boundary`（延遲失穩 T_d* ≈ 0.36 s）、`ramp_response`；評估 `scripts/t303_report.py`（4 行程 ≈ 70 分鐘；引用 T207b JSON 的 ω_n/延遲/摩擦水準）、
   表格 `scripts/t303_write_md.py`（需 `PYTHONPATH=.:scripts`）、圖與動畫 `scripts/t303_media.py`。不改寫 robots/，可平行
 * `sixaxis/stats.py`：多種子統計（Wilson 成功率區間、種子間平均 ± 標準差與 t 區間、Welch 檢定）；T205 多種子交叉評估 `scripts/t205_seeds.py`（最終等預算版 `scripts/t205_final.py`，最佳模型 `models/T205_best.txt`；T205 的 `_last.zip` 已移除）
-* `tests/`、`scripts/`（報告/動畫產生）、`docs/`（ROADMAP、PROGRESS、test-reports、media）
+* `sixaxis/docsite.py`（＋`docsite.css`/`docsite.js`）：T402 文件網站（GitHub Pages：main 分支 `/docs`，`docs/.nojekyll`）——解析 ROADMAP（階段/狀態/子項）與 `docs/test-reports/INDEX.md`（報告、媒體、N passed），
+  合併 `docs/site/catalog.json`（每個已完成葉項目：一句話摘要 ≤ 90 字＋2–4 個指標，`quote` 須逐字在該任務報告中（忽略空白/**/`）、`value` ⊂ `quote`、quote ≥ 6 字；`reports` 可指定他項報告）
+  → 單檔 `docs/index.html`（內嵌 CSS/JS、無外部資源、報告連 GitHub blob、媒體用相對路徑）＋縮圖 `docs/site/thumbs/<報告名>.jpg`（主要 MP4 40 % 時刻、寬 480）；`perturbation_control` 數字竄改負對照。
+  **每次完成任務或 QA 後**：catalog 加條目（QA 只需重新產生）→ `PYTHONPATH=. python3 scripts/t402_site.py`（`--check` 只檢查、`--draft` 草稿）→ 提交 index.html 與新縮圖；`tests/test_docsite.py` 檢查可溯源、頁面為最新、連結存在。
+  媒體與瀏覽器量測 `scripts/t402_media.py`（呼叫 Node 版 Playwright `scripts/t402_capture.js`）
+* `tests/`、`scripts/`（報告/動畫產生）、`docs/`（ROADMAP、PROGRESS、test-reports、media、site）
 * T401 測試分層（`tests/conftest.py`、README）：`-m fast`（≈ 3.6 分）／`-m slow`（≈ 20 分）／`-m model`（≈ 3.4 分）互斥；未標記者自動 fast；
   新測試在參考執行中 ≥ 3 s 標 `@pytest.mark.slow`，讀 `models/*.zip` 必須標 `@pytest.mark.model`（稽核 hook 會讓非 model 層讀模型檔在 teardown 報錯）；
   `scripts/t401_tiers.py --propose <junit.xml>` 檢查分層、`--regress` 記錄新 numpy 版本的 model 層快照。推送前仍須 `python3 -m pytest` 全過
