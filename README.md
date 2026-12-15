@@ -12,6 +12,15 @@ UR5 類六軸手臂的模擬平台：自寫運動學與動力學（DH、封閉�
 [docs/site/catalog.json](docs/site/catalog.json) 產生；GitHub Pages 設定為 main 分支 `/docs` 目錄（`docs/.nojekyll` 原樣提供）。
 完成新任務後在 catalog.json 加條目並重新產生（`tests/test_docsite.py` 會檢查）。
 
+**使用手冊**（T403）：[docs/MANUAL.md](docs/MANUAL.md)——從安裝、下達 JSON 指令、跑製程任務、高階指令與主動判斷、
+訓練／評估 RL 到讀報告的完整教學，附 3 個可直接執行的範例：
+
+```bash
+PYTHONPATH=. python3 examples/ex1_json_commands.py      # JSON/DSL 指令程式 → dry-run → 物理取放與量測（約 4 s）
+PYTHONPATH=. python3 examples/ex2_high_level_order.py   # 「把紅色物件放到料箱 A，然後幫 CNC 上料 3 件」（約 50 s）
+PYTHONPATH=. python3 examples/ex3_rl_train_eval.py      # 已訓練 RL 取放模型 vs 腳本基準（約 1 分鐘）
+```
+
 ## 安裝
 
 需要 Python 3.11+。pybullet 3.2.7 沒有現成 wheel，需自行編譯；系統 `pip` 可能對應其他 Python，請一律用 `python3 -m pip`。
@@ -66,6 +75,7 @@ fast 層若有單項 ≥ 5 s 會提示改標 `@pytest.mark.slow`。
 | `robots/` | 由 `sixaxis.urdf` 產生的 URDF 與網格 |
 | `models/` | 已訓練 SB3 模型（`*_best.zip`）、訓練紀錄 `*_log.json`、各任務最終模型與門檻 `T20x_best.txt` |
 | `scripts/` | 各任務的評估、報告與動畫產生腳本 |
+| `examples/` | 使用手冊的 3 個範例腳本與指令程式（`programs/`） |
 | `tests/` | pytest（分層見上） |
 | `docs/` | ROADMAP、PROGRESS、測試報告 `test-reports/`、驗證紀錄 `qa/`、動畫與圖 `media/`、文件網站 `index.html`＋`site/`（摘要目錄與縮圖） |
 | `data/` | 評估結果 JSON 與語料 |

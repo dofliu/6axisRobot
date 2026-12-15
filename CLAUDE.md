@@ -127,6 +127,11 @@ RL 取放回合也敏感：T205/T207a/T302b 報告為 2.4.6（T401 實測 400/40
   → 單檔 `docs/index.html`（內嵌 CSS/JS、無外部資源、報告連 GitHub blob、媒體用相對路徑）＋縮圖 `docs/site/thumbs/<報告名>.jpg`（主要 MP4 40 % 時刻、寬 480）；`perturbation_control` 數字竄改負對照。
   **每次完成任務或 QA 後**：catalog 加條目（QA 只需重新產生）→ `PYTHONPATH=. python3 scripts/t402_site.py`（`--check` 只檢查、`--draft` 草稿）→ 提交 index.html 與新縮圖；`tests/test_docsite.py` 檢查可溯源、頁面為最新、連結存在。
   媒體與瀏覽器量測 `scripts/t402_media.py`（呼叫 Node 版 Playwright `scripts/t402_capture.js`）
+* `docs/MANUAL.md`＋`examples/`：T403 使用手冊（安裝、JSON 指令、製程任務、高階指令、RL 訓練/評估、讀報告、疑難排解）與 3 個範例
+  （`ex1_json_commands.py` 指令程式 dry-run＋物理取放、`ex2_high_level_order.py` 高階指令 → OrderCell、`ex3_rl_train_eval.py` RL vs 腳本＋`--check-report` 逐回合對照 T204 JSON＋`--train-seconds` 訓練示範；
+  指令程式在 `examples/programs/`）。`tests/test_manual.py` 執行 `<!-- check -->` 片段並逐行比對輸出、檢查路徑/連結/錨點/腳本選項/環境 ID/錯誤碼/`模組.名稱`；
+  `tests/test_examples.py` 執行範例並與 `<!-- output:exN -->` 區塊逐行比對（numpy 2.4.6，牆鐘遮蔽）。**改動手冊引用的 API、腳本選項或範例輸出時須同步更新手冊**；
+  報告資料 `scripts/t403_report.py`、媒體 `scripts/t403_media.py`（`--videos`/`--plots`）
 * `tests/`、`scripts/`（報告/動畫產生）、`docs/`（ROADMAP、PROGRESS、test-reports、media、site）
 * T401 測試分層（`tests/conftest.py`、README）：`-m fast`（≈ 3.6 分）／`-m slow`（≈ 20 分）／`-m model`（≈ 3.4 分）互斥；未標記者自動 fast；
   新測試在參考執行中 ≥ 3 s 標 `@pytest.mark.slow`，讀 `models/*.zip` 必須標 `@pytest.mark.model`（稽核 hook 會讓非 model 層讀模型檔在 teardown 報錯）；

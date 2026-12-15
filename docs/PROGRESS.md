@@ -1355,3 +1355,20 @@
 - 媒體：docs/media/2026-12-15_T402.mp4（27.5 s）/.gif（3.99 MB）、`_desktop/_phone/_dark/_overview.png`；新增二進位 ≈ 9.2 MB（含縮圖）。
 - 測試：既有全套 665 passed（1714.6 s，numpy 2.4.6；fast 514／slow 92／model 59）＋新增 test_docsite 20 passed＝685 passed；`ruff check .` 通過。最慢：test_f007 seed1 103.0 s。Repo（提交前）：.git 438 MB、models 104 MB、docs/media 264 MB。
 - 下一步：T403 使用手冊與範例（安裝、JSON 指令、跑任務、訓練/評估 RL、讀報告＋3 個可執行範例腳本）。
+
+## 2026-12-16（台北 02:37 排程，開發執行）｜T403 使用手冊與範例（完成 [x]）
+- 依時段規則（02 時）為開發執行；ROADMAP 無 `[~]` 與 Fxxx 待辦，第一個相依皆完成的 `[ ]` 為 T403（相依 T402）。
+- 新容器重新安裝依賴：torch 2.15.0+cpu 帶入 setuptools 78，再以 `--ignore-installed "setuptools<70"` 疊裝造成新舊檔案混雜，pybullet 編譯 `cannot import name '_safe_license_file'` → 完整移除 setuptools、裝 69.5.1 後 `--no-build-isolation` 編譯成功（寫入手冊疑難排解）；numpy 2.4.6（requirements）。
+- 實作：
+  - `docs/MANUAL.md`（812 行，12 章＋目錄）：系統概觀（8 層架構、資料流）、安裝與驗證、運動學與動力學、JSON 指令（7 指令、JSON/DSL、求時規則、6 錯誤碼、dry-run/物理）、製程任務（T101–T112 入口與報告腳本、重跑報告覆寫原日期檔案的警告）、高階指令與主動判斷（文法、10 錯誤碼、規劃、OrderCell、班次/SSM、F 修正旗標）、RL（6 環境表、迴圈、train、評估慣例、numpy 版本）、動畫、讀報告（章節、JSON → 報告、重現、統計用語）、測試、疑難排解（10 項）、附錄（模組速查、工作站座標）。
+  - `examples/`：`ex1_json_commands.py`（JSON/DSL → 解析 → 同起點 dry-run → 物理執行逐指令回報 → 放置誤差 → `programs/errors.json` 6 個錯誤案例；`--json` 含 10 ms 曲線、`--video`）、`ex2_high_level_order.py`（指令 → 正規形/正規說法 → 相機庫存 → 規劃 → OrderCell → 技能時間軸 → 終態 vs 預期；`--parse-only` 拒絕示範）、`ex3_rl_train_eval.py`（T204 最佳模型 vs 腳本 FSM：Wilson、McNemar；`--check-report` 逐回合對照 T204 JSON；`--train-seconds` reach SAC 訓練示範到暫存目錄）；三者私有暫存 URDF，`--video` 與否逐位元相同（實測）。
+  - `tests/test_manual.py`（14 項）：`<!-- check -->`（5 個，fast）／`<!-- check-slow -->`（2 個物理）片段在子行程執行並逐行比對輸出（numpy 2.4.6）；反引號 repo 路徑存在、相對連結與 GitHub slug 錨點、`python3 scripts|examples/…` 的腳本與 `--選項`、環境 ID 註冊、錯誤碼表＝程式字串、`模組.名稱` 存在、第 5 章入口函式、附錄座標＝`scene.py`、README 連結。
+  - `tests/test_examples.py`（9 項：fast 3、slow 4、model 2）：範例實際輸出依序包含手冊 `<!-- output:exN -->` 每一行（牆鐘遮蔽），另檢查放置誤差/夾持力/力矩上限、技能序列與 T304 完工 114.98 ± 1 s、規劃拒絕 INSUFFICIENT、與 T204 報告 50/50 逐回合相同、訓練示範產生 `_best.zip`/`_log.json` 且不動 `models/`。
+  - `scripts/t403_report.py`（9 次範例執行 → JSON；`--manual-only`）、`scripts/t403_media.py`（`--videos`/`--plots`）；README 加手冊與範例、CLAUDE.md 程式結構加手冊維護規則；`pyproject.toml` `examples/*.py` 同 scripts 豁免 E501；`.gitignore` 加 `data/t403_runs/`。
+- 量化（`scripts/t403_report.py`，numpy 2.4.6）：範例 1 JSON 程式週期 8.21 s（dry-run 預估 8.22 s）、放置 XY 0.46 mm、傾角 0.99°、錯誤案例 6/6；DSL 程式 7.65/7.65 s、0.34 mm；範例 2 P1 seed 1 success、完工 115.0 s、技能時間軸與 T304 §4 逐段相同；「同時」版 seed 3 74.2 s、0 段等待；「上料 9 件」規劃拒絕 INSUFFICIENT；範例 3 200 種子 RL 175/200 = 87.5 %（Wilson [82.2, 91.4]）、腳本 200/200，與 T204 報告逐回合成敗 200/200 相同、放置誤差差 0 mm；訓練示範 120 s 8753 步、測試 7/20。
+- 開發中修正：範例 1 週期多算 0.3 s 落定時間、dry-run 起點與物理不同；範例 3 torch 預設多執行緒（200 回合 8.4 CPU 分）→ 單執行緒；測試抓到手冊 `scene.sim.render` 名稱與 `Inventory` 片段 KeyError；手冊/範例對 T202 收斂步數的錯誤描述（「數十萬步」→ 3 萬步達 90 %、4 萬步首次 100 %）。
+- 測試：708 passed（2315.5 s，單行程，numpy 2.4.6；fast 550 項 277 s／slow 97 項 1703 s／model 61 項 332 s；最慢 test_f007 seed1 133.5 s）＝T402 的 685＋本項 23；`ruff check .` 通過。
+- 報告：docs/test-reports/2026-12-16_T403.md；資料：docs/test-reports/data/2026-12-16_T403.json（範例 stdout 與結果；完整曲線在 data/t403_runs/ 不入庫）。
+- 媒體：docs/media/2026-12-16_T403.mp4（53.1 s、2.16 MB）/.gif（3.38 MB）、`_key_ex{1,2,3}/_ex1_curves/_ex2_timeline/_ex3_results/_manual.png`、縮圖；新增二進位 ≈ 6.4 MB。docs/index.html 重新產生（T403 卡片＋3 個指標）。
+- Repo（提交前）：.git 446 MB、models 104 MB、docs/media 271 MB。
+- 下一步：T404 技術總報告（docs/FINAL_REPORT.md：全專案模型、方法、量化結果與限制、圖表索引、參考文獻）——Roadmap 最後一項。

@@ -1,0 +1,2810 @@
+{
+ "tag": "2026-12-16_T403",
+ "numpy": "2.4.6",
+ "python": "3.13.18",
+ "cpu": 4,
+ "manual": {
+  "lines": 812,
+  "chars": 32553,
+  "h2": 13,
+  "h3": 28,
+  "code_blocks": 28,
+  "python_blocks": 10,
+  "check_snippets": 7,
+  "output_blocks": 3,
+  "repo_paths": 84,
+  "links": 46,
+  "anchor_links": 24,
+  "script_commands": 15,
+  "flags": 13,
+  "gym_ids": 6,
+  "error_codes": 14,
+  "tables": 14
+ },
+ "runs": {
+  "ex1_json": {
+   "args": [
+    "examples/ex1_json_commands.py"
+   ],
+   "returncode": 0,
+   "wall_s": 3.598464527000033,
+   "stdout": [
+    "[1] 解析 examples/programs/bench_to_tray.json",
+    "    8 道指令：move_j、move_l、grip、move_l、move_c、move_l、release、move_l",
+    "[2] 運動學 dry-run：成功，預估週期 8.22 s",
+    "[3] 物理執行（PyBullet，1 kHz 計算力矩控制）",
+    "  #0  move_j   above_pick   T= 0.58 s  終點誤差  0.02 mm  速度/力矩使用率 0.50/0.13",
+    "  #1  move_l   descend      T= 2.33 s  終點誤差  0.00 mm  速度/力矩使用率 0.12/0.10",
+    "  #2  grip     grip         夾持力 L/R 40.0/40.0 N、指行程 15.0 mm",
+    "  #3  move_l   lift         T= 0.83 s  終點誤差  0.47 mm  速度/力矩使用率 0.25/0.11",
+    "  #4  move_c   arc_to_tray  T= 1.15 s  終點誤差  0.50 mm  速度/力矩使用率 0.17/0.14",
+    "  #5  move_l   place_down   T= 1.61 s  終點誤差  0.42 mm  速度/力矩使用率 0.12/0.13",
+    "  #6  release  release     ",
+    "  #7  move_l   retreat      T= 0.81 s  終點誤差  0.01 mm  速度/力矩使用率 0.24/0.14",
+    "    結果：成功，週期 8.21 s（dry-run 預估 8.22 s），模擬牆鐘 2.0 s",
+    "    放置誤差：XY 0.46 mm、Z -0.01 mm、傾角 0.99°；手臂與場景最小間隙 106.4 mm",
+    "[4] 錯誤示範（examples/programs/errors.json，dry-run）",
+    "    ✓ 未知指令           → SYNTAX（預期 SYNTAX）",
+    "    ✓ 缺少必要參數 tcp     → SYNTAX（預期 SYNTAX）",
+    "    ✓ 夾持力超出範圍        → RANGE（預期 RANGE）",
+    "    ✓ 目標在工作範圍外       → UNREACHABLE（預期 UNREACHABLE）",
+    "    ✓ 給定時間太短（超速）     → LIMIT（預期 LIMIT）",
+    "    ✓ 圓弧三點共線         → RANGE（預期 RANGE）",
+    "    JSON：/home/user/6axisRobot/data/t403_runs/ex1_json.json"
+   ],
+   "stderr_tail": "",
+   "result": {
+    "program": "/home/user/6axisRobot/examples/programs/bench_to_tray.json",
+    "n_commands": 8,
+    "dry_run": {
+     "ok": true,
+     "t_total": 8.215324776938601,
+     "error": null
+    },
+    "physics": {
+     "ok": true,
+     "error": null,
+     "cycle_s": 8.21400000000072,
+     "sim_wall_s": 2.0055474430000686,
+     "results": [
+      {
+       "index": 0,
+       "id": "above_pick",
+       "cmd": "move_j",
+       "t_start": 0.3000000000000002,
+       "tcp_err_mm": 0.02396864163256013,
+       "duration": 0.5767644800630185,
+       "vel_ratio": 0.5,
+       "torque_ratio": 0.12548733200030204,
+       "tcp_target": [
+        0.45,
+        0.0,
+        0.3
+       ],
+       "tcp_end": [
+        0.4500054452947858,
+        1.3665240716112126e-06,
+        0.2999766981297239
+       ],
+       "target_err_mm": 0.023968641632494615,
+       "t_end": 0.8770000000000007,
+       "status": "ok"
+      },
+      {
+       "index": 1,
+       "id": "descend",
+       "cmd": "move_l",
+       "t_start": 0.8770000000000007,
+       "tcp_err_mm": 0.0004099313022894485,
+       "duration": 2.3330226429305214,
+       "vel_ratio": 0.12327779286127476,
+       "torque_ratio": 0.1011136343716681,
+       "tcp_target": [
+        0.45,
+        0.0,
+        0.125
+       ],
+       "tcp_end": [
+        0.4500000001152164,
+        1.1608597522272719e-10,
+        0.12500040993129685
+       ],
+       "target_err_mm": 0.00040993132948031916,
+       "t_end": 3.2099999999997575,
+       "status": "ok"
+      },
+      {
+       "index": 2,
+       "id": "grip",
+       "cmd": "grip",
+       "t_start": 3.2099999999997575,
+       "holding": true,
+       "stroke_mm": 15.010099005831787,
+       "fL_N": 39.95257334958813,
+       "fR_N": 40.047942381560745,
+       "t_end": 3.7099999999997024,
+       "status": "ok"
+      },
+      {
+       "index": 3,
+       "id": "lift",
+       "cmd": "move_l",
+       "t_start": 3.7099999999997024,
+       "tcp_err_mm": 0.4688541945677086,
+       "duration": 0.8333358465861462,
+       "vel_ratio": 0.25174624603022144,
+       "torque_ratio": 0.1067515410739419,
+       "tcp_target": [
+        0.45,
+        0.0,
+        0.25
+       ],
+       "tcp_end": [
+        0.4496311611232618,
+        -9.657042714439926e-05,
+        0.2497271331905277
+       ],
+       "target_err_mm": 0.46885419919625215,
+       "t_end": 4.542999999999852,
+       "status": "ok"
+      },
+      {
+       "index": 4,
+       "id": "arc_to_tray",
+       "cmd": "move_c",
+       "t_start": 4.542999999999852,
+       "tcp_err_mm": 0.4963506681570491,
+       "duration": 1.1539716734973566,
+       "vel_ratio": 0.17306341913273257,
+       "torque_ratio": 0.14020943357756774,
+       "tcp_target": [
+        0.495,
+        -0.125,
+        0.25
+       ],
+       "tcp_end": [
+        0.4945910120498682,
+        -0.12501437462977108,
+        0.24971913310434102
+       ],
+       "target_err_mm": 0.49635066879290407,
+       "t_end": 5.697000000000237,
+       "status": "ok"
+      },
+      {
+       "index": 5,
+       "id": "place_down",
+       "cmd": "move_l",
+       "t_start": 5.697000000000237,
+       "tcp_err_mm": 0.416996515549589,
+       "duration": 1.6095976902588318,
+       "vel_ratio": 0.11818625396035543,
+       "torque_ratio": 0.1317792280503813,
+       "tcp_target": [
+        0.495,
+        -0.125,
+        0.129
+       ],
+       "tcp_end": [
+        0.4949572509173254,
+        -0.12537809405214473,
+        0.12917059747264364
+       ],
+       "target_err_mm": 0.41699651558392914,
+       "t_end": 7.307000000000775,
+       "status": "ok"
+      },
+      {
+       "index": 6,
+       "id": "release",
+       "cmd": "release",
+       "t_start": 7.307000000000775,
+       "t_end": 7.7070000000009085,
+       "status": "ok"
+      },
+      {
+       "index": 7,
+       "id": "retreat",
+       "cmd": "move_l",
+       "t_start": 7.7070000000009085,
+       "tcp_err_mm": 0.006066024836122992,
+       "duration": 0.8066666666524702,
+       "vel_ratio": 0.23640548397829492,
+       "torque_ratio": 0.1436917750003978,
+       "tcp_target": [
+        0.495,
+        -0.125,
+        0.25
+       ],
+       "tcp_end": [
+        0.4950000418371424,
+        -0.12500000699016714,
+        0.24999393412440357
+       ],
+       "target_err_mm": 0.006066023900403452,
+       "t_end": 8.51400000000072,
+       "status": "ok"
+      }
+     ],
+     "obj_final": [
+      0.49485520711409925,
+      -0.12543543337268478,
+      0.12898973129713992
+     ],
+     "tilt_deg": 0.9948993069533577,
+     "min_clearance_mm": 106.40022050932072,
+     "place_target": [
+      0.495,
+      -0.125,
+      0.129
+     ],
+     "place_xy_err_mm": 0.45887602013519213,
+     "place_z_err_mm": -0.010268702860083412
+    },
+    "errors": [
+     {
+      "name": "未知指令",
+      "expect": "SYNTAX",
+      "code": "SYNTAX",
+      "message": "未知指令；可用：move_j, move_l, move_c, grip, release, wait, set_speed",
+      "ok": true
+     },
+     {
+      "name": "缺少必要參數 tcp",
+      "expect": "SYNTAX",
+      "code": "SYNTAX",
+      "message": "缺少參數 tcp",
+      "ok": true
+     },
+     {
+      "name": "夾持力超出範圍",
+      "expect": "RANGE",
+      "code": "RANGE",
+      "message": "force=10000 超出範圍",
+      "ok": true
+     },
+     {
+      "name": "目標在工作範圍外",
+      "expect": "UNREACHABLE",
+      "code": "UNREACHABLE",
+      "message": "tcp=[2.0, 0.0, 0.3] 無可達 IK 解（限位內）",
+      "ok": true
+     },
+     {
+      "name": "給定時間太短（超速）",
+      "expect": "LIMIT",
+      "code": "LIMIT",
+      "message": "T=0.1s 超限：速度 3.33、力矩 1.96、限位違反=False",
+      "ok": true
+     },
+     {
+      "name": "圓弧三點共線",
+      "expect": "RANGE",
+      "code": "RANGE",
+      "message": "圓弧三點共線：three points are collinear",
+      "ok": true
+     }
+    ]
+   }
+  },
+  "ex1_dsl": {
+   "args": [
+    "examples/ex1_json_commands.py",
+    "--program",
+    "examples/programs/bench_to_tray.dsl",
+    "--no-errors"
+   ],
+   "returncode": 0,
+   "wall_s": 3.1133016460000817,
+   "stdout": [
+    "[1] 解析 examples/programs/bench_to_tray.dsl",
+    "    8 道指令：move_j、move_l、grip、move_l、move_j、move_l、release、move_l",
+    "[2] 運動學 dry-run：成功，預估週期 7.65 s",
+    "[3] 物理執行（PyBullet，1 kHz 計算力矩控制）",
+    "  #0  move_j   move_j#0     T= 0.58 s  終點誤差  0.02 mm  速度/力矩使用率 0.50/0.13",
+    "  #1  move_l   move_l#1     T= 2.33 s  終點誤差  0.00 mm  速度/力矩使用率 0.12/0.10",
+    "  #2  grip     grip#2       夾持力 L/R 40.0/40.0 N、指行程 15.0 mm",
+    "  #3  move_l   move_l#3     T= 0.83 s  終點誤差  0.47 mm  速度/力矩使用率 0.25/0.11",
+    "  #4  move_j   move_j#4     T= 0.59 s  終點誤差  0.61 mm  速度/力矩使用率 0.50/0.10",
+    "  #5  move_l   move_l#5     T= 1.61 s  終點誤差  0.30 mm  速度/力矩使用率 0.12/0.10",
+    "  #6  release  release#6   ",
+    "  #7  move_l   move_l#7     T= 0.81 s  終點誤差  0.01 mm  速度/力矩使用率 0.25/0.11",
+    "    結果：成功，週期 7.65 s（dry-run 預估 7.65 s），模擬牆鐘 1.7 s",
+    "    放置誤差：XY 0.34 mm、Z -0.01 mm、傾角 0.91°；手臂與場景最小間隙 106.4 mm",
+    "    JSON：/home/user/6axisRobot/data/t403_runs/ex1_dsl.json"
+   ],
+   "stderr_tail": "",
+   "result": {
+    "program": "examples/programs/bench_to_tray.dsl",
+    "n_commands": 8,
+    "dry_run": {
+     "ok": true,
+     "t_total": 7.651526499675057,
+     "error": null
+    },
+    "physics": {
+     "ok": true,
+     "error": null,
+     "cycle_s": 7.647000000000989,
+     "sim_wall_s": 1.6741330499999094,
+     "results": [
+      {
+       "index": 0,
+       "id": "move_j#0",
+       "cmd": "move_j",
+       "t_start": 0.3000000000000002,
+       "tcp_err_mm": 0.02396864163256013,
+       "duration": 0.5767644800630185,
+       "vel_ratio": 0.5,
+       "torque_ratio": 0.12548733200030204,
+       "tcp_target": [
+        0.45,
+        0.0,
+        0.3
+       ],
+       "tcp_end": [
+        0.4500054452947858,
+        1.3665240716112126e-06,
+        0.2999766981297239
+       ],
+       "target_err_mm": 0.023968641632494615,
+       "t_end": 0.8770000000000007,
+       "status": "ok"
+      },
+      {
+       "index": 1,
+       "id": "move_l#1",
+       "cmd": "move_l",
+       "t_start": 0.8770000000000007,
+       "tcp_err_mm": 0.0004099313022894485,
+       "duration": 2.3330226429305214,
+       "vel_ratio": 0.12327779286127476,
+       "torque_ratio": 0.1011136343716681,
+       "tcp_target": [
+        0.45,
+        0.0,
+        0.125
+       ],
+       "tcp_end": [
+        0.4500000001152164,
+        1.1608597522272719e-10,
+        0.12500040993129685
+       ],
+       "target_err_mm": 0.00040993132948031916,
+       "t_end": 3.2099999999997575,
+       "status": "ok"
+      },
+      {
+       "index": 2,
+       "id": "grip#2",
+       "cmd": "grip",
+       "t_start": 3.2099999999997575,
+       "holding": true,
+       "stroke_mm": 15.010099005831787,
+       "fL_N": 39.95257334958813,
+       "fR_N": 40.047942381560745,
+       "t_end": 3.7099999999997024,
+       "status": "ok"
+      },
+      {
+       "index": 3,
+       "id": "move_l#3",
+       "cmd": "move_l",
+       "t_start": 3.7099999999997024,
+       "tcp_err_mm": 0.4688541945677086,
+       "duration": 0.8333358465861462,
+       "vel_ratio": 0.25174624603022144,
+       "torque_ratio": 0.1067515410739419,
+       "tcp_target": [
+        0.45,
+        0.0,
+        0.25
+       ],
+       "tcp_end": [
+        0.4496311611232618,
+        -9.657042714439926e-05,
+        0.2497271331905277
+       ],
+       "target_err_mm": 0.46885419919625215,
+       "t_end": 4.542999999999852,
+       "status": "ok"
+      },
+      {
+       "index": 4,
+       "id": "move_j#4",
+       "cmd": "move_j",
+       "t_start": 4.542999999999852,
+       "tcp_err_mm": 0.6071282700866025,
+       "duration": 0.588146782736262,
+       "vel_ratio": 0.4997127674912054,
+       "torque_ratio": 0.09972009311575497,
+       "tcp_target": [
+        0.405,
+        -0.215,
+        0.25
+       ],
+       "tcp_end": [
+        0.40450746621149847,
+        -0.21520306941692083,
+        0.2497088333545307
+       ],
+       "target_err_mm": 0.6071282700864036,
+       "t_end": 5.131000000000048,
+       "status": "ok"
+      },
+      {
+       "index": 5,
+       "id": "move_l#5",
+       "cmd": "move_l",
+       "t_start": 5.131000000000048,
+       "tcp_err_mm": 0.29678713108545,
+       "duration": 1.609466786873923,
+       "vel_ratio": 0.12457724590046163,
+       "torque_ratio": 0.10065046436461633,
+       "tcp_target": [
+        0.405,
+        -0.215,
+        0.129
+       ],
+       "tcp_end": [
+        0.4049339471034455,
+        -0.21525815044034902,
+        0.1291306826928173
+       ],
+       "target_err_mm": 0.29678713111861327,
+       "t_end": 6.7400000000005855,
+       "status": "ok"
+      },
+      {
+       "index": 6,
+       "id": "release#6",
+       "cmd": "release",
+       "t_start": 6.7400000000005855,
+       "t_end": 7.140000000000719,
+       "status": "ok"
+      },
+      {
+       "index": 7,
+       "id": "move_l#7",
+       "cmd": "move_l",
+       "t_start": 7.140000000000719,
+       "tcp_err_mm": 0.006062065329544236,
+       "duration": 0.8066666665641546,
+       "vel_ratio": 0.2490186951588127,
+       "torque_ratio": 0.11178328598415481,
+       "tcp_target": [
+        0.405,
+        -0.215,
+        0.25
+       ],
+       "tcp_end": [
+        0.40500003247786376,
+        -0.21500001592317364,
+        0.24999393804356213
+       ],
+       "target_err_mm": 0.006062064352494573,
+       "t_end": 7.947000000000989,
+       "status": "ok"
+      }
+     ],
+     "obj_final": [
+      0.40486608888576886,
+      -0.21531219935730905,
+      0.12898973128033614
+     ],
+     "tilt_deg": 0.9112827370716027,
+     "min_clearance_mm": 106.37698056029018,
+     "place_target": [
+      0.405,
+      -0.215,
+      0.129
+     ],
+     "place_xy_err_mm": 0.3397066752638524,
+     "place_z_err_mm": -0.010268719663864001
+    }
+   }
+  },
+  "ex2_order": {
+   "args": [
+    "examples/ex2_high_level_order.py"
+   ],
+   "returncode": 0,
+   "wall_s": 53.25221231699993,
+   "stdout": [
+    "[1] 解析指令：「把紅色物件放到料箱 A，然後幫 CNC 上料 3 件」",
+    "    階段 1：把全部紅色方塊放到料箱 A   [{\"task\": \"move\", \"cls\": \"red\", \"to\": \"binA\", \"count\": null}]",
+    "    階段 2：幫 CNC 上料 3 件   [{\"task\": \"tend\", \"count\": 3}]",
+    "    正規說法（中）：把全部紅色方塊放到料箱 A，然後幫 CNC 上料 3 件",
+    "    正規說法（英）：put all the red cubes into bin A, then load 3 parts into the CNC",
+    "[2] 建立工作站（seed 1、料盤 3 件、T_m 15 s）並執行",
+    "    相機/感測器初始庫存：取料區 {'red': 1, 'blue': 2, 'green': 2}、料盤 3 件",
+    "    規劃 階段 1：預期技能 {'sort': 1}",
+    "    規劃 階段 2：預期技能 {'load': 3, 'unload': 3}",
+    "[3] 技能時間軸（模擬時間）",
+    "        0.6–    9.5 s  階段 1  sort    紅  成功",
+    "        9.5–   15.8 s  階段 2  load     成功",
+    "       15.8–   32.8 s  階段 2  wait     成功",
+    "       32.8–   44.6 s  階段 2  unload   成功",
+    "       44.6–   51.2 s  階段 2  load     成功",
+    "       51.2–   68.2 s  階段 2  wait     成功",
+    "       68.2–   80.0 s  階段 2  unload   成功",
+    "       80.0–   86.8 s  階段 2  load     成功",
+    "       86.8–  103.8 s  階段 2  wait     成功",
+    "      103.8–  115.6 s  階段 2  unload   成功",
+    "[4] 結果：success（完工 115.0 s 模擬、牆鐘 53 s、加工循環 3）",
+    "    終態：藍×2@取料區、綠×2@取料區、紅成品×3@輸送帶、紅胚料×1@料箱 A",
+    "    預期：藍×2@取料區、綠×2@取料區、紅成品×3@輸送帶、紅胚料×1@料箱 A  → 一致",
+    "    拆解＝規劃：True、階段順序正確：True、警報 0、人員呼叫 0",
+    "    JSON：/home/user/6axisRobot/data/t403_runs/ex2_order.json"
+   ],
+   "stderr_tail": "",
+   "result": {
+    "order": "把紅色物件放到料箱 A，然後幫 CNC 上料 3 件",
+    "prog": {
+     "stages": [
+      [
+       {
+        "task": "move",
+        "cls": "red",
+        "to": "binA",
+        "count": null
+       }
+      ],
+      [
+       {
+        "task": "tend",
+        "count": 3
+       }
+      ]
+     ]
+    },
+    "outcome": "success",
+    "success": true,
+    "goal_ok": true,
+    "decomp_ok": true,
+    "order_ok": true,
+    "makespan": 114.97700000018781,
+    "stage_time": [
+     8.897000000000176,
+     106.08000000018764
+    ],
+    "n_cycles": 3,
+    "final": {
+     "blue@bench": 2,
+     "green@bench": 2,
+     "red_fin@belt": 3,
+     "red_raw@binA": 1
+    },
+    "expected": {
+     "blue@bench": 2,
+     "green@bench": 2,
+     "red_fin@belt": 3,
+     "red_raw@binA": 1
+    },
+    "plan": {
+     "inv0": {
+      "bench": {
+       "red": 1,
+       "blue": 2,
+       "green": 2
+      },
+      "tray": 3,
+      "bins": {
+       "binA": 0,
+       "binB": 0
+      },
+      "bin_items": {
+       "binA": {},
+       "binB": {}
+      },
+      "belt": 0
+     },
+     "stages": [
+      {
+       "tasks": [
+        {
+         "task": "move",
+         "cls": "red",
+         "to": "binA",
+         "count": null
+        }
+       ],
+       "moves": [
+        [
+         "red",
+         "binA",
+         1
+        ]
+       ],
+       "tend": 0,
+       "from_tray": 0,
+       "from_bench": 0,
+       "refill": 0,
+       "wait_T": 0.0,
+       "skills": {
+        "sort": 1
+       },
+       "inv_after": {
+        "bench": {
+         "red": 0,
+         "blue": 2,
+         "green": 2
+        },
+        "tray": 3,
+        "bins": {
+         "binA": 1,
+         "binB": 0
+        },
+        "bin_items": {
+         "binA": {
+          "red": 1
+         },
+         "binB": {}
+        },
+        "belt": 0
+       }
+      },
+      {
+       "tasks": [
+        {
+         "task": "tend",
+         "count": 3
+        }
+       ],
+       "moves": [],
+       "tend": 3,
+       "from_tray": 3,
+       "from_bench": 0,
+       "refill": 0,
+       "wait_T": 0.0,
+       "skills": {
+        "load": 3,
+        "unload": 3
+       },
+       "inv_after": {
+        "bench": {
+         "red": 0,
+         "blue": 2,
+         "green": 2
+        },
+        "tray": 0,
+        "bins": {
+         "binA": 1,
+         "binB": 0
+        },
+        "bin_items": {
+         "binA": {
+          "red": 1
+         },
+         "binB": {}
+        },
+        "belt": 3
+       }
+      }
+     ],
+     "skills": {
+      "sort": 1,
+      "load": 3,
+      "unload": 3
+     }
+    },
+    "inv0": {
+     "bench": {
+      "red": 1,
+      "blue": 2,
+      "green": 2
+     },
+     "tray": 3,
+     "bins": {
+      "binA": 0,
+      "binB": 0
+     },
+     "bin_items": {
+      "binA": {},
+      "binB": {}
+     },
+     "belt": 0
+    },
+    "alarms": [],
+    "operator": [],
+    "parse_ms": 0.14564200000677374,
+    "plan_ms": 33.82163599985688,
+    "wall_s": 52.60133386200005,
+    "skills": [
+     {
+      "action": "sort",
+      "t0": 0.6000000000000004,
+      "t1": 9.497000000000176,
+      "ok": true,
+      "stage": 0,
+      "cls": "red"
+     },
+     {
+      "action": "load",
+      "t0": 9.497000000000176,
+      "t1": 15.80599999999668,
+      "ok": true,
+      "stage": 1
+     },
+     {
+      "action": "wait",
+      "t0": 15.80599999999668,
+      "t1": 32.806000000014244,
+      "ok": true,
+      "stage": 1
+     },
+     {
+      "action": "unload",
+      "t0": 32.806000000014244,
+      "t1": 44.6239999999867,
+      "ok": true,
+      "stage": 1
+     },
+     {
+      "action": "load",
+      "t0": 44.6239999999867,
+      "t1": 51.160999999971466,
+      "ok": true,
+      "stage": 1
+     },
+     {
+      "action": "wait",
+      "t0": 51.160999999971466,
+      "t1": 68.1609999999614,
+      "ok": true,
+      "stage": 1
+     },
+     {
+      "action": "unload",
+      "t0": 68.1609999999614,
+      "t1": 79.97900000001783,
+      "ok": true,
+      "stage": 1
+     },
+     {
+      "action": "load",
+      "t0": 79.97900000001783,
+      "t1": 86.7570000000502,
+      "ok": true,
+      "stage": 1
+     },
+     {
+      "action": "wait",
+      "t0": 86.7570000000502,
+      "t1": 103.75700000013137,
+      "ok": true,
+      "stage": 1
+     },
+     {
+      "action": "unload",
+      "t0": 103.75700000013137,
+      "t1": 115.57700000018781,
+      "ok": true,
+      "stage": 1
+     }
+    ]
+   }
+  },
+  "ex2_parse_only": {
+   "args": [
+    "examples/ex2_high_level_order.py",
+    "--parse-only"
+   ],
+   "returncode": 0,
+   "wall_s": 0.5676215999999386,
+   "stdout": [
+    "[1] 解析指令：「把紅色物件放到料箱 A，然後幫 CNC 上料 3 件」",
+    "    階段 1：把全部紅色方塊放到料箱 A   [{\"task\": \"move\", \"cls\": \"red\", \"to\": \"binA\", \"count\": null}]",
+    "    階段 2：幫 CNC 上料 3 件   [{\"task\": \"tend\", \"count\": 3}]",
+    "    正規說法（中）：把全部紅色方塊放到料箱 A，然後幫 CNC 上料 3 件",
+    "    正規說法（英）：put all the red cubes into bin A, then load 3 parts into the CNC",
+    "    不在文法內的句子會被拒絕（不猜測）：",
+    "      「把紫色物件放到料箱 A」→ UNKNOWN_OBJECT：沒有紫色物件（只有紅/藍/綠）",
+    "      「分類紅色物件」→ INVALID_DEST：紅色胚料沒有預設料箱，請指定目的地（例如「放到料箱 A」）",
+    "      「幫 CNC 上料」→ MISSING：需指定件數",
+    "      「請幫我整理一下桌面」→ SYNTAX：無法解析的子句"
+   ],
+   "stderr_tail": "",
+   "result": {
+    "order": "把紅色物件放到料箱 A，然後幫 CNC 上料 3 件",
+    "prog": {
+     "stages": [
+      [
+       {
+        "task": "move",
+        "cls": "red",
+        "to": "binA",
+        "count": null
+       }
+      ],
+      [
+       {
+        "task": "tend",
+        "count": 3
+       }
+      ]
+     ]
+    },
+    "reject_demo": [
+     {
+      "text": "把紫色物件放到料箱 A",
+      "code": "UNKNOWN_OBJECT"
+     },
+     {
+      "text": "分類紅色物件",
+      "code": "INVALID_DEST"
+     },
+     {
+      "text": "幫 CNC 上料",
+      "code": "MISSING"
+     },
+     {
+      "text": "請幫我整理一下桌面",
+      "code": "SYNTAX"
+     }
+    ]
+   }
+  },
+  "ex2_insufficient": {
+   "args": [
+    "examples/ex2_high_level_order.py",
+    "--order",
+    "幫 CNC 上料 9 件"
+   ],
+   "returncode": 2,
+   "wall_s": 2.292639711999982,
+   "stdout": [
+    "[1] 解析指令：「幫 CNC 上料 9 件」",
+    "    階段 1：幫 CNC 上料 9 件   [{\"task\": \"tend\", \"count\": 9}]",
+    "    正規說法（中）：幫 CNC 上料 9 件",
+    "    正規說法（英）：load 9 parts into the CNC",
+    "[2] 建立工作站（seed 1、料盤 3 件、T_m 15 s）並執行",
+    "    相機/感測器初始庫存：取料區 {'red': 1, 'blue': 2, 'green': 2}、料盤 3 件",
+    "    規劃拒絕 → INSUFFICIENT：胚料只有 4 件（料盤 3＋取料區 1），需要 9（手臂 0 動作）",
+    "    JSON：/home/user/6axisRobot/data/t403_runs/ex2_insufficient.json"
+   ],
+   "stderr_tail": "",
+   "result": {
+    "order": "幫 CNC 上料 9 件",
+    "prog": {
+     "stages": [
+      [
+       {
+        "task": "tend",
+        "count": 9
+       }
+      ]
+     ]
+    },
+    "outcome": "rejected",
+    "error": {
+     "code": "INSUFFICIENT",
+     "message": "胚料只有 4 件（料盤 3＋取料區 1），需要 9",
+     "clause": null,
+     "text": null,
+     "stage": 0
+    },
+    "wall_s": 1.6960779959999854
+   }
+  },
+  "ex2_parallel": {
+   "args": [
+    "examples/ex2_high_level_order.py",
+    "--order",
+    "Sort all objects while machining 2 parts",
+    "--seed",
+    "3"
+   ],
+   "returncode": 0,
+   "wall_s": 50.64921861900007,
+   "stdout": [
+    "[1] 解析指令：「Sort all objects while machining 2 parts」",
+    "    階段 1：把全部藍色長方柱放到料箱 A；把全部綠色圓柱放到料箱 B；幫 CNC 上料 2 件   [{\"task\": \"move\", \"cls\": \"blue\", \"to\": \"binA\", \"count\": null}, {\"task\": \"move\", \"cls\": \"green\", \"to\": \"binB\", \"count\": null}, {\"task\": \"tend\", \"count\": 2}]",
+    "    正規說法（中）：把全部藍色長方柱放到料箱 A，同時把全部綠色圓柱放到料箱 B，同時幫 CNC 上料 2 件",
+    "    正規說法（英）：put all the blue blocks into bin A and put all the green cylinders into bin B and load 2 parts into the CNC",
+    "[2] 建立工作站（seed 3、料盤 3 件、T_m 15 s）並執行",
+    "    相機/感測器初始庫存：取料區 {'red': 1, 'blue': 2, 'green': 2}、料盤 3 件",
+    "    規劃 階段 1：預期技能 {'sort': 4, 'load': 2, 'unload': 2}",
+    "[3] 技能時間軸（模擬時間）",
+    "        0.6–    6.9 s  階段 1  load     成功",
+    "        6.9–   17.3 s  階段 1  sort    綠  成功",
+    "       17.3–   26.3 s  階段 1  sort    藍  成功",
+    "       26.3–   38.1 s  階段 1  unload   成功",
+    "       38.1–   44.7 s  階段 1  load     成功",
+    "       44.7–   54.6 s  階段 1  sort    綠  成功",
+    "       54.6–   63.0 s  階段 1  sort    藍  成功",
+    "       63.0–   74.8 s  階段 1  unload   成功",
+    "[4] 結果：success（完工 74.2 s 模擬、牆鐘 50 s、加工循環 2）",
+    "    終態：藍×2@料箱 A、綠×2@料箱 B、紅成品×2@輸送帶、紅胚料×1@取料區、紅胚料×1@料盤",
+    "    預期：藍×2@料箱 A、綠×2@料箱 B、紅成品×2@輸送帶、紅胚料×1@取料區、紅胚料×1@料盤  → 一致",
+    "    拆解＝規劃：True、階段順序正確：True、警報 0、人員呼叫 0",
+    "    JSON：/home/user/6axisRobot/data/t403_runs/ex2_parallel.json"
+   ],
+   "stderr_tail": "",
+   "result": {
+    "order": "Sort all objects while machining 2 parts",
+    "prog": {
+     "stages": [
+      [
+       {
+        "task": "move",
+        "cls": "blue",
+        "to": "binA",
+        "count": null
+       },
+       {
+        "task": "move",
+        "cls": "green",
+        "to": "binB",
+        "count": null
+       },
+       {
+        "task": "tend",
+        "count": 2
+       }
+      ]
+     ]
+    },
+    "outcome": "success",
+    "success": true,
+    "goal_ok": true,
+    "decomp_ok": true,
+    "order_ok": true,
+    "makespan": 74.22199999999322,
+    "stage_time": [
+     74.22199999999322
+    ],
+    "n_cycles": 2,
+    "final": {
+     "blue@binA": 2,
+     "green@binB": 2,
+     "red_fin@belt": 2,
+     "red_raw@bench": 1,
+     "red_raw@tray": 1
+    },
+    "expected": {
+     "blue@binA": 2,
+     "green@binB": 2,
+     "red_fin@belt": 2,
+     "red_raw@bench": 1,
+     "red_raw@tray": 1
+    },
+    "plan": {
+     "inv0": {
+      "bench": {
+       "red": 1,
+       "blue": 2,
+       "green": 2
+      },
+      "tray": 3,
+      "bins": {
+       "binA": 0,
+       "binB": 0
+      },
+      "bin_items": {
+       "binA": {},
+       "binB": {}
+      },
+      "belt": 0
+     },
+     "stages": [
+      {
+       "tasks": [
+        {
+         "task": "move",
+         "cls": "blue",
+         "to": "binA",
+         "count": null
+        },
+        {
+         "task": "move",
+         "cls": "green",
+         "to": "binB",
+         "count": null
+        },
+        {
+         "task": "tend",
+         "count": 2
+        }
+       ],
+       "moves": [
+        [
+         "blue",
+         "binA",
+         2
+        ],
+        [
+         "green",
+         "binB",
+         2
+        ]
+       ],
+       "tend": 2,
+       "from_tray": 2,
+       "from_bench": 0,
+       "refill": 0,
+       "wait_T": 0.0,
+       "skills": {
+        "sort": 4,
+        "load": 2,
+        "unload": 2
+       },
+       "inv_after": {
+        "bench": {
+         "red": 1,
+         "blue": 0,
+         "green": 0
+        },
+        "tray": 1,
+        "bins": {
+         "binA": 2,
+         "binB": 2
+        },
+        "bin_items": {
+         "binA": {
+          "blue": 2
+         },
+         "binB": {
+          "green": 2
+         }
+        },
+        "belt": 2
+       }
+      }
+     ],
+     "skills": {
+      "sort": 4,
+      "load": 2,
+      "unload": 2
+     }
+    },
+    "inv0": {
+     "bench": {
+      "red": 1,
+      "blue": 2,
+      "green": 2
+     },
+     "tray": 3,
+     "bins": {
+      "binA": 0,
+      "binB": 0
+     },
+     "bin_items": {
+      "binA": {},
+      "binB": {}
+     },
+     "belt": 0
+    },
+    "alarms": [],
+    "operator": [],
+    "parse_ms": 0.11001299981217016,
+    "plan_ms": 270.90188199986187,
+    "wall_s": 50.05581830400001,
+    "skills": [
+     {
+      "action": "load",
+      "t0": 0.6000000000000004,
+      "t1": 6.929000000000649,
+      "ok": true,
+      "stage": 0
+     },
+     {
+      "action": "sort",
+      "t0": 6.929000000000649,
+      "t1": 17.261999999998114,
+      "ok": true,
+      "stage": 0,
+      "cls": "green"
+     },
+     {
+      "action": "sort",
+      "t0": 17.261999999998114,
+      "t1": 26.29200000000915,
+      "ok": true,
+      "stage": 0,
+      "cls": "blue"
+     },
+     {
+      "action": "unload",
+      "t0": 26.29200000000915,
+      "t1": 38.11100000000188,
+      "ok": true,
+      "stage": 0
+     },
+     {
+      "action": "load",
+      "t0": 38.11100000000188,
+      "t1": 44.6679999999866,
+      "ok": true,
+      "stage": 0
+     },
+     {
+      "action": "sort",
+      "t0": 44.6679999999866,
+      "t1": 54.58899999996348,
+      "ok": true,
+      "stage": 0,
+      "cls": "green"
+     },
+     {
+      "action": "sort",
+      "t0": 54.58899999996348,
+      "t1": 63.00299999994387,
+      "ok": true,
+      "stage": 0,
+      "cls": "blue"
+     },
+     {
+      "action": "unload",
+      "t0": 63.00299999994387,
+      "t1": 74.82199999999321,
+      "ok": true,
+      "stage": 0
+     }
+    ]
+   }
+  },
+  "ex3_n50": {
+   "args": [
+    "examples/ex3_rl_train_eval.py",
+    "--check-report"
+   ],
+   "returncode": 0,
+   "wall_s": 58.626882475,
+   "stdout": [
+    "[2] 取放任務評估：sac_place_demo_s1（RL）vs 腳本有限狀態機，測試種子 1000–1049（numpy 2.4.6）",
+    "    RL sac_place_demo_s1       成功  41/50  =  82.0 %（Wilson 95 % [69.2, 90.2]）  成功者放置誤差 9.38 mm  首次成功 1.48 s  碰撞 4.0 %  力矩使用率 ≤ 1.00",
+    "    腳本 FSM                     成功  50/50  = 100.0 %（Wilson 95 % [92.9, 100.0]）  成功者放置誤差 0.26 mm  首次成功 4.04 s  碰撞 0.0 %  力矩使用率 ≤ 0.51",
+    "    配對：兩者皆成功 41、只有 RL 0、只有腳本 9、皆失敗 0（McNemar 精確 p = 0.00391）",
+    "    評估牆鐘：RL 27.9 s、腳本 26.4 s",
+    "[3] 對照 T204 報告資料（同種子逐回合）",
+    "    rl        比對 50 回合：成敗相同 50/50、放置誤差最大差 0 mm",
+    "    scripted  比對 50 回合：成敗相同 50/50、放置誤差最大差 0 mm",
+    "    JSON：/home/user/6axisRobot/data/t403_runs/ex3_n50.json"
+   ],
+   "stderr_tail": "",
+   "result": {
+    "numpy": "2.4.6",
+    "seeds": [
+     1000,
+     1049
+    ],
+    "model": "sac_place_demo_s1",
+    "rl": {
+     "n": 50,
+     "success": 41,
+     "success_rate": 0.82,
+     "wilson95": [
+      0.6920394632569922,
+      0.9022980732976582
+     ],
+     "collision_rate": 0.04,
+     "err_succ_mean_mm": 9.384599741076267,
+     "t_success_mean_s": 1.482926829268293,
+     "tau_ratio_max": 1.0
+    },
+    "scripted": {
+     "n": 50,
+     "success": 50,
+     "success_rate": 1.0,
+     "wilson95": [
+      0.9286524008666414,
+      1.0
+     ],
+     "collision_rate": 0.0,
+     "err_succ_mean_mm": 0.2553151651994981,
+     "t_success_mean_s": 4.042000000000001,
+     "tau_ratio_max": 0.5077551618858933
+    },
+    "paired": {
+     "both": 41,
+     "a_only": 0,
+     "b_only": 9,
+     "neither": 0,
+     "mcnemar_p": 0.00390625
+    },
+    "wall_s": {
+     "rl": 27.901304687999982,
+     "scripted": 26.43722088300001
+    },
+    "per_seed": [
+     {
+      "seed": 1000,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1001,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1002,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1003,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1004,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1005,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1006,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1007,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1008,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1009,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1010,
+      "rl": false,
+      "scripted": true
+     },
+     {
+      "seed": 1011,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1012,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1013,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1014,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1015,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1016,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1017,
+      "rl": false,
+      "scripted": true
+     },
+     {
+      "seed": 1018,
+      "rl": false,
+      "scripted": true
+     },
+     {
+      "seed": 1019,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1020,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1021,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1022,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1023,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1024,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1025,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1026,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1027,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1028,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1029,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1030,
+      "rl": false,
+      "scripted": true
+     },
+     {
+      "seed": 1031,
+      "rl": false,
+      "scripted": true
+     },
+     {
+      "seed": 1032,
+      "rl": false,
+      "scripted": true
+     },
+     {
+      "seed": 1033,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1034,
+      "rl": false,
+      "scripted": true
+     },
+     {
+      "seed": 1035,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1036,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1037,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1038,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1039,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1040,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1041,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1042,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1043,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1044,
+      "rl": false,
+      "scripted": true
+     },
+     {
+      "seed": 1045,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1046,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1047,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1048,
+      "rl": false,
+      "scripted": true
+     },
+     {
+      "seed": 1049,
+      "rl": true,
+      "scripted": true
+     }
+    ],
+    "check_report": {
+     "rl": {
+      "compared": 50,
+      "same_success": 50,
+      "max_abs_diff_e_xy_mm": 0.0
+     },
+     "scripted": {
+      "compared": 50,
+      "same_success": 50,
+      "max_abs_diff_e_xy_mm": 0.0
+     }
+    }
+   }
+  },
+  "ex3_n200": {
+   "args": [
+    "examples/ex3_rl_train_eval.py",
+    "--n",
+    "200",
+    "--check-report"
+   ],
+   "returncode": 0,
+   "wall_s": 227.23155958200005,
+   "stdout": [
+    "[2] 取放任務評估：sac_place_demo_s1（RL）vs 腳本有限狀態機，測試種子 1000–1199（numpy 2.4.6）",
+    "    RL sac_place_demo_s1       成功 175/200 =  87.5 %（Wilson 95 % [82.2, 91.4]）  成功者放置誤差 9.19 mm  首次成功 1.49 s  碰撞 1.5 %  力矩使用率 ≤ 1.00",
+    "    腳本 FSM                     成功 200/200 = 100.0 %（Wilson 95 % [98.1, 100.0]）  成功者放置誤差 0.27 mm  首次成功 4.06 s  碰撞 0.0 %  力矩使用率 ≤ 0.52",
+    "    配對：兩者皆成功 175、只有 RL 0、只有腳本 25、皆失敗 0（McNemar 精確 p = 5.96e-08）",
+    "    評估牆鐘：RL 112.6 s、腳本 110.7 s",
+    "[3] 對照 T204 報告資料（同種子逐回合）",
+    "    rl        比對 200 回合：成敗相同 200/200、放置誤差最大差 0 mm",
+    "    scripted  比對 200 回合：成敗相同 200/200、放置誤差最大差 0 mm",
+    "    JSON：/home/user/6axisRobot/data/t403_runs/ex3_n200.json"
+   ],
+   "stderr_tail": "",
+   "result": {
+    "numpy": "2.4.6",
+    "seeds": [
+     1000,
+     1199
+    ],
+    "model": "sac_place_demo_s1",
+    "rl": {
+     "n": 200,
+     "success": 175,
+     "success_rate": 0.875,
+     "wilson95": [
+      0.8219857499741765,
+      0.9138802552428735
+     ],
+     "collision_rate": 0.015,
+     "err_succ_mean_mm": 9.192060978592654,
+     "t_success_mean_s": 1.485142857142857,
+     "tau_ratio_max": 1.0
+    },
+    "scripted": {
+     "n": 200,
+     "success": 200,
+     "success_rate": 1.0,
+     "wilson95": [
+      0.9811546736227335,
+      1.0
+     ],
+     "collision_rate": 0.0,
+     "err_succ_mean_mm": 0.2706177886176923,
+     "t_success_mean_s": 4.056,
+     "tau_ratio_max": 0.5187508160127929
+    },
+    "paired": {
+     "both": 175,
+     "a_only": 0,
+     "b_only": 25,
+     "neither": 0,
+     "mcnemar_p": 5.960464477539063e-08
+    },
+    "wall_s": {
+     "rl": 112.64517629600005,
+     "scripted": 110.6794011259999
+    },
+    "per_seed": [
+     {
+      "seed": 1000,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1001,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1002,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1003,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1004,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1005,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1006,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1007,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1008,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1009,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1010,
+      "rl": false,
+      "scripted": true
+     },
+     {
+      "seed": 1011,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1012,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1013,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1014,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1015,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1016,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1017,
+      "rl": false,
+      "scripted": true
+     },
+     {
+      "seed": 1018,
+      "rl": false,
+      "scripted": true
+     },
+     {
+      "seed": 1019,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1020,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1021,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1022,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1023,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1024,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1025,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1026,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1027,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1028,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1029,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1030,
+      "rl": false,
+      "scripted": true
+     },
+     {
+      "seed": 1031,
+      "rl": false,
+      "scripted": true
+     },
+     {
+      "seed": 1032,
+      "rl": false,
+      "scripted": true
+     },
+     {
+      "seed": 1033,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1034,
+      "rl": false,
+      "scripted": true
+     },
+     {
+      "seed": 1035,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1036,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1037,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1038,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1039,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1040,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1041,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1042,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1043,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1044,
+      "rl": false,
+      "scripted": true
+     },
+     {
+      "seed": 1045,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1046,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1047,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1048,
+      "rl": false,
+      "scripted": true
+     },
+     {
+      "seed": 1049,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1050,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1051,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1052,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1053,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1054,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1055,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1056,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1057,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1058,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1059,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1060,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1061,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1062,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1063,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1064,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1065,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1066,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1067,
+      "rl": false,
+      "scripted": true
+     },
+     {
+      "seed": 1068,
+      "rl": false,
+      "scripted": true
+     },
+     {
+      "seed": 1069,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1070,
+      "rl": false,
+      "scripted": true
+     },
+     {
+      "seed": 1071,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1072,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1073,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1074,
+      "rl": false,
+      "scripted": true
+     },
+     {
+      "seed": 1075,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1076,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1077,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1078,
+      "rl": false,
+      "scripted": true
+     },
+     {
+      "seed": 1079,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1080,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1081,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1082,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1083,
+      "rl": false,
+      "scripted": true
+     },
+     {
+      "seed": 1084,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1085,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1086,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1087,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1088,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1089,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1090,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1091,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1092,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1093,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1094,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1095,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1096,
+      "rl": false,
+      "scripted": true
+     },
+     {
+      "seed": 1097,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1098,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1099,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1100,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1101,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1102,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1103,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1104,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1105,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1106,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1107,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1108,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1109,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1110,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1111,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1112,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1113,
+      "rl": false,
+      "scripted": true
+     },
+     {
+      "seed": 1114,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1115,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1116,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1117,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1118,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1119,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1120,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1121,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1122,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1123,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1124,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1125,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1126,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1127,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1128,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1129,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1130,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1131,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1132,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1133,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1134,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1135,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1136,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1137,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1138,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1139,
+      "rl": false,
+      "scripted": true
+     },
+     {
+      "seed": 1140,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1141,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1142,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1143,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1144,
+      "rl": false,
+      "scripted": true
+     },
+     {
+      "seed": 1145,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1146,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1147,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1148,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1149,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1150,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1151,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1152,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1153,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1154,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1155,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1156,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1157,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1158,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1159,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1160,
+      "rl": false,
+      "scripted": true
+     },
+     {
+      "seed": 1161,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1162,
+      "rl": false,
+      "scripted": true
+     },
+     {
+      "seed": 1163,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1164,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1165,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1166,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1167,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1168,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1169,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1170,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1171,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1172,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1173,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1174,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1175,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1176,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1177,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1178,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1179,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1180,
+      "rl": false,
+      "scripted": true
+     },
+     {
+      "seed": 1181,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1182,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1183,
+      "rl": false,
+      "scripted": true
+     },
+     {
+      "seed": 1184,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1185,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1186,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1187,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1188,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1189,
+      "rl": false,
+      "scripted": true
+     },
+     {
+      "seed": 1190,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1191,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1192,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1193,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1194,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1195,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1196,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1197,
+      "rl": false,
+      "scripted": true
+     },
+     {
+      "seed": 1198,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1199,
+      "rl": true,
+      "scripted": true
+     }
+    ],
+    "check_report": {
+     "rl": {
+      "compared": 200,
+      "same_success": 200,
+      "max_abs_diff_e_xy_mm": 0.0
+     },
+     "scripted": {
+      "compared": 200,
+      "same_success": 200,
+      "max_abs_diff_e_xy_mm": 0.0
+     }
+    }
+   }
+  },
+  "ex3_train120": {
+   "args": [
+    "examples/ex3_rl_train_eval.py",
+    "--train-seconds",
+    "120",
+    "--n",
+    "20"
+   ],
+   "returncode": 0,
+   "wall_s": 152.85490851700024,
+   "stdout": [
+    "[1] 訓練示範：reach 任務 SAC，wall-time 預算 120 s",
+    "    8753 步、122 s；學習曲線（步數, 評估集成功率）：[(1, 0.0), (2000, 0.0), (4000, 0.0), (6000, 0.0), (8000, 0.0), (8753, 0.3)]",
+    "    剛訓練的 SAC（reach）            成功   7/20  =  35.0 %（Wilson 95 % [18.1, 56.7]）  成功者終點距離 19.52 mm  首次成功 1.96 s  碰撞 0.0 %  力矩使用率 ≤ 0.19",
+    "    已提交 sac_ee（reach）          成功  20/20  = 100.0 %（Wilson 95 % [83.9, 100.0]）  成功者終點距離 13.93 mm  首次成功 0.78 s  碰撞 0.0 %  力矩使用率 ≤ 0.41",
+    "    IK＋五次多項式規劃                 成功  20/20  = 100.0 %（Wilson 95 % [83.9, 100.0]）  成功者終點距離 3.09 mm  首次成功 1.09 s  碰撞 0.0 %  力矩使用率 ≤ 0.24",
+    "[2] 取放任務評估：sac_place_demo_s1（RL）vs 腳本有限狀態機，測試種子 1000–1019（numpy 2.4.6）",
+    "    RL sac_place_demo_s1       成功  17/20  =  85.0 %（Wilson 95 % [64.0, 94.8]）  成功者放置誤差 8.91 mm  首次成功 1.56 s  碰撞 0.0 %  力矩使用率 ≤ 1.00",
+    "    腳本 FSM                     成功  20/20  = 100.0 %（Wilson 95 % [83.9, 100.0]）  成功者放置誤差 0.25 mm  首次成功 3.98 s  碰撞 0.0 %  力矩使用率 ≤ 0.50",
+    "    配對：兩者皆成功 17、只有 RL 0、只有腳本 3、皆失敗 0（McNemar 精確 p = 0.25）",
+    "    評估牆鐘：RL 9.9 s、腳本 11.2 s",
+    "    JSON：/home/user/6axisRobot/data/t403_runs/ex3_train120.json"
+   ],
+   "stderr_tail": "",
+   "result": {
+    "numpy": "2.4.6",
+    "seeds": [
+     1000,
+     1019
+    ],
+    "train_demo": {
+     "timesteps": 8753,
+     "wall_s": 121.94500634400015,
+     "curve": [
+      [
+       1,
+       0.0
+      ],
+      [
+       2000,
+       0.0
+      ],
+      [
+       4000,
+       0.0
+      ],
+      [
+       6000,
+       0.0
+      ],
+      [
+       8000,
+       0.0
+      ],
+      [
+       8753,
+       0.3
+      ]
+     ],
+     "demo": {
+      "n": 20,
+      "success": 7,
+      "success_rate": 0.35,
+      "wilson95": [
+       0.18119182410108206,
+       0.5671457233147638
+      ],
+      "collision_rate": 0.0,
+      "err_succ_mean_mm": 19.516204195965134,
+      "t_success_mean_s": 1.9642857142857142,
+      "tau_ratio_max": 0.19315922097739419
+     },
+     "committed": {
+      "n": 20,
+      "success": 20,
+      "success_rate": 1.0,
+      "wilson95": [
+       0.8388748419471806,
+       1.0
+      ],
+      "collision_rate": 0.0,
+      "err_succ_mean_mm": 13.934537889492521,
+      "t_success_mean_s": 0.7775000000000001,
+      "tau_ratio_max": 0.40639883826923145
+     },
+     "planner": {
+      "n": 20,
+      "success": 20,
+      "success_rate": 1.0,
+      "wilson95": [
+       0.8388748419471806,
+       1.0
+      ],
+      "collision_rate": 0.0,
+      "err_succ_mean_mm": 3.087062804075508,
+      "t_success_mean_s": 1.0925,
+      "tau_ratio_max": 0.2441344760983233
+     }
+    },
+    "model": "sac_place_demo_s1",
+    "rl": {
+     "n": 20,
+     "success": 17,
+     "success_rate": 0.85,
+     "wilson95": [
+      0.6395811352592431,
+      0.9476312541037835
+     ],
+     "collision_rate": 0.0,
+     "err_succ_mean_mm": 8.911140470225057,
+     "t_success_mean_s": 1.5617647058823532,
+     "tau_ratio_max": 1.0
+    },
+    "scripted": {
+     "n": 20,
+     "success": 20,
+     "success_rate": 1.0,
+     "wilson95": [
+      0.8388748419471806,
+      1.0
+     ],
+     "collision_rate": 0.0,
+     "err_succ_mean_mm": 0.25212805705303576,
+     "t_success_mean_s": 3.975,
+     "tau_ratio_max": 0.5026838280588929
+    },
+    "paired": {
+     "both": 17,
+     "a_only": 0,
+     "b_only": 3,
+     "neither": 0,
+     "mcnemar_p": 0.25
+    },
+    "wall_s": {
+     "rl": 9.934421446999977,
+     "scripted": 11.173672076000003
+    },
+    "per_seed": [
+     {
+      "seed": 1000,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1001,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1002,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1003,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1004,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1005,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1006,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1007,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1008,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1009,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1010,
+      "rl": false,
+      "scripted": true
+     },
+     {
+      "seed": 1011,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1012,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1013,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1014,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1015,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1016,
+      "rl": true,
+      "scripted": true
+     },
+     {
+      "seed": 1017,
+      "rl": false,
+      "scripted": true
+     },
+     {
+      "seed": 1018,
+      "rl": false,
+      "scripted": true
+     },
+     {
+      "seed": 1019,
+      "rl": true,
+      "scripted": true
+     }
+    ]
+   }
+  }
+ },
+ "example_sloc": {
+  "ex1_json_commands.py": 182,
+  "ex2_high_level_order.py": 141,
+  "ex3_rl_train_eval.py": 186
+ },
+ "media": {
+  "mp4_s": 53.1,
+  "mp4_mb": 2.162349,
+  "gif_mb": 3.383835,
+  "frames": 1062
+ }
+}

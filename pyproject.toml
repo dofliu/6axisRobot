@@ -28,3 +28,4 @@ ignore = ["E741"]
 "sixaxis/commands.py" = ["E501"]
 "sixaxis/welding.py" = ["E501"]
 "scripts/*.py" = ["E501"]
+"examples/*.py" = ["E501"]  # T403 範例：中文輸出格式字串

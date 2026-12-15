@@ -1,0 +1,14 @@
+{
+  "_說明": "範例 1 的 JSON 指令程式：把工作台取料點 (0.45, 0) 的 50 mm 方塊搬到料盤格 3 (0.495, -0.125)。座標單位 m，TCP＝兩指夾持中心，工具朝下。setup 指定方塊初始位置（可省略，預設 [0.45, 0.0]）。",
+  "setup": {"part": "cube", "xy": [0.45, 0.0]},
+  "commands": [
+    {"cmd": "move_j", "tcp": [0.45, 0.0, 0.30], "id": "above_pick"},
+    {"cmd": "move_l", "tcp": [0.45, 0.0, 0.125], "speed": 0.5, "id": "descend"},
+    {"cmd": "grip", "force": 40, "id": "grip"},
+    {"cmd": "move_l", "tcp": [0.45, 0.0, 0.25], "id": "lift"},
+    {"cmd": "move_c", "via": [0.52, -0.0625, 0.25], "tcp": [0.495, -0.125, 0.25], "id": "arc_to_tray"},
+    {"cmd": "move_l", "tcp": [0.495, -0.125, 0.129], "speed": 0.5, "id": "place_down"},
+    {"cmd": "release", "id": "release"},
+    {"cmd": "move_l", "tcp": [0.495, -0.125, 0.25], "id": "retreat"}
+  ]
+}
