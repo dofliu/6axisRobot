@@ -12,6 +12,8 @@ UR5 類六軸手臂的模擬平台：自寫運動學與動力學（DH、封閉�
 [docs/site/catalog.json](docs/site/catalog.json) 產生；GitHub Pages 設定為 main 分支 `/docs` 目錄（`docs/.nojekyll` 原樣提供）。
 完成新任務後在 catalog.json 加條目並重新產生（`tests/test_docsite.py` 會檢查）。
 
+**技術總報告**（T404）：[docs/FINAL_REPORT.md](docs/FINAL_REPORT.md)——全專案的模型、方法、量化結果（含傳統 vs RL 綜合比較）、限制、圖表索引與參考文獻；報告中的數字由 `sixaxis/finalreport.py` 檢查可溯源到各測試報告（`PYTHONPATH=. python3 scripts/t404_final.py --check`）。
+
 **使用手冊**（T403）：[docs/MANUAL.md](docs/MANUAL.md)——從安裝、下達 JSON 指令、跑製程任務、高階指令與主動判斷、
 訓練／評估 RL 到讀報告的完整教學，附 3 個可直接執行的範例：
 

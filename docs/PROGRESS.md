@@ -1372,3 +1372,23 @@
 - 媒體：docs/media/2026-12-16_T403.mp4（53.1 s、2.16 MB）/.gif（3.38 MB）、`_key_ex{1,2,3}/_ex1_curves/_ex2_timeline/_ex3_results/_manual.png`、縮圖；新增二進位 ≈ 6.4 MB。docs/index.html 重新產生（T403 卡片＋3 個指標）。
 - Repo（提交前）：.git 446 MB、models 104 MB、docs/media 271 MB。
 - 下一步：T404 技術總報告（docs/FINAL_REPORT.md：全專案模型、方法、量化結果與限制、圖表索引、參考文獻）——Roadmap 最後一項。
+
+## 2026-12-16（台北 14:37 排程，開發執行）｜T404 技術總報告（完成 [x]；ROADMAP 全部完成）
+- 依時段規則（14 時）為開發執行；ROADMAP 無 `[~]` 與 Fxxx 待辦，唯一未完成項為 T404（相依 Phase 4，已完成）。
+- 新容器重新安裝依賴：torch 2.15.0+cpu、requirements（numpy 2.4.6），依手冊疑難排解完整移除 setuptools 後裝 69.5.1，pybullet 3.2.7 `--no-build-isolation` 編譯成功。
+- 實作：
+  - `docs/FINAL_REPORT.md`（834 行）：摘要、9 章（緒論、系統架構、物理與數學模型、方法、量化結果 Phase 1–5＋F 修正、傳統 vs RL 綜合比較、驗證方法學與可重現性、限制、結論與未來工作）、
+    附錄 A 圖表索引、附錄 B 61 份報告的動畫與 445 張圖檔索引、附錄 C 重現指令、43 筆參考文獻（每筆附本專案引用處）；圖 11（新繪 3：架構、Phase 2 拼貼、傳統 vs RL）、表 14（含「模型預測 vs 模擬量測」20 列、「何時用哪一種」）。
+  - `sixaxis/finalreport.py`：數值溯源檢查（句/表格列的數值記號須以完整記號出現在該句連結的報告/程式中；無出處即錯；豁免標題/程式碼/數學式/日期/章節與圖表編號/文獻編號/nocheck）、
+    負對照（最後一位 +1）、同行共現統計、連結與跨檔錨點、已完成葉項目涵蓋、圖表編號、文獻（第一作者須在所附專案檔案中）、自動段落（表 1 專案規模、附錄 A/B）。
+  - `scripts/t404_final.py`（產生自動段落＋檢查＋JSON；`--check`）、`scripts/t404_media.py`（圖＋彙整動畫）、`scripts/t404_write_md.py`（JSON → 報告）；`tests/test_finalreport.py` 16 項（fast，< 1 s）。
+  - catalog 加 T404 條目、網站重新產生（54 張卡片）；README、MANUAL 9.1、CLAUDE.md 加總報告與維護規則。
+- 量化：645 個數值記號（significant 380、small 265）、143 個句/列全部可溯源到 59 個 repo 檔案；負對照 significant 272/380（71.6 %）、small 71/265；同行共現 331/380、該規則負對照 286/331；
+  相對連結 947 個 0 失效、外部連結 0；54 個已完成項目全部涵蓋；文獻 43/43 被引用；檢查錯誤 0。
+- 開發中修正：第一次檢查抓到 4 個溯源錯誤（T404 報告未產生 2、圖 3／表 8 說明的數字無出處 2）與 1 個表說判定；單元測試抓到記號回溯缺陷（`2.5D`→「2」、版本字串 2.4.6 拆出「2.4」，5 個假記號）；
+  逐張目視檢查引用圖後改寫 6 處圖說；語意複核改正表 5 的 reach 動作維度與 percept 觀測描述（最終 T302b 模型未用非對稱 critic）、F 項來源的描述。
+- 測試：**724 passed**（1675.7 s，單行程，numpy 2.4.6；fast 566 項 199.8 s／slow 97 項 1233.8 s／model 61 項 240.0 s；最慢 test_f007 seed1 96.5 s）＝T403 的 708＋本項 16；`ruff check .` 通過；`t404_final.py --check`、`t402_site.py --check` 通過。
+- 媒體：docs/media/2026-12-16_T404.mp4（49.0 s、1.29 MB，既有任務動畫各 3 s＋可溯源指標字幕＋溯源統計片尾）/.gif（2.19 MB）、`_architecture/_phase2/_trad_vs_rl/_audit/_key_{T111,T305b,T306b}.png`、縮圖；新增二進位 ≈ 4.9 MB。
+- Repo（提交前）：.git 453 MB、models 104 MB、docs/media 275 MB。
+- 限制：溯源檢查是必要非充分條件（不保證語意對應；small 記號偵測力低）；文獻書目細節未線上核對；總報告不重新執行實驗，數字繼承各報告的條件（numpy 版本、種子數、假設參數）。
+- 下一步：ROADMAP 全部完成。建議 Dof 關閉或調降此排程；若要繼續，可另立新階段（例如實機/高保真接觸驗證、RL 觀測加入估測時效、SSM 方向性速度上界），並在 GitHub 設定啟用 Pages。

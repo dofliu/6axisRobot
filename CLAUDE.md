@@ -132,6 +132,7 @@ RL 取放回合也敏感：T205/T207a/T302b 報告為 2.4.6（T401 實測 400/40
   指令程式在 `examples/programs/`）。`tests/test_manual.py` 執行 `<!-- check -->` 片段並逐行比對輸出、檢查路徑/連結/錨點/腳本選項/環境 ID/錯誤碼/`模組.名稱`；
   `tests/test_examples.py` 執行範例並與 `<!-- output:exN -->` 區塊逐行比對（numpy 2.4.6，牆鐘遮蔽）。**改動手冊引用的 API、腳本選項或範例輸出時須同步更新手冊**；
   報告資料 `scripts/t403_report.py`、媒體 `scripts/t403_media.py`（`--videos`/`--plots`）
+* `sixaxis/finalreport.py`＋`docs/FINAL_REPORT.md`：T404 技術總報告。數值溯源規則：本文每句/表格列的數值記號（前後接英文字母、數字或「.數字」者不算）須以完整記號出現在該句連結的 repo 檔案中（句內無連結用整個區塊與上層清單項目、表格列用表說的連結），有數字無連結即錯；豁免標題/程式碼/`$…$`/日期/章節與圖表編號/文獻 [N]/`<!-- nocheck -->`；另查連結與跨檔錨點、已完成葉項目涵蓋、圖表編號、文獻（第一作者須出現在所附專案檔案）。表 1、附錄 A/B 為 `<!-- auto:… -->` 自動段落。**改 ROADMAP/INDEX/媒體/測試檔後**執行 `PYTHONPATH=. python3 scripts/t404_final.py`（`--check` 只檢查）；`tests/test_finalreport.py` 要求最新且 0 錯誤。圖與彙整動畫 `scripts/t404_media.py`、報告 `scripts/t404_write_md.py`
 * `tests/`、`scripts/`（報告/動畫產生）、`docs/`（ROADMAP、PROGRESS、test-reports、media、site）
 * T401 測試分層（`tests/conftest.py`、README）：`-m fast`（≈ 3.6 分）／`-m slow`（≈ 20 分）／`-m model`（≈ 3.4 分）互斥；未標記者自動 fast；
   新測試在參考執行中 ≥ 3 s 標 `@pytest.mark.slow`，讀 `models/*.zip` 必須標 `@pytest.mark.model`（稽核 hook 會讓非 model 層讀模型檔在 teardown 報錯）；

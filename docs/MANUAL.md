@@ -676,6 +676,7 @@ PYTHONPATH=. python3 examples/ex3_rl_train_eval.py --train-seconds 120 --n 20  #
   一句話摘要＋2–4 個關鍵指標，每個指標都附報告原文出處（`tests/test_docsite.py` 逐字比對）。
 * [docs/ROADMAP.md](ROADMAP.md)：每項的完成條件與完成摘要；[docs/PROGRESS.md](PROGRESS.md)：每次執行的紀錄（做了什麼、測試結果、下一步）。
 * [docs/qa/](qa/)：每日驗證紀錄（全套測試、抽查重現、審查意見、修正）。
+* [docs/FINAL_REPORT.md](FINAL_REPORT.md)：技術總報告（T404），整合各任務的模型、方法、量化結果與限制；本文的每個數字都連到出處報告，由 `tests/test_finalreport.py` 檢查。
 
 ### 9.2 報告結構
 
