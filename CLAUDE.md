@@ -3,6 +3,8 @@
 ## 目標
 建立具物理與數學模型基礎的六軸機械手臂模擬系統，能依指令執行工廠常見動作，最終以強化學習達成主動動作控制與主動判斷完成工作。
 由排程 Routine 自動開發：**每次執行只推進 `docs/ROADMAP.md` 的一項**。
+Phase 1–5 已於 2026-12-16 完成（總報告 `docs/FINAL_REPORT.md`）。2026-12-18 起依 Dof 要求進行第二期（Phase 6–9）：
+文獻檢索與研究定位 → 研究延伸實驗 → 機器學習課程教材（講義、學習單、notebook）→ 論文撰寫。規則見下方「Phase 6–9 規則」。
 
 ## 技術棧
 Python 3.11+、NumPy/SciPy（自寫運動學與動力學）、PyBullet（物理、碰撞、DIRECT 離屏渲染）、pytest、ruff、
@@ -163,3 +165,22 @@ RL 取放回合也敏感：T205/T207a/T302b 報告為 2.4.6（T401 實測 400/40
 * 物理與數學模型須有依據（公式來源寫在 docs/ 或程式註解）；數值結果須來自實際執行，不得捏造。
 * 不刪除既有測試報告與動畫。
 * RL 訓練單次執行上限約 40 分鐘；未完成存 checkpoint 到 `models/`（單檔 < 50MB，必要時只存最佳）並下次接續。
+
+## Phase 6–9 規則（2026-12-18 新增）
+* **選工作**：仍依第 2 步（`[~]` → Fxxx → 由上而下第一個相依皆完成的 `[ ]`）；ROADMAP 的項目順序就是執行順序。
+* **文獻項目（Phase 6）**：每筆文獻都要用 WebSearch／DOI（doi.org、Crossref、出版社或 arXiv 頁面）查核確實存在、
+  且作者／標題／年份／出處一致；查不到或不一致就不列入，不得憑記憶補寫書目或 DOI。輸出 `docs/literature/<TaskID>_*.md`
+  並併入 `docs/literature/refs.bib`（BibTeX，每筆附查核來源 URL 於 `note` 欄）；測試報告列查核統計（查詢數、通過、剔除與原因）。
+  `tests/test_literature.py` 檢查 bib 格式、鍵唯一、md 引用的鍵都在 bib 中。文獻項目免動畫，以表格／圖代替。
+* **實驗項目（Phase 7）**：規則同 Phase 2–4（實際執行、≥ 3 種子、固定 200 測試情境、Wilson 區間、報告＋動畫＋JSON）。
+* **課程項目（Phase 8）**：`docs/course/unitNN_<slug>/` 內含 `lecture.md`、`worksheet.md`＋`worksheet.pdf`（可列印學習單，
+  PDF 由 HTML 以 Chromium 列印產生）、`notebook.ipynb`（學生版，CPU ≤ 15 分鐘、固定種子）、`solution.ipynb`＋`answers.md`（教師版）、
+  `rubric.md`；`tests/test_course_unitNN.py` 實際執行教師版 notebook 並檢查答案（≥ 3 s 標 slow）。資料只取自本專案模組或報告 JSON。
+  每單元的測試報告說明學習目標、預估時數、notebook 執行時間與關鍵輸出；可用既有動畫或新圖代替新動畫。
+* **論文項目（Phase 9）**：`docs/papers/<P1|P2|P3>/` 放 Markdown 與 LaTeX 原始檔；數值須通過 `sixaxis/finalreport.py` 的溯源檢查，
+  參考文獻只取自 `docs/literature/refs.bib`；依目標期刊規定揭露 AI 協助；附自我審查清單。
+* **需要外部資源的項目**（實機、LLM API 金鑰等）：先完成雲端可完成的部分（介面、協定、合成資料測試），需要 Dof 的部分標 `[!]`
+  並在 PROGRESS 與結束回報置頂說明，不阻擋後續項目。
+* **完成後的連動更新**：`docs/site/catalog.json` 加條目並重新產生網站（T402 規則）；`tests/test_finalreport.py` 要求每個已完成葉項目
+  出現在 `docs/FINAL_REPORT.md` 並連到其報告，因此在總報告「第 10 章 第二期延伸工作」（第一個完成的第二期項目負責建立此章）補一段，
+  再執行 `PYTHONPATH=. python3 scripts/t404_final.py`。
