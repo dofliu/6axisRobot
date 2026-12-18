@@ -1,0 +1,101 @@
+{
+ "task": "T501",
+ "verify_stats": {
+  "candidates": 69,
+  "pass": 68,
+  "reject": 1,
+  "queries": 123,
+  "queries_by_kind": {
+   "doi": 44,
+   "arxiv": 61,
+   "url": 18
+  },
+  "query_results": {
+   "match": 118,
+   "mismatch": 5,
+   "not_found": 0
+  },
+  "rejected_ids": 4,
+  "evidence": 70,
+  "evidence_found": 70,
+  "http_live": 123,
+  "http_cached": 0,
+  "seconds": 220.1,
+  "live_run": {
+   "seconds": 220.1,
+   "http_live": 123
+  }
+ },
+ "passed": 68,
+ "cited_in_md": 68,
+ "bib_entries": 68,
+ "bib_types": {
+  "inproceedings": 42,
+  "article": 20,
+  "misc": 6
+ },
+ "primary_source": {
+  "doi": 44,
+  "url": 18,
+  "arxiv": 6
+ },
+ "with_arxiv_abstract": 56,
+ "year_range": [
+  1995,
+  2025
+ ],
+ "years_2015_2026": 63,
+ "by_category": {
+  "A": 12,
+  "B": 6,
+  "C": 13,
+  "D": 22,
+  "E": 15
+ },
+ "numbers_checked": {
+  "contrib_vs_abstract": 36,
+  "relation_vs_reports": 58,
+  "data_vs_quote": 38
+ },
+ "relation_links": {
+  "F003": 2,
+  "F005": 1,
+  "T005": 1,
+  "T108": 1,
+  "T109": 4,
+  "T110": 1,
+  "T111": 2,
+  "T202": 3,
+  "T203": 2,
+  "T204": 13,
+  "T205": 10,
+  "T206b": 4,
+  "T207a": 7,
+  "T207b": 4,
+  "T207c": 17,
+  "T208a": 1,
+  "T208c": 1,
+  "T302a": 3,
+  "T302b": 1,
+  "T303": 10
+ },
+ "perturbation": {
+  "data": {
+   "n": 22,
+   "caught": 22
+  },
+  "contrib": {
+   "n": 17,
+   "caught": 14
+  }
+ },
+ "consistency_rows": 12,
+ "consistency_verdicts": {
+  "部分一致，有反例": 1,
+  "一致": 7,
+  "部分矛盾": 2,
+  "表面矛盾，可解釋": 1,
+  "一致，但算力條件不同": 1
+ },
+ "validate_errors": []
+}

@@ -1403,3 +1403,22 @@
 - CLAUDE.md：目標加第二期說明；新增「Phase 6–9 規則」（文獻逐筆查核不得捏造、課程教材格式與測試、論文溯源與 AI 揭露、外部資源項目標 `[!]` 不阻擋、完成後更新 catalog 與 FINAL_REPORT 第 10 章）。
 - 連動：`docs/index.html` 重新產生（82 張卡片）、FINAL_REPORT 表 1 自動段落更新（階段 9、已完成 54/82）。
 - 下一步：排程下次開發執行從 T501 開始。
+
+## 2026-12-18（台北 10:23 排程（手動觸發），開發執行）｜T501 文獻檢索 A：傳統規劃控制 vs 強化學習（完成 [x]）
+- 依時段規則（10 時）為開發執行；ROADMAP 無 `[~]` 與 Fxxx，第一個相依皆完成的 `[ ]` 為 T501（相依：無）。新容器依手冊重裝依賴（torch 2.15.0+cpu、numpy 2.4.6、setuptools 69.5.1 → pybullet 3.2.7 編譯成功）。
+- 實作（Phase 6 共用工具，T502/T503 沿用）：
+  - `sixaxis/literature.py`：DOI → Crossref REST API、arXiv → arXiv API、無 DOI 的 PMLR/JMLR/NeurIPS → 出版頁 `citation_*` meta；逐識別碼比對標題（正規化 SequenceMatcher ≥ 0.93）、第一作者姓氏（相等）、年份；
+    至少一個權威紀錄符合才通過，不符的識別碼剔除並記錄；BibTeX 只由權威紀錄產生（note＝查核日期＋來源 URL）；離線驗證（證據原句逐字在 arXiv 摘要、數據/貢獻句數字在原句/摘要、關係句數字在所連報告、md 引用在 bib、`src_hash` 防止查核後改候選）；BibTeX 解析與格式檢查；md 自動段落。
+  - `scripts/lit_verify.py`（連網查核，快取 `data/lit_cache/` 不入庫，`--offline`）、`scripts/lit_write.py`（refs.bib＋md 自動段落，`--check`）、`scripts/t501_report.py`、`scripts/t501_media.py`。
+  - `docs/literature/T501_trad_vs_rl.md`（查核方法、統計、5 類分類表：每篇一句話貢獻／與本專案的關係／可比較數據、T207/T303 結論 12 項一致與矛盾對照、對 Phase 7 與 P2 的啟示、剔除紀錄、證據原句與內容依據附錄）、`docs/literature/refs.bib`（68 筆）、`docs/literature/data/T501_{sources,verify}.json`。
+  - `tests/test_literature.py` 12 項（fast、離線）；FINAL_REPORT 新增第 10 章「第二期延伸工作」（10.1 文獻）；catalog 加 T501、網站與總報告自動段落重新產生；CLAUDE.md 程式結構加文獻工具。
+- 量化：69 筆候選、123 次識別碼查詢（DOI 44／arXiv 61／出版頁 18；最終連網 123 次請求 220.1 s），符合 118／不符 5／查無 0 → **68 篇通過**、1 篇剔除（OpenAI 魔術方塊論文：arXiv 第一作者為 OpenAI 非 Akkaya）、4 個次要 arXiv 識別碼剔除（預印本標題不同或為另一篇）；
+  類別 A 12／B 6／C 13／D 22／E 15，2015–2026 年 63/68；可比較數據原句 70/70 逐字見於 arXiv 摘要；數字溯源 36／58／38 個記號 0 錯誤；負對照數據欄 22/22、貢獻句 14/17（整段摘要作參考時偵測力較低）。
+  與本專案結論 12 項對照：一致 7、一致但算力條件不同 1、部分一致有反例 1、部分矛盾 2（Q-filter BC、非對稱 critic，皆條件不同的負面結果）、表面矛盾可解釋 1（DR：失效因子在 DR 範圍外 → 改寫為「範圍外的 DR 不提供穩健度」）。
+- 開發中修正：第一作者原接受子字串（改為相等）；NeurIPS/AAAI 改 `@inproceedings`、PMLR 卷號取自出版頁 URL；3 個鍵改成與權威年份一致；NeurIPS 2017 HER 出版頁 meta 作者錯置（「Pieter Abbeel, OpenAI」）→ 出版頁為主紀錄且 arXiv 作者數相同時用 arXiv 作者；
+  離線驗證抓到關係句的文獻年份被當數字、關係句有數字無連結、行內程式碼 `[@key]` 被當引用；Dulac-Arnold 2021 與 Jakobi 1995 原本只依標題撰寫，改取 Springer 出版頁摘要後改寫貢獻句（移除摘要未提及的挑戰清單）。
+- 注意：`scripts/t404_final.py` 會覆寫 `docs/test-reports/data/2026-12-16_T404.json`（T404 報告的數字來源），本次執行後以 git 還原，只保留 FINAL_REPORT 自動段落的更新。
+- 測試：**736 passed**（2094.7 s，單行程，numpy 2.4.6；fast 578 項 250.1 s／slow 97 項 1533.6 s／model 61 項 308.2 s；最慢 test_f007 seed1 122.6 s）＝T404 的 724＋本項 12；`ruff check .`、`lit_write.py T501 --check`、`t404_final.py --check`、`t402_site.py --check` 通過。
+- Repo（提交前）：.git 424 MB、models 104 MB、docs/media 276 MB；新增二進位僅 1 張 PNG 153 kB（文獻資料 JSON/bib/md 共約 0.4 MB）。
+- 報告：docs/test-reports/2026-12-18_T501.md；資料：docs/test-reports/data/2026-12-18_T501.json；圖：docs/media/2026-12-18_T501_overview.png（153 kB，文獻項目免動畫）。
+- 下一步：T502 文獻檢索 B（任務層決策、失敗偵測與恢復、人機協作安全；≥ 30 篇）。
