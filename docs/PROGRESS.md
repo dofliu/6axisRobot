@@ -1444,3 +1444,24 @@
 - Repo（提交前）：.git 425 MB、models 104 MB、docs/media 276 MB；新增二進位僅 1 張 PNG 160 kB（文獻資料 JSON/bib/md 約 0.6 MB）。
 - 報告：docs/test-reports/2026-12-18_T502.md；資料：docs/test-reports/data/2026-12-18_T502.json；圖：docs/media/2026-12-18_T502_overview.png（文獻項目免動畫）。
 - 下一步：T503 文獻檢索 C（模擬器接觸模型與跨引擎比較、可重現性與統計報告、LLM 程式代理／自動化科研；≥ 25 篇，並說明 F003/F005 類模擬器假象是否已被報告）。
+
+## 2026-12-19（台北 02:37 排程，開發執行）｜T503 文獻檢索 C：模擬器接觸模型、可重現性與 AI 代理自動開發（完成 [x]）
+- 依時段規則（02 時）為開發執行；ROADMAP 無 `[~]` 與 Fxxx，第一個相依皆完成的 `[ ]` 為 T503（相依：無）。新容器依手冊重裝依賴（torch 2.15.0+cpu、numpy 2.4.6、setuptools<70 → pybullet 3.2.7 編譯成功）。
+- 實作：
+  - `docs/literature/T503_sim_repro_agents.md`（查核方法補充、統計、5 類分類表：A 物理模擬器與接觸模型 14／B 跨引擎比較與保真度 14／C 模擬器假象與規格漏洞 5／D 可重現性與統計 20／E LLM 程式代理與自動化科研 22、
+    第 4 節定位表 16 列（4.1 F003/F005 類模擬器假象 4 列、4.2 可重現性與統計 7 列、4.3 AI 代理開發 5 列）、第 5 節對 T601/T602/T604/T609/T709/P2/P3 的啟示、剔除紀錄、附錄 A 證據原句／B 內容依據）、
+    `docs/literature/data/T503_{sources,verify}.json`、refs.bib 併入（共 213 筆＝T501 68＋T502 70＋T503 75，T501/T502 條目逐字不變）。
+  - `sixaxis/literature.py`：arXiv/出版頁只有全名時多字姓氏（Le Lidec）以全名最後 n 字比對；Springer 非 LNCS 叢書簡寫 `SERIES_ABBR`、論文集縮寫修正 `ACRONYM_FIX`（SP → IEEE S&P）、全大寫姓氏顯示、7 個期刊簡寫（T501/T502 的 md 與 bib 不變，`lit_write.py --check` 通過）。
+  - `scripts/lit_report.py`：第 4 節含 `### 4.x` 子節、儲存格內跳脫的 `\|`、判定關鍵詞由候選清單 `verdict_words` 指定（T502 報告資料重算逐項相同）。
+  - `tests/test_literature.py` 新增 3 項（T503 完成條件、多字姓氏規則、出處／姓氏顯示）＋T503 參數化 2 項；catalog 加 T503、網站重新產生；FINAL_REPORT 10.1 加 T503 段落、自動段落重新產生（`t404_final.py` 覆寫的 T404 JSON 以 git 還原）；CLAUDE.md 文獻工具說明更新。
+- 量化：85 筆初選 → 送查核前排除 9 筆（編輯導言 1、主題關聯弱 1、主題重疊 7）→ 76 筆第一次連網查核全部通過 → 移除 1 筆（Baker 2019：摘要未支持要引用的物理漏洞利用）→ 最終 75 筆、98 次識別碼查詢（DOI 45／arXiv 49／出版頁 4；最終連網 98 次請求 164.4 s），
+  符合 98／不符 0／查無 0 → **75 篇通過**、0 剔除；年份 1927–2025、2015–2026 年 61/75、2024 年以後 15 篇；可比較數據原句 58/58 逐字見於 arXiv 摘要；數字溯源 70／57／29 個記號 0 錯誤，負對照數據 34/35、貢獻 29/31、關係句 6/18。
+- 回答 ROADMAP 問題（第 4.1 節）：**F003 的機制**（PyBullet 持久接觸流形法向不隨持物轉動更新）在本次檢索的文獻中**未見報告**——文獻報告的是更一般的接觸數值近似偏差（Le Lidec 2024、Horak & Trinkle 2019、Kolbert 2017）與學習代理利用碰撞假象（Kadian 2020 SRCC 0.18）；
+  **F005 的原理**（大穿透的位置修正注入速度）屬約束穩定化的已知性質（Baumgarte 1972、Cline & Pai 2003、Anitescu & Hart 2004），但「故障注入器本身製造物理假象」未見於故障注入文獻。定位表：沿用 4、同類 9、延伸 3、未見報告 2。
+- 開發中修正：識別碼一律先以 Crossref 書目搜尋＋arXiv 標題片語搜尋取得（多字 AND 搜尋多數無結果）；Le Lidec 的 arXiv 姓氏解析為「Lidec」→ 多字姓氏規則；Kolbert（ISER 2016，Springer Proceedings in Advanced Robotics）被誤標「（LNCS）」、IEEE S&P 顯示為「SP」、Crossref 全大寫姓氏 → 顯示規則；
+  離線驗證抓到 1 處關係句數字（求解器迭代數）無對應報告連結 → 刪除；Anitescu & Potra 1997、Baumgarte 1972 無任何開放摘要 → 只寫方法要旨並在附錄 B 註明；識別碼搜尋的暫存快取曾寫到 repo 內的 data/，提交前已刪除（CLAUDE.md 註明）。
+- 測試：全套 747 項（2100.8 s，單行程，numpy 2.4.6；最慢 test_f007 seed1 121.6 s、test_f004 170 s 重播 89.2 s、test_t306b 78.5 s）＝T502 的 742＋本項 5。第一次全套 746 passed、1 failed（`test_auto_sections_up_to_date`：
+  產生總報告自動段落後又為 ruff 改了測試檔行數 → 表中行數過期）；重新產生後重跑 `test_finalreport.py`、`test_docsite.py`、`test_literature.py` 全過；`ruff check .`、`lit_write.py T501/T502/T503 --check`、`t404_final.py --check`、`t402_site.py --check` 通過。
+- Repo（提交前）：.git 425 MB、models 104 MB、docs/media 276 MB；新增二進位僅 1 張 PNG 146 kB（文獻資料 JSON/bib/md 約 0.4 MB）。
+- 報告：docs/test-reports/2026-12-19_T503.md；資料：docs/test-reports/data/2026-12-19_T503.json；圖：docs/media/2026-12-19_T503_overview.png（文獻項目免動畫）。
+- 下一步：T504 研究定位與投稿規劃（依 T501–T503 做新穎性缺口分析、3 篇論文的題目／貢獻／所需實驗／目標期刊與 AI 揭露規定查證；`docs/papers/PLAN.md`＋各論文 1 頁大綱）。

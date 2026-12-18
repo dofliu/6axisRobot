@@ -1,0 +1,1375 @@
+{
+ "task": "T503",
+ "date": "2026-12-19",
+ "note": "候選清單：識別碼與 expect（預期標題/第一作者/年份）為查核前的輸入（識別碼以 Crossref 書目搜尋與 arXiv 標題搜尋取得，僅作為查詢線索）；contrib/relation 為本專案撰寫的摘要與關係；evidence.quote 須逐字出現在 arXiv 摘要（查核時檢查）；basis 為非 arXiv 摘要的內容依據。書目一律以查核紀錄為準。",
+ "links": {
+  "T002": "2026-11-01_T002.md",
+  "T002a": "2026-11-01_T002a.md",
+  "T005": "2026-11-03_T005.md",
+  "T108": "2026-11-16_T108.md",
+  "T109": "2026-11-18_T109.md",
+  "T204": "2026-11-26_T204.md",
+  "T205": "2026-11-29_T205_final.md",
+  "T207a": "2026-12-02_T207a.md",
+  "T207b": "2026-12-03_T207b.md",
+  "T207c": "2026-12-03_T207c.md",
+  "T208b": "2026-12-04_T208b.md",
+  "T302b": "2026-12-07_T302b.md",
+  "T303": "2026-12-07_T303.md",
+  "T304": "2026-12-07_T304.md",
+  "T401": "2026-12-11_T401.md",
+  "T402": "2026-12-15_T402.md",
+  "T403": "2026-12-16_T403.md",
+  "T404": "2026-12-16_T404.md",
+  "T501": "2026-12-18_T501.md",
+  "T502": "2026-12-18_T502.md",
+  "F001": "2026-12-08_F001.md",
+  "F002": "2026-12-08_F002.md",
+  "F003": "2026-12-09_F003.md",
+  "F004": "2026-12-09_F004.md",
+  "F005": "2026-12-10_F005.md",
+  "F006": "2026-12-10_F006.md",
+  "F007": "2026-12-10_F007.md"
+ },
+ "categories": {
+  "A": "物理模擬器與接觸模型",
+  "B": "跨引擎比較與模擬保真度驗證",
+  "C": "模擬器假象、規格漏洞與模擬測試",
+  "D": "可重現性與統計報告",
+  "E": "LLM 程式代理與自動化科研"
+ },
+ "verdict_words": [
+  "沿用",
+  "同類",
+  "延伸",
+  "未見報告"
+ ],
+ "min_refs": 25,
+ "md": "T503_sim_repro_agents.md",
+ "candidates": [
+  {
+   "key": "todorov2012mujoco",
+   "cat": "A",
+   "doi": "10.1109/IROS.2012.6386109",
+   "expect": {
+    "title": "MuJoCo: A physics engine for model-based control",
+    "author": "Todorov",
+    "year": 2012
+   },
+   "contrib": "提出為模型式控制設計的 MuJoCo：廣義座標遞迴多關節動力學、以速度步進法計算接觸（避開彈簧–阻尼的困難），正逆動力學皆可算且接觸存在時逆動力學仍有定義。",
+   "relation": "T601a 的目標引擎；本專案自寫的逆動力學在 {T002} 以 PyBullet 為獨立實作交叉比對，MuJoCo 提供第三個獨立實作，接觸下的逆動力學可直接對照計算力矩內環。",
+   "evidence": [],
+   "basis": "OpenAlex 摘要（未入庫）"
+  },
+  {
+   "key": "todorov2014convex",
+   "cat": "A",
+   "doi": "10.1109/ICRA.2014.6907751",
+   "expect": {
+    "title": "Convex and analytically-invertible dynamics with contacts and constraints: Theory and implementation in MuJoCo",
+    "author": "Todorov",
+    "year": 2014
+   },
+   "contrib": "MuJoCo 的完整模擬管線：所有約束軟化以避免早期彈簧–阻尼法的不穩定與不真實穿透，同時保持可解析反算；摩擦接觸含滑動、扭轉與滾動摩擦。",
+   "relation": "MuJoCo 的「軟約束」允許小量穿透並以參數控制回復，與 PyBullet 的穿透修正機制不同；T601b 比較 {F005} 類穿透彈出時須同時記錄兩引擎的約束軟化參數。",
+   "evidence": [],
+   "basis": "OpenAlex 摘要（未入庫）"
+  },
+  {
+   "key": "stewart1996implicit",
+   "cat": "A",
+   "doi": "10.1002/(SICI)1097-0207(19960815)39:15<2673::AID-NME972>3.0.CO;2-I",
+   "expect": {
+    "title": "An implicit time-stepping scheme for rigid body dynamics with inelastic collisions and Coulomb friction",
+    "author": "Stewart",
+    "year": 1996
+   },
+   "contrib": "提出含庫倫摩擦與非彈性碰撞的剛體時間步進法：不需明確辨識衝量，數值形式保證剛體不互相穿透，並示範步長縮小時收斂。",
+   "relation": "時間步進式互補接觸（PyBullet 所屬的家族）的源頭之一；{F005} 的穿透來自注入器直接設定位姿（不經動力學），任何時間步進法都無法避免，引擎間的差異在於之後如何把物體推出（見 Baumgarte、Cline & Pai）。",
+   "evidence": [],
+   "basis": "OpenAlex 摘要（未入庫）"
+  },
+  {
+   "key": "anitescu1997formulating",
+   "cat": "A",
+   "doi": "10.1023/A:1008292328909",
+   "expect": {
+    "title": "Formulating dynamic multi-rigid-body contact problems with friction as solvable linear complementarity problems",
+    "author": "Anitescu",
+    "year": 1997
+   },
+   "contrib": "把含庫倫摩擦的多剛體動態接觸寫成線性互補問題（LCP）並證明可解，成為速度層級時間步進接觸的標準形式之一。",
+   "relation": "Bullet 類引擎的接觸求解屬速度層級互補法的近似（迭代投影），此文給出其理論基礎；本專案的接觸結論（{T005} 夾持力轉折、{T109} 倒角滑入）都建立在這類離散化上，T601b 以不同接觸公式的 MuJoCo 對照。",
+   "evidence": [],
+   "basis": "WebSearch：Springer 出版頁摘要首句與引用此文的後續文獻描述（未入庫）；開放書目庫皆無摘要"
+  },
+  {
+   "key": "baumgarte1972stabilization",
+   "cat": "A",
+   "doi": "10.1016/0045-7825(72)90018-7",
+   "expect": {
+    "title": "Stabilization of constraints and integrals of motion in dynamical systems",
+    "author": "Baumgarte",
+    "year": 1972
+   },
+   "contrib": "提出以約束及其導數的線性組合回饋抑制約束漂移的穩定化方法（Baumgarte 穩定化），參數選擇決定回復速度與穩健度。",
+   "relation": "PyBullet 以 ERP／CFM 類參數設定約束誤差回授，屬此類位置回授穩定化；{F005} 中物件被瞬移到與治具穿透 6.4／17.8 mm 後被彈出撞到鄰件，與「大穿透下修正項注入速度」的機制相符（本專案未逐行檢查 Bullet 的穿透修正原始碼）。",
+   "evidence": [],
+   "basis": "原摘要未取得（開放書目庫皆無，出版社頁對自動請求不可讀）；依 WebSearch 取得的二手描述撰寫，只寫方法要旨"
+  },
+  {
+   "key": "cline2003post",
+   "cat": "A",
+   "doi": "10.1109/ROBOT.2003.1242171",
+   "expect": {
+    "title": "Post-stabilization for rigid body simulation with contact and constraints",
+    "author": "Cline",
+    "year": 2003
+   },
+   "contrib": "指出局部 LCP 接觸解不保持原約束、需要穩定化，提出在互補框架內做後穩定化，消除等式與不等式約束的漂移且不需調參，並與 Baumgarte 穩定化比較。",
+   "relation": "說明「穿透修正方式」本身是引擎設計選擇：後穩定化把位置投影回可行集而不注入速度；{F005} 的彈出若改用此類修正可能消失，T601b 可把它當作「引擎相依」的候選結論。",
+   "evidence": [],
+   "basis": "OpenAlex 摘要（未入庫）"
+  },
+  {
+   "key": "anitescu2004constraint",
+   "cat": "A",
+   "doi": "10.1002/nme.1047",
+   "expect": {
+    "title": "A constraint-stabilized time-stepping approach for rigid multibody dynamics with joints, contact and friction",
+    "author": "Anitescu",
+    "year": 2004
+   },
+   "contrib": "為含關節、接觸與摩擦的 LCP 時間步進法加入幾何約束穩定化，每步只解一個 LCP，證明速度有界且約束不可行量以步長與目前速度為上界。",
+   "relation": "給出穿透（約束不可行量）隨步長與目前速度縮放的理論界；{F003} 的機制分析中夾持穿透只有 0.01–0.05 mm 且物件與指墊相對靜止，舊接觸點因而不會因距離超限被移除——小穿透正是快取點長期存在的條件。",
+   "evidence": [],
+   "basis": "OpenAlex 摘要（未入庫）"
+  },
+  {
+   "key": "bender2014interactive",
+   "cat": "A",
+   "doi": "10.1111/cgf.12272",
+   "expect": {
+    "title": "Interactive Simulation of Rigid Body Dynamics in Computer Graphics",
+    "author": "Bender",
+    "year": 2014
+   },
+   "contrib": "互動式剛體模擬（遊戲引擎與設計工具）的狀態報告：整理 20 年來成熟的物理、模型、數值方法與演算法，並以教學方式呈現數學細節。",
+   "relation": "Bullet 屬互動式／遊戲引擎家族；{F003} 的根因是 Bullet 為效能保存的持久接觸流形（依 pybullet 3.2.7 原始碼分析），此綜述提供這類引擎的模型與演算法背景。",
+   "evidence": [],
+   "basis": "OpenAlex 摘要（未入庫）"
+  },
+  {
+   "key": "hwangbo2018per",
+   "cat": "A",
+   "doi": "10.1109/LRA.2018.2792536",
+   "expect": {
+    "title": "Per-Contact Iteration Method for Solving Contact Dynamics",
+    "author": "Hwangbo",
+    "year": 2018
+   },
+   "contrib": "提出逐接觸二分迭代的接觸動力學求解法（RaiSim），在複雜接觸情境明顯優於最常見的投影 Gauss–Seidel（PGS），並嚴守動力學原則使 50 Hz 仍穩定。",
+   "relation": "Bullet 的接觸求解屬 PGS 類（sequential impulse）迭代；此文指出 PGS 在多接觸情境的不足，對應本專案夾持（兩指墊多點接觸）結果對求解器的潛在敏感度，T601b 應檢查求解器迭代數與步長。",
+   "evidence": [],
+   "basis": "OpenAlex 摘要（未入庫）"
+  },
+  {
+   "key": "castro2023unconstrained",
+   "cat": "A",
+   "doi": "10.1109/TRO.2022.3209077",
+   "arxiv": "2110.10107",
+   "expect": {
+    "title": "An Unconstrained Convex Formulation of Compliant Contact",
+    "author": "Castro",
+    "year": 2023,
+    "arxiv_year": 2021
+   },
+   "contrib": "提出柔順摩擦接觸的無約束凸形式（Drake），可暖啟動、全域收斂，含摩擦仍達二階精度，並能精確解析靜摩擦與接觸轉換。",
+   "relation": "靜摩擦（黏著）解析的精度直接影響 {T005} 的夾持力轉折與 {T109} 的倒角滑入；此文的精度指標可作為 T601b 跨引擎比較的量測方法參考。",
+   "evidence": [
+    {
+     "quote": "Our time stepping scheme includes the midpoint rule, which we demonstrate achieves second order accuracy even with frictional contact",
+     "data": "含摩擦接觸仍達二階精度"
+    }
+   ]
+  },
+  {
+   "key": "makoviychuk2021isaac",
+   "cat": "A",
+   "arxiv": "2108.10470",
+   "expect": {
+    "title": "Isaac Gym: High Performance GPU-Based Physics Simulation For Robot Learning",
+    "author": "Makoviychuk",
+    "year": 2021
+   },
+   "contrib": "Isaac Gym 把物理模擬與策略網路都放在 GPU 上、直接以張量交換資料，訓練速度比 CPU 模擬＋GPU 網路的傳統設定快 2–3 個數量級。",
+   "relation": "本專案 RL 訓練以 CPU 單核 PyBullet 為主，{T207c} 的 RL 合計 24.5 核·時；GPU 平行模擬可改變 T602 預算縮放的成本軸，但接觸模型與 PyBullet 不同，結論需跨引擎確認。",
+   "evidence": [
+    {
+     "quote": "This leads to blazing fast training times for complex robotics tasks on a single GPU with 2-3 orders of magnitude improvements compared to conventional RL training that uses a CPU based simulator and GPU for neural networks",
+     "data": "比 CPU 模擬＋GPU 網路快 2–3 個數量級"
+    }
+   ]
+  },
+  {
+   "key": "liu2021role",
+   "cat": "A",
+   "doi": "10.1146/annurev-control-072220-093055",
+   "expect": {
+    "title": "The Role of Physics-Based Simulators in Robotics",
+    "author": "Liu",
+    "year": 2021
+   },
+   "contrib": "綜述物理模擬在機器人中的角色：如何模擬機器人（感測與致動）、環境與人員，整理既有工具，並討論限制模擬在智慧機器人設計中角色的因素。",
+   "relation": "本專案全部結果來自 PyBullet 模擬；此文對模擬限制的整理是論文 P2／P3 限制段與 T609 實機驗證協定的背景依據。",
+   "evidence": [],
+   "basis": "OpenAlex 摘要（未入庫）"
+  },
+  {
+   "key": "lelidec2024contact",
+   "cat": "A",
+   "doi": "10.1109/TRO.2024.3434208",
+   "arxiv": "2304.06372",
+   "expect": {
+    "title": "Contact Models in Robotics: a Comparative Analysis",
+    "author": "Le Lidec",
+    "year": 2024,
+    "arxiv_year": 2023
+   },
+   "contrib": "綜述機器人模擬器的接觸模型與數值方法（Signorini 條件、庫倫定律、最大耗散原理在各引擎中的轉寫），逐一指出各引擎的物理鬆弛與數值限制，並建立物理與計算兩面的基準。",
+   "relation": "是 T601b 最直接的方法參照：此文發現常用近似會嚴重擴大 reality gap；本專案 {F003} 的接觸流形假象屬「數值實作」層級的偏差，與此文討論的「模型鬆弛」不同層級，可互補。",
+   "evidence": [
+    {
+     "quote": "Our results demonstrate that some approximations or algorithms commonly used in robotics can severely widen the reality gap and impact target applications",
+     "data": "常用近似會嚴重擴大 reality gap"
+    }
+   ]
+  },
+  {
+   "key": "parmar2021fundamental",
+   "cat": "A",
+   "doi": "10.1109/IROS51168.2021.9636383",
+   "arxiv": "2103.15406",
+   "expect": {
+    "title": "Fundamental Challenges in Deep Learning for Stiff Contact Dynamics",
+    "author": "Parmar",
+    "year": 2021,
+    "arxiv_year": 2021
+   },
+   "contrib": "以改變柔順接觸模擬器的剛性隔離接觸非平滑性的效應，發現即使簡單系統，剛性本身就大幅劣化學習動力學模型的訓練、泛化與資料效率。",
+   "relation": "提醒模擬器的接觸剛性設定會影響學習結果；本專案 RL 結論（{T207a}）在單一 PyBullet 接觸設定下取得，T601／T602 若換引擎或剛性，學習曲線可能改變。",
+   "evidence": [
+    {
+     "quote": "Even for a simple system, we find that stiffness alone dramatically degrades training processes, generalization, and data-efficiency",
+     "data": "僅剛性就大幅劣化訓練、泛化與資料效率"
+    }
+   ]
+  },
+  {
+   "key": "erez2015simulation",
+   "cat": "B",
+   "doi": "10.1109/ICRA.2015.7139807",
+   "expect": {
+    "title": "Simulation tools for model-based robotics: Comparison of Bullet, Havok, MuJoCo, ODE and PhysX",
+    "author": "Erez",
+    "year": 2015
+   },
+   "contrib": "提出機器人導向的模擬效能量測，並以同一模型在多個引擎（Bullet、Havok、MuJoCo、ODE、PhysX）並排比較：各引擎在其設計目標的系統上最佳，MuJoCo 勝出機器人類測試。",
+   "relation": "T601a「同一模型、多引擎並排」的直接先例；本專案已有 RNE 與 PyBullet 的比對（{T002}），加入 MuJoCo 後可沿用此文的精度–速度權衡量測。",
+   "evidence": [],
+   "basis": "OpenAlex 摘要（未入庫）"
+  },
+  {
+   "key": "horak2019similarities",
+   "cat": "B",
+   "doi": "10.1109/LRA.2019.2891085",
+   "expect": {
+    "title": "On the Similarities and Differences Among Contact Models in Robot Simulation",
+    "author": "Horak",
+    "year": 2019
+   },
+   "contrib": "在同一個 PGS 求解器下比較四種接觸模型，以避免把求解法差異混入模型差異，並以滑動、楔入、抓取與堆疊實驗展示各模型差異的後果。",
+   "relation": "本專案的抓取（{T005}）、楔入／插入（{T109}）與堆疊正是此文的四類實驗情境；T601b 應同樣區分「模型差異」與「求解器差異」。",
+   "evidence": [],
+   "basis": "OpenAlex 摘要（未入庫）"
+  },
+  {
+   "key": "collins2021review",
+   "cat": "B",
+   "doi": "10.1109/ACCESS.2021.3068769",
+   "expect": {
+    "title": "A Review of Physics Simulators for Robotic Applications",
+    "author": "Collins",
+    "year": 2021
+   },
+   "contrib": "依機器人研究子領域整理物理模擬器的功能、優點、應用與使用情境，協助研究者選擇模擬器。",
+   "relation": "提供 T601 選擇 MuJoCo 作為第二引擎的背景；本專案選 PyBullet 的理由（開源、DIRECT 離屏渲染、URDF）在 {T002} 已說明。",
+   "evidence": [],
+   "basis": "OpenAlex 摘要（未入庫）"
+  },
+  {
+   "key": "korber2021comparing",
+   "cat": "B",
+   "arxiv": "2103.04616",
+   "expect": {
+    "title": "Comparing Popular Simulation Environments in the Scope of Robotics and Reinforcement Learning",
+    "author": "Körber",
+    "year": 2021
+   },
+   "contrib": "以工業應用情境為基準，在不同硬體上比較 4 個機器人與 RL 模擬環境的執行效能，發現單核效能最關鍵，多核可平行跑多個模擬。",
+   "relation": "與本專案「每個模擬 1 核、多行程平行」的做法一致（{T207a} 4 行程）；T602 預算縮放的核·時換算可沿用此設定。",
+   "evidence": [
+    {
+     "quote": "We show that the chosen simulation environments benefit the most from single core performance",
+     "data": "單核效能最關鍵"
+    }
+   ]
+  },
+  {
+   "key": "audonnet2022systematic",
+   "cat": "B",
+   "doi": "10.23919/ICCAS55662.2022.10003832",
+   "arxiv": "2204.06433",
+   "expect": {
+    "title": "A Systematic Comparison of Simulation Software for Robotic Arm Manipulation using ROS2",
+    "author": "Audonnet",
+    "year": 2022,
+    "arxiv_year": 2022
+   },
+   "contrib": "以相同參數、任務與情境比較 ROS 2 相容的模擬軟體在機械手臂操作上的長時間運作、任務成功、重複性與資源用量。",
+   "relation": "此文在手臂取放與堆疊上發現沒有整體最佳者，PyBullet 資源用量低；本專案選 PyBullet 符合資源考量，但穩定性面向需 T601 以第二引擎檢查。",
+   "evidence": [
+    {
+     "quote": "We find that there is no best simulation software overall, but two simulation packages (Ignition and Webots) have higher stability than other while, in terms of resources usage, PyBullet and Coppeliasim consume less than their competitors",
+     "data": "無整體最佳；Ignition、Webots 較穩定，PyBullet、CoppeliaSim 資源用量較低"
+    }
+   ]
+  },
+  {
+   "key": "kaup2024review",
+   "cat": "B",
+   "arxiv": "2407.08590",
+   "expect": {
+    "title": "A Review of Nine Physics Engines for Reinforcement Learning Research",
+    "author": "Kaup",
+    "year": 2024
+   },
+   "contrib": "依熱門度、功能、品質、易用性與 RL 能力評比 9 個物理引擎／框架，認為 MuJoCo 因效能與彈性領先，並強調 RL 研究的透明度與可重現性。",
+   "relation": "支持 T601 以 MuJoCo 作為跨引擎對照；此文對可重現性的呼籲與本專案的逐位元重現規範（{T401}）一致。",
+   "evidence": [
+    {
+     "quote": "Key findings indicate MuJoCo as the leading framework due to its performance and flexibility, despite usability challenges",
+     "data": "MuJoCo 因效能與彈性領先，但有易用性挑戰"
+    }
+   ]
+  },
+  {
+   "key": "acosta2022validating",
+   "cat": "B",
+   "doi": "10.1109/LRA.2022.3174367",
+   "arxiv": "2110.00541",
+   "expect": {
+    "title": "Validating Robotics Simulators on Real-World Impacts",
+    "author": "Acosta",
+    "year": 2022,
+    "arxiv_year": 2021
+   },
+   "contrib": "以實驗資料辨識 Drake、MuJoCo、Bullet 的接觸參數並比較其重現實際衝擊軌跡的能力：方塊拋擲時非彈性衝擊重現良好、彈性衝擊不行；Cassie 落地的整體運動可重現。",
+   "relation": "少數同時比較 Bullet 與 MuJoCo 且對照實機的研究；本專案的接觸情境以準靜態夾持與滑入為主，與此文的高速衝擊互補，T601b 可沿用其參數辨識流程。",
+   "evidence": [
+    {
+     "quote": "For the simple example of a cube tossed onto a table, simulators capture inelastic impacts well while failing to capture elastic impacts",
+     "data": "方塊拋擲：非彈性衝擊可重現、彈性衝擊不行"
+    }
+   ]
+  },
+  {
+   "key": "fazeli2017empirical",
+   "cat": "B",
+   "doi": "10.1109/ICRA.2017.7989389",
+   "expect": {
+    "title": "Empirical evaluation of common contact models for planar impact",
+    "author": "Fazeli",
+    "year": 2017
+   },
+   "contrib": "以動作捕捉的實際平面衝擊評估 6 種常用剛體衝擊模型的預測能力，討論幾何與初始條件不確定性，並指出分岔使預測在狀態空間中聚成數區。",
+   "relation": "說明即使參數調好，接觸結果仍對初始條件敏感；本專案以同種子逐位元重現避開這種敏感度，但跨引擎（T601b）或實機（T609）比較時須以分布而非單一軌跡比較。",
+   "evidence": [],
+   "basis": "OpenAlex 摘要（未入庫）"
+  },
+  {
+   "key": "kolbert2017experimental",
+   "cat": "B",
+   "doi": "10.1007/978-3-319-50115-4_55",
+   "arxiv": "1702.07252",
+   "expect": {
+    "title": "Experimental Validation of Contact Dynamics for In-Hand Manipulation",
+    "author": "Kolbert",
+    "year": 2017,
+    "arxiv_year": 2017
+   },
+   "contrib": "以數千次受控實驗（250 Hz 量測運動與接觸力）評估接觸模型對手內滑動、樞轉、滾動的預測：庫倫摩擦＋最大能量原理只能一階推理，主要限制為多個硬接觸的力解不唯一、接觸柔度與製造缺陷。",
+   "relation": "「多個硬接觸的力解不唯一」與本專案 {F003} 指墊上多個接觸點（含反向舊點）的情況相關：力分配不唯一時，求解器的快取與暖啟動會決定結果。",
+   "evidence": [
+    {
+     "quote": "The evaluation is done through thousands of controlled experiments designed to capture the motion of object and gripper, and all contact forces and torques at 250Hz",
+     "data": "數千次受控試驗、250 Hz 量測運動與接觸力"
+    },
+    {
+     "quote": "We attribute the major limitations to 1) the non-uniqueness of force resolution inherent to grasps with multiple hard contacts of complex geometries",
+     "data": "多個硬接觸的力解不唯一是主要限制之一"
+    }
+   ]
+  },
+  {
+   "key": "yu2016more",
+   "cat": "B",
+   "doi": "10.1109/IROS.2016.7758091",
+   "arxiv": "1604.04038",
+   "expect": {
+    "title": "More than a million ways to be pushed. A high-fidelity experimental dataset of planar pushing",
+    "author": "Yu",
+    "year": 2016,
+    "arxiv_year": 2016
+   },
+   "contrib": "提供高保真度平面推動資料集（推動條件 6 個維度：材質、形狀、接觸位置、方向、速度、加速度），量化摩擦的變異並評估推動模型的常見假設。",
+   "relation": "真實摩擦有變異，本專案 {T207b} 以摩擦擾動檢驗穩健度；此資料集可作為 T609 實機驗證時摩擦參數範圍的參考。",
+   "evidence": [
+    {
+     "quote": "We vary the push interaction in 6 dimensions: surface material, shape of the pushed object, contact position, pushing direction, pushing speed, and pushing acceleration",
+     "data": "推動條件 6 個維度"
+    }
+   ]
+  },
+  {
+   "key": "collins2019quantifying",
+   "cat": "B",
+   "doi": "10.1109/ICRA.2019.8793591",
+   "arxiv": "1811.01484",
+   "expect": {
+    "title": "Quantifying the Reality Gap in Robotic Manipulation Tasks",
+    "author": "Collins",
+    "year": 2019,
+    "arxiv_year": 2018
+   },
+   "contrib": "以 Kinova 手臂與動作捕捉建立實機真值，量化多個模擬器在伸取與互動任務的準確度，指出各模擬器的強弱與顯著差異處。",
+   "relation": "T609 實機驗證協定的直接參照（同為手臂、同以動作捕捉為真值）；本專案模擬內的 FK 與逆動力學一致性（{T002}）不代表與實機一致。",
+   "evidence": [
+    {
+     "quote": "We show the relative strengths and weaknesses of numerous contemporary simulators, highlighting areas of significant discrepancy",
+     "data": "各模擬器有顯著差異之處"
+    }
+   ]
+  },
+  {
+   "key": "choi2021use",
+   "cat": "B",
+   "doi": "10.1073/pnas.1907856118",
+   "expect": {
+    "title": "On the use of simulation in robotics: Opportunities, challenges, and suggestions for moving forward",
+    "author": "Choi",
+    "year": 2021
+   },
+   "contrib": "NSF/DoD/NIST 研討會觀點：經充分驗證的模擬可作為機器人的虛擬試驗場，討論機器人動力學、虛擬世界、感測、人機互動與通訊模擬的障礙與建議。",
+   "relation": "此文強調模擬必須「經過驗證」；本專案以解析模型與跨實作比對驗證（{T002}、{T005}），仍缺實機驗證（T609）。",
+   "evidence": [],
+   "basis": "OpenAlex 摘要（未入庫）"
+  },
+  {
+   "key": "kadian2020sim2real",
+   "cat": "B",
+   "doi": "10.1109/LRA.2020.3013848",
+   "arxiv": "1912.06321",
+   "expect": {
+    "title": "Sim2Real Predictivity: Does Evaluation in Simulation Predict Real-World Performance?",
+    "author": "Kadian",
+    "year": 2020,
+    "arxiv_year": 2019
+   },
+   "contrib": "提出以 Sim-vs-Real 相關係數（SRCC）衡量模擬器的預測力；Habitat 導航挑戰的 SRCC 只有 0.18，主因是代理利用碰撞動力學沿牆滑行等模擬器缺陷，調整模擬參數後升到 0.844。",
+   "relation": "是本次檢索中直接報告「學習代理利用模擬器碰撞假象」的研究；本專案 {F003}／{F005} 的假象出現在腳本工作站流程、由 QA 重建回合發現，RL 策略是否利用類似假象未系統檢查，P2 的傳統 vs RL 比較須說明兩者共享同一模擬器。",
+   "evidence": [
+    {
+     "quote": "We find that SRCC for Habitat as used for the CVPR19 challenge is low (0.18 for the success metric)",
+     "data": "挑戰設定的成功率 SRCC 0.18"
+    },
+    {
+     "quote": "This gap is largely due to AI agents learning to exploit simulator imperfections, abusing collision dynamics to 'slide' along walls",
+     "data": "代理利用碰撞動力學沿牆滑行"
+    },
+    {
+     "quote": "improving $SRCC_{Succ}$ from 0.18 to 0.844",
+     "data": "調整模擬參數後 SRCC 0.18 → 0.844"
+    }
+   ]
+  },
+  {
+   "key": "li2024evaluating",
+   "cat": "B",
+   "arxiv": "2405.05941",
+   "expect": {
+    "title": "Evaluating Real-World Robot Manipulation Policies in Simulation",
+    "author": "Li",
+    "year": 2024
+   },
+   "contrib": "SIMPLER：不建完整數位分身，只緩解控制與視覺落差，建立常見實機設定的模擬評估環境；配對的模擬–實機評估顯示策略表現強相關。",
+   "relation": "提供「模擬評估能否代表實機」的量化方法（配對評估＋相關）；T609 可用同樣的配對設計檢驗本專案模擬結論的可轉移性。",
+   "evidence": [
+    {
+     "quote": "Through paired sim-and-real evaluations of manipulation policies, we demonstrate strong correlation between policy performance in SIMPLER environments and in the real world",
+     "data": "配對評估：模擬與實機的策略表現強相關"
+    }
+   ]
+  },
+  {
+   "key": "lehman2020surprising",
+   "cat": "C",
+   "doi": "10.1162/artl_a_00319",
+   "arxiv": "1803.03453",
+   "expect": {
+    "title": "The Surprising Creativity of Digital Evolution: A Collection of Anecdotes from the Evolutionary Computation and Artificial Life Research Communities",
+    "author": "Lehman",
+    "year": 2020,
+    "arxiv_year": 2018
+   },
+   "contrib": "群眾撰寫、經事實查核的數位演化軼事集：演化出的演算法與個體常規避設計者意圖、暴露程式中未察覺的錯誤，這些事件過去多以口耳相傳而未發表。",
+   "relation": "「最佳化程序會找出模擬器漏洞」的系統性紀錄；本專案的 {F003}、{F005} 不是由最佳化找到，而是由 QA 重建回合發現，說明假象也會在非學習的腳本流程中出現。",
+   "evidence": [
+    {
+     "quote": "many researchers in the field of digital evolution have observed their evolving algorithms and organisms subverting their intentions, exposing unrecognized bugs in their code",
+     "data": "演化出的個體暴露程式中未察覺的錯誤"
+    }
+   ]
+  },
+  {
+   "key": "amodei2016concrete",
+   "cat": "C",
+   "arxiv": "1606.06565",
+   "expect": {
+    "title": "Concrete Problems in AI Safety",
+    "author": "Amodei",
+    "year": 2016
+   },
+   "contrib": "把機器學習系統的事故風險整理為 5 個實務研究問題：避免副作用、避免獎勵駭客、可擴展監督、安全探索與分布偏移。",
+   "relation": "獎勵駭客與分布偏移是本專案 RL 結論的兩個風險來源：{T204} 的分段獎勵設計與 {T303} 的動態失配掃描分別對應。",
+   "evidence": [
+    {
+     "quote": "We present a list of five practical research problems related to accident risk",
+     "data": "5 個事故風險研究問題"
+    }
+   ]
+  },
+  {
+   "key": "afzal2021simulation",
+   "cat": "C",
+   "doi": "10.1109/ICST49551.2021.00036",
+   "expect": {
+    "title": "Simulation for Robotics Test Automation: Developer Perspectives",
+    "author": "Afzal",
+    "year": 2021
+   },
+   "contrib": "調查 82 位機器人開發者如何在測試中使用模擬：84 % 以模擬測試，歸納 10 項阻礙，包括模擬與現實落差、缺乏可重現性與資源成本。",
+   "relation": "開發者回報的「缺乏可重現性」在本專案以同種子逐位元重現與旗標保留舊行為處理（{F003}–{F007} 各修正皆以旗標重現舊報告）；「模擬與現實落差」則留給 T609。",
+   "evidence": [],
+   "basis": "OpenAlex 摘要（未入庫）"
+  },
+  {
+   "key": "skalse2022defining",
+   "cat": "C",
+   "doi": "10.52202/068431-0687",
+   "arxiv": "2209.13085",
+   "expect": {
+    "title": "Defining and Characterizing Reward Hacking",
+    "author": "Skalse",
+    "year": 2022,
+    "arxiv_year": 2022
+   },
+   "contrib": "首次形式化定義獎勵駭客（優化代理獎勵反而降低真實獎勵），證明對所有隨機策略而言，兩個獎勵函數只有在其一為常數時才不可駭，並給出確定性策略下的條件。",
+   "relation": "說明以分段塑形獎勵訓練的策略（{T204}）在理論上無法保證與任務目標一致，因此本專案以任務層的成功判據（放置精度、夾爪張開、無接觸）評估而非以回合獎勵評估。",
+   "evidence": [
+    {
+     "quote": "for the set of all stochastic policies, two reward functions can only be unhackable if one of them is constant",
+     "data": "所有隨機策略下，只有常數獎勵才不可駭"
+    }
+   ]
+  },
+  {
+   "key": "pan2022effects",
+   "cat": "C",
+   "arxiv": "2201.03544",
+   "expect": {
+    "title": "The Effects of Reward Misspecification: Mapping and Mitigating Misaligned Models",
+    "author": "Pan",
+    "year": 2022
+   },
+   "contrib": "在 4 個獎勵設定錯誤的 RL 環境系統性研究獎勵駭客：能力越強的代理越常利用設定錯誤，並在能力門檻出現行為的相變；提出異常策略偵測作為監控。",
+   "relation": "本專案的 RL 預算縮放（T602）會提高代理能力，此文預期可能出現「代理獎勵上升、任務指標下降」的相變，T602 須同時報告任務層指標。",
+   "evidence": [
+    {
+     "quote": "More capable agents often exploit reward misspecifications, achieving higher proxy reward and lower true reward than less capable agents",
+     "data": "能力越強越會利用獎勵設定錯誤"
+    }
+   ]
+  },
+  {
+   "key": "henderson2018deep",
+   "cat": "D",
+   "doi": "10.1609/aaai.v32i1.11694",
+   "arxiv": "1709.06560",
+   "expect": {
+    "title": "Deep Reinforcement Learning That Matters",
+    "author": "Henderson",
+    "year": 2018,
+    "arxiv_year": 2017
+   },
+   "contrib": "檢討深度 RL 的可重現性：標準環境的非決定性加上方法內在變異使結果難以解讀，展示與常見基準比較時指標的變異，並提出報告準則。",
+   "relation": "本專案 RL 結論以 ≥ 3 個種子、固定 200 個測試情境與區間估計報告（{T205}、{T207a}），對應此文的準則；{T401} 進一步發現函式庫版本也是非決定性來源。",
+   "evidence": [
+    {
+     "quote": "non-determinism in standard benchmark environments, combined with variance intrinsic to the methods, can make reported results tough to interpret",
+     "data": "環境非決定性加上方法變異使結果難以解讀"
+    }
+   ]
+  },
+  {
+   "key": "islam2017reproducibility",
+   "cat": "D",
+   "arxiv": "1708.04133",
+   "expect": {
+    "title": "Reproducibility of Benchmarked Deep Reinforcement Learning Tasks for Continuous Control",
+    "author": "Islam",
+    "year": 2017
+   },
+   "contrib": "研究連續控制策略梯度方法的超參數重要性、演算法變異與已發表結果的可重現性，提出與基準比較時的報告準則。",
+   "relation": "此文強調以一致的基準與超參數報告比較；本專案 {T207c} 把失敗的訓練組態也計入成本（RL 合計 24.5 核·時），讓比較不只看最佳設定；超參數未做系統掃描，列為 T602 的限制。",
+   "evidence": []
+  },
+  {
+   "key": "colas2018how",
+   "cat": "D",
+   "arxiv": "1806.08295",
+   "expect": {
+    "title": "How Many Random Seeds? Statistical Power Analysis in Deep Reinforcement Learning Experiments",
+    "author": "Colas",
+    "year": 2018
+   },
+   "contrib": "教學論文：說明隨機種子數與統計錯誤機率的關係，給出 t 檢定與 bootstrap 信賴區間所需的種子數，並討論違反檢定假設時的影響。",
+   "relation": "本專案 RL 結論的 3 個種子（{T205} 以 t₂ 區間報告）只能偵測大效應；T602 若要比較預算點之間的小差異，需依此文估計所需種子數。",
+   "evidence": [
+    {
+     "quote": "we explain how the number of random seeds relates to the probabilities of statistical errors",
+     "data": "說明種子數與統計錯誤機率的關係"
+    }
+   ]
+  },
+  {
+   "key": "colas2019hitchhiker",
+   "cat": "D",
+   "arxiv": "1904.06979",
+   "expect": {
+    "title": "A Hitchhiker's Guide to Statistical Comparisons of Reinforcement Learning Algorithms",
+    "author": "Colas",
+    "year": 2019
+   },
+   "contrib": "比較各統計檢定在不同種子數與效應量下的偽陽性率與檢定力，並檢查違反常態、同分布、等變異假設時的穩健度，給出 RL 比較的準則與程式。",
+   "relation": "本專案以 Welch t 檢定比較種子間平均（{T205}），此文顯示其在小樣本、變異不等時的偽陽性率表現，可作為 T709 統計單元的教材依據。",
+   "evidence": [
+    {
+     "quote": "we review the relevant statistical tests and compare them empirically in terms of false positive rate and statistical power as a function of the sample size (number of seeds) and effect size",
+     "data": "以種子數與效應量比較各檢定的偽陽性率與檢定力"
+    }
+   ]
+  },
+  {
+   "key": "jordan2020evaluating",
+   "cat": "D",
+   "url": "https://proceedings.mlr.press/v119/jordan20a.html",
+   "arxiv": "2006.16958",
+   "expect": {
+    "title": "Evaluating the Performance of Reinforcement Learning Algorithms",
+    "author": "Jordan",
+    "year": 2020,
+    "arxiv_year": 2020
+   },
+   "contrib": "主張 RL 結果不一致源於有缺陷的評估指標，提出能在單一環境與跨環境彙總下產生可靠量測的評估方法。",
+   "relation": "本專案以固定 200 個測試情境評估所有方法（{T207a}），屬「固定評估集」的做法；跨任務彙總（reach／pick／place／randplace）目前只列表未彙總，P2 可參考此文。",
+   "evidence": []
+  },
+  {
+   "key": "chan2019measuring",
+   "cat": "D",
+   "arxiv": "1912.05663",
+   "expect": {
+    "title": "Measuring the Reliability of Reinforcement Learning Algorithms",
+    "author": "Chan",
+    "year": 2019
+   },
+   "contrib": "提出量測 RL 可靠度的指標（訓練中與訓練後的變異與風險）與配套統計檢驗，並開源指標函式庫。",
+   "relation": "本專案多報成功率與平均，風險面向（最差情境、分位數）只在 {T207b} 擾動掃描部分呈現；P2 可補充此文的風險指標。",
+   "evidence": []
+  },
+  {
+   "key": "agarwal2021deep",
+   "cat": "D",
+   "arxiv": "2108.13264",
+   "expect": {
+    "title": "Deep Reinforcement Learning at the Edge of the Statistical Precipice",
+    "author": "Agarwal",
+    "year": 2021
+   },
+   "contrib": "指出少量訓練回合下只比較點估計會誤導：Atari 100k 案例中點估計與完整統計分析的結論明顯不同，主張報告區間估計、表現剖面與四分位平均（IQM）。",
+   "relation": "本專案成功率以 Wilson 區間、種子間以 t 區間報告（{T205}），對應此文的區間估計主張；IQM 與表現剖面尚未使用，可列入 T709 教材。",
+   "evidence": [
+    {
+     "quote": "we find substantial discrepancies between conclusions drawn from point estimates alone versus a more thorough statistical analysis",
+     "data": "只看點估計與完整統計分析的結論明顯不同"
+    }
+   ]
+  },
+  {
+   "key": "patterson2024empirical",
+   "cat": "D",
+   "url": "https://jmlr.org/papers/v25/23-0183.html",
+   "arxiv": "2304.01315",
+   "expect": {
+    "title": "Empirical Design in Reinforcement Learning",
+    "author": "Patterson",
+    "year": 2024,
+    "arxiv_year": 2023
+   },
+   "contrib": "RL 實驗設計的完整指引：效能量測的統計假設、表現變異與穩定度、假設檢定、多代理比較、基準建構、超參數與實驗者偏誤，並列出文獻常見錯誤。",
+   "relation": "是 T709「實驗設計與統計推論」單元與 P2 方法段的主要參考；本專案 {T303} 以 Bonferroni 校正 35 個條件，屬此文討論的多重比較處理。",
+   "evidence": []
+  },
+  {
+   "key": "nagarajan2018deterministic",
+   "cat": "D",
+   "arxiv": "1809.05676",
+   "expect": {
+    "title": "Deterministic Implementations for Reproducibility in Deep Reinforcement Learning",
+    "author": "Nagarajan",
+    "year": 2018
+   },
+   "contrib": "為深度 Q 學習建立完全決定性的實作，再逐一放開各非決定性來源，量測每個來源對表現變異的影響，發現單一來源即可顯著影響表現。",
+   "relation": "本專案要求同種子逐位元重現；{T401} 發現 numpy 2.4.6 與 2.5.3 之間 13/400 個 RL 回合成敗翻轉，屬此文「單一非決定性來源」的一個新實例（函式庫版本）。",
+   "evidence": [
+    {
+     "quote": "We find that individual sources of nondeterminism can substantially impact the performance of agent",
+     "data": "單一非決定性來源即可顯著影響表現"
+    }
+   ]
+  },
+  {
+   "key": "pineau2021improving",
+   "cat": "D",
+   "url": "https://jmlr.org/papers/v22/20-303.html",
+   "arxiv": "2003.12206",
+   "expect": {
+    "title": "Improving Reproducibility in Machine Learning Research (A Report from the NeurIPS 2019 Reproducibility Program)",
+    "author": "Pineau",
+    "year": 2021,
+    "arxiv_year": 2020
+   },
+   "contrib": "報告 NeurIPS 2019 可重現性計畫的三個組成（程式碼繳交政策、社群重現挑戰、可重現性檢核表）與其部署經驗。",
+   "relation": "本專案每份報告附可重現指令、JSON 與種子（{T403} 手冊彙整），對應此文的檢核表項目；論文 P1–P3 投稿時可直接對照此檢核表。",
+   "evidence": [
+    {
+     "quote": "The program contained three components: a code submission policy, a community-wide reproducibility challenge, and the inclusion of the Machine Learning Reproducibility checklist as part of the paper submission process",
+     "data": "三個組成：程式碼繳交、重現挑戰、檢核表"
+    }
+   ]
+  },
+  {
+   "key": "gundersen2018state",
+   "cat": "D",
+   "doi": "10.1609/aaai.v32i1.11503",
+   "expect": {
+    "title": "State of the Art: Reproducibility in Artificial Intelligence",
+    "author": "Gundersen",
+    "year": 2018
+   },
+   "contrib": "以 6 個可重現性指標調查 IJCAI 與 AAAI 的 400 篇論文：沒有論文記錄全部變數，各因子只記錄 20–30 % 的變數，部分指標隨時間改善。",
+   "relation": "本專案的報告格式（目的、參數、可重現指令、結果 JSON）與 {T404} 的數值溯源檢查，針對的正是此文指出的「記錄不足」。",
+   "evidence": [],
+   "basis": "OpenAlex 摘要（未入庫）"
+  },
+  {
+   "key": "bouthillier2021accounting",
+   "cat": "D",
+   "arxiv": "2103.03098",
+   "expect": {
+    "title": "Accounting for Variance in Machine Learning Benchmarks",
+    "author": "Bouthillier",
+    "year": 2021
+   },
+   "contrib": "建模整個基準比較流程，顯示資料抽樣、參數初始化與超參數選擇的變異顯著影響結果；把更多變異來源納入不完美估計量，能以少 51 倍的算力逼近理想估計。",
+   "relation": "本專案 RL 的變異只來自訓練種子與評估情境，超參數固定；此文建議把超參數也當作隨機來源，T602 的預算縮放可據此設計。",
+   "evidence": [
+    {
+     "quote": "adding more sources of variation to an imperfect estimator approaches better the ideal estimator at a 51 times reduction in compute cost",
+     "data": "納入更多變異來源可以少 51 倍算力逼近理想估計"
+    }
+   ]
+  },
+  {
+   "key": "wilson1927probable",
+   "cat": "D",
+   "doi": "10.1080/01621459.1927.10502953",
+   "expect": {
+    "title": "Probable Inference, the Law of Succession, and Statistical Inference",
+    "author": "Wilson",
+    "year": 1927
+   },
+   "contrib": "提出二項比例的 Wilson score 信賴區間（由常態近似反解比例，而非以樣本比例代入標準誤）。",
+   "relation": "本專案所有成功率的區間（{T205}、{T207a}、{T208b}）用 Wilson score 區間（`sixaxis/stats.py`）；成功率接近 0 或 1 時仍有合理寬度。",
+   "evidence": [],
+   "basis": "書目庫只有書目資料、無摘要；依 Brown 等 2001 的摘要與 `sixaxis/stats.py` 實作的公式撰寫"
+  },
+  {
+   "key": "brown2001interval",
+   "cat": "D",
+   "doi": "10.1214/ss/1009213286",
+   "expect": {
+    "title": "Interval Estimation for a Binomial Proportion",
+    "author": "Brown",
+    "year": 2001
+   },
+   "contrib": "指出標準 Wald 區間的覆蓋率行為混亂且比一般認為的更持久，比較多種替代區間後建議小樣本用 Wilson 或 Jeffreys 區間、大樣本用 Agresti–Coull 區間。",
+   "relation": "本專案選用 Wilson 區間的依據（{T205} 統計方法段即引用此文）；本專案多數成功率接近 1，正是 Wald 區間覆蓋率失準的範圍。",
+   "evidence": [],
+   "basis": "OpenAlex 摘要（未入庫）"
+  },
+  {
+   "key": "mcnemar1947note",
+   "cat": "D",
+   "doi": "10.1007/BF02295996",
+   "expect": {
+    "title": "Note on the sampling error of the difference between correlated proportions or percentages",
+    "author": "McNemar",
+    "year": 1947
+   },
+   "contrib": "提出判斷相關（配對）比例差異顯著性的公式，並指出其中一式的卡方等價形式（McNemar 檢定）。",
+   "relation": "{T207a} 以精確 McNemar 檢定比較同一組情境上傳統與 RL 的成敗（只用不一致對），即此文的配對比例檢定。",
+   "evidence": [],
+   "basis": "OpenAlex 摘要（未入庫；兩句）"
+  },
+  {
+   "key": "dietterich1998approximate",
+   "cat": "D",
+   "doi": "10.1162/089976698300017197",
+   "expect": {
+    "title": "Approximate Statistical Tests for Comparing Supervised Classification Learning Algorithms",
+    "author": "Dietterich",
+    "year": 1998
+   },
+   "contrib": "比較 5 種判斷學習演算法優劣的近似檢定的型一錯誤與檢定力：兩比例差檢定與隨機切分配對 t 檢定不應使用；演算法只能跑一次時 McNemar 是唯一型一錯誤可接受的檢定。",
+   "relation": "支持 {T207a} 在固定測試情境上用 McNemar 而非兩比例檢定比較傳統與 RL；RL 每個訓練種子只評估一次，正是此文「只能執行一次」的情境。",
+   "evidence": [],
+   "basis": "OpenAlex 摘要（未入庫）"
+  },
+  {
+   "key": "demsar2006statistical",
+   "cat": "D",
+   "url": "https://jmlr.org/papers/v7/demsar06a.html",
+   "expect": {
+    "title": "Statistical Comparisons of Classifiers over Multiple Data Sets",
+    "author": "Demšar",
+    "year": 2006
+   },
+   "contrib": "檢視多演算法、多資料集比較的統計檢定，建議兩演算法用 Wilcoxon 符號秩檢定、多演算法用 Friedman 檢定與事後檢定，並提出臨界差（CD）圖。",
+   "relation": "{T207a} 對週期時間同時報告配對 t 與 Wilcoxon，對應此文的建議；P2 若彙總多個任務比較多種方法，可用 Friedman＋CD 圖。",
+   "evidence": [],
+   "basis": "OpenAlex 摘要（未入庫）"
+  },
+  {
+   "key": "benjamini1995controlling",
+   "cat": "D",
+   "doi": "10.1111/j.2517-6161.1995.tb02031.x",
+   "expect": {
+    "title": "Controlling the False Discovery Rate: A Practical and Powerful Approach to Multiple Testing",
+    "author": "Benjamini",
+    "year": 1995
+   },
+   "contrib": "提出控制偽發現率（FDR，錯誤拒絕假設的期望比例）的逐步程序：所有假設為真時等同 FWER，其餘情況較寬鬆，檢定力明顯提高。",
+   "relation": "{T303} 以 Bonferroni（控制 FWER）校正 35 個條件後無任何條件顯著；T604 的多重比較若改控制 FDR 可提高檢定力，但兩種結論的意義不同須分開陳述。",
+   "evidence": [],
+   "basis": "OpenAlex 摘要（未入庫）"
+  },
+  {
+   "key": "kapoor2023leakage",
+   "cat": "D",
+   "doi": "10.1016/j.patter.2023.100804",
+   "expect": {
+    "title": "Leakage and the reproducibility crisis in machine-learning-based science",
+    "author": "Kapoor",
+    "year": 2023
+   },
+   "contrib": "調查採用 ML 的 17 個領域、294 篇論文的資料洩漏，提出 8 類洩漏分類與模型資訊表；修正錯誤後，內戰預測的複雜模型不再顯著優於邏輯迴歸。",
+   "relation": "本專案失敗偵測門檻以校正種子 0–99 設定、在測試種子 1000–1199 評估（{T208b}），屬此文防止洩漏的做法；T605 學習式偵測器與 T703 課程須沿用同一切分。",
+   "evidence": [],
+   "basis": "OpenAlex 摘要（未入庫）"
+  },
+  {
+   "key": "dasari2022rb2",
+   "cat": "D",
+   "arxiv": "2203.08098",
+   "expect": {
+    "title": "RB2: Robotic Manipulation Benchmarking with a Twist",
+    "author": "Dasari",
+    "year": 2022
+   },
+   "contrib": "提出以最先進實作＋任務協定構成的操作基準 RB2，並以跨實驗室資料彙整出全域排名；兩個實驗室的結果顯示開環行為複製等簡單基準勝過較複雜模型。",
+   "relation": "說明不同設定下排名會變動；本專案的傳統 vs RL 排名（{T207a}）只在單一模擬工作站上成立，P2 須避免把排名一般化到其他設定。",
+   "evidence": [
+    {
+     "quote": "extremely simple baselines like open-loop behavior cloning, outperform more complicated models (e.g. closed loop, RNN, Offline-RL, etc.) that are preferred by the field",
+     "data": "開環行為複製等簡單基準勝過較複雜模型"
+    }
+   ]
+  },
+  {
+   "key": "chen2021evaluating",
+   "cat": "E",
+   "arxiv": "2107.03374",
+   "expect": {
+    "title": "Evaluating Large Language Models Trained on Code",
+    "author": "Chen",
+    "year": 2021
+   },
+   "contrib": "提出 Codex 與以功能正確性衡量程式合成的 HumanEval：Codex 解 28.8 %（GPT-3 為 0 %），每題取樣 100 次可解 70.2 %，並討論長鏈運算與變數綁定的限制。",
+   "relation": "以單元測試判定功能正確是程式代理評估的基礎；本專案以 pytest 全過為推送條件，但 QA 規則另要求測試檢驗「宣稱的性質」而非只檢查能執行（{T404} 溯源檢查即為一例）。",
+   "evidence": [
+    {
+     "quote": "our model solves 28.8% of the problems, while GPT-3 solves 0% and GPT-J solves 11.4%",
+     "data": "HumanEval：Codex 28.8 %、GPT-3 0 %"
+    },
+    {
+     "quote": "we solve 70.2% of our problems with 100 samples per problem",
+     "data": "每題取樣 100 次可解 70.2 %"
+    }
+   ]
+  },
+  {
+   "key": "jimenez2023swebench",
+   "cat": "E",
+   "arxiv": "2310.06770",
+   "expect": {
+    "title": "SWE-bench: Can Language Models Resolve Real-World GitHub Issues?",
+    "author": "Jimenez",
+    "year": 2023
+   },
+   "contrib": "提出 SWE-bench：取自 12 個 Python 專案真實 GitHub issue 的 2,294 題，模型須在整個程式庫中修改程式碼解決問題；當時最佳模型只解 1.96 %。",
+   "relation": "代表「單一 issue 級」的代理評估；本專案由排程代理跨多次 session 連續開發（每次推進一項並全套測試），任務粒度與時間尺度遠大於 SWE-bench 的單題修補，是論文 P3 的定位差異。",
+   "evidence": [
+    {
+     "quote": "an evaluation framework consisting of $2,294$ software engineering problems drawn from real GitHub issues and corresponding pull requests across $12$ popular Python repositories",
+     "data": "12 個專案、2,294 題"
+    },
+    {
+     "quote": "The best-performing model, Claude 2, is able to solve a mere $1.96$% of the issues",
+     "data": "最佳模型只解 1.96 %"
+    }
+   ]
+  },
+  {
+   "key": "yang2024sweagent",
+   "cat": "E",
+   "doi": "10.52202/079017-1601",
+   "arxiv": "2405.15793",
+   "expect": {
+    "title": "SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering",
+    "author": "Yang",
+    "year": 2024,
+    "arxiv_year": 2024
+   },
+   "contrib": "提出 SWE-agent 與專為語言模型代理設計的代理–電腦介面（ACI），顯著提升建立／編輯檔案、瀏覽程式庫與執行測試的能力，SWE-bench pass@1 達 12.5 %。",
+   "relation": "此文顯示介面設計影響代理表現；本專案的 CLAUDE.md（模組地圖、旗標慣例、報告流程）扮演類似「專案層 ACI」的角色，P3 可分析其演進。",
+   "evidence": [
+    {
+     "quote": "achieving state-of-the-art performance on both with a pass@1 rate of 12.5% and 87.7%, respectively",
+     "data": "SWE-bench pass@1 12.5 %、HumanEvalFix 87.7 %"
+    }
+   ]
+  },
+  {
+   "key": "wang2024openhands",
+   "cat": "E",
+   "arxiv": "2407.16741",
+   "expect": {
+    "title": "OpenHands: An Open Platform for AI Software Developers as Generalist Agents",
+    "author": "Wang",
+    "year": 2024
+   },
+   "contrib": "OpenHands：讓 AI 代理以寫程式、命令列與瀏覽網頁和世界互動的開源平台，含沙箱執行、多代理協調與評估基準整合，在 15 個任務上評估代理。",
+   "relation": "本專案在雲端沙箱容器中以排程執行開發，與此類平台的執行模型相同；差異在於本專案以 repo 內文件（ROADMAP、PROGRESS）跨 session 保存狀態。",
+   "evidence": [
+    {
+     "quote": "we perform an evaluation of agents over 15 challenging tasks",
+     "data": "在 15 個具挑戰性的任務上評估代理"
+    }
+   ]
+  },
+  {
+   "key": "xia2024agentless",
+   "cat": "E",
+   "arxiv": "2407.01489",
+   "expect": {
+    "title": "Agentless: Demystifying LLM-based Software Engineering Agents",
+    "author": "Xia",
+    "year": 2024
+   },
+   "contrib": "提出不讓模型自主決策的三階段流程 Agentless（定位、修復、修補驗證），在 SWE-bench Lite 以低成本達到當時開源代理中最高的 32.00 %，並指出部分題目的描述不足或誤導。",
+   "relation": "此文顯示固定流程可勝過自由代理；本專案的每次執行流程（選項 → 實作 → 測試 → 報告 → 推送）由 CLAUDE.md 固定，屬類似「流程約束代理」的設計。",
+   "evidence": [
+    {
+     "quote": "achieve both the highest performance (32.00%, 96 correct fixes) and low cost ($0.70)",
+     "data": "SWE-bench Lite 32.00 %（96 個修正）、每題 0.70 美元"
+    }
+   ]
+  },
+  {
+   "key": "liu2023your",
+   "cat": "E",
+   "doi": "10.52202/075280-0943",
+   "arxiv": "2305.01210",
+   "expect": {
+    "title": "Is Your Code Generated by ChatGPT Really Correct? Rigorous Evaluation of Large Language Models for Code Generation",
+    "author": "Liu",
+    "year": 2023,
+    "arxiv_year": 2023
+   },
+   "contrib": "EvalPlus 以 LLM 與變異式測試產生器把 HumanEval 測試擴充 80 倍，抓出大量先前未偵測的錯誤程式，pass@k 下降最多 19.3–28.9 %，且測試不足會造成排名錯誤。",
+   "relation": "直接支持本專案 QA 的審查重點「測試是否真的檢驗宣稱的性質」：{T404} 的數值溯源與負對照、{T501} 的數字 +1 負對照都屬「加強測試以抓出未偵測錯誤」。",
+   "evidence": [
+    {
+     "quote": "reducing the pass@k by up-to 19.3-28.9%",
+     "data": "pass@k 下降最多 19.3–28.9 %"
+    },
+    {
+     "quote": "We also surprisingly found that test insufficiency can lead to mis-ranking",
+     "data": "測試不足會造成排名錯誤"
+    }
+   ]
+  },
+  {
+   "key": "peng2023impact",
+   "cat": "E",
+   "arxiv": "2302.06590",
+   "expect": {
+    "title": "The Impact of AI on Developer Productivity: Evidence from GitHub Copilot",
+    "author": "Peng",
+    "year": 2023
+   },
+   "contrib": "受控實驗：有 GitHub Copilot 的開發者以 JavaScript 實作 HTTP 伺服器的完成速度比對照組快 55.8 %，且效果因人而異。",
+   "relation": "此類生產力研究的單位是單一短任務；本專案提供的是長時程、完全由代理執行的開發紀錄（{T207c} 統計了開發執行次數），可用的指標不同（P3）。",
+   "evidence": [
+    {
+     "quote": "The treatment group, with access to the AI pair programmer, completed the task 55.8% faster than the control group",
+     "data": "實驗組完成任務快 55.8 %"
+    }
+   ]
+  },
+  {
+   "key": "becker2025measuring",
+   "cat": "E",
+   "arxiv": "2507.09089",
+   "expect": {
+    "title": "Measuring the Impact of Early-2025 AI on Experienced Open-Source Developer Productivity",
+    "author": "Becker",
+    "year": 2025
+   },
+   "contrib": "隨機對照試驗：16 位有經驗的開源開發者在自己熟悉的成熟專案完成 246 個任務；允許使用 AI 工具反而使完成時間增加 19 %，與開發者自評（快 20 %）及專家預測相反。",
+   "relation": "提醒自評與實測可能相反；P3 對「AI 代理開發效率」的主張必須來自可量測紀錄（git 歷史、PROGRESS、測試數），不能用敘述性自評。",
+   "evidence": [
+    {
+     "quote": "16 developers with moderate AI experience complete 246 tasks in mature projects",
+     "data": "16 位開發者、246 個任務"
+    },
+    {
+     "quote": "we find that allowing AI actually increases completion time by 19%",
+     "data": "允許 AI 反而慢 19 %"
+    },
+    {
+     "quote": "developers estimate that allowing AI reduced completion time by 20%",
+     "data": "開發者事後自評快 20 %"
+    }
+   ]
+  },
+  {
+   "key": "kwa2025measuring",
+   "cat": "E",
+   "doi": "10.52202/085713-3086",
+   "arxiv": "2503.14499",
+   "expect": {
+    "title": "Measuring AI Ability to Complete Long Software Tasks",
+    "author": "Kwa",
+    "year": 2025,
+    "arxiv_year": 2025
+   },
+   "contrib": "提出「50 % 任務完成時間視野」指標：前沿模型約 50 分鐘，且自 2019 年起約每 7 個月倍增，主要來自可靠度、錯誤修正、推理與工具使用能力的提升。",
+   "relation": "本專案每次排程執行約為數十分鐘到數小時的工作量，並由 QA 執行檢查前次成果；P3 可把每個 ROADMAP 項目的實際耗時與此文的時間視野對照。",
+   "evidence": [
+    {
+     "quote": "current frontier AI models such as Claude 3.7 Sonnet have a 50% time horizon of around 50 minutes",
+     "data": "前沿模型 50 % 時間視野約 50 分鐘"
+    },
+    {
+     "quote": "frontier AI time horizon has been doubling approximately every seven months since 2019",
+     "data": "自 2019 年約每 7 個月倍增"
+    }
+   ]
+  },
+  {
+   "key": "pearce2022asleep",
+   "cat": "E",
+   "doi": "10.1109/SP46214.2022.9833571",
+   "arxiv": "2108.09293",
+   "expect": {
+    "title": "Asleep at the Keyboard? Assessing the Security of GitHub Copilot's Code Contributions",
+    "author": "Pearce",
+    "year": 2022,
+    "arxiv_year": 2021
+   },
+   "contrib": "以高風險 CWE 情境系統性測試 GitHub Copilot：89 個情境產生 1,689 個程式，約 40 % 含安全漏洞。",
+   "relation": "代理產生的程式需要獨立檢查；本專案以全套測試、ruff 與排程 QA 執行把關，但未做安全性審查（模擬專案的風險不同），P3 的限制段須說明。",
+   "evidence": [
+    {
+     "quote": "In total, we produce 89 different scenarios for Copilot to complete, producing 1,689 programs. Of these, we found approximately 40% to be vulnerable",
+     "data": "89 個情境、1,689 個程式，約 40 % 有漏洞"
+    }
+   ]
+  },
+  {
+   "key": "hou2024large",
+   "cat": "E",
+   "doi": "10.1145/3695988",
+   "arxiv": "2308.10620",
+   "expect": {
+    "title": "Large Language Models for Software Engineering: A Systematic Literature Review",
+    "author": "Hou",
+    "year": 2024,
+    "arxiv_year": 2023
+   },
+   "contrib": "系統性文獻回顧 2017 年 1 月至 2024 年 1 月的 395 篇 LLM 軟體工程研究，整理使用的模型、資料處理、最佳化與評估策略及成功的任務類別。",
+   "relation": "提供 P3 的文獻背景；此文涵蓋的多為單一軟體工程任務（生成、修補、測試），本專案則是整個研究型系統的長時程開發。",
+   "evidence": [
+    {
+     "quote": "We select and analyze 395 research papers from January 2017 to January 2024",
+     "data": "2017–2024 年 395 篇研究"
+    }
+   ]
+  },
+  {
+   "key": "lu2024ai",
+   "cat": "E",
+   "arxiv": "2408.06292",
+   "expect": {
+    "title": "The AI Scientist: Towards Fully Automated Open-Ended Scientific Discovery",
+    "author": "Lu",
+    "year": 2024
+   },
+   "contrib": "The AI Scientist：由前沿 LLM 產生研究構想、寫程式、執行實驗、作圖、撰寫完整論文並以自動審稿評估，每篇成本低於 15 美元。",
+   "relation": "與本專案同為「代理執行研究流程」，但本專案的方向由人（Dof）以 ROADMAP 設定、代理執行並由排程 QA 審查，研究問題不是代理自行產生。",
+   "evidence": [
+    {
+     "quote": "Each idea is implemented and developed into a full paper at a cost of less than $15 per paper",
+     "data": "每篇論文成本低於 15 美元"
+    }
+   ]
+  },
+  {
+   "key": "beel2025evaluating",
+   "cat": "E",
+   "doi": "10.1145/3769733.3769747",
+   "arxiv": "2502.14297",
+   "expect": {
+    "title": "Evaluating Sakana's AI Scientist: Bold Claims, Mixed Results, and a Promising Future?",
+    "author": "Beel",
+    "year": 2025,
+    "arxiv_year": 2025
+   },
+   "contrib": "獨立評估 AI Scientist：新穎性判斷常出錯，42 % 實驗因程式錯誤失敗，部分論文含幻覺數值，引用少且過時；但產出速度與成本前所未見。",
+   "relation": "「幻覺數值」正是本專案 {T404} 數值溯源檢查要防止的錯誤（645 個數值記號全部可溯源）；文獻項目的逐筆查核（{T501}）則對應此文指出的引用問題。",
+   "evidence": [
+    {
+     "quote": "42% of experiments failed due to coding errors, while others produced flawed or misleading results",
+     "data": "42 % 實驗因程式錯誤失敗"
+    },
+    {
+     "quote": "Some papers contained hallucinated numerical results",
+     "data": "部分論文含幻覺數值"
+    }
+   ]
+  },
+  {
+   "key": "boiko2023autonomous",
+   "cat": "E",
+   "doi": "10.1038/s41586-023-06792-0",
+   "expect": {
+    "title": "Autonomous chemical research with large language models",
+    "author": "Boiko",
+    "year": 2023
+   },
+   "contrib": "Coscientist：以 GPT-4 驅動、結合網路與文件搜尋、程式執行與實驗自動化，自主設計、規劃並執行化學實驗，在 6 項任務展示（含鈀催化交叉偶聯的反應最佳化）。",
+   "relation": "代理操作實體實驗設備的例子；本專案目前只在模擬中執行，T609 實機驗證的協定需人員把關，不由代理自主操作設備。",
+   "evidence": [],
+   "basis": "OpenAlex 摘要（未入庫）"
+  },
+  {
+   "key": "huang2023mlagentbench",
+   "cat": "E",
+   "arxiv": "2310.03302",
+   "expect": {
+    "title": "MLAgentBench: Evaluating Language Agents on Machine Learning Experimentation",
+    "author": "Huang",
+    "year": 2023
+   },
+   "contrib": "MLAgentBench：13 個機器學習實驗任務，代理可讀寫檔案、執行程式與檢查輸出；最佳代理平均成功率 37.5 %，舊資料集可達 100 %、新 Kaggle 題目低至 0 %。",
+   "relation": "本專案的 RL 訓練、評估與報告（{T205}、{T207a}）就是代理執行的 ML 實驗；此文顯示新題目成功率低，提醒 P3 區分「依既有流程執行」與「開創新方法」。",
+   "evidence": [
+    {
+     "quote": "It can build compelling ML models over many tasks in MLAgentBench with 37.5% average success rate",
+     "data": "最佳代理平均成功率 37.5 %"
+    },
+    {
+     "quote": "they span from 100% on well-established older datasets to as low as 0% on recent Kaggle challenges",
+     "data": "舊資料集 100 % 到新 Kaggle 題目 0 %"
+    }
+   ]
+  },
+  {
+   "key": "starace2025paperbench",
+   "cat": "E",
+   "arxiv": "2504.01848",
+   "expect": {
+    "title": "PaperBench: Evaluating AI's Ability to Replicate AI Research",
+    "author": "Starace",
+    "year": 2025
+   },
+   "contrib": "PaperBench：代理須從零重現 20 篇 ICML 2024 論文（8,316 個可評分子任務、與原作者共同制定評分規準），最佳代理平均重現分數 21.0 %，尚未超越人類博士生。",
+   "relation": "此文以「重現已發表研究」評估代理；本專案的排程 QA 執行以「重現自己的舊報告」檢查代理成果，是同一想法用於開發流程中的自我驗證。",
+   "evidence": [
+    {
+     "quote": "In total, PaperBench contains 8,316 individually gradable tasks",
+     "data": "8,316 個可評分子任務"
+    },
+    {
+     "quote": "achieves an average replication score of 21.0%",
+     "data": "最佳代理平均重現分數 21.0 %"
+    }
+   ]
+  },
+  {
+   "key": "siegel2024corebench",
+   "cat": "E",
+   "arxiv": "2409.11363",
+   "expect": {
+    "title": "CORE-Bench: Fostering the Credibility of Published Research Through a Computational Reproducibility Agent Benchmark",
+    "author": "Siegel",
+    "year": 2024
+   },
+   "contrib": "CORE-Bench：以 90 篇論文的 270 個任務評估代理能否用原始碼與資料重現研究結果（計算可重現性），最佳代理在最難級別只有 21 %。",
+   "relation": "本專案的報告都附可重現指令與 JSON，QA 抽查依指令重跑比對數值（例如 {T401} 的逐回合重現），屬此文所測的計算可重現性；P3 可報告抽查的重現成功率。",
+   "evidence": [
+    {
+     "quote": "a benchmark consisting of 270 tasks based on 90 scientific papers",
+     "data": "90 篇論文、270 個任務"
+    },
+    {
+     "quote": "The best agent achieved an accuracy of 21% on the hardest task",
+     "data": "最難級別最佳代理 21 %"
+    }
+   ]
+  },
+  {
+   "key": "walters2023fabrication",
+   "cat": "E",
+   "doi": "10.1038/s41598-023-41032-5",
+   "expect": {
+    "title": "Fabrication and errors in the bibliographic citations generated by ChatGPT",
+    "author": "Walters",
+    "year": 2023
+   },
+   "contrib": "以 ChatGPT 撰寫 42 個主題的短文獻回顧並查核其 636 筆引用：GPT-3.5 有 55 %、GPT-4 有 18 % 為捏造；真實引用中也分別有 43 %、24 % 含實質錯誤。",
+   "relation": "是本專案 Phase 6 規則「每筆文獻以權威來源查核、不得憑記憶補寫」的直接理由；{T501}、{T502} 與本項的查核器只由權威紀錄產生書目。",
+   "evidence": [],
+   "basis": "OpenAlex 摘要（未入庫）"
+  },
+  {
+   "key": "ma2023eureka",
+   "cat": "E",
+   "arxiv": "2310.12931",
+   "expect": {
+    "title": "Eureka: Human-Level Reward Design via Coding Large Language Models",
+    "author": "Ma",
+    "year": 2023
+   },
+   "contrib": "Eureka 以 LLM 寫獎勵程式並以演化最佳化改進，在 29 個 RL 環境（10 種機器人形態）中 83 % 的任務勝過專家設計的獎勵，平均正規化提升 52 %。",
+   "relation": "代理自動化 RL 開發中最費工的獎勵設計；本專案 {T204} 的分階段獎勵由開發代理手寫並以腳本基準比較，未做自動獎勵搜尋。",
+   "evidence": [
+    {
+     "quote": "Eureka outperforms human experts on 83% of the tasks, leading to an average normalized improvement of 52%",
+     "data": "83 % 的任務勝過專家獎勵、平均提升 52 %"
+    }
+   ]
+  },
+  {
+   "key": "wang2023gensim",
+   "cat": "E",
+   "arxiv": "2310.01361",
+   "expect": {
+    "title": "GenSim: Generating Robotic Simulation Tasks via Large Language Models",
+    "author": "Wang",
+    "year": 2023
+   },
+   "contrib": "GenSim 以 LLM 產生模擬任務與專家示範（把基準擴充 10 倍到 100 多個任務），多任務預訓練的策略在真實長時程任務比基準好 25 %。",
+   "relation": "LLM 產生的模擬程式同樣可能帶入模擬器假象；本專案的經驗是假象由 QA 重建回合才發現（{F003}、{F005}），自動產生的任務更需要這類檢查。",
+   "evidence": [
+    {
+     "quote": "outperform baselines by 25%",
+     "data": "實機長時程任務勝過基準 25 %"
+    }
+   ]
+  },
+  {
+   "key": "liang2023code",
+   "cat": "E",
+   "doi": "10.1109/ICRA48891.2023.10160591",
+   "arxiv": "2209.07753",
+   "expect": {
+    "title": "Code as Policies: Language Model Programs for Embodied Control",
+    "author": "Liang",
+    "year": 2023,
+    "arxiv_year": 2022
+   },
+   "contrib": "Code as Policies：以程式碼 LLM 由自然語言指令產生機器人策略程式（感知處理、控制原語 API 組合），並以階層式程式生成在 HumanEval 解 39.8 %。",
+   "relation": "本專案 {T304} 以受控語言文法而非 LLM 生成程式，T608 計畫加入 LLM 前端但保留文法驗證與執行前預檢；此文代表「LLM 直接產生可執行策略」的另一端。",
+   "evidence": [
+    {
+     "quote": "improves state-of-the-art to solve 39.8% of problems on the HumanEval",
+     "data": "階層式程式生成在 HumanEval 解 39.8 %"
+    }
+   ]
+  },
+  {
+   "key": "schafer2024empirical",
+   "cat": "E",
+   "doi": "10.1109/TSE.2023.3334955",
+   "arxiv": "2302.06527",
+   "expect": {
+    "title": "An Empirical Evaluation of Using Large Language Models for Automated Unit Test Generation",
+    "author": "Schäfer",
+    "year": 2024,
+    "arxiv_year": 2023
+   },
+   "contrib": "TestPilot 以 LLM 為 25 個 npm 套件的 1,684 個 API 函式自動產生單元測試，敘述覆蓋中位數 70.2 %、分支 52.8 %，明顯優於回饋導向的 Nessie。",
+   "relation": "覆蓋率不等於檢驗了正確性質；本專案的測試由代理撰寫，QA 規則要求審查「測試是否真的檢驗宣稱的性質」，P3 可量測測試數成長與 QA 找到的測試缺陷。",
+   "evidence": [
+    {
+     "quote": "The generated tests achieve a median statement coverage of 70.2% and branch coverage of 52.8%",
+     "data": "敘述覆蓋中位數 70.2 %、分支 52.8 %"
+    }
+   ]
+  }
+ ]
+}

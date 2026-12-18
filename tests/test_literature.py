@@ -289,3 +289,76 @@ def test_book_entry_and_venue_abbr():
     v17 = "2017 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)"
     assert lit.short_venue(dict(conf, venue=v17)) == "IROS"
     assert lit.short_venue(dict(conf, venue="Some Workshop")) == "Some Workshop"
+
+
+def test_t503_requirements():
+    """T503 完成條件：≥ 25 篇已查核文獻、`T503_sim_repro_agents.md`、併入 refs.bib；
+    三個主題（接觸模型/跨引擎、可重現性與統計、LLM 代理）各有文獻；
+    第 4 節回答 F003/F005 類模擬器假象是否已被報告。"""
+    src, ver = lit.load_sources("T503"), lit.load_verify("T503")
+    V = {v["key"]: v for v in ver["results"]}
+    md = lit.task_md("T503").read_text(encoding="utf-8")
+    assert lit.task_md("T503").name == "T503_sim_repro_agents.md"
+    cited = set(lit.cited_keys(md))
+    passed = [k for k, v in V.items() if v["status"] == "pass"]
+    assert len(set(passed) & cited) >= 25
+    years = [V[k]["records"][V[k]["primary"]]["year"] for k in passed]
+    assert sum(2015 <= y <= 2026 for y in years) / len(years) > 0.5
+    assert sum(y >= 2024 for y in years) >= 3
+    cats = {V[k]["cat"] for k in passed}
+    assert cats == set(src["categories"]) and len(cats) >= 5
+    by_cat = {c: sum(V[k]["cat"] == c for k in passed) for c in cats}
+    assert min(by_cat.values()) >= 5, by_cat
+    bibkeys = {e["key"] for e in lit.parse_bib(lit.BIB.read_text(encoding="utf-8"))}
+    assert set(passed) <= bibkeys
+    sec4 = re.split(r"(?m)^## ", md)
+    sec4 = next(p for p in sec4 if p.startswith("4."))
+    for tid in ("F003", "F005"):
+        assert f"[{tid}](../test-reports/" in sec4, tid
+    rows = [r for r in sec4.splitlines() if re.match(r"\|\s*\d+\s*\|", r)]
+    assert len(rows) >= 10 and all("[@" in r for r in rows)
+    for r in rows:
+        assert set(lit.cited_keys(r)) <= bibkeys
+    verdicts = [re.split(r"(?<!\\)\|", r)[4] for r in rows]  # 定位欄（跳過儲存格內的跳脫 \|）
+    assert sum("未見報告" in v for v in verdicts) >= 1  # 明確回答「是否已被報告」
+    assert "小結（回答 ROADMAP 問題）" in sec4
+    rep = (lit.ROOT / "docs" / "test-reports" / "2026-12-19_T503.md").read_text(encoding="utf-8")
+    st = ver["stats"]
+    for n in (st["candidates"], st["queries"], st["pass"], st["reject"]):
+        assert re.search(rf"(?<!\d){n}(?!\d)", rep)
+
+
+def test_multiword_surname_rule():
+    """T503：arXiv/出版頁只有全名時，多字姓氏（Le Lidec）以全名最後 n 個字比對，仍須完全相等。"""
+    rec = {"title": "Contact Models in Robotics: a Comparative Analysis",
+           "authors": [{"family": "Lidec", "given": "Quentin Le", "full": "Quentin Le Lidec"}],
+           "years": [2023], "year": 2023}
+    exp = {"title": rec["title"], "author": "Le Lidec", "year": 2023}
+    assert lit.compare(exp, rec)["author_ok"]
+    assert not lit.compare(dict(exp, author="De Lidec"), rec)["author_ok"]
+    assert not lit.compare(dict(exp, author="Quentin Le Lidec Jr"), rec)["author_ok"]
+    no_full = dict(rec, authors=[{"family": "Lidec", "given": "Q."}])
+    assert not lit.compare(exp, no_full)["author_ok"]  # 無全名不放寬
+    assert lit.compare(dict(exp, author="Lidec"), rec)["author_ok"]  # 單字仍走原規則
+
+
+def test_short_venue_t503_cases():
+    """Springer 非 LNCS 叢書取書名＋叢書簡寫、IEEE S&P 縮寫、全大寫姓氏的顯示；T501 的 LNCS 行為不變。"""
+    base = {"source": "crossref", "authors": [{"family": "Kolbert"}], "year": 2017,
+            "volume": "", "series": ""}
+    spar = dict(base, type="book-chapter", venue="Springer Proceedings in Advanced Robotics",
+                venues=["Springer Proceedings in Advanced Robotics",
+                        "2016 International Symposium on Experimental Robotics"])
+    assert lit.short_venue(spar) == "ISER（SPAR）"
+    lncs = dict(base, type="book-chapter", venue="Lecture Notes in Computer Science",
+                venues=["Lecture Notes in Computer Science", "Advances in Artificial Life"])
+    assert lit.short_venue(lncs) == "Advances in Artificial Life（LNCS）"
+    sp = dict(base, type="proceedings-article", venues=[],
+              venue="2022 IEEE Symposium on Security and Privacy (SP)")
+    assert lit.short_venue(sp) == "IEEE S&P"
+    iros = dict(sp, venue="2021 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)")
+    assert lit.short_venue(iros) == "IROS"
+    up = dict(base, authors=[{"family": "STEWART"}, {"family": "TRINKLE"}], year=1996)
+    assert lit.label(up) == "Stewart & Trinkle 1996"
+    short = dict(base, authors=[{"family": "LIU"}, {"family": "Ng"}])
+    assert lit.label(short) == "LIU & Ng 2017"  # 短的全大寫姓氏不改

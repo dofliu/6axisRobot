@@ -284,6 +284,11 @@ def compare(expect: dict, rec: dict) -> dict:
     want = norm_name(expect["author"])
     fam = norm_name(fa.get("family", ""))
     a_ok = bool(want) and fam == want
+    n = len(expect["author"].split())
+    if not a_ok and want and n > 1 and fa.get("full"):
+        # T503：arXiv/出版頁只有全名，姓氏取最後一字（"Quentin Le Lidec" → Lidec）；預期為多字姓氏時
+        # 改以全名最後 n 個字比對（仍須完全相等，不接受子字串）
+        a_ok = norm_name("".join(fa["full"].split()[-n:])) == want
     years = rec.get("years") or ([rec["year"]] if rec.get("year") else [])
     y_ok = int(expect["year"]) in years
     reasons = []
@@ -581,7 +586,21 @@ VENUE_ABBR = [
     ("IEEE Transactions on Automation Science and Engineering", "IEEE T-ASE"),
     ("IEEE Transactions on Evolutionary Computation", "IEEE TEVC"),
     ("Robotics and Autonomous Systems", "RAS"), ("Frontiers in Robotics and AI", "Front. Robot. AI"),
+    # T503
+    ("International Journal for Numerical Methods in Engineering", "Int. J. Numer. Methods Eng."),
+    ("Computer Methods in Applied Mechanics and Engineering", "Comput. Methods Appl. Mech. Eng."),
+    ("Proceedings of the National Academy of Sciences", "PNAS"),
+    ("Journal of the American Statistical Association", "JASA"),
+    ("Journal of the Royal Statistical Society Series B: Statistical Methodology", "J. R. Stat. Soc. B"),
+    ("ACM Transactions on Software Engineering and Methodology", "ACM TOSEM"),
+    ("IEEE Transactions on Software Engineering", "IEEE TSE"),
 ]
+
+# Springer 叢書（book-chapter 的 container-title 之一）→ 簡寫；書名另取
+SERIES_ABBR = {"Lecture Notes in Computer Science": "LNCS",
+               "Springer Proceedings in Advanced Robotics": "SPAR"}
+# 論文集名稱結尾括號縮寫的修正（IEEE S&P 的論文集名稱以 "(SP)" 結尾）
+ACRONYM_FIX = {"SP": "IEEE S&P"}
 
 
 CONF_ABBR = {
@@ -594,6 +613,7 @@ CONF_ABBR = {
     "IEEE Robotics and Automation Letters": "IEEE RA-L",
     "IEEE Transactions on Dependable and Secure Computing": "IEEE TDSC",
     "IEEE Transactions on Industrial Informatics": "IEEE TII",
+    "International Symposium on Experimental Robotics": "ISER",
 }
 
 
@@ -603,11 +623,18 @@ def short_venue(rec: dict) -> str:
     if rec.get("type") in BOOK_TYPES:
         return f"專書（{rec.get('publisher', '')}）"
     v = rec["venue"]
-    if rec["type"] == "book-chapter" and len(rec.get("venues", [])) > 1:
-        v = next((x for x in rec["venues"] if "Lecture Notes" not in x), v) + "（LNCS）"
+    suffix = ""
+    if rec["type"] == "book-chapter" and len(rec.get("venues", [])) > 1:  # Springer：叢書名＋書名
+        series = next((x for x in rec["venues"] if x in SERIES_ABBR), None)
+        if series is None:  # 舊規則：非 LNCS 名稱者為書名
+            v = next((x for x in rec["venues"] if "Lecture Notes" not in x), v)
+            suffix = "（LNCS）"
+        else:
+            v = next(x for x in rec["venues"] if x != series)
+            suffix = f"（{SERIES_ABBR[series]}）"
     m = re.search(r"\(([A-Za-z/-]+)\)\s*$", v)
     if m and re.match(r"(19|20)\d\d ", v):
-        v = m.group(1)
+        v = ACRONYM_FIX.get(m.group(1), m.group(1))
     for full, ab in VENUE_ABBR:
         if v.startswith(full):
             v = ab + v[len(full):]
@@ -620,13 +647,17 @@ def short_venue(rec: dict) -> str:
         v = CONF_ABBR.get(core, v)
     if rec.get("series", "").startswith("Proceedings of Machine Learning Research") and rec.get("volume"):
         v += f"（PMLR {rec['volume']}）"
-    return v
+    return v + suffix
 
 
 def label(rec: dict) -> str:
     a = rec["authors"]
-    fam = a[0]["family"] if a else "?"
-    more = " et al." if len(a) > 2 else (" & " + a[1]["family"] if len(a) == 2 else "")
+    def fam_of(x):  # Crossref 偶有全大寫姓氏（STEWART）：顯示時轉為首字大寫
+        f = x["family"]
+        return f.title() if f.isupper() and len(f) > 3 else f
+
+    fam = fam_of(a[0]) if a else "?"
+    more = " et al." if len(a) > 2 else (" & " + fam_of(a[1]) if len(a) == 2 else "")
     return f"{fam}{more} {rec['year']}"
 
 

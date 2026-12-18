@@ -1,0 +1,128 @@
+{
+ "task": "T503",
+ "verify_stats": {
+  "candidates": 75,
+  "pass": 75,
+  "reject": 0,
+  "queries": 98,
+  "queries_by_kind": {
+   "doi": 45,
+   "arxiv": 49,
+   "url": 4
+  },
+  "query_results": {
+   "match": 98,
+   "mismatch": 0,
+   "not_found": 0
+  },
+  "rejected_ids": 0,
+  "evidence": 58,
+  "evidence_found": 58,
+  "http_live": 98,
+  "http_cached": 0,
+  "seconds": 164.4,
+  "live_run": {
+   "seconds": 164.4,
+   "http_live": 98
+  }
+ },
+ "passed": 75,
+ "cited_in_md": 75,
+ "bib_entries_total": 213,
+ "bib_entries_task": 75,
+ "bib_types_task": {
+  "article": 28,
+  "inproceedings": 21,
+  "misc": 26
+ },
+ "primary_source": {
+  "doi": 45,
+  "arxiv": 26,
+  "url": 4
+ },
+ "year_source": {
+  "date": 74,
+  "container-title": 1
+ },
+ "with_arxiv_abstract": 49,
+ "basis_kinds": {
+  "OpenAlex": 23,
+  "WebSearch": 2,
+  "其他": 1
+ },
+ "year_range": [
+  1927,
+  2025
+ ],
+ "years_2015_2026": 61,
+ "years_2024_plus": 15,
+ "by_category": {
+  "A": 14,
+  "B": 14,
+  "C": 5,
+  "D": 20,
+  "E": 22
+ },
+ "numbers_checked": {
+  "contrib_vs_abstract": 70,
+  "relation_vs_reports": 29,
+  "data_vs_quote": 57
+ },
+ "relation_links": {
+  "F003": 8,
+  "F005": 7,
+  "F007": 1,
+  "T002": 5,
+  "T005": 4,
+  "T109": 3,
+  "T204": 3,
+  "T205": 7,
+  "T207a": 10,
+  "T207b": 2,
+  "T207c": 3,
+  "T208b": 2,
+  "T303": 3,
+  "T304": 1,
+  "T401": 4,
+  "T403": 1,
+  "T404": 4,
+  "T501": 3,
+  "T502": 1
+ },
+ "perturbation": {
+  "data": {
+   "n": 35,
+   "caught": 34
+  },
+  "contrib": {
+   "n": 31,
+   "caught": 29
+  },
+  "relation": {
+   "n": 18,
+   "caught": 6
+  }
+ },
+ "positioning_rows": 16,
+ "positioning_verdicts": {
+  "未見報告（機制）＋同類（接觸數值近似造成偏差）": 1,
+  "同類（原理已知）＋未見報告（作為故障注入的假象）": 1,
+  "同類（文獻已報告）；本專案待檢查": 1,
+  "同類（方法既有）": 1,
+  "沿用": 4,
+  "同類（種子數偏少）": 1,
+  "同類＋延伸": 1,
+  "未驗證（T609）": 1,
+  "延伸": 2,
+  "同類": 2,
+  "同類（分工不同）": 1
+ },
+ "positioning_keywords": {
+  "沿用": 4,
+  "同類": 9,
+  "延伸": 3,
+  "未見報告": 2
+ },
+ "positioning_citations": 57,
+ "validate_errors": []
+}

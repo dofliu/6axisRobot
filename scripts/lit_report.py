@@ -4,7 +4,8 @@
 
 先執行 scripts/lit_verify.py <Task>（連網查核）與 scripts/lit_write.py <Task>（產生 md/bib）。
 內容：查核統計、文獻組成（類別、年份、主紀錄來源、內容依據種類、年份取自論文集名稱的筆數）、溯源檢查計數、
-負對照（數據欄／貢獻句第一個數字 +1 必須被抓到）、第 4 節定位表的判定分布、離線驗證錯誤。
+負對照（數據欄／貢獻句第一個數字 +1 必須被抓到）、第 4 節定位表（含子節）的判定分布
+（判定關鍵詞可由候選清單 ``verdict_words`` 指定，預設 沿用／同類／延伸）、離線驗證錯誤。
 """
 
 from __future__ import annotations
@@ -15,6 +16,12 @@ import re
 from collections import Counter
 
 from sixaxis import literature as lit
+
+
+def section(md: str, num: str) -> str:
+    """第 num 節（`## 4.` 標題到下一個 `## ` 標題；含 `### 4.1` 等子節）。"""
+    parts = re.split(r"(?m)^## ", md)
+    return next(p for p in parts if p.startswith(num))
 
 
 def report(task: str) -> dict:
@@ -49,9 +56,9 @@ def report(task: str) -> dict:
             texts = [(reports / t).read_text(encoding="utf-8") for t in lit.link_targets(c["relation"], src["links"])]
             pert["relation"][0] += 1
             pert["relation"][1] += not any(lit.file_has_number(tx, bumped) for tx in texts)
-    sec4 = md.split("## 4.")[1].split("## 5.")[0]
+    sec4 = section(md, "4.")
     rows = [r for r in sec4.splitlines() if re.match(r"\|\s*\d+\s*\|", r)]
-    verdicts = Counter(r.split("|")[4].strip() for r in rows)
+    verdicts = Counter(re.split(r"(?<!\\)\|", r)[4].strip() for r in rows)  # 跳過儲存格內的跳脫 \|
     years = [V[c["key"]]["records"][V[c["key"]]["primary"]]["year"] for c in passed]
     basis = Counter(("OpenAlex" if "OpenAlex" in c["basis"] else "Semantic Scholar" if "Semantic Scholar" in c["basis"]
                      else "WebSearch" if "WebSearch" in c["basis"] else "其他")
@@ -79,7 +86,8 @@ def report(task: str) -> dict:
         "perturbation": {k: {"n": a, "caught": b} for k, (a, b) in pert.items()},
         "positioning_rows": len(rows),
         "positioning_verdicts": dict(verdicts),
-        "positioning_keywords": {w: sum(w in v for v in verdicts.elements()) for w in ("沿用", "同類", "延伸")},
+        "positioning_keywords": {w: sum(w in v for v in verdicts.elements())
+                                 for w in src.get("verdict_words", ("沿用", "同類", "延伸"))},
         "positioning_citations": len({k for r in rows for k in lit.cited_keys(r)}),
         "validate_errors": lit.validate_task(task),
     }
