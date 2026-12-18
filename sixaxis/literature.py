@@ -137,6 +137,14 @@ def parse_crossref(msg: dict) -> dict:
             authors.append({"family": a["name"], "given": "", "org": True})
     ys = _years(msg)
     ctitle = msg.get("container-title") or []
+    year_src = "date"
+    if not ys:
+        # 部分舊 IEEE 會議論文（如 ICRA 2003/2005）的 Crossref 紀錄沒有任何出版日期欄位；
+        # 此時年份取自同一權威紀錄的會議/論文集名稱（container-title、event.name）中唯一的四位數年份
+        cand = {int(m) for t in ctitle + [(msg.get("event") or {}).get("name", "")]
+                for m in re.findall(r"(?<!\d)((?:19|20)\d\d)(?!\d)", t or "")}
+        if len(cand) == 1:
+            ys, year_src = sorted(cand), "container-title"
     return {
         "source": "crossref",
         "type": msg.get("type", ""),
@@ -144,6 +152,7 @@ def parse_crossref(msg: dict) -> dict:
         "authors": authors,
         "years": sorted(set(ys)),
         "year": ys[0] if ys else None,  # published-print 優先，否則 issued
+        "year_source": year_src,
         "venue": clean_text(ctitle[0]) if ctitle else "",
         "venues": [clean_text(c) for c in ctitle],
         "volume": msg.get("volume", ""),
@@ -368,6 +377,13 @@ def bib_entry(key: str, v: dict, date: str) -> str:
         etype = "misc"
         f.update({"eprint": rec["id"], "archiveprefix": "arXiv", "primaryclass": rec["primary_class"],
                   "howpublished": f"arXiv:{rec['id']}", "url": f"https://arxiv.org/abs/{rec['id']}"})
+    elif rec["type"] in BOOK_TYPES:  # 專書（Crossref book/monograph/reference-book）
+        etype = "book"
+        for k in ("publisher",):
+            if rec.get(k):
+                f[k] = _bib_escape(str(rec[k]))
+        if rec.get("doi"):
+            f["doi"] = rec["doi"]
     else:
         venue = rec["venue"]
         conf = venue.startswith("Proceedings of") or "Neural Information Processing Systems" in venue
@@ -446,7 +462,9 @@ def parse_bib(text: str) -> list[dict]:
     return out
 
 
-REQUIRED = {"article": ("author", "title", "journal", "year", "note"),
+BOOK_TYPES = ("book", "monograph", "reference-book", "edited-book")
+REQUIRED = {"book": ("author", "title", "publisher", "year", "note"),
+            "article": ("author", "title", "journal", "year", "note"),
             "inproceedings": ("author", "title", "booktitle", "year", "note"),
             "misc": ("author", "title", "year", "eprint", "note")}
 
@@ -566,9 +584,24 @@ VENUE_ABBR = [
 ]
 
 
+CONF_ABBR = {
+    "IEEE International Conference on Robotics and Automation": "ICRA",
+    "IEEE/RSJ International Conference on Intelligent Robots and Systems": "IROS",
+    "IEEE International Conference on Automation Science and Engineering": "CASE",
+    "ACM SIGPLAN International Conference on Software Language Engineering": "SLE",
+    "International Conference on Software Engineering: Software Engineering in Practice": "ICSE-SEIP",
+    "IEEE Transactions on Robotics": "IEEE T-RO",
+    "IEEE Robotics and Automation Letters": "IEEE RA-L",
+    "IEEE Transactions on Dependable and Secure Computing": "IEEE TDSC",
+    "IEEE Transactions on Industrial Informatics": "IEEE TII",
+}
+
+
 def short_venue(rec: dict) -> str:
     if rec["source"] == "arxiv":
         return f"arXiv:{rec['id']}"
+    if rec.get("type") in BOOK_TYPES:
+        return f"專書（{rec.get('publisher', '')}）"
     v = rec["venue"]
     if rec["type"] == "book-chapter" and len(rec.get("venues", [])) > 1:
         v = next((x for x in rec["venues"] if "Lecture Notes" not in x), v) + "（LNCS）"
@@ -579,6 +612,12 @@ def short_venue(rec: dict) -> str:
         if v.startswith(full):
             v = ab + v[len(full):]
             break
+    else:  # 無縮寫後綴的會議全名（如舊 IEEE 論文集）：去掉 Proceedings of the／年份／屆次／目錄編號後整名比對
+        core = re.sub(r"^Proceedings of the\s+", "", v)
+        core = re.sub(r"^(?:19|20)\d\d\s+", "", core)
+        core = re.sub(r"^\d+(?:st|nd|rd|th)\s+", "", core)
+        core = re.sub(r"\s*\(Cat\. No\.[^)]*\)\s*$", "", core)
+        v = CONF_ABBR.get(core, v)
     if rec.get("series", "").startswith("Proceedings of Machine Learning Research") and rec.get("volume"):
         v += f"（PMLR {rec['volume']}）"
     return v

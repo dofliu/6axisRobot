@@ -1422,3 +1422,25 @@
 - Repo（提交前）：.git 424 MB、models 104 MB、docs/media 276 MB；新增二進位僅 1 張 PNG 153 kB（文獻資料 JSON/bib/md 共約 0.4 MB）。
 - 報告：docs/test-reports/2026-12-18_T501.md；資料：docs/test-reports/data/2026-12-18_T501.json；圖：docs/media/2026-12-18_T501_overview.png（153 kB，文獻項目免動畫）。
 - 下一步：T502 文獻檢索 B（任務層決策、失敗偵測與恢復、人機協作安全；≥ 30 篇）。
+
+## 2026-12-18（台北 14:37 排程，開發執行）｜T502 文獻檢索 B：工廠任務層決策、失敗偵測與恢復、人機協作安全（完成 [x]）
+- 依時段規則（14 時）為開發執行；ROADMAP 無 `[~]` 與 Fxxx，第一個相依皆完成的 `[ ]` 為 T502（相依：無）。新容器依手冊重裝依賴（torch 2.15.0+cpu、numpy 2.4.6、setuptools 69.5.1 → pybullet 3.2.7 編譯成功）。
+- 實作：
+  - `docs/literature/T502_judgement_safety.md`（查核方法補充、統計、5 類分類表：A 任務層 13／B 失敗偵測 18／C 監控恢復升級 10／D 故障注入與長時程評估 11／E SSM 18、
+    第 4 節 T208a–d／T301／T305a/b／T306a/b／F 修正 10 列定位表、第 5 節對 T605／T606／T607／P1 的啟示、剔除紀錄、證據原句與內容依據附錄）、
+    `docs/literature/data/T502_{sources,verify}.json`、refs.bib 併入（共 138 筆＝T501 68＋T502 70，T501 條目逐字不變）。
+  - `sixaxis/literature.py`：Crossref 紀錄完全無日期時年份取自同一紀錄論文集/會議名稱中唯一的四位數年份（`year_source`）、Crossref 專書 → `@book`、
+    無縮寫後綴的會議全名與 4 個期刊的簡寫（只影響出處欄顯示，T501 md 不變）。
+  - `scripts/lit_report.py`（報告資料 JSON，含三種數字溯源的負對照與定位表判定統計）、`scripts/lit_media.py`（總覽圖，`--first-year`）——T502 起共用；
+    `tests/test_literature.py` 新增 4 項（T502 完成條件、跨任務鍵唯一與 T501 條目不變、年份規則、@book 與出處簡寫）＋T502 參數化 2 項。
+  - catalog 加 T502、網站重新產生（82 張卡片）；FINAL_REPORT 10.1 加 T502 段落、自動段落重新產生（`t404_final.py` 覆寫的 T404 JSON 以 git 還原）；CLAUDE.md 文獻工具說明更新。
+- 量化：70 筆候選、92 次識別碼查詢（DOI 61／arXiv 28／PMLR 出版頁 3；最終連網 92 次請求 113.1 s），符合 91／不符 1／查無 0 → **70 篇通過**、0 篇整筆剔除、1 個次要識別碼剔除（行為樹專書的 arXiv 標題多「: An Introduction」）；
+  年份 1961–2025、2015–2026 年 51/70、2024 年以後 5 篇；可比較數據原句 31/31 逐字見於 arXiv 摘要；數字溯源 24／23／38 個記號 0 錯誤，負對照數據 14/14、貢獻 11/11、關係句 6/19（所連報告篇幅大，偵測力低）；
+  定位表：沿用 3（行為樹語意、廣義動量觀測器、SSM 保護距離公式）、同類 8、延伸 4（配對故障注入量化靜默失敗、故障班次 KPI＋解析損失模型、班次中的 SSM）。
+- 開發中修正：第一次連網查核（65 筆、87 次查詢）63 通過、2 剔除——De Luca & Mattone 2003／2005 的 Crossref 紀錄沒有任何日期欄位 → 新增年份規則（名稱有兩個年份時不猜，單元測試）；
+  PMLR 205 出版年 2023 → 鍵 `huang2023inner`；3 個鍵改成權威年份（`khalastchi2019fault`、`eysenbach2017leave`、`saunders2017trial`）；年份分布缺 2024– → 補 5 篇 2024–2025 執行期失敗監控與 SSM 研究；
+  ScienceDirect 對自動請求回 403 → Elsevier 4 篇以 WebSearch 出版紀錄摘要為依據（附錄 B 註明）；識別碼一律先以 Crossref 書目搜尋/arXiv 標題搜尋取得（記憶中的 De Luca 2003 DOI 末碼錯誤、Svarny 2019 arXiv 編號不同）。
+- 測試：**742 passed**（1687.7 s，單行程，numpy 2.4.6；fast 584 項 202.2 s／slow 97 項 1227.3 s／model 61 項 255.9 s；最慢 test_f007 seed1 95.0 s；全套跑完後只修改了一句文獻關係句的措辭（Kumar 2019：本專案人員感測不模擬遮擋），重跑相關的文獻／網站／總報告測試 54 passed）＝T501 的 736＋本項 6；`ruff check .`、`lit_write.py T501/T502 --check`、`t404_final.py --check`、`t402_site.py --check` 通過。
+- Repo（提交前）：.git 425 MB、models 104 MB、docs/media 276 MB；新增二進位僅 1 張 PNG 160 kB（文獻資料 JSON/bib/md 約 0.6 MB）。
+- 報告：docs/test-reports/2026-12-18_T502.md；資料：docs/test-reports/data/2026-12-18_T502.json；圖：docs/media/2026-12-18_T502_overview.png（文獻項目免動畫）。
+- 下一步：T503 文獻檢索 C（模擬器接觸模型與跨引擎比較、可重現性與統計報告、LLM 程式代理／自動化科研；≥ 25 篇，並說明 F003/F005 類模擬器假象是否已被報告）。

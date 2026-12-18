@@ -100,6 +100,52 @@ def test_t501_requirements():
         assert re.search(rf"(?<!\d){n}(?!\d)", rep)
 
 
+def test_t502_requirements():
+    """T502 完成條件：≥ 30 篇已查核文獻（2015–2026 為主）、每篇有貢獻與關係、
+    第 4 節整理 T208/T301/T305/T306 的方法在文獻中的定位、併入 refs.bib。"""
+    src, ver = lit.load_sources("T502"), lit.load_verify("T502")
+    V = {v["key"]: v for v in ver["results"]}
+    md = lit.task_md("T502").read_text(encoding="utf-8")
+    assert lit.task_md("T502").name == "T502_judgement_safety.md"
+    cited = set(lit.cited_keys(md))
+    passed = [k for k, v in V.items() if v["status"] == "pass"]
+    assert len(set(passed) & cited) >= 30
+    years = [V[k]["records"][V[k]["primary"]]["year"] for k in passed]
+    assert sum(2015 <= y <= 2026 for y in years) / len(years) > 0.5
+    assert sum(y >= 2024 for y in years) >= 3  # 含近年研究
+    assert len(src["categories"]) >= 5
+    bibkeys = {e["key"] for e in lit.parse_bib(lit.BIB.read_text(encoding="utf-8"))}
+    assert set(passed) <= bibkeys
+    sec4 = md.split("## 4.")[1].split("## 5.")[0]
+    for tid in ("T208a", "T208b", "T208c", "T208d", "T301", "T305a", "T305b", "T306a", "T306b"):
+        assert f"[{tid}](../test-reports/" in sec4, tid
+    rows = [r for r in sec4.splitlines() if re.match(r"\|\s*\d+\s*\|", r)]
+    assert len(rows) >= 9 and all("[@" in r for r in rows)
+    for r in rows:  # 每列的引用都已查核且在 bib
+        assert set(lit.cited_keys(r)) <= bibkeys
+    rep = (lit.ROOT / "docs" / "test-reports" / "2026-12-18_T502.md").read_text(encoding="utf-8")
+    st = ver["stats"]
+    for n in (st["candidates"], st["queries"], st["pass"], st["reject"]):
+        assert re.search(rf"(?<!\d){n}(?!\d)", rep)
+
+
+def test_bib_shared_keys_stable():
+    """跨任務共用 refs.bib：每個鍵只屬於一個任務的查核紀錄；T501 條目不受 T502 新規則影響
+    （與 T501 查核紀錄重新產生的內容相同）。"""
+    owners: dict[str, list[str]] = {}
+    for f in lit.verify_files():
+        ver = json.loads(f.read_text(encoding="utf-8"))
+        for v in ver["results"]:
+            if v["status"] == "pass":
+                owners.setdefault(v["key"], []).append(ver["task"])
+    assert all(len(t) == 1 for t in owners.values()), {k: t for k, t in owners.items() if len(t) > 1}
+    bib = lit.BIB.read_text(encoding="utf-8")
+    ver = lit.load_verify("T501")
+    for v in ver["results"]:
+        if v["status"] == "pass":
+            assert lit.bib_entry(v["key"], v, ver["date"]) in bib, v["key"]
+
+
 # ------------------------------------------------------------------ 查核器規則（合成資料）
 def _rec(title="Domain randomization for transferring deep neural networks", fam="Tobin", years=(2017,)):
     return {"title": title, "authors": [{"family": fam, "given": "Josh"}],
@@ -200,3 +246,46 @@ def test_perturbation_control():
             n += 1
             caught += not lit._has(lit.ref_numbers(e["quote"]), val + 1)
     assert n >= 20 and caught == n
+
+
+def test_crossref_year_from_container_title():
+    """Crossref 紀錄沒有任何日期欄位時，年份取自同一紀錄論文集名稱中唯一的四位數年份；
+    有日期時不使用；名稱有兩個年份時不猜。"""
+    base = {"type": "proceedings-article", "title": ["Actuator failure detection"],
+            "author": [{"family": "De Luca"}],
+            "issued": {"date-parts": [[None]]}}
+    r = lit.parse_crossref(dict(base, **{"container-title": [
+        "2003 IEEE International Conference on Robotics and Automation (Cat. No.03CH37422)"]}))
+    assert r["years"] == [2003] and r["year"] == 2003 and r["year_source"] == "container-title"
+    r = lit.parse_crossref(dict(base, **{"container-title": ["Proc. X"],
+                                         "event": {"name": "IEEE ICRA 2005"}}))
+    assert r["years"] == [2005]
+    r = lit.parse_crossref(dict(base, **{"container-title": ["2005 and 2006 joint workshop"]}))
+    assert r["years"] == [] and r["year"] is None
+    r = lit.parse_crossref(dict(base, issued={"date-parts": [[2004, 1]]},
+                                **{"container-title": ["2003 IEEE International Conference"]}))
+    assert r["years"] == [2004] and r["year_source"] == "date"
+    assert not lit.compare({"title": "Actuator failure detection", "author": "De Luca", "year": 2003},
+                           lit.parse_crossref(dict(base, **{"container-title": ["Proc. X"]})))["year_ok"]
+
+
+def test_book_entry_and_venue_abbr():
+    rec = {"source": "crossref", "type": "reference-book", "title": "Behavior Trees in Robotics and AI",
+           "authors": [{"family": "Colledanchise", "given": "Michele"}], "years": [2018], "year": 2018,
+           "venue": "", "venues": [], "volume": "", "number": "", "pages": "", "publisher": "CRC Press",
+           "doi": "10.1201/9780429489105"}
+    v = {"primary": "doi", "records": {"doi": rec},
+         "queries": [{"kind": "doi", "url": "https://api.crossref.org/works/10.1201/9780429489105",
+                      "result": "match"}]}
+    e = lit.parse_bib(lit.bib_entry("colledanchise2018behavior", v, "2026-12-18"))[0]
+    assert e["type"] == "book" and e["fields"]["publisher"] == "CRC Press"
+    assert lit.check_bib([e]) == []
+    assert lit.short_venue(rec) == "專書（CRC Press）"
+    conf = dict(rec, type="proceedings-article",
+                venue="2003 IEEE International Conference on Robotics and Automation (Cat. No.03CH37422)")
+    assert lit.short_venue(conf) == "ICRA"
+    v05 = "Proceedings of the 2005 IEEE International Conference on Robotics and Automation"
+    assert lit.short_venue(dict(conf, venue=v05)) == "ICRA"
+    v17 = "2017 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)"
+    assert lit.short_venue(dict(conf, venue=v17)) == "IROS"
+    assert lit.short_venue(dict(conf, venue="Some Workshop")) == "Some Workshop"

@@ -1,0 +1,6085 @@
+{
+ "task": "T502",
+ "date": "2026-12-18",
+ "rules": {
+  "title_min": 0.93,
+  "author": "第一作者姓氏（去重音、小寫）相同",
+  "year": "預期年份 ∈ 紀錄的 published-print/issued/published-online 年份；arXiv 用首版年份",
+  "pass": "至少一個權威紀錄三項皆符合",
+  "bib": "只由權威紀錄產生"
+ },
+ "stats": {
+  "candidates": 70,
+  "pass": 70,
+  "reject": 0,
+  "queries": 92,
+  "queries_by_kind": {
+   "doi": 61,
+   "arxiv": 28,
+   "url": 3
+  },
+  "query_results": {
+   "match": 91,
+   "mismatch": 1,
+   "not_found": 0
+  },
+  "rejected_ids": 1,
+  "evidence": 31,
+  "evidence_found": 31,
+  "http_live": 92,
+  "http_cached": 0,
+  "seconds": 113.1,
+  "live_run": {
+   "seconds": 113.1,
+   "http_live": 92
+  }
+ },
+ "results": [
+  {
+   "key": "colledanchise2018behavior",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1201/9780429489105",
+     "url": "https://api.crossref.org/works/10.1201/9780429489105",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    },
+    {
+     "kind": "arxiv",
+     "id": "1709.00084",
+     "url": "https://export.arxiv.org/api/query?id_list=1709.00084",
+     "status": 200,
+     "found": true,
+     "title_ratio": 0.8049,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": false,
+     "reasons": [
+      "標題不符（比值 0.805：Behavior Trees in Robotics and AI: An Introduction）"
+     ],
+     "result": "mismatch"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "reference-book",
+     "title": "Behavior Trees in Robotics and AI",
+     "authors": [
+      {
+       "family": "Colledanchise",
+       "given": "Michele"
+      },
+      {
+       "family": "Ögren",
+       "given": "Petter"
+      }
+     ],
+     "years": [
+      2018
+     ],
+     "year": 2018,
+     "year_source": "date",
+     "venue": "",
+     "venues": [],
+     "volume": "",
+     "number": "",
+     "pages": "",
+     "publisher": "CRC Press",
+     "doi": "10.1201/9780429489105"
+    }
+   },
+   "rejected_ids": [
+    "arxiv:1709.00084"
+   ],
+   "reasons": [],
+   "cat": "A",
+   "src_hash": "5341508f3be7c89d",
+   "evidence": []
+  },
+  {
+   "key": "colledanchise2017how",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1109/TRO.2016.2633567",
+     "url": "https://api.crossref.org/works/10.1109/TRO.2016.2633567",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "journal-article",
+     "title": "How Behavior Trees Modularize Hybrid Control Systems and Generalize Sequential Behavior Compositions, the Subsumption Architecture, and Decision Trees",
+     "authors": [
+      {
+       "family": "Colledanchise",
+       "given": "Michele"
+      },
+      {
+       "family": "Ogren",
+       "given": "Petter"
+      }
+     ],
+     "years": [
+      2017
+     ],
+     "year": 2017,
+     "year_source": "date",
+     "venue": "IEEE Transactions on Robotics",
+     "venues": [
+      "IEEE Transactions on Robotics"
+     ],
+     "volume": "33",
+     "number": "2",
+     "pages": "372-389",
+     "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+     "doi": "10.1109/tro.2016.2633567"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "A",
+   "src_hash": "4730590770d28d67",
+   "evidence": []
+  },
+  {
+   "key": "iovino2022survey",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1016/j.robot.2022.104096",
+     "url": "https://api.crossref.org/works/10.1016/j.robot.2022.104096",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    },
+    {
+     "kind": "arxiv",
+     "id": "2005.05842",
+     "url": "https://export.arxiv.org/api/query?id_list=2005.05842",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "journal-article",
+     "title": "A survey of Behavior Trees in robotics and AI",
+     "authors": [
+      {
+       "family": "Iovino",
+       "given": "Matteo"
+      },
+      {
+       "family": "Scukins",
+       "given": "Edvards"
+      },
+      {
+       "family": "Styrud",
+       "given": "Jonathan"
+      },
+      {
+       "family": "Ögren",
+       "given": "Petter"
+      },
+      {
+       "family": "Smith",
+       "given": "Christian"
+      }
+     ],
+     "years": [
+      2022
+     ],
+     "year": 2022,
+     "year_source": "date",
+     "venue": "Robotics and Autonomous Systems",
+     "venues": [
+      "Robotics and Autonomous Systems"
+     ],
+     "volume": "154",
+     "number": "",
+     "pages": "104096",
+     "publisher": "Elsevier BV",
+     "doi": "10.1016/j.robot.2022.104096"
+    },
+    "arxiv": {
+     "source": "arxiv",
+     "id": "2005.05842",
+     "version": "v2",
+     "type": "preprint",
+     "title": "A Survey of Behavior Trees in Robotics and AI",
+     "authors": [
+      {
+       "family": "Iovino",
+       "given": "Matteo",
+       "full": "Matteo Iovino"
+      },
+      {
+       "family": "Scukins",
+       "given": "Edvards",
+       "full": "Edvards Scukins"
+      },
+      {
+       "family": "Styrud",
+       "given": "Jonathan",
+       "full": "Jonathan Styrud"
+      },
+      {
+       "family": "Ögren",
+       "given": "Petter",
+       "full": "Petter Ögren"
+      },
+      {
+       "family": "Smith",
+       "given": "Christian",
+       "full": "Christian Smith"
+      }
+     ],
+     "years": [
+      2020
+     ],
+     "year": 2020,
+     "venue": "arXiv",
+     "journal_ref": "",
+     "doi": "",
+     "primary_class": "cs.RO",
+     "abstract": "Behavior Trees (BTs) were invented as a tool to enable modular AI in computer games, but have received an increasing amount of attention in the robotics community in the last decade. With rising demands on agent AI complexity, game programmers found that the Finite State Machines (FSM) that they used scaled poorly and were difficult to extend, adapt and reuse. In BTs, the state transition logic is not dispersed across the individual states, but organized in a hierarchical tree structure, with the states as leaves. This has a significant effect on modularity, which in turn simplifies both synthesis and analysis by humans and algorithms alike. These advantages are needed not only in game AI design, but also in robotics, as is evident from the research being done. In this paper we present a comprehensive survey of the topic of BTs in Artificial Intelligence and Robotic applications. The existing literature is described and categorized based on methods, application areas and contributions, and the paper is concluded with a list of open research challenges."
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "A",
+   "src_hash": "4d30998a64849408",
+   "evidence": [
+    {
+     "quote": "the Finite State Machines (FSM) that they used scaled poorly and were difficult to extend, adapt and reuse",
+     "found": true
+    }
+   ]
+  },
+  {
+   "key": "ghzouli2020behavior",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1145/3426425.3426942",
+     "url": "https://api.crossref.org/works/10.1145/3426425.3426942",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    },
+    {
+     "kind": "arxiv",
+     "id": "2010.06256",
+     "url": "https://export.arxiv.org/api/query?id_list=2010.06256",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "proceedings-article",
+     "title": "Behavior trees in action: a study of robotics applications",
+     "authors": [
+      {
+       "family": "Ghzouli",
+       "given": "Razan"
+      },
+      {
+       "family": "Berger",
+       "given": "Thorsten"
+      },
+      {
+       "family": "Johnsen",
+       "given": "Einar Broch"
+      },
+      {
+       "family": "Dragule",
+       "given": "Swaib"
+      },
+      {
+       "family": "Wąsowski",
+       "given": "Andrzej"
+      }
+     ],
+     "years": [
+      2020
+     ],
+     "year": 2020,
+     "year_source": "date",
+     "venue": "Proceedings of the 13th ACM SIGPLAN International Conference on Software Language Engineering",
+     "venues": [
+      "Proceedings of the 13th ACM SIGPLAN International Conference on Software Language Engineering"
+     ],
+     "volume": "",
+     "number": "",
+     "pages": "196-209",
+     "publisher": "ACM",
+     "doi": "10.1145/3426425.3426942"
+    },
+    "arxiv": {
+     "source": "arxiv",
+     "id": "2010.06256",
+     "version": "v2",
+     "type": "preprint",
+     "title": "Behavior Trees in Action: A Study of Robotics Applications",
+     "authors": [
+      {
+       "family": "Ghzouli",
+       "given": "Razan",
+       "full": "Razan Ghzouli"
+      },
+      {
+       "family": "Berger",
+       "given": "Thorsten",
+       "full": "Thorsten Berger"
+      },
+      {
+       "family": "Johnsen",
+       "given": "Einar Broch",
+       "full": "Einar Broch Johnsen"
+      },
+      {
+       "family": "Dragule",
+       "given": "Swaib",
+       "full": "Swaib Dragule"
+      },
+      {
+       "family": "Wąsowski",
+       "given": "Andrzej",
+       "full": "Andrzej Wąsowski"
+      }
+     ],
+     "years": [
+      2020
+     ],
+     "year": 2020,
+     "venue": "arXiv",
+     "journal_ref": "",
+     "doi": "10.1145/3426425.3426942",
+     "primary_class": "cs.RO",
+     "abstract": "Autonomous robots combine a variety of skills to form increasingly complex behaviors called missions. While the skills are often programmed at a relatively low level of abstraction, their coordination is architecturally separated and often expressed in higher-level languages or frameworks. Recently, the language of Behavior Trees gained attention among roboticists for this reason. Originally designed for computer games to model autonomous actors, Behavior Trees offer an extensible tree-based representation of missions. However, even though, several implementations of the language are in use, little is known about its usage and scope in the real world. How do behavior trees relate to traditional languages for describing behavior? How are behavior tree concepts used in applications? What are the benefits of using them? We present a study of the key language concepts in Behavior Trees and their use in real-world robotic applications. We identify behavior tree languages and compare their semantics to the most well-known behavior modeling languages: state and activity diagrams. We mine open source repositories for robotics applications that use the language and analyze this usage. We find that Behavior Trees are a pragmatic language, not fully specified, allowing projects to extend it even for just one model. Behavior trees clearly resemble the models-at-runtime paradigm. We contribute a dataset of real-world behavior models, hoping to inspire the community to use and further develop this language, associated tools, and analysis techniques."
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "A",
+   "src_hash": "3069532df531ec7a",
+   "evidence": [
+    {
+     "quote": "We find that Behavior Trees are a pragmatic language, not fully specified, allowing projects to extend it even for just one model",
+     "found": true
+    }
+   ]
+  },
+  {
+   "key": "colledanchise2021implementation",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1109/LRA.2021.3087442",
+     "url": "https://api.crossref.org/works/10.1109/LRA.2021.3087442",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    },
+    {
+     "kind": "arxiv",
+     "id": "2106.15227",
+     "url": "https://export.arxiv.org/api/query?id_list=2106.15227",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "journal-article",
+     "title": "On the Implementation of Behavior Trees in Robotics",
+     "authors": [
+      {
+       "family": "Colledanchise",
+       "given": "Michele"
+      },
+      {
+       "family": "Natale",
+       "given": "Lorenzo"
+      }
+     ],
+     "years": [
+      2021
+     ],
+     "year": 2021,
+     "year_source": "date",
+     "venue": "IEEE Robotics and Automation Letters",
+     "venues": [
+      "IEEE Robotics and Automation Letters"
+     ],
+     "volume": "6",
+     "number": "3",
+     "pages": "5929-5936",
+     "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+     "doi": "10.1109/lra.2021.3087442"
+    },
+    "arxiv": {
+     "source": "arxiv",
+     "id": "2106.15227",
+     "version": "v1",
+     "type": "preprint",
+     "title": "On the Implementation of Behavior Trees in Robotics",
+     "authors": [
+      {
+       "family": "Colledanchise",
+       "given": "Michele",
+       "full": "Michele Colledanchise"
+      },
+      {
+       "family": "Natale",
+       "given": "Lorenzo",
+       "full": "Lorenzo Natale"
+      }
+     ],
+     "years": [
+      2021
+     ],
+     "year": 2021,
+     "venue": "arXiv",
+     "journal_ref": "IEEE Robotics and Automation Letters, Volume 6, Issue 3, July 2021",
+     "doi": "10.1109/lra.2021.3087442",
+     "primary_class": "cs.RO",
+     "abstract": "There is a growing interest in Behavior Trees (BTs) as a tool to describe and implement robot behaviors. BTs were devised in the video game industry and their adoption in robotics resulted in the development of ad-hoc libraries to design and execute BTs that fit complex robotics software architectures. While there is broad consensus on how BTs work, some characteristics rely on the implementation choices done in the specific software library used. In this letter, we outline practical aspects in the adoption of BTs and the solutions devised by the robotics community to fully exploit the advantages of BTs in real robots. We also overview the solutions proposed in open-source libraries used in robotics, we show how BTs fit in robotic software architecture, and we present a use case example."
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "A",
+   "src_hash": "d70f9113a7c90619",
+   "evidence": [
+    {
+     "quote": "While there is broad consensus on how BTs work, some characteristics rely on the implementation choices done in the specific software library used",
+     "found": true
+    }
+   ]
+  },
+  {
+   "key": "paxton2017costar",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1109/ICRA.2017.7989070",
+     "url": "https://api.crossref.org/works/10.1109/ICRA.2017.7989070",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    },
+    {
+     "kind": "arxiv",
+     "id": "1611.06145",
+     "url": "https://export.arxiv.org/api/query?id_list=1611.06145",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "proceedings-article",
+     "title": "CoSTAR: Instructing collaborative robots with behavior trees and vision",
+     "authors": [
+      {
+       "family": "Paxton",
+       "given": "Chris"
+      },
+      {
+       "family": "Hundt",
+       "given": "Andrew"
+      },
+      {
+       "family": "Jonathan",
+       "given": "Felix"
+      },
+      {
+       "family": "Guerin",
+       "given": "Kelleher"
+      },
+      {
+       "family": "Hager",
+       "given": "Gregory D."
+      }
+     ],
+     "years": [
+      2017
+     ],
+     "year": 2017,
+     "year_source": "date",
+     "venue": "2017 IEEE International Conference on Robotics and Automation (ICRA)",
+     "venues": [
+      "2017 IEEE International Conference on Robotics and Automation (ICRA)"
+     ],
+     "volume": "",
+     "number": "",
+     "pages": "564-571",
+     "publisher": "IEEE",
+     "doi": "10.1109/icra.2017.7989070"
+    },
+    "arxiv": {
+     "source": "arxiv",
+     "id": "1611.06145",
+     "version": "v1",
+     "type": "preprint",
+     "title": "CoSTAR: Instructing Collaborative Robots with Behavior Trees and Vision",
+     "authors": [
+      {
+       "family": "Paxton",
+       "given": "Chris",
+       "full": "Chris Paxton"
+      },
+      {
+       "family": "Hundt",
+       "given": "Andrew",
+       "full": "Andrew Hundt"
+      },
+      {
+       "family": "Jonathan",
+       "given": "Felix",
+       "full": "Felix Jonathan"
+      },
+      {
+       "family": "Guerin",
+       "given": "Kelleher",
+       "full": "Kelleher Guerin"
+      },
+      {
+       "family": "Hager",
+       "given": "Gregory D.",
+       "full": "Gregory D. Hager"
+      }
+     ],
+     "years": [
+      2016
+     ],
+     "year": 2016,
+     "venue": "arXiv",
+     "journal_ref": "",
+     "doi": "",
+     "primary_class": "cs.RO",
+     "abstract": "For collaborative robots to become useful, end users who are not robotics experts must be able to instruct them to perform a variety of tasks. With this goal in mind, we developed a system for end-user creation of robust task plans with a broad range of capabilities. CoSTAR: the Collaborative System for Task Automation and Recognition is our winning entry in the 2016 KUKA Innovation Award competition at the Hannover Messe trade show, which this year focused on Flexible Manufacturing. CoSTAR is unique in how it creates natural abstractions that use perception to represent the world in a way users can both understand and utilize to author capable and robust task plans. Our Behavior Tree-based task editor integrates high-level information from known object segmentation and pose estimation with spatial reasoning and robot actions to create robust task plans. We describe the cross-platform design and implementation of this system on multiple industrial robots and evaluate its suitability for a wide variety of use cases."
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "A",
+   "src_hash": "c68d489681c9fc16",
+   "evidence": [
+    {
+     "quote": "Our Behavior Tree-based task editor integrates high-level information from known object segmentation and pose estimation with spatial reasoning and robot actions to create robust task plans",
+     "found": true
+    }
+   ]
+  },
+  {
+   "key": "marzinotto2014towards",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1109/ICRA.2014.6907656",
+     "url": "https://api.crossref.org/works/10.1109/ICRA.2014.6907656",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "proceedings-article",
+     "title": "Towards a unified behavior trees framework for robot control",
+     "authors": [
+      {
+       "family": "Marzinotto",
+       "given": "Alejandro"
+      },
+      {
+       "family": "Colledanchise",
+       "given": "Michele"
+      },
+      {
+       "family": "Smith",
+       "given": "Christian"
+      },
+      {
+       "family": "Ogren",
+       "given": "Petter"
+      }
+     ],
+     "years": [
+      2014
+     ],
+     "year": 2014,
+     "year_source": "date",
+     "venue": "2014 IEEE International Conference on Robotics and Automation (ICRA)",
+     "venues": [
+      "2014 IEEE International Conference on Robotics and Automation (ICRA)"
+     ],
+     "volume": "",
+     "number": "",
+     "pages": "5420-5427",
+     "publisher": "IEEE",
+     "doi": "10.1109/icra.2014.6907656"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "A",
+   "src_hash": "3fcce6591f7eb7fb",
+   "evidence": []
+  },
+  {
+   "key": "colledanchise2019towards",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1109/ICRA.2019.8794128",
+     "url": "https://api.crossref.org/works/10.1109/ICRA.2019.8794128",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    },
+    {
+     "kind": "arxiv",
+     "id": "1611.00230",
+     "url": "https://export.arxiv.org/api/query?id_list=1611.00230",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "proceedings-article",
+     "title": "Towards Blended Reactive Planning and Acting using Behavior Trees",
+     "authors": [
+      {
+       "family": "Colledanchise",
+       "given": "Michele"
+      },
+      {
+       "family": "Almeida",
+       "given": "Diogo"
+      },
+      {
+       "family": "Ogren",
+       "given": "Petter"
+      }
+     ],
+     "years": [
+      2019
+     ],
+     "year": 2019,
+     "year_source": "date",
+     "venue": "2019 International Conference on Robotics and Automation (ICRA)",
+     "venues": [
+      "2019 International Conference on Robotics and Automation (ICRA)"
+     ],
+     "volume": "",
+     "number": "",
+     "pages": "8839-8845",
+     "publisher": "IEEE",
+     "doi": "10.1109/icra.2019.8794128"
+    },
+    "arxiv": {
+     "source": "arxiv",
+     "id": "1611.00230",
+     "version": "v2",
+     "type": "preprint",
+     "title": "Towards Blended Reactive Planning and Acting using Behavior Trees",
+     "authors": [
+      {
+       "family": "Colledanchise",
+       "given": "Michele",
+       "full": "Michele Colledanchise"
+      },
+      {
+       "family": "Almeida",
+       "given": "Diogo",
+       "full": "Diogo Almeida"
+      },
+      {
+       "family": "Ögren",
+       "given": "Petter",
+       "full": "Petter Ögren"
+      }
+     ],
+     "years": [
+      2016,
+      2018
+     ],
+     "year": 2016,
+     "venue": "arXiv",
+     "journal_ref": "2019 International Conference on Robotics and Automation (ICRA)",
+     "doi": "10.1109/icra.2019.8794128",
+     "primary_class": "cs.RO",
+     "abstract": "In this paper, we show how a planning algorithm can be used to automatically create and update a Behavior Tree (BT), controlling a robot in a dynamic environment. The planning part of the algorithm is based on the idea of back chaining. Starting from a goal condition we iteratively select actions to achieve that goal, and if those actions have unmet preconditions, they are extended with actions to achieve them in the same way. The fact that BTs are inherently modular and reactive makes the proposed solution blend acting and planning in a way that enables the robot to efficiently react to external disturbances. If an external agent undoes an action the robot reexecutes it without re-planning, and if an external agent helps the robot, it skips the corresponding actions, again without replanning. We illustrate our approach in two different robotics scenarios."
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "A",
+   "src_hash": "ec5ddbab7883efa1",
+   "evidence": [
+    {
+     "quote": "If an external agent undoes an action the robot reexecutes it without re-planning, and if an external agent helps the robot, it skips the corresponding actions, again without replanning",
+     "found": true
+    }
+   ]
+  },
+  {
+   "key": "rovida2017extended",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1109/IROS.2017.8206598",
+     "url": "https://api.crossref.org/works/10.1109/IROS.2017.8206598",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "proceedings-article",
+     "title": "Extended behavior trees for quick definition of flexible robotic tasks",
+     "authors": [
+      {
+       "family": "Rovida",
+       "given": "Francesco"
+      },
+      {
+       "family": "Grossmann",
+       "given": "Bjarne"
+      },
+      {
+       "family": "Kruger",
+       "given": "Volker"
+      }
+     ],
+     "years": [
+      2017
+     ],
+     "year": 2017,
+     "year_source": "date",
+     "venue": "2017 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)",
+     "venues": [
+      "2017 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)"
+     ],
+     "volume": "",
+     "number": "",
+     "pages": "6793-6800",
+     "publisher": "IEEE",
+     "doi": "10.1109/iros.2017.8206598"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "A",
+   "src_hash": "497c937e5880f6a9",
+   "evidence": []
+  },
+  {
+   "key": "styrud2022combining",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1109/ICRA46639.2022.9812086",
+     "url": "https://api.crossref.org/works/10.1109/ICRA46639.2022.9812086",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    },
+    {
+     "kind": "arxiv",
+     "id": "2103.09036",
+     "url": "https://export.arxiv.org/api/query?id_list=2103.09036",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "proceedings-article",
+     "title": "Combining Planning and Learning of Behavior Trees for Robotic Assembly",
+     "authors": [
+      {
+       "family": "Styrud",
+       "given": "Jonathan"
+      },
+      {
+       "family": "Iovino",
+       "given": "Matteo"
+      },
+      {
+       "family": "Norrlof",
+       "given": "Mikael"
+      },
+      {
+       "family": "Bjorkman",
+       "given": "Marten"
+      },
+      {
+       "family": "Smith",
+       "given": "Christian"
+      }
+     ],
+     "years": [
+      2022
+     ],
+     "year": 2022,
+     "year_source": "date",
+     "venue": "2022 International Conference on Robotics and Automation (ICRA)",
+     "venues": [
+      "2022 International Conference on Robotics and Automation (ICRA)"
+     ],
+     "volume": "",
+     "number": "",
+     "pages": "11511-11517",
+     "publisher": "IEEE",
+     "doi": "10.1109/icra46639.2022.9812086"
+    },
+    "arxiv": {
+     "source": "arxiv",
+     "id": "2103.09036",
+     "version": "v1",
+     "type": "preprint",
+     "title": "Combining Planning and Learning of Behavior Trees for Robotic Assembly",
+     "authors": [
+      {
+       "family": "Styrud",
+       "given": "Jonathan",
+       "full": "Jonathan Styrud"
+      },
+      {
+       "family": "Iovino",
+       "given": "Matteo",
+       "full": "Matteo Iovino"
+      },
+      {
+       "family": "Norrlöf",
+       "given": "Mikael",
+       "full": "Mikael Norrlöf"
+      },
+      {
+       "family": "Björkman",
+       "given": "Mårten",
+       "full": "Mårten Björkman"
+      },
+      {
+       "family": "Smith",
+       "given": "Christian",
+       "full": "Christian Smith"
+      }
+     ],
+     "years": [
+      2021
+     ],
+     "year": 2021,
+     "venue": "arXiv",
+     "journal_ref": "",
+     "doi": "",
+     "primary_class": "cs.RO",
+     "abstract": "Industrial robots can solve very complex tasks in controlled environments, but modern applications require robots able to operate in unpredictable surroundings as well. An increasingly popular reactive policy architecture in robotics is Behavior Trees but as with other architectures, programming time still drives cost and limits flexibility. There are two main branches of algorithms to generate policies automatically, automated planning and machine learning, both with their own drawbacks. We propose a method for generating Behavior Trees using a Genetic Programming algorithm and combining the two branches by taking the result of an automated planner and inserting it into the population. Experimental results confirm that the proposed method of combining planning and learning performs well on a variety of robotic assembly problems and outperforms both of the base methods used separately. We also show that this type of high level learning of Behavior Trees can be transferred to a real system without further training."
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "A",
+   "src_hash": "546b0f2ac7bddfcd",
+   "evidence": [
+    {
+     "quote": "combining planning and learning performs well on a variety of robotic assembly problems and outperforms both of the base methods used separately",
+     "found": true
+    }
+   ]
+  },
+  {
+   "key": "pedersen2016robot",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1016/j.rcim.2015.04.002",
+     "url": "https://api.crossref.org/works/10.1016/j.rcim.2015.04.002",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "journal-article",
+     "title": "Robot skills for manufacturing: From concept to industrial deployment",
+     "authors": [
+      {
+       "family": "Pedersen",
+       "given": "Mikkel Rath"
+      },
+      {
+       "family": "Nalpantidis",
+       "given": "Lazaros"
+      },
+      {
+       "family": "Andersen",
+       "given": "Rasmus Skovgaard"
+      },
+      {
+       "family": "Schou",
+       "given": "Casper"
+      },
+      {
+       "family": "Bøgh",
+       "given": "Simon"
+      },
+      {
+       "family": "Krüger",
+       "given": "Volker"
+      },
+      {
+       "family": "Madsen",
+       "given": "Ole"
+      }
+     ],
+     "years": [
+      2016
+     ],
+     "year": 2016,
+     "year_source": "date",
+     "venue": "Robotics and Computer-Integrated Manufacturing",
+     "venues": [
+      "Robotics and Computer-Integrated Manufacturing"
+     ],
+     "volume": "37",
+     "number": "",
+     "pages": "282-291",
+     "publisher": "Elsevier BV",
+     "doi": "10.1016/j.rcim.2015.04.002"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "A",
+   "src_hash": "d9d9d94b02b475d5",
+   "evidence": []
+  },
+  {
+   "key": "garrett2021integrated",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1146/annurev-control-091420-084139",
+     "url": "https://api.crossref.org/works/10.1146/annurev-control-091420-084139",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    },
+    {
+     "kind": "arxiv",
+     "id": "2010.01083",
+     "url": "https://export.arxiv.org/api/query?id_list=2010.01083",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "journal-article",
+     "title": "Integrated Task and Motion Planning",
+     "authors": [
+      {
+       "family": "Garrett",
+       "given": "Caelan Reed"
+      },
+      {
+       "family": "Chitnis",
+       "given": "Rohan"
+      },
+      {
+       "family": "Holladay",
+       "given": "Rachel"
+      },
+      {
+       "family": "Kim",
+       "given": "Beomjoon"
+      },
+      {
+       "family": "Silver",
+       "given": "Tom"
+      },
+      {
+       "family": "Kaelbling",
+       "given": "Leslie Pack"
+      },
+      {
+       "family": "Lozano-Pérez",
+       "given": "Tomás"
+      }
+     ],
+     "years": [
+      2021
+     ],
+     "year": 2021,
+     "year_source": "date",
+     "venue": "Annual Review of Control, Robotics, and Autonomous Systems",
+     "venues": [
+      "Annual Review of Control, Robotics, and Autonomous Systems"
+     ],
+     "volume": "4",
+     "number": "1",
+     "pages": "265-293",
+     "publisher": "Annual Reviews",
+     "doi": "10.1146/annurev-control-091420-084139"
+    },
+    "arxiv": {
+     "source": "arxiv",
+     "id": "2010.01083",
+     "version": "v1",
+     "type": "preprint",
+     "title": "Integrated Task and Motion Planning",
+     "authors": [
+      {
+       "family": "Garrett",
+       "given": "Caelan Reed",
+       "full": "Caelan Reed Garrett"
+      },
+      {
+       "family": "Chitnis",
+       "given": "Rohan",
+       "full": "Rohan Chitnis"
+      },
+      {
+       "family": "Holladay",
+       "given": "Rachel",
+       "full": "Rachel Holladay"
+      },
+      {
+       "family": "Kim",
+       "given": "Beomjoon",
+       "full": "Beomjoon Kim"
+      },
+      {
+       "family": "Silver",
+       "given": "Tom",
+       "full": "Tom Silver"
+      },
+      {
+       "family": "Kaelbling",
+       "given": "Leslie Pack",
+       "full": "Leslie Pack Kaelbling"
+      },
+      {
+       "family": "Lozano-Pérez",
+       "given": "Tomás",
+       "full": "Tomás Lozano-Pérez"
+      }
+     ],
+     "years": [
+      2020
+     ],
+     "year": 2020,
+     "venue": "arXiv",
+     "journal_ref": "",
+     "doi": "",
+     "primary_class": "cs.RO",
+     "abstract": "The problem of planning for a robot that operates in environments containing a large number of objects, taking actions to move itself through the world as well as to change the state of the objects, is known as task and motion planning (TAMP). TAMP problems contain elements of discrete task planning, discrete-continuous mathematical programming, and continuous motion planning, and thus cannot be effectively addressed by any of these fields directly. In this paper, we define a class of TAMP problems and survey algorithms for solving them, characterizing the solution methods in terms of their strategies for solving the continuous-space subproblems and their techniques for integrating the discrete and continuous components of the search."
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "A",
+   "src_hash": "ff2bf2ffe2c060db",
+   "evidence": [
+    {
+     "quote": "TAMP problems contain elements of discrete task planning, discrete-continuous mathematical programming, and continuous motion planning",
+     "found": true
+    }
+   ]
+  },
+  {
+   "key": "ingrand2017deliberation",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1016/j.artint.2014.11.003",
+     "url": "https://api.crossref.org/works/10.1016/j.artint.2014.11.003",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "journal-article",
+     "title": "Deliberation for autonomous robots: A survey",
+     "authors": [
+      {
+       "family": "Ingrand",
+       "given": "Félix"
+      },
+      {
+       "family": "Ghallab",
+       "given": "Malik"
+      }
+     ],
+     "years": [
+      2017
+     ],
+     "year": 2017,
+     "year_source": "date",
+     "venue": "Artificial Intelligence",
+     "venues": [
+      "Artificial Intelligence"
+     ],
+     "volume": "247",
+     "number": "",
+     "pages": "10-44",
+     "publisher": "Elsevier BV",
+     "doi": "10.1016/j.artint.2014.11.003"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "A",
+   "src_hash": "9537f16a2081493f",
+   "evidence": []
+  },
+  {
+   "key": "deluca2003actuator",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1109/ROBOT.2003.1241665",
+     "url": "https://api.crossref.org/works/10.1109/ROBOT.2003.1241665",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "proceedings-article",
+     "title": "Actuator failure detection and isolation using generalized momenta",
+     "authors": [
+      {
+       "family": "De Luca",
+       "given": "A."
+      },
+      {
+       "family": "Mattone",
+       "given": "R."
+      }
+     ],
+     "years": [
+      2003
+     ],
+     "year": 2003,
+     "year_source": "container-title",
+     "venue": "2003 IEEE International Conference on Robotics and Automation (Cat. No.03CH37422)",
+     "venues": [
+      "2003 IEEE International Conference on Robotics and Automation (Cat. No.03CH37422)"
+     ],
+     "volume": "1",
+     "number": "",
+     "pages": "634-639",
+     "publisher": "IEEE",
+     "doi": "10.1109/robot.2003.1241665"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "B",
+   "src_hash": "ecea9f840a856aeb",
+   "evidence": []
+  },
+  {
+   "key": "deluca2005sensorless",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1109/ROBOT.2005.1570247",
+     "url": "https://api.crossref.org/works/10.1109/ROBOT.2005.1570247",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "proceedings-article",
+     "title": "Sensorless Robot Collision Detection and Hybrid Force/Motion Control",
+     "authors": [
+      {
+       "family": "de Luca",
+       "given": "A."
+      },
+      {
+       "family": "Mattone",
+       "given": "R."
+      }
+     ],
+     "years": [
+      2005
+     ],
+     "year": 2005,
+     "year_source": "container-title",
+     "venue": "Proceedings of the 2005 IEEE International Conference on Robotics and Automation",
+     "venues": [
+      "Proceedings of the 2005 IEEE International Conference on Robotics and Automation"
+     ],
+     "volume": "",
+     "number": "",
+     "pages": "999-1004",
+     "publisher": "IEEE",
+     "doi": "10.1109/robot.2005.1570247"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "B",
+   "src_hash": "abf094242ea85c25",
+   "evidence": []
+  },
+  {
+   "key": "deluca2006collision",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1109/IROS.2006.282053",
+     "url": "https://api.crossref.org/works/10.1109/IROS.2006.282053",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "proceedings-article",
+     "title": "Collision Detection and Safe Reaction with the DLR-III Lightweight Manipulator Arm",
+     "authors": [
+      {
+       "family": "De Luca",
+       "given": "Alessandro"
+      },
+      {
+       "family": "Albu-Schaffer",
+       "given": "Alin"
+      },
+      {
+       "family": "Haddadin",
+       "given": "Sami"
+      },
+      {
+       "family": "Hirzinger",
+       "given": "Gerd"
+      }
+     ],
+     "years": [
+      2006
+     ],
+     "year": 2006,
+     "year_source": "date",
+     "venue": "2006 IEEE/RSJ International Conference on Intelligent Robots and Systems",
+     "venues": [
+      "2006 IEEE/RSJ International Conference on Intelligent Robots and Systems"
+     ],
+     "volume": "",
+     "number": "",
+     "pages": "1623-1630",
+     "publisher": "IEEE",
+     "doi": "10.1109/iros.2006.282053"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "B",
+   "src_hash": "5e7e8cd0ff7723d5",
+   "evidence": []
+  },
+  {
+   "key": "haddadin2017robot",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1109/TRO.2017.2723903",
+     "url": "https://api.crossref.org/works/10.1109/TRO.2017.2723903",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "journal-article",
+     "title": "Robot Collisions: A Survey on Detection, Isolation, and Identification",
+     "authors": [
+      {
+       "family": "Haddadin",
+       "given": "Sami"
+      },
+      {
+       "family": "De Luca",
+       "given": "Alessandro"
+      },
+      {
+       "family": "Albu-Schaffer",
+       "given": "Alin"
+      }
+     ],
+     "years": [
+      2017
+     ],
+     "year": 2017,
+     "year_source": "date",
+     "venue": "IEEE Transactions on Robotics",
+     "venues": [
+      "IEEE Transactions on Robotics"
+     ],
+     "volume": "33",
+     "number": "6",
+     "pages": "1292-1312",
+     "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+     "doi": "10.1109/tro.2017.2723903"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "B",
+   "src_hash": "486a4add471b9a53",
+   "evidence": []
+  },
+  {
+   "key": "park2018multimodal",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1109/LRA.2018.2801475",
+     "url": "https://api.crossref.org/works/10.1109/LRA.2018.2801475",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    },
+    {
+     "kind": "arxiv",
+     "id": "1711.00614",
+     "url": "https://export.arxiv.org/api/query?id_list=1711.00614",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "journal-article",
+     "title": "A Multimodal Anomaly Detector for Robot-Assisted Feeding Using an LSTM-Based Variational Autoencoder",
+     "authors": [
+      {
+       "family": "Park",
+       "given": "Daehyung"
+      },
+      {
+       "family": "Hoshi",
+       "given": "Yuuna"
+      },
+      {
+       "family": "Kemp",
+       "given": "Charles C."
+      }
+     ],
+     "years": [
+      2018
+     ],
+     "year": 2018,
+     "year_source": "date",
+     "venue": "IEEE Robotics and Automation Letters",
+     "venues": [
+      "IEEE Robotics and Automation Letters"
+     ],
+     "volume": "3",
+     "number": "3",
+     "pages": "1544-1551",
+     "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+     "doi": "10.1109/lra.2018.2801475"
+    },
+    "arxiv": {
+     "source": "arxiv",
+     "id": "1711.00614",
+     "version": "v1",
+     "type": "preprint",
+     "title": "A Multimodal Anomaly Detector for Robot-Assisted Feeding Using an LSTM-based Variational Autoencoder",
+     "authors": [
+      {
+       "family": "Park",
+       "given": "Daehyung",
+       "full": "Daehyung Park"
+      },
+      {
+       "family": "Hoshi",
+       "given": "Yuuna",
+       "full": "Yuuna Hoshi"
+      },
+      {
+       "family": "Kemp",
+       "given": "Charles C.",
+       "full": "Charles C. Kemp"
+      }
+     ],
+     "years": [
+      2017
+     ],
+     "year": 2017,
+     "venue": "arXiv",
+     "journal_ref": "",
+     "doi": "",
+     "primary_class": "cs.RO",
+     "abstract": "The detection of anomalous executions is valuable for reducing potential hazards in assistive manipulation. Multimodal sensory signals can be helpful for detecting a wide range of anomalies. However, the fusion of high-dimensional and heterogeneous modalities is a challenging problem. We introduce a long short-term memory based variational autoencoder (LSTM-VAE) that fuses signals and reconstructs their expected distribution. We also introduce an LSTM-VAE-based detector using a reconstruction-based anomaly score and a state-based threshold. For evaluations with 1,555 robot-assisted feeding executions including 12 representative types of anomalies, our detector had a higher area under the receiver operating characteristic curve (AUC) of 0.8710 than 5 other baseline detectors from the literature. We also show the multimodal fusion through the LSTM-VAE is effective by comparing our detector with 17 raw sensory signals versus 4 hand-engineered features."
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "B",
+   "src_hash": "9e7663d5785f39c6",
+   "evidence": [
+    {
+     "quote": "For evaluations with 1,555 robot-assisted feeding executions including 12 representative types of anomalies, our detector had a higher area under the receiver operating characteristic curve (AUC) of 0.8710 than 5 other baseline detectors from the literature",
+     "found": true
+    }
+   ]
+  },
+  {
+   "key": "rodriguez2010failure",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1109/COASE.2010.5584452",
+     "url": "https://api.crossref.org/works/10.1109/COASE.2010.5584452",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "proceedings-article",
+     "title": "Failure detection in assembly: Force signature analysis",
+     "authors": [
+      {
+       "family": "Rodriguez",
+       "given": "A"
+      },
+      {
+       "family": "Bourne",
+       "given": "D"
+      },
+      {
+       "family": "Mason",
+       "given": "M"
+      },
+      {
+       "family": "Rossano",
+       "given": "G F"
+      },
+      {
+       "family": "JianJun Wang",
+       "given": ""
+      }
+     ],
+     "years": [
+      2010
+     ],
+     "year": 2010,
+     "year_source": "date",
+     "venue": "2010 IEEE International Conference on Automation Science and Engineering",
+     "venues": [
+      "2010 IEEE International Conference on Automation Science and Engineering"
+     ],
+     "volume": "",
+     "number": "",
+     "pages": "",
+     "publisher": "IEEE",
+     "doi": "10.1109/coase.2010.5584452"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "B",
+   "src_hash": "23d0b1c0a5556b7e",
+   "evidence": []
+  },
+  {
+   "key": "inceoglu2021fino",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1109/IROS51168.2021.9636455",
+     "url": "https://api.crossref.org/works/10.1109/IROS51168.2021.9636455",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    },
+    {
+     "kind": "arxiv",
+     "id": "2011.05817",
+     "url": "https://export.arxiv.org/api/query?id_list=2011.05817",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "proceedings-article",
+     "title": "FINO-Net: A Deep Multimodal Sensor Fusion Framework for Manipulation Failure Detection",
+     "authors": [
+      {
+       "family": "Inceoglu",
+       "given": "Arda"
+      },
+      {
+       "family": "Aksoy",
+       "given": "Eren Erdal"
+      },
+      {
+       "family": "Cihan Ak",
+       "given": "Abdullah"
+      },
+      {
+       "family": "Sariel",
+       "given": "Sanem"
+      }
+     ],
+     "years": [
+      2021
+     ],
+     "year": 2021,
+     "year_source": "date",
+     "venue": "2021 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)",
+     "venues": [
+      "2021 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)"
+     ],
+     "volume": "",
+     "number": "",
+     "pages": "6841-6847",
+     "publisher": "IEEE",
+     "doi": "10.1109/iros51168.2021.9636455"
+    },
+    "arxiv": {
+     "source": "arxiv",
+     "id": "2011.05817",
+     "version": "v2",
+     "type": "preprint",
+     "title": "FINO-Net: A Deep Multimodal Sensor Fusion Framework for Manipulation Failure Detection",
+     "authors": [
+      {
+       "family": "Inceoglu",
+       "given": "Arda",
+       "full": "Arda Inceoglu"
+      },
+      {
+       "family": "Aksoy",
+       "given": "Eren Erdal",
+       "full": "Eren Erdal Aksoy"
+      },
+      {
+       "family": "Ak",
+       "given": "Abdullah Cihan",
+       "full": "Abdullah Cihan Ak"
+      },
+      {
+       "family": "Sariel",
+       "given": "Sanem",
+       "full": "Sanem Sariel"
+      }
+     ],
+     "years": [
+      2020,
+      2021
+     ],
+     "year": 2020,
+     "venue": "arXiv",
+     "journal_ref": "",
+     "doi": "",
+     "primary_class": "cs.RO",
+     "abstract": "Safe manipulation in unstructured environments for service robots is a challenging problem. A failure detection system is needed to monitor and detect unintended outcomes. We propose FINO-Net, a novel multimodal sensor fusion based deep neural network to detect and identify manipulation failures. We also introduce a multimodal dataset, containing 229 real-world manipulation data recorded with a Baxter robot. Our network combines RGB, depth and audio readings to effectively detect and classify failures. Results indicate that fusing RGB with depth and audio modalities significantly improves the performance. FINO-Net achieves 98.60% detection and 87.31% classification accuracy on our novel dataset. Code and data are publicly available at https://github.com/ardai/fino-net."
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "B",
+   "src_hash": "3c45b2d349c1fce5",
+   "evidence": [
+    {
+     "quote": "FINO-Net achieves 98.60% detection and 87.31% classification accuracy on our novel dataset",
+     "found": true
+    },
+    {
+     "quote": "a multimodal dataset, containing 229 real-world manipulation data recorded with a Baxter robot",
+     "found": true
+    }
+   ]
+  },
+  {
+   "key": "romano2011human",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1109/TRO.2011.2162271",
+     "url": "https://api.crossref.org/works/10.1109/TRO.2011.2162271",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "journal-article",
+     "title": "Human-Inspired Robotic Grasp Control With Tactile Sensing",
+     "authors": [
+      {
+       "family": "Romano",
+       "given": "Joseph M."
+      },
+      {
+       "family": "Hsiao",
+       "given": "Kaijen"
+      },
+      {
+       "family": "Niemeyer",
+       "given": "Günter"
+      },
+      {
+       "family": "Chitta",
+       "given": "Sachin"
+      },
+      {
+       "family": "Kuchenbecker",
+       "given": "Katherine J."
+      }
+     ],
+     "years": [
+      2011
+     ],
+     "year": 2011,
+     "year_source": "date",
+     "venue": "IEEE Transactions on Robotics",
+     "venues": [
+      "IEEE Transactions on Robotics"
+     ],
+     "volume": "27",
+     "number": "6",
+     "pages": "1067-1079",
+     "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+     "doi": "10.1109/tro.2011.2162271"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "B",
+   "src_hash": "4258226098e0d4be",
+   "evidence": []
+  },
+  {
+   "key": "calandra2018more",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1109/LRA.2018.2852779",
+     "url": "https://api.crossref.org/works/10.1109/LRA.2018.2852779",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    },
+    {
+     "kind": "arxiv",
+     "id": "1805.11085",
+     "url": "https://export.arxiv.org/api/query?id_list=1805.11085",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "journal-article",
+     "title": "More Than a Feeling: Learning to Grasp and Regrasp Using Vision and Touch",
+     "authors": [
+      {
+       "family": "Calandra",
+       "given": "Roberto"
+      },
+      {
+       "family": "Owens",
+       "given": "Andrew"
+      },
+      {
+       "family": "Jayaraman",
+       "given": "Dinesh"
+      },
+      {
+       "family": "Lin",
+       "given": "Justin"
+      },
+      {
+       "family": "Yuan",
+       "given": "Wenzhen"
+      },
+      {
+       "family": "Malik",
+       "given": "Jitendra"
+      },
+      {
+       "family": "Adelson",
+       "given": "Edward H."
+      },
+      {
+       "family": "Levine",
+       "given": "Sergey"
+      }
+     ],
+     "years": [
+      2018
+     ],
+     "year": 2018,
+     "year_source": "date",
+     "venue": "IEEE Robotics and Automation Letters",
+     "venues": [
+      "IEEE Robotics and Automation Letters"
+     ],
+     "volume": "3",
+     "number": "4",
+     "pages": "3300-3307",
+     "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+     "doi": "10.1109/lra.2018.2852779"
+    },
+    "arxiv": {
+     "source": "arxiv",
+     "id": "1805.11085",
+     "version": "v2",
+     "type": "preprint",
+     "title": "More Than a Feeling: Learning to Grasp and Regrasp using Vision and Touch",
+     "authors": [
+      {
+       "family": "Calandra",
+       "given": "Roberto",
+       "full": "Roberto Calandra"
+      },
+      {
+       "family": "Owens",
+       "given": "Andrew",
+       "full": "Andrew Owens"
+      },
+      {
+       "family": "Jayaraman",
+       "given": "Dinesh",
+       "full": "Dinesh Jayaraman"
+      },
+      {
+       "family": "Lin",
+       "given": "Justin",
+       "full": "Justin Lin"
+      },
+      {
+       "family": "Yuan",
+       "given": "Wenzhen",
+       "full": "Wenzhen Yuan"
+      },
+      {
+       "family": "Malik",
+       "given": "Jitendra",
+       "full": "Jitendra Malik"
+      },
+      {
+       "family": "Adelson",
+       "given": "Edward H.",
+       "full": "Edward H. Adelson"
+      },
+      {
+       "family": "Levine",
+       "given": "Sergey",
+       "full": "Sergey Levine"
+      }
+     ],
+     "years": [
+      2018
+     ],
+     "year": 2018,
+     "venue": "arXiv",
+     "journal_ref": "",
+     "doi": "10.1109/lra.2018.2852779",
+     "primary_class": "cs.RO",
+     "abstract": "For humans, the process of grasping an object relies heavily on rich tactile feedback. Most recent robotic grasping work, however, has been based only on visual input, and thus cannot easily benefit from feedback after initiating contact. In this paper, we investigate how a robot can learn to use tactile information to iteratively and efficiently adjust its grasp. To this end, we propose an end-to-end action-conditional model that learns regrasping policies from raw visuo-tactile data. This model -- a deep, multimodal convolutional network -- predicts the outcome of a candidate grasp adjustment, and then executes a grasp by iteratively selecting the most promising actions. Our approach requires neither calibration of the tactile sensors, nor any analytical modeling of contact forces, thus reducing the engineering effort required to obtain efficient grasping policies. We train our model with data from about 6,450 grasping trials on a two-finger gripper equipped with GelSight high-resolution tactile sensors on each finger. Across extensive experiments, our approach outperforms a variety of baselines at (i) estimating grasp adjustment outcomes, (ii) selecting efficient grasp adjustments for quick grasping, and (iii) reducing the amount of force applied at the fingers, while maintaining competitive performance. Finally, we study the choices made by our model and show that it has successfully acquired useful and interpretable grasping behaviors."
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "B",
+   "src_hash": "1a8c24c78268786e",
+   "evidence": [
+    {
+     "quote": "We train our model with data from about 6,450 grasping trials on a two-finger gripper equipped with GelSight high-resolution tactile sensors on each finger",
+     "found": true
+    }
+   ]
+  },
+  {
+   "key": "pastor2011skill",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1109/ICRA.2011.5980200",
+     "url": "https://api.crossref.org/works/10.1109/ICRA.2011.5980200",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "proceedings-article",
+     "title": "Skill learning and task outcome prediction for manipulation",
+     "authors": [
+      {
+       "family": "Pastor",
+       "given": "Peter"
+      },
+      {
+       "family": "Kalakrishnan",
+       "given": "Mrinal"
+      },
+      {
+       "family": "Chitta",
+       "given": "Sachin"
+      },
+      {
+       "family": "Theodorou",
+       "given": "Evangelos"
+      },
+      {
+       "family": "Schaal",
+       "given": "Stefan"
+      }
+     ],
+     "years": [
+      2011
+     ],
+     "year": 2011,
+     "year_source": "date",
+     "venue": "2011 IEEE International Conference on Robotics and Automation",
+     "venues": [
+      "2011 IEEE International Conference on Robotics and Automation"
+     ],
+     "volume": "",
+     "number": "",
+     "pages": "3828-3834",
+     "publisher": "IEEE",
+     "doi": "10.1109/icra.2011.5980200"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "B",
+   "src_hash": "980ef3fbe6db9ab8",
+   "evidence": []
+  },
+  {
+   "key": "khalastchi2019fault",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1145/3146389",
+     "url": "https://api.crossref.org/works/10.1145/3146389",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "journal-article",
+     "title": "On Fault Detection and Diagnosis in Robotic Systems",
+     "authors": [
+      {
+       "family": "Khalastchi",
+       "given": "Eliahu"
+      },
+      {
+       "family": "Kalech",
+       "given": "Meir"
+      }
+     ],
+     "years": [
+      2018,
+      2019
+     ],
+     "year": 2019,
+     "year_source": "date",
+     "venue": "ACM Computing Surveys",
+     "venues": [
+      "ACM Computing Surveys"
+     ],
+     "volume": "51",
+     "number": "1",
+     "pages": "1-24",
+     "publisher": "Association for Computing Machinery (ACM)",
+     "doi": "10.1145/3146389"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "B",
+   "src_hash": "906910db819ea737",
+   "evidence": []
+  },
+  {
+   "key": "dong2019maintaining",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1109/ICRA.2019.8793538",
+     "url": "https://api.crossref.org/works/10.1109/ICRA.2019.8793538",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    },
+    {
+     "kind": "arxiv",
+     "id": "1810.13381",
+     "url": "https://export.arxiv.org/api/query?id_list=1810.13381",
+     "status": 200,
+     "found": true,
+     "title_ratio": 0.9928,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "proceedings-article",
+     "title": "Maintaining Grasps within Slipping Bounds by Monitoring Incipient Slip",
+     "authors": [
+      {
+       "family": "Dong",
+       "given": "Siyuan"
+      },
+      {
+       "family": "Ma",
+       "given": "Daolin"
+      },
+      {
+       "family": "Donlon",
+       "given": "Elliott"
+      },
+      {
+       "family": "Rodriguez",
+       "given": "Alberto"
+      }
+     ],
+     "years": [
+      2019
+     ],
+     "year": 2019,
+     "year_source": "date",
+     "venue": "2019 International Conference on Robotics and Automation (ICRA)",
+     "venues": [
+      "2019 International Conference on Robotics and Automation (ICRA)"
+     ],
+     "volume": "",
+     "number": "",
+     "pages": "3818-3824",
+     "publisher": "IEEE",
+     "doi": "10.1109/icra.2019.8793538"
+    },
+    "arxiv": {
+     "source": "arxiv",
+     "id": "1810.13381",
+     "version": "v1",
+     "type": "preprint",
+     "title": "Maintaining Grasps within Slipping Bound by Monitoring Incipient Slip",
+     "authors": [
+      {
+       "family": "Dong",
+       "given": "Siyuan",
+       "full": "Siyuan Dong"
+      },
+      {
+       "family": "Ma",
+       "given": "Daolin",
+       "full": "Daolin Ma"
+      },
+      {
+       "family": "Donlon",
+       "given": "Elliott",
+       "full": "Elliott Donlon"
+      },
+      {
+       "family": "Rodriguez",
+       "given": "Alberto",
+       "full": "Alberto Rodriguez"
+      }
+     ],
+     "years": [
+      2018
+     ],
+     "year": 2018,
+     "venue": "arXiv",
+     "journal_ref": "",
+     "doi": "",
+     "primary_class": "cs.RO",
+     "abstract": "In this paper, we propose an approach to detect incipient slip, i.e. predict slip, by using a high-resolution vision-based tactile sensor, GelSlim. The sensor dynamically captures the tactile imprints of the contact object and their changes with a soft gel pad. The method assumes the object is mostly rigid and treats the motion of object's imprint on sensor surface as a 2D rigid-body motion. We use the deviation of the true motion field from that of a 2D planar rigid transformation as a measure of slip. The output is a dense slip field which we use to detect when small areas of the contact patch start to slip (incipient slip). The method can detect both translational and rotational incipient slip without any prior knowledge of the object at 24 Hz. We test the method on 10 objects 240 times and achieve 86.25% detection accuracy. We further show how the slip feedback can be used to monitor the gripping force to avoid slip with a closed-loop bottle-cap screwing and unscrewing experiment with incipient slip detection feedback. The method was demonstrated to be useful for the robot to apply proper gripping force and stop screwing at the right point before breaking objects. The method can be applied to many manipulation tasks in both structured and unstructured environments."
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "B",
+   "src_hash": "fb2ada2cea74b437",
+   "evidence": [
+    {
+     "quote": "We test the method on 10 objects 240 times and achieve 86.25% detection accuracy",
+     "found": true
+    },
+    {
+     "quote": "The method can detect both translational and rotational incipient slip without any prior knowledge of the object at 24 Hz",
+     "found": true
+    }
+   ]
+  },
+  {
+   "key": "fawcett2006introduction",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1016/j.patrec.2005.10.010",
+     "url": "https://api.crossref.org/works/10.1016/j.patrec.2005.10.010",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "journal-article",
+     "title": "An introduction to ROC analysis",
+     "authors": [
+      {
+       "family": "Fawcett",
+       "given": "Tom"
+      }
+     ],
+     "years": [
+      2006
+     ],
+     "year": 2006,
+     "year_source": "date",
+     "venue": "Pattern Recognition Letters",
+     "venues": [
+      "Pattern Recognition Letters"
+     ],
+     "volume": "27",
+     "number": "8",
+     "pages": "861-874",
+     "publisher": "Elsevier BV",
+     "doi": "10.1016/j.patrec.2005.10.010"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "B",
+   "src_hash": "be71ef38cd68b0ac",
+   "evidence": []
+  },
+  {
+   "key": "dilello2013bayesian",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1109/IROS.2013.6697200",
+     "url": "https://api.crossref.org/works/10.1109/IROS.2013.6697200",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "proceedings-article",
+     "title": "Bayesian time-series models for continuous fault detection and recognition in industrial robotic tasks",
+     "authors": [
+      {
+       "family": "Di Lello",
+       "given": "Enrico"
+      },
+      {
+       "family": "Klotzbücher",
+       "given": "Markus"
+      },
+      {
+       "family": "De Laet",
+       "given": "Tinne"
+      },
+      {
+       "family": "Bruyninckx",
+       "given": "Herman"
+      }
+     ],
+     "years": [
+      2013
+     ],
+     "year": 2013,
+     "year_source": "date",
+     "venue": "2013 IEEE/RSJ International Conference on Intelligent Robots and Systems",
+     "venues": [
+      "2013 IEEE/RSJ International Conference on Intelligent Robots and Systems"
+     ],
+     "volume": "",
+     "number": "",
+     "pages": "5827-5833",
+     "publisher": "IEEE",
+     "doi": "10.1109/iros.2013.6697200"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "B",
+   "src_hash": "9689205c7dc977d7",
+   "evidence": []
+  },
+  {
+   "key": "pettersson2005execution",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1016/j.robot.2005.09.004",
+     "url": "https://api.crossref.org/works/10.1016/j.robot.2005.09.004",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "journal-article",
+     "title": "Execution monitoring in robotics: A survey",
+     "authors": [
+      {
+       "family": "Pettersson",
+       "given": "Ola"
+      }
+     ],
+     "years": [
+      2005
+     ],
+     "year": 2005,
+     "year_source": "date",
+     "venue": "Robotics and Autonomous Systems",
+     "venues": [
+      "Robotics and Autonomous Systems"
+     ],
+     "volume": "53",
+     "number": "2",
+     "pages": "73-88",
+     "publisher": "Elsevier BV",
+     "doi": "10.1016/j.robot.2005.09.004"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "C",
+   "src_hash": "8a32dd254208dbfe",
+   "evidence": []
+  },
+  {
+   "key": "knepper2015recovering",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1007/s10514-015-9460-1",
+     "url": "https://api.crossref.org/works/10.1007/s10514-015-9460-1",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "journal-article",
+     "title": "Recovering from failure by asking for help",
+     "authors": [
+      {
+       "family": "Knepper",
+       "given": "Ross A."
+      },
+      {
+       "family": "Tellex",
+       "given": "Stefanie"
+      },
+      {
+       "family": "Li",
+       "given": "Adrian"
+      },
+      {
+       "family": "Roy",
+       "given": "Nicholas"
+      },
+      {
+       "family": "Rus",
+       "given": "Daniela"
+      }
+     ],
+     "years": [
+      2015
+     ],
+     "year": 2015,
+     "year_source": "date",
+     "venue": "Autonomous Robots",
+     "venues": [
+      "Autonomous Robots"
+     ],
+     "volume": "39",
+     "number": "3",
+     "pages": "347-362",
+     "publisher": "Springer Science and Business Media LLC",
+     "doi": "10.1007/s10514-015-9460-1"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "C",
+   "src_hash": "23a325c8f2dae4e2",
+   "evidence": []
+  },
+  {
+   "key": "ren2023robots",
+   "status": "pass",
+   "primary": "url",
+   "queries": [
+    {
+     "kind": "url",
+     "id": "https://proceedings.mlr.press/v229/ren23a.html",
+     "url": "https://proceedings.mlr.press/v229/ren23a.html",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    },
+    {
+     "kind": "arxiv",
+     "id": "2307.01928",
+     "url": "https://export.arxiv.org/api/query?id_list=2307.01928",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "url": {
+     "source": "meta",
+     "url": "https://proceedings.mlr.press/v229/ren23a.html",
+     "type": "proceedings-article",
+     "title": "Robots That Ask For Help: Uncertainty Alignment for Large Language Model Planners",
+     "authors": [
+      {
+       "family": "Ren",
+       "given": "Allen Z.",
+       "full": "Allen Z. Ren"
+      },
+      {
+       "family": "Dixit",
+       "given": "Anushri",
+       "full": "Anushri Dixit"
+      },
+      {
+       "family": "Bodrova",
+       "given": "Alexandra",
+       "full": "Alexandra Bodrova"
+      },
+      {
+       "family": "Singh",
+       "given": "Sumeet",
+       "full": "Sumeet Singh"
+      },
+      {
+       "family": "Tu",
+       "given": "Stephen",
+       "full": "Stephen Tu"
+      },
+      {
+       "family": "Brown",
+       "given": "Noah",
+       "full": "Noah Brown"
+      },
+      {
+       "family": "Xu",
+       "given": "Peng",
+       "full": "Peng Xu"
+      },
+      {
+       "family": "Takayama",
+       "given": "Leila",
+       "full": "Leila Takayama"
+      },
+      {
+       "family": "Xia",
+       "given": "Fei",
+       "full": "Fei Xia"
+      },
+      {
+       "family": "Varley",
+       "given": "Jake",
+       "full": "Jake Varley"
+      },
+      {
+       "family": "Xu",
+       "given": "Zhenjia",
+       "full": "Zhenjia Xu"
+      },
+      {
+       "family": "Sadigh",
+       "given": "Dorsa",
+       "full": "Dorsa Sadigh"
+      },
+      {
+       "family": "Zeng",
+       "given": "Andy",
+       "full": "Andy Zeng"
+      },
+      {
+       "family": "Majumdar",
+       "given": "Anirudha",
+       "full": "Anirudha Majumdar"
+      }
+     ],
+     "years": [
+      2023
+     ],
+     "year": 2023,
+     "venue": "Conference on Robot Learning",
+     "volume": "229",
+     "series": "Proceedings of Machine Learning Research",
+     "number": "",
+     "pages": "661--682",
+     "publisher": "PMLR",
+     "doi": "",
+     "pdf": "https://proceedings.mlr.press/v229/ren23a/ren23a.pdf"
+    },
+    "arxiv": {
+     "source": "arxiv",
+     "id": "2307.01928",
+     "version": "v2",
+     "type": "preprint",
+     "title": "Robots That Ask For Help: Uncertainty Alignment for Large Language Model Planners",
+     "authors": [
+      {
+       "family": "Ren",
+       "given": "Allen Z.",
+       "full": "Allen Z. Ren"
+      },
+      {
+       "family": "Dixit",
+       "given": "Anushri",
+       "full": "Anushri Dixit"
+      },
+      {
+       "family": "Bodrova",
+       "given": "Alexandra",
+       "full": "Alexandra Bodrova"
+      },
+      {
+       "family": "Singh",
+       "given": "Sumeet",
+       "full": "Sumeet Singh"
+      },
+      {
+       "family": "Tu",
+       "given": "Stephen",
+       "full": "Stephen Tu"
+      },
+      {
+       "family": "Brown",
+       "given": "Noah",
+       "full": "Noah Brown"
+      },
+      {
+       "family": "Xu",
+       "given": "Peng",
+       "full": "Peng Xu"
+      },
+      {
+       "family": "Takayama",
+       "given": "Leila",
+       "full": "Leila Takayama"
+      },
+      {
+       "family": "Xia",
+       "given": "Fei",
+       "full": "Fei Xia"
+      },
+      {
+       "family": "Varley",
+       "given": "Jake",
+       "full": "Jake Varley"
+      },
+      {
+       "family": "Xu",
+       "given": "Zhenjia",
+       "full": "Zhenjia Xu"
+      },
+      {
+       "family": "Sadigh",
+       "given": "Dorsa",
+       "full": "Dorsa Sadigh"
+      },
+      {
+       "family": "Zeng",
+       "given": "Andy",
+       "full": "Andy Zeng"
+      },
+      {
+       "family": "Majumdar",
+       "given": "Anirudha",
+       "full": "Anirudha Majumdar"
+      }
+     ],
+     "years": [
+      2023
+     ],
+     "year": 2023,
+     "venue": "arXiv",
+     "journal_ref": "",
+     "doi": "",
+     "primary_class": "cs.RO",
+     "abstract": "Large language models (LLMs) exhibit a wide range of promising capabilities -- from step-by-step planning to commonsense reasoning -- that may provide utility for robots, but remain prone to confidently hallucinated predictions. In this work, we present KnowNo, which is a framework for measuring and aligning the uncertainty of LLM-based planners such that they know when they don't know and ask for help when needed. KnowNo builds on the theory of conformal prediction to provide statistical guarantees on task completion while minimizing human help in complex multi-step planning settings. Experiments across a variety of simulated and real robot setups that involve tasks with different modes of ambiguity (e.g., from spatial to numeric uncertainties, from human preferences to Winograd schemas) show that KnowNo performs favorably over modern baselines (which may involve ensembles or extensive prompt tuning) in terms of improving efficiency and autonomy, while providing formal assurances. KnowNo can be used with LLMs out of the box without model-finetuning, and suggests a promising lightweight approach to modeling uncertainty that can complement and scale with the growing capabilities of foundation models. Website: https://robot-help.github.io"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "C",
+   "src_hash": "33282e151695ff73",
+   "evidence": [
+    {
+     "quote": "KnowNo builds on the theory of conformal prediction to provide statistical guarantees on task completion while minimizing human help in complex multi-step planning settings",
+     "found": true
+    }
+   ]
+  },
+  {
+   "key": "huang2023inner",
+   "status": "pass",
+   "primary": "url",
+   "queries": [
+    {
+     "kind": "url",
+     "id": "https://proceedings.mlr.press/v205/huang23c.html",
+     "url": "https://proceedings.mlr.press/v205/huang23c.html",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    },
+    {
+     "kind": "arxiv",
+     "id": "2207.05608",
+     "url": "https://export.arxiv.org/api/query?id_list=2207.05608",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "url": {
+     "source": "meta",
+     "url": "https://proceedings.mlr.press/v205/huang23c.html",
+     "type": "proceedings-article",
+     "title": "Inner Monologue: Embodied Reasoning through Planning with Language Models",
+     "authors": [
+      {
+       "family": "Huang",
+       "given": "Wenlong",
+       "full": "Wenlong Huang"
+      },
+      {
+       "family": "Xia",
+       "given": "Fei",
+       "full": "Fei Xia"
+      },
+      {
+       "family": "Xiao",
+       "given": "Ted",
+       "full": "Ted Xiao"
+      },
+      {
+       "family": "Chan",
+       "given": "Harris",
+       "full": "Harris Chan"
+      },
+      {
+       "family": "Liang",
+       "given": "Jacky",
+       "full": "Jacky Liang"
+      },
+      {
+       "family": "Florence",
+       "given": "Pete",
+       "full": "Pete Florence"
+      },
+      {
+       "family": "Zeng",
+       "given": "Andy",
+       "full": "Andy Zeng"
+      },
+      {
+       "family": "Tompson",
+       "given": "Jonathan",
+       "full": "Jonathan Tompson"
+      },
+      {
+       "family": "Mordatch",
+       "given": "Igor",
+       "full": "Igor Mordatch"
+      },
+      {
+       "family": "Chebotar",
+       "given": "Yevgen",
+       "full": "Yevgen Chebotar"
+      },
+      {
+       "family": "Sermanet",
+       "given": "Pierre",
+       "full": "Pierre Sermanet"
+      },
+      {
+       "family": "Jackson",
+       "given": "Tomas",
+       "full": "Tomas Jackson"
+      },
+      {
+       "family": "Brown",
+       "given": "Noah",
+       "full": "Noah Brown"
+      },
+      {
+       "family": "Luu",
+       "given": "Linda",
+       "full": "Linda Luu"
+      },
+      {
+       "family": "Levine",
+       "given": "Sergey",
+       "full": "Sergey Levine"
+      },
+      {
+       "family": "Hausman",
+       "given": "Karol",
+       "full": "Karol Hausman"
+      },
+      {
+       "family": "ichter",
+       "given": "brian",
+       "full": "brian ichter"
+      }
+     ],
+     "years": [
+      2023
+     ],
+     "year": 2023,
+     "venue": "Conference on Robot Learning",
+     "volume": "205",
+     "series": "Proceedings of Machine Learning Research",
+     "number": "",
+     "pages": "1769--1782",
+     "publisher": "PMLR",
+     "doi": "",
+     "pdf": "https://proceedings.mlr.press/v205/huang23c/huang23c.pdf"
+    },
+    "arxiv": {
+     "source": "arxiv",
+     "id": "2207.05608",
+     "version": "v1",
+     "type": "preprint",
+     "title": "Inner Monologue: Embodied Reasoning through Planning with Language Models",
+     "authors": [
+      {
+       "family": "Huang",
+       "given": "Wenlong",
+       "full": "Wenlong Huang"
+      },
+      {
+       "family": "Xia",
+       "given": "Fei",
+       "full": "Fei Xia"
+      },
+      {
+       "family": "Xiao",
+       "given": "Ted",
+       "full": "Ted Xiao"
+      },
+      {
+       "family": "Chan",
+       "given": "Harris",
+       "full": "Harris Chan"
+      },
+      {
+       "family": "Liang",
+       "given": "Jacky",
+       "full": "Jacky Liang"
+      },
+      {
+       "family": "Florence",
+       "given": "Pete",
+       "full": "Pete Florence"
+      },
+      {
+       "family": "Zeng",
+       "given": "Andy",
+       "full": "Andy Zeng"
+      },
+      {
+       "family": "Tompson",
+       "given": "Jonathan",
+       "full": "Jonathan Tompson"
+      },
+      {
+       "family": "Mordatch",
+       "given": "Igor",
+       "full": "Igor Mordatch"
+      },
+      {
+       "family": "Chebotar",
+       "given": "Yevgen",
+       "full": "Yevgen Chebotar"
+      },
+      {
+       "family": "Sermanet",
+       "given": "Pierre",
+       "full": "Pierre Sermanet"
+      },
+      {
+       "family": "Brown",
+       "given": "Noah",
+       "full": "Noah Brown"
+      },
+      {
+       "family": "Jackson",
+       "given": "Tomas",
+       "full": "Tomas Jackson"
+      },
+      {
+       "family": "Luu",
+       "given": "Linda",
+       "full": "Linda Luu"
+      },
+      {
+       "family": "Levine",
+       "given": "Sergey",
+       "full": "Sergey Levine"
+      },
+      {
+       "family": "Hausman",
+       "given": "Karol",
+       "full": "Karol Hausman"
+      },
+      {
+       "family": "Ichter",
+       "given": "Brian",
+       "full": "Brian Ichter"
+      }
+     ],
+     "years": [
+      2022
+     ],
+     "year": 2022,
+     "venue": "arXiv",
+     "journal_ref": "",
+     "doi": "",
+     "primary_class": "cs.RO",
+     "abstract": "Recent works have shown how the reasoning capabilities of Large Language Models (LLMs) can be applied to domains beyond natural language processing, such as planning and interaction for robots. These embodied problems require an agent to understand many semantic aspects of the world: the repertoire of skills available, how these skills influence the world, and how changes to the world map back to the language. LLMs planning in embodied environments need to consider not just what skills to do, but also how and when to do them - answers that change over time in response to the agent's own choices. In this work, we investigate to what extent LLMs used in such embodied contexts can reason over sources of feedback provided through natural language, without any additional training. We propose that by leveraging environment feedback, LLMs are able to form an inner monologue that allows them to more richly process and plan in robotic control scenarios. We investigate a variety of sources of feedback, such as success detection, scene description, and human interaction. We find that closed-loop language feedback significantly improves high-level instruction completion on three domains, including simulated and real table top rearrangement tasks and long-horizon mobile manipulation tasks in a kitchen environment in the real world."
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "C",
+   "src_hash": "993b48ac8b367863",
+   "evidence": [
+    {
+     "quote": "We find that closed-loop language feedback significantly improves high-level instruction completion on three domains",
+     "found": true
+    }
+   ]
+  },
+  {
+   "key": "liu2023reflect",
+   "status": "pass",
+   "primary": "url",
+   "queries": [
+    {
+     "kind": "url",
+     "id": "https://proceedings.mlr.press/v229/liu23g.html",
+     "url": "https://proceedings.mlr.press/v229/liu23g.html",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    },
+    {
+     "kind": "arxiv",
+     "id": "2306.15724",
+     "url": "https://export.arxiv.org/api/query?id_list=2306.15724",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "url": {
+     "source": "meta",
+     "url": "https://proceedings.mlr.press/v229/liu23g.html",
+     "type": "proceedings-article",
+     "title": "REFLECT: Summarizing Robot Experiences for Failure Explanation and Correction",
+     "authors": [
+      {
+       "family": "Liu",
+       "given": "Zeyi",
+       "full": "Zeyi Liu"
+      },
+      {
+       "family": "Bahety",
+       "given": "Arpit",
+       "full": "Arpit Bahety"
+      },
+      {
+       "family": "Song",
+       "given": "Shuran",
+       "full": "Shuran Song"
+      }
+     ],
+     "years": [
+      2023
+     ],
+     "year": 2023,
+     "venue": "Conference on Robot Learning",
+     "volume": "229",
+     "series": "Proceedings of Machine Learning Research",
+     "number": "",
+     "pages": "3468--3484",
+     "publisher": "PMLR",
+     "doi": "",
+     "pdf": "https://proceedings.mlr.press/v229/liu23g/liu23g.pdf"
+    },
+    "arxiv": {
+     "source": "arxiv",
+     "id": "2306.15724",
+     "version": "v4",
+     "type": "preprint",
+     "title": "REFLECT: Summarizing Robot Experiences for Failure Explanation and Correction",
+     "authors": [
+      {
+       "family": "Liu",
+       "given": "Zeyi",
+       "full": "Zeyi Liu"
+      },
+      {
+       "family": "Bahety",
+       "given": "Arpit",
+       "full": "Arpit Bahety"
+      },
+      {
+       "family": "Song",
+       "given": "Shuran",
+       "full": "Shuran Song"
+      }
+     ],
+     "years": [
+      2023
+     ],
+     "year": 2023,
+     "venue": "arXiv",
+     "journal_ref": "",
+     "doi": "",
+     "primary_class": "cs.RO",
+     "abstract": "The ability to detect and analyze failed executions automatically is crucial for an explainable and robust robotic system. Recently, Large Language Models (LLMs) have demonstrated strong reasoning abilities on textual inputs. To leverage the power of LLMs for robot failure explanation, we introduce REFLECT, a framework which queries LLM for failure reasoning based on a hierarchical summary of robot past experiences generated from multisensory observations. The failure explanation can further guide a language-based planner to correct the failure and complete the task. To systematically evaluate the framework, we create the RoboFail dataset with a variety of tasks and failure scenarios. We demonstrate that the LLM-based framework is able to generate informative failure explanations that assist successful correction planning."
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "C",
+   "src_hash": "279a87f0adbb5b87",
+   "evidence": [
+    {
+     "quote": "we create the RoboFail dataset with a variety of tasks and failure scenarios",
+     "found": true
+    }
+   ]
+  },
+  {
+   "key": "diehl2022why",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1109/LRA.2022.3188889",
+     "url": "https://api.crossref.org/works/10.1109/LRA.2022.3188889",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    },
+    {
+     "kind": "arxiv",
+     "id": "2204.04483",
+     "url": "https://export.arxiv.org/api/query?id_list=2204.04483",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "journal-article",
+     "title": "Why Did I Fail? A Causal-Based Method to Find Explanations for Robot Failures",
+     "authors": [
+      {
+       "family": "Diehl",
+       "given": "Maximilian"
+      },
+      {
+       "family": "Ramirez-Amaro",
+       "given": "Karinne"
+      }
+     ],
+     "years": [
+      2022
+     ],
+     "year": 2022,
+     "year_source": "date",
+     "venue": "IEEE Robotics and Automation Letters",
+     "venues": [
+      "IEEE Robotics and Automation Letters"
+     ],
+     "volume": "7",
+     "number": "4",
+     "pages": "8925-8932",
+     "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+     "doi": "10.1109/lra.2022.3188889"
+    },
+    "arxiv": {
+     "source": "arxiv",
+     "id": "2204.04483",
+     "version": "v2",
+     "type": "preprint",
+     "title": "Why did I fail? A Causal-based Method to Find Explanations for Robot Failures",
+     "authors": [
+      {
+       "family": "Diehl",
+       "given": "Maximilian",
+       "full": "Maximilian Diehl"
+      },
+      {
+       "family": "Ramirez-Amaro",
+       "given": "Karinne",
+       "full": "Karinne Ramirez-Amaro"
+      }
+     ],
+     "years": [
+      2022
+     ],
+     "year": 2022,
+     "venue": "arXiv",
+     "journal_ref": "",
+     "doi": "10.1109/lra.2022.3188889",
+     "primary_class": "cs.RO",
+     "abstract": "Robot failures in human-centered environments are inevitable. Therefore, the ability of robots to explain such failures is paramount for interacting with humans to increase trust and transparency. To achieve this skill, the main challenges addressed in this paper are I) acquiring enough data to learn a cause-effect model of the environment and II) generating causal explanations based on that model. We address I) by learning a causal Bayesian network from simulation data. Concerning II), we propose a novel method that enables robots to generate contrastive explanations upon task failures. The explanation is based on setting the failure state in contrast with the closest state that would have allowed for a successful execution. This state is found through breadth-first search and is based on success predictions from the learned causal model. We assessed our method in two different scenarios I) stacking cubes and II) dropping spheres into a container. The obtained causal models reach a sim2real accuracy of 70% and 72%, respectively. We finally show that our novel method scales over multiple tasks and allows real robots to give failure explanations like 'the upper cube was stacked too high and too far to the right of the lower cube.'"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "C",
+   "src_hash": "344c6c57a6964895",
+   "evidence": [
+    {
+     "quote": "The obtained causal models reach a sim2real accuracy of 70% and 72%, respectively",
+     "found": true
+    }
+   ]
+  },
+  {
+   "key": "eysenbach2017leave",
+   "status": "pass",
+   "primary": "arxiv",
+   "queries": [
+    {
+     "kind": "arxiv",
+     "id": "1711.06782",
+     "url": "https://export.arxiv.org/api/query?id_list=1711.06782",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "arxiv": {
+     "source": "arxiv",
+     "id": "1711.06782",
+     "version": "v1",
+     "type": "preprint",
+     "title": "Leave no Trace: Learning to Reset for Safe and Autonomous Reinforcement Learning",
+     "authors": [
+      {
+       "family": "Eysenbach",
+       "given": "Benjamin",
+       "full": "Benjamin Eysenbach"
+      },
+      {
+       "family": "Gu",
+       "given": "Shixiang",
+       "full": "Shixiang Gu"
+      },
+      {
+       "family": "Ibarz",
+       "given": "Julian",
+       "full": "Julian Ibarz"
+      },
+      {
+       "family": "Levine",
+       "given": "Sergey",
+       "full": "Sergey Levine"
+      }
+     ],
+     "years": [
+      2017
+     ],
+     "year": 2017,
+     "venue": "arXiv",
+     "journal_ref": "",
+     "doi": "",
+     "primary_class": "cs.LG",
+     "abstract": "Deep reinforcement learning algorithms can learn complex behavioral skills, but real-world application of these methods requires a large amount of experience to be collected by the agent. In practical settings, such as robotics, this involves repeatedly attempting a task, resetting the environment between each attempt. However, not all tasks are easily or automatically reversible. In practice, this learning process requires extensive human intervention. In this work, we propose an autonomous method for safe and efficient reinforcement learning that simultaneously learns a forward and reset policy, with the reset policy resetting the environment for a subsequent attempt. By learning a value function for the reset policy, we can automatically determine when the forward policy is about to enter a non-reversible state, providing for uncertainty-aware safety aborts. Our experiments illustrate that proper use of the reset policy can greatly reduce the number of manual resets required to learn a task, can reduce the number of unsafe actions that lead to non-reversible states, and can automatically induce a curriculum."
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "C",
+   "src_hash": "9ac266a5db38f3d9",
+   "evidence": [
+    {
+     "quote": "proper use of the reset policy can greatly reduce the number of manual resets required to learn a task",
+     "found": true
+    }
+   ]
+  },
+  {
+   "key": "saunders2017trial",
+   "status": "pass",
+   "primary": "arxiv",
+   "queries": [
+    {
+     "kind": "arxiv",
+     "id": "1707.05173",
+     "url": "https://export.arxiv.org/api/query?id_list=1707.05173",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "arxiv": {
+     "source": "arxiv",
+     "id": "1707.05173",
+     "version": "v1",
+     "type": "preprint",
+     "title": "Trial without Error: Towards Safe Reinforcement Learning via Human Intervention",
+     "authors": [
+      {
+       "family": "Saunders",
+       "given": "William",
+       "full": "William Saunders"
+      },
+      {
+       "family": "Sastry",
+       "given": "Girish",
+       "full": "Girish Sastry"
+      },
+      {
+       "family": "Stuhlmueller",
+       "given": "Andreas",
+       "full": "Andreas Stuhlmueller"
+      },
+      {
+       "family": "Evans",
+       "given": "Owain",
+       "full": "Owain Evans"
+      }
+     ],
+     "years": [
+      2017
+     ],
+     "year": 2017,
+     "venue": "arXiv",
+     "journal_ref": "",
+     "doi": "",
+     "primary_class": "cs.AI",
+     "abstract": "AI systems are increasingly applied to complex tasks that involve interaction with humans. During training, such systems are potentially dangerous, as they haven't yet learned to avoid actions that could cause serious harm. How can an AI system explore and learn without making a single mistake that harms humans or otherwise causes serious damage? For model-free reinforcement learning, having a human \"in the loop\" and ready to intervene is currently the only way to prevent all catastrophes. We formalize human intervention for RL and show how to reduce the human labor required by training a supervised learner to imitate the human's intervention decisions. We evaluate this scheme on Atari games, with a Deep RL agent being overseen by a human for four hours. When the class of catastrophes is simple, we are able to prevent all catastrophes without affecting the agent's learning (whereas an RL baseline fails due to catastrophic forgetting). However, this scheme is less successful when catastrophes are more complex: it reduces but does not eliminate catastrophes and the supervised learner fails on adversarial examples found by the agent. Extrapolating to more challenging environments, we show that our implementation would not scale (due to the infeasible amount of human labor required). We outline extensions of the scheme that are necessary if we are to train model-free agents without a single catastrophe."
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "C",
+   "src_hash": "15d436f1184caf51",
+   "evidence": [
+    {
+     "quote": "When the class of catastrophes is simple, we are able to prevent all catastrophes without affecting the agent's learning",
+     "found": true
+    }
+   ]
+  },
+  {
+   "key": "gupta2021reset",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1109/ICRA48506.2021.9561384",
+     "url": "https://api.crossref.org/works/10.1109/ICRA48506.2021.9561384",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    },
+    {
+     "kind": "arxiv",
+     "id": "2104.11203",
+     "url": "https://export.arxiv.org/api/query?id_list=2104.11203",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "proceedings-article",
+     "title": "Reset-Free Reinforcement Learning via Multi-Task Learning: Learning Dexterous Manipulation Behaviors without Human Intervention",
+     "authors": [
+      {
+       "family": "Gupta",
+       "given": "Abhishek"
+      },
+      {
+       "family": "Yu",
+       "given": "Justin"
+      },
+      {
+       "family": "Zhao",
+       "given": "Tony Z."
+      },
+      {
+       "family": "Kumar",
+       "given": "Vikash"
+      },
+      {
+       "family": "Rovinsky",
+       "given": "Aaron"
+      },
+      {
+       "family": "Xu",
+       "given": "Kelvin"
+      },
+      {
+       "family": "Devlin",
+       "given": "Thomas"
+      },
+      {
+       "family": "Levine",
+       "given": "Sergey"
+      }
+     ],
+     "years": [
+      2021
+     ],
+     "year": 2021,
+     "year_source": "date",
+     "venue": "2021 IEEE International Conference on Robotics and Automation (ICRA)",
+     "venues": [
+      "2021 IEEE International Conference on Robotics and Automation (ICRA)"
+     ],
+     "volume": "",
+     "number": "",
+     "pages": "6664-6671",
+     "publisher": "IEEE",
+     "doi": "10.1109/icra48506.2021.9561384"
+    },
+    "arxiv": {
+     "source": "arxiv",
+     "id": "2104.11203",
+     "version": "v1",
+     "type": "preprint",
+     "title": "Reset-Free Reinforcement Learning via Multi-Task Learning: Learning Dexterous Manipulation Behaviors without Human Intervention",
+     "authors": [
+      {
+       "family": "Gupta",
+       "given": "Abhishek",
+       "full": "Abhishek Gupta"
+      },
+      {
+       "family": "Yu",
+       "given": "Justin",
+       "full": "Justin Yu"
+      },
+      {
+       "family": "Zhao",
+       "given": "Tony Z.",
+       "full": "Tony Z. Zhao"
+      },
+      {
+       "family": "Kumar",
+       "given": "Vikash",
+       "full": "Vikash Kumar"
+      },
+      {
+       "family": "Rovinsky",
+       "given": "Aaron",
+       "full": "Aaron Rovinsky"
+      },
+      {
+       "family": "Xu",
+       "given": "Kelvin",
+       "full": "Kelvin Xu"
+      },
+      {
+       "family": "Devlin",
+       "given": "Thomas",
+       "full": "Thomas Devlin"
+      },
+      {
+       "family": "Levine",
+       "given": "Sergey",
+       "full": "Sergey Levine"
+      }
+     ],
+     "years": [
+      2021
+     ],
+     "year": 2021,
+     "venue": "arXiv",
+     "journal_ref": "",
+     "doi": "",
+     "primary_class": "cs.LG",
+     "abstract": "Reinforcement Learning (RL) algorithms can in principle acquire complex robotic skills by learning from large amounts of data in the real world, collected via trial and error. However, most RL algorithms use a carefully engineered setup in order to collect data, requiring human supervision and intervention to provide episodic resets. This is particularly evident in challenging robotics problems, such as dexterous manipulation. To make data collection scalable, such applications require reset-free algorithms that are able to learn autonomously, without explicit instrumentation or human intervention. Most prior work in this area handles single-task learning. However, we might also want robots that can perform large repertoires of skills. At first, this would appear to only make the problem harder. However, the key observation we make in this work is that an appropriately chosen multi-task RL setting actually alleviates the reset-free learning challenge, with minimal additional machinery required. In effect, solving a multi-task problem can directly solve the reset-free problem since different combinations of tasks can serve to perform resets for other tasks. By learning multiple tasks together and appropriately sequencing them, we can effectively learn all of the tasks together reset-free. This type of multi-task learning can effectively scale reset-free learning schemes to much more complex problems, as we demonstrate in our experiments. We propose a simple scheme for multi-task learning that tackles the reset-free learning problem, and show its effectiveness at learning to solve complex dexterous manipulation tasks in both hardware and simulation without any explicit resets. This work shows the ability to learn dexterous manipulation behaviors in the real world with RL without any human intervention."
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "C",
+   "src_hash": "cd3112dda148dbac",
+   "evidence": [
+    {
+     "quote": "an appropriately chosen multi-task RL setting actually alleviates the reset-free learning challenge",
+     "found": true
+    }
+   ]
+  },
+  {
+   "key": "honig2018understanding",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.3389/fpsyg.2018.00861",
+     "url": "https://api.crossref.org/works/10.3389/fpsyg.2018.00861",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "journal-article",
+     "title": "Understanding and Resolving Failures in Human-Robot Interaction: Literature Review and Model Development",
+     "authors": [
+      {
+       "family": "Honig",
+       "given": "Shanee"
+      },
+      {
+       "family": "Oron-Gilad",
+       "given": "Tal"
+      }
+     ],
+     "years": [
+      2018
+     ],
+     "year": 2018,
+     "year_source": "date",
+     "venue": "Frontiers in Psychology",
+     "venues": [
+      "Frontiers in Psychology"
+     ],
+     "volume": "9",
+     "number": "",
+     "pages": "861",
+     "publisher": "Frontiers Media SA",
+     "doi": "10.3389/fpsyg.2018.00861"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "C",
+   "src_hash": "85e16a202132bb1d",
+   "evidence": []
+  },
+  {
+   "key": "avizienis2004basic",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1109/TDSC.2004.2",
+     "url": "https://api.crossref.org/works/10.1109/TDSC.2004.2",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "journal-article",
+     "title": "Basic concepts and taxonomy of dependable and secure computing",
+     "authors": [
+      {
+       "family": "Avizienis",
+       "given": "A."
+      },
+      {
+       "family": "Laprie",
+       "given": "J.-C."
+      },
+      {
+       "family": "Randell",
+       "given": "B."
+      },
+      {
+       "family": "Landwehr",
+       "given": "C."
+      }
+     ],
+     "years": [
+      2004
+     ],
+     "year": 2004,
+     "year_source": "date",
+     "venue": "IEEE Transactions on Dependable and Secure Computing",
+     "venues": [
+      "IEEE Transactions on Dependable and Secure Computing"
+     ],
+     "volume": "1",
+     "number": "1",
+     "pages": "11-33",
+     "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+     "doi": "10.1109/tdsc.2004.2"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "D",
+   "src_hash": "5294f4faff46d528",
+   "evidence": []
+  },
+  {
+   "key": "natella2016assessing",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1145/2841425",
+     "url": "https://api.crossref.org/works/10.1145/2841425",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "journal-article",
+     "title": "Assessing Dependability with Software Fault Injection",
+     "authors": [
+      {
+       "family": "Natella",
+       "given": "Roberto"
+      },
+      {
+       "family": "Cotroneo",
+       "given": "Domenico"
+      },
+      {
+       "family": "Madeira",
+       "given": "Henrique S."
+      }
+     ],
+     "years": [
+      2016
+     ],
+     "year": 2016,
+     "year_source": "date",
+     "venue": "ACM Computing Surveys",
+     "venues": [
+      "ACM Computing Surveys"
+     ],
+     "volume": "48",
+     "number": "3",
+     "pages": "1-55",
+     "publisher": "Association for Computing Machinery (ACM)",
+     "doi": "10.1145/2841425"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "D",
+   "src_hash": "6522ed8f6d832ea4",
+   "evidence": []
+  },
+  {
+   "key": "afzal2020study",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1109/ICST46399.2020.00020",
+     "url": "https://api.crossref.org/works/10.1109/ICST46399.2020.00020",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "proceedings-article",
+     "title": "A Study on Challenges of Testing Robotic Systems",
+     "authors": [
+      {
+       "family": "Afzal",
+       "given": "Afsoon"
+      },
+      {
+       "family": "Goues",
+       "given": "Claire Le"
+      },
+      {
+       "family": "Hilton",
+       "given": "Michael"
+      },
+      {
+       "family": "Timperley",
+       "given": "Christopher Steven"
+      }
+     ],
+     "years": [
+      2020
+     ],
+     "year": 2020,
+     "year_source": "date",
+     "venue": "2020 IEEE 13th International Conference on Software Testing, Validation and Verification (ICST)",
+     "venues": [
+      "2020 IEEE 13th International Conference on Software Testing, Validation and Verification (ICST)"
+     ],
+     "volume": "",
+     "number": "",
+     "pages": "96-107",
+     "publisher": "IEEE",
+     "doi": "10.1109/icst46399.2020.00020"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "D",
+   "src_hash": "6112e11eda932666",
+   "evidence": []
+  },
+  {
+   "key": "timperley2018crashing",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1109/ICST.2018.00040",
+     "url": "https://api.crossref.org/works/10.1109/ICST.2018.00040",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "proceedings-article",
+     "title": "Crashing Simulated Planes is Cheap: Can Simulation Detect Robotics Bugs Early?",
+     "authors": [
+      {
+       "family": "Timperley",
+       "given": "Christopher Steven"
+      },
+      {
+       "family": "Afzal",
+       "given": "Afsoon"
+      },
+      {
+       "family": "Katz",
+       "given": "Deborah S."
+      },
+      {
+       "family": "Hernandez",
+       "given": "Jam Marcos"
+      },
+      {
+       "family": "Le Goues",
+       "given": "Claire"
+      }
+     ],
+     "years": [
+      2018
+     ],
+     "year": 2018,
+     "year_source": "date",
+     "venue": "2018 IEEE 11th International Conference on Software Testing, Verification and Validation (ICST)",
+     "venues": [
+      "2018 IEEE 11th International Conference on Software Testing, Verification and Validation (ICST)"
+     ],
+     "volume": "",
+     "number": "",
+     "pages": "331-342",
+     "publisher": "IEEE",
+     "doi": "10.1109/icst.2018.00040"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "D",
+   "src_hash": "cb138a546e34aa6a",
+   "evidence": []
+  },
+  {
+   "key": "hutchison2018robustness",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1145/3183519.3183534",
+     "url": "https://api.crossref.org/works/10.1145/3183519.3183534",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "proceedings-article",
+     "title": "Robustness testing of autonomy software",
+     "authors": [
+      {
+       "family": "Hutchison",
+       "given": "Casidhe"
+      },
+      {
+       "family": "Zizyte",
+       "given": "Milda"
+      },
+      {
+       "family": "Lanigan",
+       "given": "Patrick E."
+      },
+      {
+       "family": "Guttendorf",
+       "given": "David"
+      },
+      {
+       "family": "Wagner",
+       "given": "Michael"
+      },
+      {
+       "family": "Goues",
+       "given": "Claire Le"
+      },
+      {
+       "family": "Koopman",
+       "given": "Philip"
+      }
+     ],
+     "years": [
+      2018
+     ],
+     "year": 2018,
+     "year_source": "date",
+     "venue": "Proceedings of the 40th International Conference on Software Engineering: Software Engineering in Practice",
+     "venues": [
+      "Proceedings of the 40th International Conference on Software Engineering: Software Engineering in Practice"
+     ],
+     "volume": "",
+     "number": "",
+     "pages": "276-285",
+     "publisher": "ACM",
+     "doi": "10.1145/3183519.3183534"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "D",
+   "src_hash": "1dd885d898e3d4dd",
+   "evidence": []
+  },
+  {
+   "key": "jha2019ml",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1109/DSN.2019.00025",
+     "url": "https://api.crossref.org/works/10.1109/DSN.2019.00025",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    },
+    {
+     "kind": "arxiv",
+     "id": "1907.01051",
+     "url": "https://export.arxiv.org/api/query?id_list=1907.01051",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "proceedings-article",
+     "title": "ML-Based Fault Injection for Autonomous Vehicles: A Case for Bayesian Fault Injection",
+     "authors": [
+      {
+       "family": "Jha",
+       "given": "Saurabh"
+      },
+      {
+       "family": "Banerjee",
+       "given": "Subho"
+      },
+      {
+       "family": "Tsai",
+       "given": "Timothy"
+      },
+      {
+       "family": "Hari",
+       "given": "Siva K. S."
+      },
+      {
+       "family": "Sullivan",
+       "given": "Michael B."
+      },
+      {
+       "family": "Kalbarczyk",
+       "given": "Zbigniew T."
+      },
+      {
+       "family": "Keckler",
+       "given": "Stephen W."
+      },
+      {
+       "family": "Iyer",
+       "given": "Ravishankar K."
+      }
+     ],
+     "years": [
+      2019
+     ],
+     "year": 2019,
+     "year_source": "date",
+     "venue": "2019 49th Annual IEEE/IFIP International Conference on Dependable Systems and Networks (DSN)",
+     "venues": [
+      "2019 49th Annual IEEE/IFIP International Conference on Dependable Systems and Networks (DSN)"
+     ],
+     "volume": "",
+     "number": "",
+     "pages": "112-124",
+     "publisher": "IEEE",
+     "doi": "10.1109/dsn.2019.00025"
+    },
+    "arxiv": {
+     "source": "arxiv",
+     "id": "1907.01051",
+     "version": "v1",
+     "type": "preprint",
+     "title": "ML-based Fault Injection for Autonomous Vehicles: A Case for Bayesian Fault Injection",
+     "authors": [
+      {
+       "family": "Jha",
+       "given": "Saurabh",
+       "full": "Saurabh Jha"
+      },
+      {
+       "family": "Banerjee",
+       "given": "Subho S.",
+       "full": "Subho S. Banerjee"
+      },
+      {
+       "family": "Tsai",
+       "given": "Timothy",
+       "full": "Timothy Tsai"
+      },
+      {
+       "family": "Hari",
+       "given": "Siva K. S.",
+       "full": "Siva K. S. Hari"
+      },
+      {
+       "family": "Sullivan",
+       "given": "Michael B.",
+       "full": "Michael B. Sullivan"
+      },
+      {
+       "family": "Kalbarczyk",
+       "given": "Zbigniew T.",
+       "full": "Zbigniew T. Kalbarczyk"
+      },
+      {
+       "family": "Keckler",
+       "given": "Stephen W.",
+       "full": "Stephen W. Keckler"
+      },
+      {
+       "family": "Iyer",
+       "given": "Ravishankar K.",
+       "full": "Ravishankar K. Iyer"
+      }
+     ],
+     "years": [
+      2019
+     ],
+     "year": 2019,
+     "venue": "arXiv",
+     "journal_ref": "",
+     "doi": "",
+     "primary_class": "cs.LG",
+     "abstract": "The safety and resilience of fully autonomous vehicles (AVs) are of significant concern, as exemplified by several headline-making accidents. While AV development today involves verification, validation, and testing, end-to-end assessment of AV systems under accidental faults in realistic driving scenarios has been largely unexplored. This paper presents DriveFI, a machine learning-based fault injection engine, which can mine situations and faults that maximally impact AV safety, as demonstrated on two industry-grade AV technology stacks (from NVIDIA and Baidu). For example, DriveFI found 561 safety-critical faults in less than 4 hours. In comparison, random injection experiments executed over several weeks could not find any safety-critical faults"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "D",
+   "src_hash": "befe659312f0d239",
+   "evidence": [
+    {
+     "quote": "DriveFI found 561 safety-critical faults in less than 4 hours. In comparison, random injection experiments executed over several weeks could not find any safety-critical faults",
+     "found": true
+    }
+   ]
+  },
+  {
+   "key": "little1961proof",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1287/opre.9.3.383",
+     "url": "https://api.crossref.org/works/10.1287/opre.9.3.383",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "journal-article",
+     "title": "A Proof for the Queuing Formula: L = λ W",
+     "authors": [
+      {
+       "family": "Little",
+       "given": "John D. C."
+      }
+     ],
+     "years": [
+      1961
+     ],
+     "year": 1961,
+     "year_source": "date",
+     "venue": "Operations Research",
+     "venues": [
+      "Operations Research"
+     ],
+     "volume": "9",
+     "number": "3",
+     "pages": "383-387",
+     "publisher": "Institute for Operations Research and the Management Sciences (INFORMS)",
+     "doi": "10.1287/opre.9.3.383"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "D",
+   "src_hash": "d2bc24977214269b",
+   "evidence": []
+  },
+  {
+   "key": "muchiri2008performance",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1080/00207540601142645",
+     "url": "https://api.crossref.org/works/10.1080/00207540601142645",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "journal-article",
+     "title": "Performance measurement using overall equipment effectiveness (OEE): literature review and practical application discussion",
+     "authors": [
+      {
+       "family": "Muchiri",
+       "given": "P."
+      },
+      {
+       "family": "Pintelon",
+       "given": "L."
+      }
+     ],
+     "years": [
+      2008
+     ],
+     "year": 2008,
+     "year_source": "date",
+     "venue": "International Journal of Production Research",
+     "venues": [
+      "International Journal of Production Research"
+     ],
+     "volume": "46",
+     "number": "13",
+     "pages": "3517-3535",
+     "publisher": "Informa UK Limited",
+     "doi": "10.1080/00207540601142645"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "D",
+   "src_hash": "157f4d0d0ba9a8e6",
+   "evidence": []
+  },
+  {
+   "key": "negahban2014simulation",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1016/j.jmsy.2013.12.007",
+     "url": "https://api.crossref.org/works/10.1016/j.jmsy.2013.12.007",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "journal-article",
+     "title": "Simulation for manufacturing system design and operation: Literature review and analysis",
+     "authors": [
+      {
+       "family": "Negahban",
+       "given": "Ashkan"
+      },
+      {
+       "family": "Smith",
+       "given": "Jeffrey S."
+      }
+     ],
+     "years": [
+      2014
+     ],
+     "year": 2014,
+     "year_source": "date",
+     "venue": "Journal of Manufacturing Systems",
+     "venues": [
+      "Journal of Manufacturing Systems"
+     ],
+     "volume": "33",
+     "number": "2",
+     "pages": "241-261",
+     "publisher": "Elsevier BV",
+     "doi": "10.1016/j.jmsy.2013.12.007"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "D",
+   "src_hash": "3e2068e7788cf230",
+   "evidence": []
+  },
+  {
+   "key": "tao2019digital",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1109/TII.2018.2873186",
+     "url": "https://api.crossref.org/works/10.1109/TII.2018.2873186",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "journal-article",
+     "title": "Digital Twin in Industry: State-of-the-Art",
+     "authors": [
+      {
+       "family": "Tao",
+       "given": "Fei"
+      },
+      {
+       "family": "Zhang",
+       "given": "He"
+      },
+      {
+       "family": "Liu",
+       "given": "Ang"
+      },
+      {
+       "family": "Nee",
+       "given": "A. Y. C."
+      }
+     ],
+     "years": [
+      2019
+     ],
+     "year": 2019,
+     "year_source": "date",
+     "venue": "IEEE Transactions on Industrial Informatics",
+     "venues": [
+      "IEEE Transactions on Industrial Informatics"
+     ],
+     "volume": "15",
+     "number": "4",
+     "pages": "2405-2415",
+     "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+     "doi": "10.1109/tii.2018.2873186"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "D",
+   "src_hash": "37985358a5aa1028",
+   "evidence": []
+  },
+  {
+   "key": "heo2023furniturebench",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.15607/RSS.2023.XIX.041",
+     "url": "https://api.crossref.org/works/10.15607/RSS.2023.XIX.041",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    },
+    {
+     "kind": "arxiv",
+     "id": "2305.12821",
+     "url": "https://export.arxiv.org/api/query?id_list=2305.12821",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "proceedings-article",
+     "title": "FurnitureBench: Reproducible Real-World Benchmark for Long-Horizon Complex Manipulation",
+     "authors": [
+      {
+       "family": "Heo",
+       "given": "Minho"
+      },
+      {
+       "family": "Lee",
+       "given": "Youngwoon"
+      },
+      {
+       "family": "Lee",
+       "given": "Doohyun"
+      },
+      {
+       "family": "Lim",
+       "given": "Joseph"
+      }
+     ],
+     "years": [
+      2023
+     ],
+     "year": 2023,
+     "year_source": "date",
+     "venue": "Robotics: Science and Systems XIX",
+     "venues": [
+      "Robotics: Science and Systems XIX"
+     ],
+     "volume": "",
+     "number": "",
+     "pages": "",
+     "publisher": "Robotics: Science and Systems Foundation",
+     "doi": "10.15607/rss.2023.xix.041"
+    },
+    "arxiv": {
+     "source": "arxiv",
+     "id": "2305.12821",
+     "version": "v1",
+     "type": "preprint",
+     "title": "FurnitureBench: Reproducible Real-World Benchmark for Long-Horizon Complex Manipulation",
+     "authors": [
+      {
+       "family": "Heo",
+       "given": "Minho",
+       "full": "Minho Heo"
+      },
+      {
+       "family": "Lee",
+       "given": "Youngwoon",
+       "full": "Youngwoon Lee"
+      },
+      {
+       "family": "Lee",
+       "given": "Doohyun",
+       "full": "Doohyun Lee"
+      },
+      {
+       "family": "Lim",
+       "given": "Joseph J.",
+       "full": "Joseph J. Lim"
+      }
+     ],
+     "years": [
+      2023
+     ],
+     "year": 2023,
+     "venue": "arXiv",
+     "journal_ref": "",
+     "doi": "",
+     "primary_class": "cs.RO",
+     "abstract": "Reinforcement learning (RL), imitation learning (IL), and task and motion planning (TAMP) have demonstrated impressive performance across various robotic manipulation tasks. However, these approaches have been limited to learning simple behaviors in current real-world manipulation benchmarks, such as pushing or pick-and-place. To enable more complex, long-horizon behaviors of an autonomous robot, we propose to focus on real-world furniture assembly, a complex, long-horizon robot manipulation task that requires addressing many current robotic manipulation challenges to solve. We present FurnitureBench, a reproducible real-world furniture assembly benchmark aimed at providing a low barrier for entry and being easily reproducible, so that researchers across the world can reliably test their algorithms and compare them against prior work. For ease of use, we provide 200+ hours of pre-collected data (5000+ demonstrations), 3D printable furniture models, a robotic environment setup guide, and systematic task initialization. Furthermore, we provide FurnitureSim, a fast and realistic simulator of FurnitureBench. We benchmark the performance of offline RL and IL algorithms on our assembly tasks and demonstrate the need to improve such algorithms to be able to solve our tasks in the real world, providing ample opportunities for future research."
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "D",
+   "src_hash": "8f10d5d7aa0451b2",
+   "evidence": [
+    {
+     "quote": "we provide 200+ hours of pre-collected data (5000+ demonstrations), 3D printable furniture models, a robotic environment setup guide, and systematic task initialization",
+     "found": true
+    }
+   ]
+  },
+  {
+   "key": "marvel2017implementing",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1016/j.rcim.2016.08.001",
+     "url": "https://api.crossref.org/works/10.1016/j.rcim.2016.08.001",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "journal-article",
+     "title": "Implementing speed and separation monitoring in collaborative robot workcells",
+     "authors": [
+      {
+       "family": "Marvel",
+       "given": "Jeremy A."
+      },
+      {
+       "family": "Norcross",
+       "given": "Rick"
+      }
+     ],
+     "years": [
+      2017
+     ],
+     "year": 2017,
+     "year_source": "date",
+     "venue": "Robotics and Computer-Integrated Manufacturing",
+     "venues": [
+      "Robotics and Computer-Integrated Manufacturing"
+     ],
+     "volume": "44",
+     "number": "",
+     "pages": "144-155",
+     "publisher": "Elsevier BV",
+     "doi": "10.1016/j.rcim.2016.08.001"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "E",
+   "src_hash": "7c0c0e795cbdf836",
+   "evidence": []
+  },
+  {
+   "key": "marvel2013performance",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1109/TASE.2013.2237904",
+     "url": "https://api.crossref.org/works/10.1109/TASE.2013.2237904",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "journal-article",
+     "title": "Performance Metrics of Speed and Separation Monitoring in Shared Workspaces",
+     "authors": [
+      {
+       "family": "Marvel",
+       "given": "Jeremy A."
+      }
+     ],
+     "years": [
+      2013
+     ],
+     "year": 2013,
+     "year_source": "date",
+     "venue": "IEEE Transactions on Automation Science and Engineering",
+     "venues": [
+      "IEEE Transactions on Automation Science and Engineering"
+     ],
+     "volume": "10",
+     "number": "2",
+     "pages": "405-414",
+     "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+     "doi": "10.1109/tase.2013.2237904"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "E",
+   "src_hash": "6f036fd4abfecf77",
+   "evidence": []
+  },
+  {
+   "key": "villani2018survey",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1016/j.mechatronics.2018.02.009",
+     "url": "https://api.crossref.org/works/10.1016/j.mechatronics.2018.02.009",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "journal-article",
+     "title": "Survey on human–robot collaboration in industrial settings: Safety, intuitive interfaces and applications",
+     "authors": [
+      {
+       "family": "Villani",
+       "given": "Valeria"
+      },
+      {
+       "family": "Pini",
+       "given": "Fabio"
+      },
+      {
+       "family": "Leali",
+       "given": "Francesco"
+      },
+      {
+       "family": "Secchi",
+       "given": "Cristian"
+      }
+     ],
+     "years": [
+      2018
+     ],
+     "year": 2018,
+     "year_source": "date",
+     "venue": "Mechatronics",
+     "venues": [
+      "Mechatronics"
+     ],
+     "volume": "55",
+     "number": "",
+     "pages": "248-266",
+     "publisher": "Elsevier BV",
+     "doi": "10.1016/j.mechatronics.2018.02.009"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "E",
+   "src_hash": "0740f3454a8bf789",
+   "evidence": []
+  },
+  {
+   "key": "haddadin2009requirements",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1177/0278364909343970",
+     "url": "https://api.crossref.org/works/10.1177/0278364909343970",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "journal-article",
+     "title": "Requirements for Safe Robots: Measurements, Analysis and New Insights",
+     "authors": [
+      {
+       "family": "Haddadin",
+       "given": "Sami"
+      },
+      {
+       "family": "Albu-Schäffer",
+       "given": "Alin"
+      },
+      {
+       "family": "Hirzinger",
+       "given": "Gerd"
+      }
+     ],
+     "years": [
+      2009
+     ],
+     "year": 2009,
+     "year_source": "date",
+     "venue": "The International Journal of Robotics Research",
+     "venues": [
+      "The International Journal of Robotics Research"
+     ],
+     "volume": "28",
+     "number": "11-12",
+     "pages": "1507-1527",
+     "publisher": "SAGE Publications",
+     "doi": "10.1177/0278364909343970"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "E",
+   "src_hash": "5a76eae96458122d",
+   "evidence": []
+  },
+  {
+   "key": "zanchettin2016safety",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1109/TASE.2015.2412256",
+     "url": "https://api.crossref.org/works/10.1109/TASE.2015.2412256",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "journal-article",
+     "title": "Safety in human-robot collaborative manufacturing environments: Metrics and control",
+     "authors": [
+      {
+       "family": "Zanchettin",
+       "given": "Andrea Maria"
+      },
+      {
+       "family": "Ceriani",
+       "given": "Nicola Maria"
+      },
+      {
+       "family": "Rocco",
+       "given": "Paolo"
+      },
+      {
+       "family": "Ding",
+       "given": "Hao"
+      },
+      {
+       "family": "Matthias",
+       "given": "Bjorn"
+      }
+     ],
+     "years": [
+      2016
+     ],
+     "year": 2016,
+     "year_source": "date",
+     "venue": "IEEE Transactions on Automation Science and Engineering",
+     "venues": [
+      "IEEE Transactions on Automation Science and Engineering"
+     ],
+     "volume": "13",
+     "number": "2",
+     "pages": "882-893",
+     "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+     "doi": "10.1109/tase.2015.2412256"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "E",
+   "src_hash": "4a50fa94c625b7d2",
+   "evidence": []
+  },
+  {
+   "key": "zanchettin2013path",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1109/IROS.2013.6696492",
+     "url": "https://api.crossref.org/works/10.1109/IROS.2013.6696492",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "proceedings-article",
+     "title": "Path-consistent safety in mixed human-robot collaborative manufacturing environments",
+     "authors": [
+      {
+       "family": "Zanchettin",
+       "given": "Andrea Maria"
+      },
+      {
+       "family": "Rocco",
+       "given": "Paolo"
+      }
+     ],
+     "years": [
+      2013
+     ],
+     "year": 2013,
+     "year_source": "date",
+     "venue": "2013 IEEE/RSJ International Conference on Intelligent Robots and Systems",
+     "venues": [
+      "2013 IEEE/RSJ International Conference on Intelligent Robots and Systems"
+     ],
+     "volume": "",
+     "number": "",
+     "pages": "1131-1136",
+     "publisher": "IEEE",
+     "doi": "10.1109/iros.2013.6696492"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "E",
+   "src_hash": "89c253d5db97340b",
+   "evidence": []
+  },
+  {
+   "key": "lasota2017survey",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1561/2300000052",
+     "url": "https://api.crossref.org/works/10.1561/2300000052",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "journal-article",
+     "title": "A Survey of Methods for Safe Human-Robot Interaction",
+     "authors": [
+      {
+       "family": "Lasota",
+       "given": "Przemyslaw A."
+      },
+      {
+       "family": "Fong",
+       "given": "Terrence"
+      },
+      {
+       "family": "Shah",
+       "given": "Julie A."
+      }
+     ],
+     "years": [
+      2017
+     ],
+     "year": 2017,
+     "year_source": "date",
+     "venue": "Foundations and Trends® in Robotics",
+     "venues": [
+      "Foundations and Trends® in Robotics"
+     ],
+     "volume": "5",
+     "number": "4",
+     "pages": "261-349",
+     "publisher": "Emerald",
+     "doi": "10.1561/2300000052"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "E",
+   "src_hash": "6d6bde5dd502ae6c",
+   "evidence": []
+  },
+  {
+   "key": "byner2019dynamic",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1016/j.rcim.2018.11.002",
+     "url": "https://api.crossref.org/works/10.1016/j.rcim.2018.11.002",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "journal-article",
+     "title": "Dynamic speed and separation monitoring for collaborative robot applications – Concepts and performance",
+     "authors": [
+      {
+       "family": "Byner",
+       "given": "Christoph"
+      },
+      {
+       "family": "Matthias",
+       "given": "Björn"
+      },
+      {
+       "family": "Ding",
+       "given": "Hao"
+      }
+     ],
+     "years": [
+      2019
+     ],
+     "year": 2019,
+     "year_source": "date",
+     "venue": "Robotics and Computer-Integrated Manufacturing",
+     "venues": [
+      "Robotics and Computer-Integrated Manufacturing"
+     ],
+     "volume": "58",
+     "number": "",
+     "pages": "239-252",
+     "publisher": "Elsevier BV",
+     "doi": "10.1016/j.rcim.2018.11.002"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "E",
+   "src_hash": "8627371e3b6229aa",
+   "evidence": []
+  },
+  {
+   "key": "kumar2019speed",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1109/COASE.2019.8843326",
+     "url": "https://api.crossref.org/works/10.1109/COASE.2019.8843326",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    },
+    {
+     "kind": "arxiv",
+     "id": "1904.07379",
+     "url": "https://export.arxiv.org/api/query?id_list=1904.07379",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "proceedings-article",
+     "title": "Speed and Separation Monitoring using On-Robot Time-of-Flight Laser-ranging Sensor Arrays",
+     "authors": [
+      {
+       "family": "Kumar",
+       "given": "Shitij"
+      },
+      {
+       "family": "Arora",
+       "given": "Sarthak"
+      },
+      {
+       "family": "Sahin",
+       "given": "Ferat"
+      }
+     ],
+     "years": [
+      2019
+     ],
+     "year": 2019,
+     "year_source": "date",
+     "venue": "2019 IEEE 15th International Conference on Automation Science and Engineering (CASE)",
+     "venues": [
+      "2019 IEEE 15th International Conference on Automation Science and Engineering (CASE)"
+     ],
+     "volume": "",
+     "number": "",
+     "pages": "1684-1691",
+     "publisher": "IEEE",
+     "doi": "10.1109/coase.2019.8843326"
+    },
+    "arxiv": {
+     "source": "arxiv",
+     "id": "1904.07379",
+     "version": "v1",
+     "type": "preprint",
+     "title": "Speed and Separation Monitoring using on-robot Time--of--Flight laser--ranging sensor arrays",
+     "authors": [
+      {
+       "family": "Kumar",
+       "given": "Shitij",
+       "full": "Shitij Kumar"
+      },
+      {
+       "family": "Arora",
+       "given": "Sarthak",
+       "full": "Sarthak Arora"
+      },
+      {
+       "family": "Sahin",
+       "given": "Ferat",
+       "full": "Ferat Sahin"
+      }
+     ],
+     "years": [
+      2019
+     ],
+     "year": 2019,
+     "venue": "arXiv",
+     "journal_ref": "",
+     "doi": "",
+     "primary_class": "cs.RO",
+     "abstract": "In this paper, a speed and separation monitoring (SSM) based safety controller using three time-of-flight ranging sensor arrays fastened to the robot links, is implemented. Based on the human-robot minimum distance and their relative velocities, a controller output characterized by a modulating robot operation speed is obtained. To avert self-avoidance, a self occlusion detection method is implemented using ray-casting technique to filter out the distance values associated with the robot-self and the restricted robot workspace. For validation, the robot workspace is monitored using a motion capture setup to create a digital twin of the human and robot. This setup is used to compare the safety,performance and productivity of various versions of SSM safety configurations based on minimum distance between human and robot calculated using on-robot Time-of-Flight sensors, motion capture and a 2D scanning lidar."
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "E",
+   "src_hash": "9535fb1cf432cdcc",
+   "evidence": [
+    {
+     "quote": "using three time-of-flight ranging sensor arrays fastened to the robot links",
+     "found": true
+    }
+   ]
+  },
+  {
+   "key": "lucci2020combining",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1109/LRA.2020.3010211",
+     "url": "https://api.crossref.org/works/10.1109/LRA.2020.3010211",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "journal-article",
+     "title": "Combining Speed and Separation Monitoring With Power and Force Limiting for Safe Collaborative Robotics Applications",
+     "authors": [
+      {
+       "family": "Lucci",
+       "given": "Niccolo"
+      },
+      {
+       "family": "Lacevic",
+       "given": "Bakir"
+      },
+      {
+       "family": "Zanchettin",
+       "given": "Andrea Maria"
+      },
+      {
+       "family": "Rocco",
+       "given": "Paolo"
+      }
+     ],
+     "years": [
+      2020
+     ],
+     "year": 2020,
+     "year_source": "date",
+     "venue": "IEEE Robotics and Automation Letters",
+     "venues": [
+      "IEEE Robotics and Automation Letters"
+     ],
+     "volume": "5",
+     "number": "4",
+     "pages": "6121-6128",
+     "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+     "doi": "10.1109/lra.2020.3010211"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "E",
+   "src_hash": "a0cdce59367a6b3d",
+   "evidence": []
+  },
+  {
+   "key": "svarny2019safe",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1109/IROS40897.2019.8968463",
+     "url": "https://api.crossref.org/works/10.1109/IROS40897.2019.8968463",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    },
+    {
+     "kind": "arxiv",
+     "id": "1908.03046",
+     "url": "https://export.arxiv.org/api/query?id_list=1908.03046",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "proceedings-article",
+     "title": "Safe physical HRI: Toward a unified treatment of speed and separation monitoring together with power and force limiting",
+     "authors": [
+      {
+       "family": "Svarny",
+       "given": "Petr"
+      },
+      {
+       "family": "Tesar",
+       "given": "Michael"
+      },
+      {
+       "family": "Behrens",
+       "given": "Jan Kristof"
+      },
+      {
+       "family": "Hoffmann",
+       "given": "Matej"
+      }
+     ],
+     "years": [
+      2019
+     ],
+     "year": 2019,
+     "year_source": "date",
+     "venue": "2019 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)",
+     "venues": [
+      "2019 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)"
+     ],
+     "volume": "",
+     "number": "",
+     "pages": "7580-7587",
+     "publisher": "IEEE",
+     "doi": "10.1109/iros40897.2019.8968463"
+    },
+    "arxiv": {
+     "source": "arxiv",
+     "id": "1908.03046",
+     "version": "v2",
+     "type": "preprint",
+     "title": "Safe physical HRI: Toward a unified treatment of speed and separation monitoring together with power and force limiting",
+     "authors": [
+      {
+       "family": "Svarny",
+       "given": "Petr",
+       "full": "Petr Svarny"
+      },
+      {
+       "family": "Tesar",
+       "given": "Michael",
+       "full": "Michael Tesar"
+      },
+      {
+       "family": "Behrens",
+       "given": "Jan Kristof",
+       "full": "Jan Kristof Behrens"
+      },
+      {
+       "family": "Hoffmann",
+       "given": "Matej",
+       "full": "Matej Hoffmann"
+      }
+     ],
+     "years": [
+      2019,
+      2020
+     ],
+     "year": 2019,
+     "venue": "arXiv",
+     "journal_ref": "Intelligent Robots and Systems (IROS), 2019 IEEE/RSJ International Conference on, pp. 7574-7581",
+     "doi": "10.1109/iros40897.2019.8968463",
+     "primary_class": "cs.RO",
+     "abstract": "So-called collaborative robots are a current trend in industrial robotics. However, they still face many problems in practical application such as reduced speed to ascertain their collaborativeness. The standards prescribe two regimes: (i) speed and separation monitoring and (ii) power and force limiting, where the former requires reliable estimation of distances between the robot and human body parts and the latter imposes constraints on the energy absorbed during collisions prior to robot stopping. Following the standards, we deploy the two collaborative regimes in a single application and study the performance in a mock collaborative task under the individual regimes, including transitions between them. Additionally, we compare the performance under \"safety zone monitoring\" with keypoint pair-wise separation distance assessment relying on an RGB-D sensor and skeleton extraction algorithm to track human body parts in the workspace. Best performance has been achieved in the following setting: robot operates at full speed until a distance threshold between any robot and human body part is crossed; then, reduced robot speed per power and force limiting is triggered. Robot is halted only when the operator's head crosses a predefined distance from selected robot parts. We demonstrate our methodology on a setup combining a KUKA LBR iiwa robot, Intel RealSense RGB-D sensor and OpenPose for human pose estimation."
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "E",
+   "src_hash": "cbfb863330593a47",
+   "evidence": [
+    {
+     "quote": "robot operates at full speed until a distance threshold between any robot and human body part is crossed; then, reduced robot speed per power and force limiting is triggered",
+     "found": true
+    }
+   ]
+  },
+  {
+   "key": "matthias2011safety",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1109/ISAM.2011.5942307",
+     "url": "https://api.crossref.org/works/10.1109/ISAM.2011.5942307",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "proceedings-article",
+     "title": "Safety of collaborative industrial robots: Certification possibilities for a collaborative assembly robot concept",
+     "authors": [
+      {
+       "family": "Matthias",
+       "given": "Bjoern"
+      },
+      {
+       "family": "Kock",
+       "given": "Soenke"
+      },
+      {
+       "family": "Jerregard",
+       "given": "Henrik"
+      },
+      {
+       "family": "Kallman",
+       "given": "Mats"
+      },
+      {
+       "family": "Lundberg",
+       "given": "Ivan"
+      }
+     ],
+     "years": [
+      2011
+     ],
+     "year": 2011,
+     "year_source": "date",
+     "venue": "2011 IEEE International Symposium on Assembly and Manufacturing (ISAM)",
+     "venues": [
+      "2011 IEEE International Symposium on Assembly and Manufacturing (ISAM)"
+     ],
+     "volume": "",
+     "number": "",
+     "pages": "1-6",
+     "publisher": "IEEE",
+     "doi": "10.1109/isam.2011.5942307"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "E",
+   "src_hash": "b8b8fdb462305323",
+   "evidence": []
+  },
+  {
+   "key": "rosenstrauch2018human",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1016/j.procir.2018.01.026",
+     "url": "https://api.crossref.org/works/10.1016/j.procir.2018.01.026",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "journal-article",
+     "title": "Human robot collaboration - using kinect v2 for ISO/TS 15066 speed and separation monitoring",
+     "authors": [
+      {
+       "family": "Rosenstrauch",
+       "given": "Martin J."
+      },
+      {
+       "family": "Pannen",
+       "given": "Tessa J."
+      },
+      {
+       "family": "Krüger",
+       "given": "Jörg"
+      }
+     ],
+     "years": [
+      2018
+     ],
+     "year": 2018,
+     "year_source": "date",
+     "venue": "Procedia CIRP",
+     "venues": [
+      "Procedia CIRP"
+     ],
+     "volume": "76",
+     "number": "",
+     "pages": "183-186",
+     "publisher": "Elsevier BV",
+     "doi": "10.1016/j.procir.2018.01.026"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "E",
+   "src_hash": "9302988bcb4af41f",
+   "evidence": []
+  },
+  {
+   "key": "flacco2012depth",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1109/ICRA.2012.6225245",
+     "url": "https://api.crossref.org/works/10.1109/ICRA.2012.6225245",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "proceedings-article",
+     "title": "A depth space approach to human-robot collision avoidance",
+     "authors": [
+      {
+       "family": "Flacco",
+       "given": "F."
+      },
+      {
+       "family": "Kroger",
+       "given": "T."
+      },
+      {
+       "family": "De Luca",
+       "given": "A."
+      },
+      {
+       "family": "Khatib",
+       "given": "O."
+      }
+     ],
+     "years": [
+      2012
+     ],
+     "year": 2012,
+     "year_source": "date",
+     "venue": "2012 IEEE International Conference on Robotics and Automation",
+     "venues": [
+      "2012 IEEE International Conference on Robotics and Automation"
+     ],
+     "volume": "",
+     "number": "",
+     "pages": "338-345",
+     "publisher": "IEEE",
+     "doi": "10.1109/icra.2012.6225245"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "E",
+   "src_hash": "8890b51ce36b1644",
+   "evidence": []
+  },
+  {
+   "key": "ames2019control",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.23919/ECC.2019.8796030",
+     "url": "https://api.crossref.org/works/10.23919/ECC.2019.8796030",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    },
+    {
+     "kind": "arxiv",
+     "id": "1903.11199",
+     "url": "https://export.arxiv.org/api/query?id_list=1903.11199",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "proceedings-article",
+     "title": "Control Barrier Functions: Theory and Applications",
+     "authors": [
+      {
+       "family": "Ames",
+       "given": "Aaron D."
+      },
+      {
+       "family": "Coogan",
+       "given": "Samuel"
+      },
+      {
+       "family": "Egerstedt",
+       "given": "Magnus"
+      },
+      {
+       "family": "Notomista",
+       "given": "Gennaro"
+      },
+      {
+       "family": "Sreenath",
+       "given": "Koushil"
+      },
+      {
+       "family": "Tabuada",
+       "given": "Paulo"
+      }
+     ],
+     "years": [
+      2019
+     ],
+     "year": 2019,
+     "year_source": "date",
+     "venue": "2019 18th European Control Conference (ECC)",
+     "venues": [
+      "2019 18th European Control Conference (ECC)"
+     ],
+     "volume": "",
+     "number": "",
+     "pages": "3420-3431",
+     "publisher": "IEEE",
+     "doi": "10.23919/ecc.2019.8796030"
+    },
+    "arxiv": {
+     "source": "arxiv",
+     "id": "1903.11199",
+     "version": "v1",
+     "type": "preprint",
+     "title": "Control Barrier Functions: Theory and Applications",
+     "authors": [
+      {
+       "family": "Ames",
+       "given": "Aaron D.",
+       "full": "Aaron D. Ames"
+      },
+      {
+       "family": "Coogan",
+       "given": "Samuel",
+       "full": "Samuel Coogan"
+      },
+      {
+       "family": "Egerstedt",
+       "given": "Magnus",
+       "full": "Magnus Egerstedt"
+      },
+      {
+       "family": "Notomista",
+       "given": "Gennaro",
+       "full": "Gennaro Notomista"
+      },
+      {
+       "family": "Sreenath",
+       "given": "Koushil",
+       "full": "Koushil Sreenath"
+      },
+      {
+       "family": "Tabuada",
+       "given": "Paulo",
+       "full": "Paulo Tabuada"
+      }
+     ],
+     "years": [
+      2019
+     ],
+     "year": 2019,
+     "venue": "arXiv",
+     "journal_ref": "",
+     "doi": "",
+     "primary_class": "eess.SY",
+     "abstract": "This paper provides an introduction and overview of recent work on control barrier functions and their use to verify and enforce safety properties in the context of (optimization based) safety-critical controllers. We survey the main technical results and discuss applications to several domains including robotic systems."
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "E",
+   "src_hash": "1e8e49c691eb5a3b",
+   "evidence": [
+    {
+     "quote": "their use to verify and enforce safety properties in the context of (optimization based) safety-critical controllers",
+     "found": true
+    }
+   ]
+  },
+  {
+   "key": "pereira2018overapproximative",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1109/TASE.2017.2707129",
+     "url": "https://api.crossref.org/works/10.1109/TASE.2017.2707129",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "journal-article",
+     "title": "Overapproximative Human Arm Occupancy Prediction for Collision Avoidance",
+     "authors": [
+      {
+       "family": "Pereira",
+       "given": "Aaron"
+      },
+      {
+       "family": "Althoff",
+       "given": "Matthias"
+      }
+     ],
+     "years": [
+      2018
+     ],
+     "year": 2018,
+     "year_source": "date",
+     "venue": "IEEE Transactions on Automation Science and Engineering",
+     "venues": [
+      "IEEE Transactions on Automation Science and Engineering"
+     ],
+     "volume": "15",
+     "number": "2",
+     "pages": "818-831",
+     "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+     "doi": "10.1109/tase.2017.2707129"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "E",
+   "src_hash": "ccd691e99c295c2e",
+   "evidence": []
+  },
+  {
+   "key": "ragaglia2018trajectory",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1016/j.mechatronics.2017.12.009",
+     "url": "https://api.crossref.org/works/10.1016/j.mechatronics.2017.12.009",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "journal-article",
+     "title": "Trajectory generation algorithm for safe human-robot collaboration based on multiple depth sensor measurements",
+     "authors": [
+      {
+       "family": "Ragaglia",
+       "given": "Matteo"
+      },
+      {
+       "family": "Zanchettin",
+       "given": "Andrea Maria"
+      },
+      {
+       "family": "Rocco",
+       "given": "Paolo"
+      }
+     ],
+     "years": [
+      2018
+     ],
+     "year": 2018,
+     "year_source": "date",
+     "venue": "Mechatronics",
+     "venues": [
+      "Mechatronics"
+     ],
+     "volume": "55",
+     "number": "",
+     "pages": "267-281",
+     "publisher": "Elsevier BV",
+     "doi": "10.1016/j.mechatronics.2017.12.009"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "E",
+   "src_hash": "bea0b58963e46ef6",
+   "evidence": []
+  },
+  {
+   "key": "duan2024aha",
+   "status": "pass",
+   "primary": "arxiv",
+   "queries": [
+    {
+     "kind": "arxiv",
+     "id": "2410.00371",
+     "url": "https://export.arxiv.org/api/query?id_list=2410.00371",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "arxiv": {
+     "source": "arxiv",
+     "id": "2410.00371",
+     "version": "v1",
+     "type": "preprint",
+     "title": "AHA: A Vision-Language-Model for Detecting and Reasoning Over Failures in Robotic Manipulation",
+     "authors": [
+      {
+       "family": "Duan",
+       "given": "Jiafei",
+       "full": "Jiafei Duan"
+      },
+      {
+       "family": "Pumacay",
+       "given": "Wilbert",
+       "full": "Wilbert Pumacay"
+      },
+      {
+       "family": "Kumar",
+       "given": "Nishanth",
+       "full": "Nishanth Kumar"
+      },
+      {
+       "family": "Wang",
+       "given": "Yi Ru",
+       "full": "Yi Ru Wang"
+      },
+      {
+       "family": "Tian",
+       "given": "Shulin",
+       "full": "Shulin Tian"
+      },
+      {
+       "family": "Yuan",
+       "given": "Wentao",
+       "full": "Wentao Yuan"
+      },
+      {
+       "family": "Krishna",
+       "given": "Ranjay",
+       "full": "Ranjay Krishna"
+      },
+      {
+       "family": "Fox",
+       "given": "Dieter",
+       "full": "Dieter Fox"
+      },
+      {
+       "family": "Mandlekar",
+       "given": "Ajay",
+       "full": "Ajay Mandlekar"
+      },
+      {
+       "family": "Guo",
+       "given": "Yijie",
+       "full": "Yijie Guo"
+      }
+     ],
+     "years": [
+      2024
+     ],
+     "year": 2024,
+     "venue": "arXiv",
+     "journal_ref": "",
+     "doi": "",
+     "primary_class": "cs.RO",
+     "abstract": "Robotic manipulation in open-world settings requires not only task execution but also the ability to detect and learn from failures. While recent advances in vision-language models (VLMs) and large language models (LLMs) have improved robots' spatial reasoning and problem-solving abilities, they still struggle with failure recognition, limiting their real-world applicability. We introduce AHA, an open-source VLM designed to detect and reason about failures in robotic manipulation using natural language. By framing failure detection as a free-form reasoning task, AHA identifies failures and provides detailed, adaptable explanations across different robots, tasks, and environments. We fine-tuned AHA using FailGen, a scalable framework that generates the first large-scale dataset of robotic failure trajectories, the AHA dataset. FailGen achieves this by procedurally perturbing successful demonstrations from simulation. Despite being trained solely on the AHA dataset, AHA generalizes effectively to real-world failure datasets, robotic systems, and unseen tasks. It surpasses the second-best model (GPT-4o in-context learning) by 10.3% and exceeds the average performance of six compared models including five state-of-the-art VLMs by 35.3% across multiple metrics and datasets. We integrate AHA into three manipulation frameworks that utilize LLMs/VLMs for reinforcement learning, task and motion planning, and zero-shot trajectory generation. AHA's failure feedback enhances these policies' performances by refining dense reward functions, optimizing task planning, and improving sub-task verification, boosting task success rates by an average of 21.4% across all three tasks compared to GPT-4 models."
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "B",
+   "src_hash": "51ef9fb3fcbc19ad",
+   "evidence": [
+    {
+     "quote": "FailGen achieves this by procedurally perturbing successful demonstrations from simulation",
+     "found": true
+    },
+    {
+     "quote": "It surpasses the second-best model (GPT-4o in-context learning) by 10.3%",
+     "found": true
+    }
+   ]
+  },
+  {
+   "key": "agia2024unpacking",
+   "status": "pass",
+   "primary": "arxiv",
+   "queries": [
+    {
+     "kind": "arxiv",
+     "id": "2410.04640",
+     "url": "https://export.arxiv.org/api/query?id_list=2410.04640",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "arxiv": {
+     "source": "arxiv",
+     "id": "2410.04640",
+     "version": "v2",
+     "type": "preprint",
+     "title": "Unpacking Failure Modes of Generative Policies: Runtime Monitoring of Consistency and Progress",
+     "authors": [
+      {
+       "family": "Agia",
+       "given": "Christopher",
+       "full": "Christopher Agia"
+      },
+      {
+       "family": "Sinha",
+       "given": "Rohan",
+       "full": "Rohan Sinha"
+      },
+      {
+       "family": "Yang",
+       "given": "Jingyun",
+       "full": "Jingyun Yang"
+      },
+      {
+       "family": "Cao",
+       "given": "Zi-ang",
+       "full": "Zi-ang Cao"
+      },
+      {
+       "family": "Antonova",
+       "given": "Rika",
+       "full": "Rika Antonova"
+      },
+      {
+       "family": "Pavone",
+       "given": "Marco",
+       "full": "Marco Pavone"
+      },
+      {
+       "family": "Bohg",
+       "given": "Jeannette",
+       "full": "Jeannette Bohg"
+      }
+     ],
+     "years": [
+      2024
+     ],
+     "year": 2024,
+     "venue": "arXiv",
+     "journal_ref": "",
+     "doi": "",
+     "primary_class": "cs.RO",
+     "abstract": "Robot behavior policies trained via imitation learning are prone to failure under conditions that deviate from their training data. Thus, algorithms that monitor learned policies at test time and provide early warnings of failure are necessary to facilitate scalable deployment. We propose Sentinel, a runtime monitoring framework that splits the detection of failures into two complementary categories: 1) Erratic failures, which we detect using statistical measures of temporal action consistency, and 2) task progression failures, where we use Vision Language Models (VLMs) to detect when the policy confidently and consistently takes actions that do not solve the task. Our approach has two key strengths. First, because learned policies exhibit diverse failure modes, combining complementary detectors leads to significantly higher accuracy at failure detection. Second, using a statistical temporal action consistency measure ensures that we quickly detect when multimodal, generative policies exhibit erratic behavior at negligible computational cost. In contrast, we only use VLMs to detect failure modes that are less time-sensitive. We demonstrate our approach in the context of diffusion policies trained on robotic mobile manipulation domains in both simulation and the real world. By unifying temporal consistency detection and VLM runtime monitoring, Sentinel detects 18% more failures than using either of the two detectors alone and significantly outperforms baselines, thus highlighting the importance of assigning specialized detectors to complementary categories of failure. Qualitative results are made available at https://sites.google.com/stanford.edu/sentinel."
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "B",
+   "src_hash": "218583ac2727c39f",
+   "evidence": [
+    {
+     "quote": "Sentinel detects 18% more failures than using either of the two detectors alone",
+     "found": true
+    },
+    {
+     "quote": "combining complementary detectors leads to significantly higher accuracy at failure detection",
+     "found": true
+    }
+   ]
+  },
+  {
+   "key": "xu2025can",
+   "status": "pass",
+   "primary": "arxiv",
+   "queries": [
+    {
+     "kind": "arxiv",
+     "id": "2503.08558",
+     "url": "https://export.arxiv.org/api/query?id_list=2503.08558",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "arxiv": {
+     "source": "arxiv",
+     "id": "2503.08558",
+     "version": "v3",
+     "type": "preprint",
+     "title": "Can We Detect Failures Without Failure Data? Uncertainty-Aware Runtime Failure Detection for Imitation Learning Policies",
+     "authors": [
+      {
+       "family": "Xu",
+       "given": "Chen",
+       "full": "Chen Xu"
+      },
+      {
+       "family": "Nguyen",
+       "given": "Tony Khuong",
+       "full": "Tony Khuong Nguyen"
+      },
+      {
+       "family": "Dixon",
+       "given": "Emma",
+       "full": "Emma Dixon"
+      },
+      {
+       "family": "Rodriguez",
+       "given": "Christopher",
+       "full": "Christopher Rodriguez"
+      },
+      {
+       "family": "Miller",
+       "given": "Patrick",
+       "full": "Patrick Miller"
+      },
+      {
+       "family": "Lee",
+       "given": "Robert",
+       "full": "Robert Lee"
+      },
+      {
+       "family": "Shah",
+       "given": "Paarth",
+       "full": "Paarth Shah"
+      },
+      {
+       "family": "Ambrus",
+       "given": "Rares",
+       "full": "Rares Ambrus"
+      },
+      {
+       "family": "Nishimura",
+       "given": "Haruki",
+       "full": "Haruki Nishimura"
+      },
+      {
+       "family": "Itkina",
+       "given": "Masha",
+       "full": "Masha Itkina"
+      }
+     ],
+     "years": [
+      2025
+     ],
+     "year": 2025,
+     "venue": "arXiv",
+     "journal_ref": "",
+     "doi": "",
+     "primary_class": "cs.RO",
+     "abstract": "Recent years have witnessed impressive robotic manipulation systems driven by advances in imitation learning and generative modeling, such as diffusion- and flow-based approaches. As robot policy performance increases, so does the complexity and time horizon of achievable tasks, inducing unexpected and diverse failure modes that are difficult to predict a priori. To enable trustworthy policy deployment in safety-critical human environments, reliable runtime failure detection becomes important during policy inference. However, most existing failure detection approaches rely on prior knowledge of failure modes and require failure data during training, which imposes a significant challenge in practicality and scalability. In response to these limitations, we present FAIL-Detect, a modular two-stage approach for failure detection in imitation learning-based robotic manipulation. To accurately identify failures from successful training data alone, we frame the problem as sequential out-of-distribution (OOD) detection. We first distill policy inputs and outputs into scalar signals that correlate with policy failures and capture epistemic uncertainty. FAIL-Detect then employs conformal prediction (CP) as a versatile framework for uncertainty quantification with statistical guarantees. Empirically, we thoroughly investigate both learned and post-hoc scalar signal candidates on diverse robotic manipulation tasks. Our experiments show learned signals to be mostly consistently effective, particularly when using our novel flow-based density estimator. Furthermore, our method detects failures more accurately and faster than state-of-the-art (SOTA) failure detection baselines. These results highlight the potential of FAIL-Detect to enhance the safety and reliability of imitation learning-based robotic systems as they progress toward real-world deployment."
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "B",
+   "src_hash": "63a0b174d158a949",
+   "evidence": [
+    {
+     "quote": "To accurately identify failures from successful training data alone, we frame the problem as sequential out-of-distribution (OOD) detection",
+     "found": true
+    }
+   ]
+  },
+  {
+   "key": "zhou2024code",
+   "status": "pass",
+   "primary": "arxiv",
+   "queries": [
+    {
+     "kind": "arxiv",
+     "id": "2412.04455",
+     "url": "https://export.arxiv.org/api/query?id_list=2412.04455",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "arxiv": {
+     "source": "arxiv",
+     "id": "2412.04455",
+     "version": "v3",
+     "type": "preprint",
+     "title": "Code-as-Monitor: Constraint-aware Visual Programming for Reactive and Proactive Robotic Failure Detection",
+     "authors": [
+      {
+       "family": "Zhou",
+       "given": "Enshen",
+       "full": "Enshen Zhou"
+      },
+      {
+       "family": "Su",
+       "given": "Qi",
+       "full": "Qi Su"
+      },
+      {
+       "family": "Chi",
+       "given": "Cheng",
+       "full": "Cheng Chi"
+      },
+      {
+       "family": "Zhang",
+       "given": "Zhizheng",
+       "full": "Zhizheng Zhang"
+      },
+      {
+       "family": "Wang",
+       "given": "Zhongyuan",
+       "full": "Zhongyuan Wang"
+      },
+      {
+       "family": "Huang",
+       "given": "Tiejun",
+       "full": "Tiejun Huang"
+      },
+      {
+       "family": "Sheng",
+       "given": "Lu",
+       "full": "Lu Sheng"
+      },
+      {
+       "family": "Wang",
+       "given": "He",
+       "full": "He Wang"
+      }
+     ],
+     "years": [
+      2024,
+      2025
+     ],
+     "year": 2024,
+     "venue": "arXiv",
+     "journal_ref": "",
+     "doi": "",
+     "primary_class": "cs.RO",
+     "abstract": "Automatic detection and prevention of open-set failures are crucial in closed-loop robotic systems. Recent studies often struggle to simultaneously identify unexpected failures reactively after they occur and prevent foreseeable ones proactively. To this end, we propose Code-as-Monitor (CaM), a novel paradigm leveraging the vision-language model (VLM) for both open-set reactive and proactive failure detection. The core of our method is to formulate both tasks as a unified set of spatio-temporal constraint satisfaction problems and use VLM-generated code to evaluate them for real-time monitoring. To enhance the accuracy and efficiency of monitoring, we further introduce constraint elements that abstract constraint-related entities or their parts into compact geometric elements. This approach offers greater generality, simplifies tracking, and facilitates constraint-aware visual programming by leveraging these elements as visual prompts. Experiments show that CaM achieves a 28.7% higher success rate and reduces execution time by 31.8% under severe disturbances compared to baselines across three simulators and a real-world setting. Moreover, CaM can be integrated with open-loop control policies to form closed-loop systems, enabling long-horizon tasks in cluttered scenes with dynamic environments."
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "B",
+   "src_hash": "6d6cd0ef8ee62b75",
+   "evidence": [
+    {
+     "quote": "CaM achieves a 28.7% higher success rate and reduces execution time by 31.8% under severe disturbances compared to baselines",
+     "found": true
+    }
+   ]
+  },
+  {
+   "key": "pupa2024efficient",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1109/ICRA57147.2024.10610039",
+     "url": "https://api.crossref.org/works/10.1109/ICRA57147.2024.10610039",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "proceedings-article",
+     "title": "Efficient ISO/TS 15066 Compliance through Model Predictive Control",
+     "authors": [
+      {
+       "family": "Pupa",
+       "given": "Andrea"
+      },
+      {
+       "family": "Secchi",
+       "given": "Cristian"
+      }
+     ],
+     "years": [
+      2024
+     ],
+     "year": 2024,
+     "year_source": "date",
+     "venue": "2024 IEEE International Conference on Robotics and Automation (ICRA)",
+     "venues": [
+      "2024 IEEE International Conference on Robotics and Automation (ICRA)"
+     ],
+     "volume": "",
+     "number": "",
+     "pages": "17358-17364",
+     "publisher": "IEEE",
+     "doi": "10.1109/icra57147.2024.10610039"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "E",
+   "src_hash": "23e55ac847c1dada",
+   "evidence": []
+  }
+ ]
+}

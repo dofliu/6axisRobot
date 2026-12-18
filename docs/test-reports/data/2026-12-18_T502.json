@@ -1,0 +1,123 @@
+{
+ "task": "T502",
+ "verify_stats": {
+  "candidates": 70,
+  "pass": 70,
+  "reject": 0,
+  "queries": 92,
+  "queries_by_kind": {
+   "doi": 61,
+   "arxiv": 28,
+   "url": 3
+  },
+  "query_results": {
+   "match": 91,
+   "mismatch": 1,
+   "not_found": 0
+  },
+  "rejected_ids": 1,
+  "evidence": 31,
+  "evidence_found": 31,
+  "http_live": 92,
+  "http_cached": 0,
+  "seconds": 113.1,
+  "live_run": {
+   "seconds": 113.1,
+   "http_live": 92
+  }
+ },
+ "passed": 70,
+ "cited_in_md": 70,
+ "bib_entries_total": 138,
+ "bib_entries_task": 70,
+ "bib_types_task": {
+  "inproceedings": 30,
+  "misc": 6,
+  "article": 33,
+  "book": 1
+ },
+ "primary_source": {
+  "doi": 61,
+  "url": 3,
+  "arxiv": 6
+ },
+ "year_source": {
+  "date": 68,
+  "container-title": 2
+ },
+ "with_arxiv_abstract": 27,
+ "basis_kinds": {
+  "OpenAlex": 33,
+  "WebSearch": 4,
+  "Semantic Scholar": 6
+ },
+ "year_range": [
+  1961,
+  2025
+ ],
+ "years_2015_2026": 51,
+ "years_2024_plus": 5,
+ "by_category": {
+  "A": 13,
+  "B": 18,
+  "C": 10,
+  "D": 11,
+  "E": 18
+ },
+ "numbers_checked": {
+  "contrib_vs_abstract": 23,
+  "relation_vs_reports": 38,
+  "data_vs_quote": 24
+ },
+ "relation_links": {
+  "F002": 2,
+  "F003": 2,
+  "F004": 2,
+  "F007": 2,
+  "T110": 1,
+  "T111": 1,
+  "T207a": 1,
+  "T208a": 13,
+  "T208b": 18,
+  "T208c": 7,
+  "T208d": 11,
+  "T301": 7,
+  "T304": 6,
+  "T305a": 4,
+  "T305b": 6,
+  "T306a": 17,
+  "T306b": 7
+ },
+ "perturbation": {
+  "data": {
+   "n": 14,
+   "caught": 14
+  },
+  "contrib": {
+   "n": 11,
+   "caught": 11
+  },
+  "relation": {
+   "n": 19,
+   "caught": 6
+  }
+ },
+ "positioning_rows": 10,
+ "positioning_verdicts": {
+  "沿用（語意）＋同類（工業應用）": 1,
+  "沿用（碰撞）＋同類（其他）": 1,
+  "同類": 2,
+  "延伸": 2,
+  "同類（物理層）": 1,
+  "同類（評估方法）＋延伸（物理模擬中驗證）": 1,
+  "沿用（公式）＋同類（縮放）": 1,
+  "同類（結論一致）＋延伸（班次層級）": 1
+ },
+ "positioning_keywords": {
+  "沿用": 3,
+  "同類": 8,
+  "延伸": 4
+ },
+ "positioning_citations": 54,
+ "validate_errors": []
+}
