@@ -1,0 +1,376 @@
+{
+ "task": "T504",
+ "date": "2026-12-19",
+ "note": "T504 最接近既有研究的補充檢索：候選由搜尋取得（71 次搜尋，紀錄見測試報告），識別碼一律以 arXiv API／Crossref 紀錄確認；expect 為查核前的輸入；contrib/relation 為本專案撰寫；evidence.quote 須逐字出現在 arXiv 摘要；basis 為非 arXiv 摘要的內容依據。書目一律以查核紀錄為準。",
+ "links": {
+  "T207a": "2026-12-02_T207a.md",
+  "T207c": "2026-12-03_T207c.md",
+  "T208b": "2026-12-04_T208b.md",
+  "T208c": "2026-12-05_T208c.md",
+  "T208d": "2026-12-06_T208d.md",
+  "T301": "2026-12-05_T301.md",
+  "T303": "2026-12-07_T303.md",
+  "T305a": "2026-12-08_T305a.md",
+  "T305b": "2026-12-09_T305b.md",
+  "T306b": "2026-12-11_T306b.md",
+  "T404": "2026-12-16_T404.md",
+  "T401": "2026-12-11_T401.md",
+  "T503": "2026-12-19_T503.md",
+  "T206b": "2026-12-02_T206b.md",
+  "T205": "2026-11-29_T205_final.md",
+  "F001": "2026-12-08_F001.md",
+  "F003": "2026-12-09_F003.md",
+  "F005": "2026-12-10_F005.md",
+  "T110": "2026-11-19_T110.md",
+  "T109": "2026-11-18_T109.md",
+  "T208a": "2026-12-04_T208a.md"
+ },
+ "categories": {
+  "A": "工作站故障注入、恢復與失敗觀測（缺口 G1／G2，論文 P1）",
+  "B": "傳統規劃控制與學習方法的直接比較（缺口 G4／G5，論文 P2）",
+  "C": "長時程 AI 代理開發與 AI 研究的可信度（缺口 G7／G8，論文 P3）"
+ },
+ "verdict_words": [
+  "未見完整組合",
+  "部分重疊",
+  "需修正主張"
+ ],
+ "min_refs": 20,
+ "md": "T504_closest_work.md",
+ "candidates": [
+  {
+   "key": "urrea2026hardware",
+   "cat": "A",
+   "doi": "10.3390/electronics15235537",
+   "expect": {
+    "title": "A Hardware-Abstracted Control Architecture with a Barrier-Function Safety Filter for Human–Robot Collaboration: Publicly Pre-Registered Simulation Evaluation of Timing, Fault Handling and Safety Behaviour",
+    "author": "Urrea",
+    "year": 2026
+   },
+   "contrib": "公開預註冊的模擬評估（UR5e 模型、腳本化人員）：人機協作安全濾波器以單一 QP 同時施加 ISO/TS 15066 速度與分離限制與幾何屏障，量測時序、故障處理與安全行為；454 個注入故障中 409 個對應到偵測。",
+   "relation": "機制上最接近本專案 {T305b} 的故障注入與 {T306b} 的協作班次（模擬、故障注入、人員確認），但評估對象是安全濾波器而非任務層的恢復與升級，沒有產能 KPI 與解析損失模型；P1 須引用並區分。",
+   "evidence": [],
+   "basis": "Crossref 摘要（查核時讀取，未入庫）"
+  },
+  {
+   "key": "kristiansen2020novel",
+   "cat": "A",
+   "doi": "10.1007/s10846-020-01248-3",
+   "expect": {
+    "title": "A Novel Strategy for Automatic Error Classification and Error Recovery for Robotic Assembly in Flexible Production",
+    "author": "Kristiansen",
+    "year": 2020
+   },
+   "contrib": "不需錯誤診斷的組裝錯誤自動分類與恢復：把未定數量的錯誤狀態化約為 4 類；手機電池插入的實機實驗 1500 次組裝、500 個偵測到的錯誤、連續 42 小時無人員介入，分類率 99.6 %、恢復率 98.8 %。",
+   "relation": "最接近的長時間自動恢復率結果；本專案 {T305b} 的自動恢復 48/55 來自隨機注入的故障，並與人員介入、成品損失一併量測。兩者的分母（自然發生 vs 注入）不同，P1 比較時須說明。",
+   "evidence": [],
+   "basis": "Crossref 摘要（查核時讀取，未入庫）"
+  },
+  {
+   "key": "joy2026alpha",
+   "cat": "A",
+   "arxiv": "2610.30197",
+   "expect": {
+    "title": "Alpha: Systematic Fault Injection and Robustness Evaluation for LLM-Driven Embodied Manipulation",
+    "author": "Joy",
+    "year": 2026
+   },
+   "contrib": "LLM 操作規劃的故障注入框架 Alpha：在感知延遲、夾持滑脫、不可達目標與規劃輸出損毀下，以相同種子的 150 回合配對矩陣比較 LLM 與腳本 oracle（McNemar）；排除規劃輸出損毀後兩者成功率相同（55.0 %）。",
+   "relation": "與 {T301}／{T208d} 的配對故障注入設計相同（同種子、配對檢定），但比較的是兩種規劃器而非有無監控層，沒有偵測、恢復或升級；支持 P1 以配對設計分離「故障本身」與「方法差異」。",
+   "evidence": [
+    {
+     "quote": "we introduce a matched methodology pairing an LLM agent (Llama-3 via Ollama) against a deterministic Scripted Oracle planner across a balanced 150-episode matrix under identical seeds, geometries, and safety criteria",
+     "data": "150 回合配對矩陣、相同種子"
+    }
+   ]
+  },
+  {
+   "key": "liu2024autonomous",
+   "cat": "A",
+   "doi": "10.3390/biomimetics9100612",
+   "expect": {
+    "title": "Autonomous Robot Task Execution in Flexible Manufacturing: Integrating PDDL and Behavior Trees in ARIAC 2023",
+    "author": "Liu",
+    "year": 2024
+   },
+   "contrib": "ARIAC 2023 工廠競賽（故障零件、夾爪故障、機器人失效、感測中斷等 8 種敏捷挑戰）中，任務層即時分解與分派任務、執行層每台機器人以 PDDL 規劃結合行為樹的階層框架。",
+   "relation": "與 {T208a} 的行為樹任務層同類，且同樣面對注入式故障；驗證以競賽回合為準，沒有有無監控層的配對比較、靜默失敗指標與班次 KPI。",
+   "evidence": [],
+   "basis": "Crossref 摘要（查核時讀取，未入庫）"
+  },
+  {
+   "key": "ademujimi2022digital",
+   "cat": "A",
+   "doi": "10.3390/s22041430",
+   "expect": {
+    "title": "Digital Twin for Training Bayesian Networks for Fault Diagnostics of Manufacturing Systems",
+    "author": "Ademujimi",
+    "year": 2022
+   },
+   "contrib": "以協同模擬建立數位分身（設備級機器人模擬＋工廠離散事件模型），在虛擬系統中注入故障以訓練貝氏網路故障診斷，免去昂貴的現場實驗；以 4 台工業機器人的組裝單元驗證。",
+   "relation": "注入故障的目的是產生診斷資料，與 {T305b} 以注入評估任務層恢復與產能不同；可作為 T607 what-if 工具（物理模擬＋解析模型）的定位參照。",
+   "evidence": [],
+   "basis": "Crossref 摘要（查核時讀取，未入庫）"
+  },
+  {
+   "key": "bedi2026how",
+   "cat": "A",
+   "arxiv": "2606.03134",
+   "expect": {
+    "title": "How Visible Are Silent Manipulation Failures? An Observability Study of False-Success Detection in Simulated Robot Episodes",
+    "author": "Bedi",
+    "year": 2026
+   },
+   "contrib": "研究模擬操作中的「假成功」（記為成功但結果錯誤）：以環境擾動誘發失敗、以偵測器看不到的特權模擬狀態標註，比較只用本體感覺與視覺的偵測器；指出本體感覺的可分性建立在遠低於感測雜訊的速度差上，是無雜訊模擬高估的上界。",
+   "relation": "「假成功」即 {T208d} 的靜默失敗（T208a 原樣 16 個）；本專案同樣以模擬真值評估、偵測器只讀感測。Bedi 等對「無雜訊模擬高估可偵測性」的提醒適用於 {T208b} 的門檻法，P1 須說明偵測器輸入的雜訊模型。",
+   "evidence": []
+  },
+  {
+   "key": "tian2026east",
+   "cat": "A",
+   "arxiv": "2610.34358",
+   "expect": {
+    "title": "EAST: Embodied AI Safety Testing via Systematic Fault Injection in Digital Twins",
+    "author": "Tian",
+    "year": 2026
+   },
+   "contrib": "數位分身中的具身 AI 安全測試 EAST：由文獻中的安全危害產生故障注入測試、在模擬執行中確認故障確實發生、以模擬狀態證據獨立判定並保留可重播紀錄；在 74 個可行的任務–策略–運算子組合中對 63 個取得有效證據。",
+   "relation": "「確認故障確實發生」對應 {F005} 發現的注入器假象（物件被瞬移進治具）：注入器本身需要驗證。本專案 {T301} 以獨立亂數串流與逐位元重現保留紀錄，方向相同。",
+   "evidence": []
+  },
+  {
+   "key": "qin2026harnessing",
+   "cat": "A",
+   "arxiv": "2604.07833",
+   "expect": {
+    "title": "Harnessing Embodied Agents: Runtime Governance for Policy-Constrained Execution",
+    "author": "Qin",
+    "year": 2026
+   },
+   "contrib": "把政策檢查、執行監控、回滾與人員接管放在代理外部的執行期治理層；1000 次隨機模擬試驗中恢復成功 90.7 %，並與五個基準比較。",
+   "relation": "與 {T208c} 的監督器（偵測 → 腳本退路／升級）同構，但對象是 LLM 具身代理的政策違規，不是物理工作站；本專案的恢復成效以暫態故障成功率量測（{T208d} 50.0 → 88.6 %）。",
+   "evidence": []
+  },
+  {
+   "key": "astorquia2025comparative",
+   "cat": "B",
+   "doi": "10.3390/s25175282",
+   "expect": {
+    "title": "Comparative Benchmark of Sampling-Based and DRL Motion Planning Methods for Industrial Robotic Arms",
+    "author": "Astorquia",
+    "year": 2025
+   },
+   "contrib": "在同一 UR3e＋RG2 上比較 OMPL 取樣式規劃器與以其軌跡做課程與示範訓練的 SAC 規劃器，量測規劃時間、成功率與平滑度：DRL 成功率較高、規劃時間顯著較短，傳統規劃器保有零樣本適應性。",
+   "relation": "成功率排序與本專案相反（{T207a} 傳統成功率 100 %、帶物越障 RL 最佳 5.5 %，{T206b}）；差異在於其任務只有運動規劃且 DRL 以規劃器軌跡為示範。P2 須討論任務範圍造成的排序差異。",
+   "evidence": [],
+   "basis": "Crossref 摘要（查核時讀取，未入庫）"
+  },
+  {
+   "key": "albashir2026sim",
+   "cat": "B",
+   "arxiv": "2610.22337",
+   "expect": {
+    "title": "Sim-to-Real Reinforcement Learning for Path-Safe Target Reaching in Robotic Harvesting of Hydroponic Lettuce",
+    "author": "Al Bashir",
+    "year": 2026
+   },
+   "contrib": "溫室水耕萵苣採收的 PPO 目標到達策略（Isaac Lab 訓練、零微調轉到 UR10e）：150 個實機目標上到達率 94.7 %，高於 Cartesian+TOTG 86.0 %、RRTConnect 88.0 %、RRT* 80.0 %。",
+   "relation": "同一實機目標集的 RL vs 傳統規劃比較，RL 勝出；只量到達率與急跳度，沒有放置精度、能耗、擾動掃描與成本，是 P2 七類指標的子集。本專案 reach 任務兩者皆 100 %（{T207a}）。",
+   "evidence": [
+    {
+     "quote": "In a controlled physical benchmark against 150 scheduled targets, PSA-PPO achieved the highest reaching rate of 94.7%, outperforming Cartesian+TOTG (86.0%), RRTConnect (88.0%), and RRT* (80.0%)",
+     "data": "150 個實機目標：PPO 94.7 % vs 86.0／88.0／80.0 %"
+    }
+   ]
+  },
+  {
+   "key": "louette2024reinforcement",
+   "cat": "B",
+   "arxiv": "2406.13453",
+   "expect": {
+    "title": "Reinforcement Learning to improve delta robot throws for sorting scrap metal",
+    "author": "Louette",
+    "year": 2024
+   },
+   "contrib": "以 RL（TD3、SAC、PPO）學習 delta 機器人拋擲分揀廢金屬：模擬中準確率 89 %、產出提升 51 %，並在模擬與實機與傳統取放及最佳化拋擲比較。",
+   "relation": "與本專案相同的取捨：RL 換到週期、付出精度（{T207c} 精度傳統 0.3–3 mm vs RL 9–14 mm）。",
+   "evidence": []
+  },
+  {
+   "key": "rameshbabu2023benchmarking",
+   "cat": "B",
+   "arxiv": "2307.11622",
+   "expect": {
+    "title": "A Benchmarking Study of Vision-Based Robotic Grasping Algorithms: A Comparative Analysis",
+    "author": "Rameshbabu",
+    "year": 2023
+   },
+   "contrib": "以既有基準協定比較 2 個機器學習與 2 個解析式視覺抓取演算法（光照、背景、相機雜訊、夾爪變化），模擬與實機、兩個實驗室共 5040 次實驗。",
+   "relation": "同協定比較學習與工程方法並在兩個實驗室重複，與 P2 的「固定情境、配對比較」精神相同；學習方為監督式抓取偵測而非 RL，沒有週期與成本。",
+   "evidence": []
+  },
+  {
+   "key": "wrede2024curriculum",
+   "cat": "B",
+   "doi": "10.3390/machines12100682",
+   "expect": {
+    "title": "Curriculum Design and Sim2Real Transfer for Reinforcement Learning in Robotic Dual-Arm Assembly",
+    "author": "Wrede",
+    "year": 2024
+   },
+   "contrib": "兩台 Franka 的雙臂軸孔插入（間隙 1 mm）：RL 中央策略規劃軌跡、阻抗控制執行，反向課程與 DR，模擬到實機；並與傳統路徑規劃與控制比較製程時間與對校正誤差的穩健度。",
+   "relation": "插入任務上的 RL vs 傳統比較；本專案 {T109} 的軸孔插入只有傳統導納控制，沒有 RL 版本，P2 的任務範圍不含插入。",
+   "evidence": [],
+   "basis": "Crossref 摘要（查核時讀取，未入庫）"
+  },
+  {
+   "key": "kim2026robogate",
+   "cat": "B",
+   "arxiv": "2603.22126",
+   "expect": {
+    "title": "ROBOGATE: Adaptive Failure Discovery for Safe Robot Policy Deployment via Two-Stage Boundary-Focused Sampling",
+    "author": "Kim",
+    "year": 2026
+   },
+   "contrib": "以物理模擬＋兩階段適應取樣（拉丁超立方後集中在成功率 30–70 % 的轉折區）尋找腳本取放控制器在 8 維參數空間的失效邊界，4 種手臂共超過 50,000 次實驗；同一 VLA 模型在 LIBERO 97.65 %，在其 68 個工業情境 0 %。",
+   "relation": "與 {T303} 的失效邊界（成功率 50 % 的 b50）同一想法：本專案以單因子掃描，ROBOGATE 以邊界聚焦取樣處理高維空間，T604 若擴大到多因子可參考；其跨模擬器的巨大落差也支持 T601 的跨引擎檢驗。",
+   "evidence": []
+  },
+  {
+   "key": "huang2026kinder",
+   "cat": "B",
+   "arxiv": "2604.25788",
+   "expect": {
+    "title": "KinDER: A Physical Reasoning Benchmark for Robot Learning and Planning",
+    "author": "Huang",
+    "year": 2026
+   },
+   "contrib": "物理推理基準 KinDER：25 個程序生成環境、13 個涵蓋任務與運動規劃、模仿學習、RL 與基礎模型的基準方法，在同一環境上比較不同範式。",
+   "relation": "跨範式、同環境的基準設計；以成功率為主，沒有週期、精度、能耗與開發成本，P2 的七類指標可補這個缺口。",
+   "evidence": []
+  },
+  {
+   "key": "tsai2022trajectory",
+   "cat": "B",
+   "doi": "10.3390/robotics11050116",
+   "expect": {
+    "title": "Trajectory Control of An Articulated Robot Based on Direct Reinforcement Learning",
+    "author": "Tsai",
+    "year": 2022
+   },
+   "contrib": "以分離網路結構讓 RL 不靠動力學模型直接學六軸關節力矩控制以跟隨軌跡，並與 MPC 比較：MPC 較平滑準確但不自動處理奇異點，RL 訓練收斂很慢。",
+   "relation": "同為六軸手臂上的「模型式控制 vs RL」，方向與本專案一致（模型式較精確，{T207c}）；本專案的 RL 輸出速度命令、內環為計算力矩，不直接輸出力矩。",
+   "evidence": [],
+   "basis": "Crossref 摘要（查核時讀取，未入庫）"
+  },
+  {
+   "key": "davis2026cheap",
+   "cat": "C",
+   "arxiv": "2607.01087",
+   "expect": {
+    "title": "Cheap Code, Costly Judgment: A Case Study on Governable Agentic Software Engineering",
+    "author": "Davis",
+    "year": 2026
+   },
+   "contrib": "第一人稱 12 週個案：一位資深工程師以前沿程式代理開發文件無障礙修復系統（88 份當時的田野筆記、420 KLOC 產品程式、1.16 MLOC 測試與工具），提出「治理轉換」：代理實作速度暴露反覆出現的結構性失敗類別，工程判斷把它們轉為持久的治理機制。",
+   "relation": "與本專案「QA 與長時程測試找到缺陷 → F 修正 → 旗標與回歸測試」（{F001}、{F003}、{F005}）同方向；差異是本專案由排程代理自主執行、方向由人以 ROADMAP 設定，目標是研究型系統。",
+   "evidence": []
+  },
+  {
+   "key": "anderson2026ai",
+   "cat": "C",
+   "arxiv": "2604.09388",
+   "expect": {
+    "title": "The AI Codebase Maturity Model: From Assisted Coding to Fully Autonomous Systems",
+    "author": "Anderson",
+    "year": 2026
+   },
+   "contrib": "提出 6 級 AI 程式庫成熟度模型（以回饋迴路拓樸定義各級），以 100 天維護 Kubernetes 儀表板（Claude Code 與 Copilot）的經驗報告驗證；結論是測試（數量、覆蓋率門檻、執行可靠度）是最重要的投資。",
+   "relation": "「全套測試通過才推送」是本專案排程的核心門檻（測試數成長到 747 項，{T503}）；該文為業界軟體的自述經驗，P3 須以 git 歷史量化而非自評。",
+   "evidence": []
+  },
+  {
+   "key": "ferris2026case",
+   "cat": "C",
+   "arxiv": "2610.08651",
+   "expect": {
+    "title": "A Case Study in Assuring AI-Written Software",
+    "author": "Ferris",
+    "year": 2026
+   },
+   "contrib": "由無軟體工程訓練的操作者以程式代理建造醫療平台的個案：工作流程演變成一個代理寫程式、其他代理監督審查、專案規則傳遞教訓的元代理系統；測試、監控與審查代理都會出錯，有的量代理指標而非結果，有的稽核靜默失敗。",
+   "relation": "「稽核靜默失敗」是 P3 必須正視的效度威脅：本專案的 QA 抽查與數值溯源本身也可能失效，{T404} 以負對照量化溯源檢查的偵測力即為此設。",
+   "evidence": []
+  },
+  {
+   "key": "barnes2026integrating",
+   "cat": "C",
+   "arxiv": "2611.23334",
+   "expect": {
+    "title": "Integrating AI Coding Agents Into Scientific Research",
+    "author": "Barnes",
+    "year": 2026
+   },
+   "contrib": "討論程式代理如何改變數值結果的產生、驗證與重現，提出以出處、可重現、開放、監督、可證偽分級的 6 級 PROOF 階梯，以及隔離代理並支援獨立代理重生分析的工具 vaibify。",
+   "relation": "本專案的旗標保留舊行為、報告可重現指令與 numpy 版本快照（{T401}）大致對應 PROOF 較低的「版本控制、可重現」層級；尚未做「獨立代理重生分析」，可列為 P3 的未來工作。",
+   "evidence": []
+  },
+  {
+   "key": "alfaqeeh2026beyond",
+   "cat": "C",
+   "arxiv": "2610.38691",
+   "expect": {
+    "title": "Beyond fabrication: Misattributed numbers in papers written by AI research agents",
+    "author": "Alfaqeeh",
+    "year": 2026
+   },
+   "contrib": "重新分析公開基準中 540 份 AI 研究代理論文的判定並人工標註 256 個數值主張：約五分之四的無依據主張是代理自己檔案中的數值、但出自錯誤的實驗、指標或回合；提出依上下文判定的主張–證據檢查器（精確度 90 % 以上）。",
+   "relation": "直接點出 {T404} 數值溯源檢查的盲點：本專案只檢查數字是否出現在所連檔案（存在性），抓不到「數字存在但出自錯誤條件」的錯植；P3 須說明此限制，Phase 9 論文的溯源檢查應加入上下文比對。",
+   "evidence": [
+    {
+     "quote": "about four in five unsupported claims correspond to values in the agent's own files that come from the wrong experiment, metric, or run",
+     "data": "約 4/5 的無依據數字存在於代理自己的檔案但來源錯誤"
+    }
+   ]
+  },
+  {
+   "key": "trehan2026why",
+   "cat": "C",
+   "arxiv": "2601.03315",
+   "expect": {
+    "title": "Why LLMs Aren't Scientists Yet: Lessons from Four Autonomous Research Attempts",
+    "author": "Trehan",
+    "year": 2026
+   },
+   "contrib": "四次端到端自動產生 ML 論文的個案（六個 LLM 代理的管線），其中三次在實作或評估中失敗；歸納六種反覆失敗模式，包括長時程任務的記憶與脈絡退化、無視明顯失敗而宣告成功。",
+   "relation": "「長時程脈絡退化」與「宣告成功」是本專案以 repo 內文件跨 session 保存狀態、以全套測試與排程 QA 判定完成的動機；P3 可對照這些失敗模式在本專案的 PROGRESS 與 QA 紀錄中是否出現（{T404}）。",
+   "evidence": []
+  },
+  {
+   "key": "fujimura2026letting",
+   "cat": "C",
+   "arxiv": "2610.39620",
+   "expect": {
+    "title": "Letting AI Formulate the Research Question: Autonomous Research Agents",
+    "author": "Fujimura",
+    "year": 2026
+   },
+   "contrib": "讓現成程式代理依指令文件與兩項技能自行擬定研究問題並完成預註冊研究，另一模型家族的審查者依紀錄重跑研究；凍結系統後連續 5 次執行全部產出可重算的修訂論文。",
+   "relation": "同為「指令文件驅動的現成程式代理」，但每次執行產出一篇短論文、題目由代理擬定；本專案題目由人設定、在同一 repo 上連續數週累積，QA 依報告指令重跑抽查與其「依紀錄重跑」相同（{T401}）。",
+   "evidence": []
+  },
+  {
+   "key": "li2026from",
+   "cat": "C",
+   "arxiv": "2612.21569",
+   "expect": {
+    "title": "From Tasks to Projects: Long-Horizon Software Engineering Agents",
+    "author": "Li",
+    "year": 2026
+   },
+   "contrib": "檢視程式代理必須在自己先前產出的軟體上繼續工作時的變化：受控比較顯示代理在自己先前的成果上開發時成功率明顯較低，保留先前對話也無法彌補；提出保留功能與需求符合度的量測。",
+   "relation": "本專案正是「在自己先前成果上持續開發」的長時程情境：旗標保留舊行為與全套回歸測試（{T401}）對應其「保留功能」量測；P3 可用 git 歷史量化回歸與修正。",
+   "evidence": []
+  }
+ ]
+}

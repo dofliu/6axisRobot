@@ -1465,3 +1465,28 @@
 - Repo（提交前）：.git 425 MB、models 104 MB、docs/media 276 MB；新增二進位僅 1 張 PNG 146 kB（文獻資料 JSON/bib/md 約 0.4 MB）。
 - 報告：docs/test-reports/2026-12-19_T503.md；資料：docs/test-reports/data/2026-12-19_T503.json；圖：docs/media/2026-12-19_T503_overview.png（文獻項目免動畫）。
 - 下一步：T504 研究定位與投稿規劃（依 T501–T503 做新穎性缺口分析、3 篇論文的題目／貢獻／所需實驗／目標期刊與 AI 揭露規定查證；`docs/papers/PLAN.md`＋各論文 1 頁大綱）。
+
+## 2026-12-19（台北 14:37 排程，開發執行）｜T504 研究定位與投稿規劃（完成 [x]）
+- 依時段規則（14 時）為開發執行；ROADMAP 無 `[~]` 與 Fxxx，第一個相依皆完成的 `[ ]` 為 T504（相依 T501–T503 已完成）。新容器依手冊重裝依賴（torch 2.15.0+cpu、numpy 2.4.6、pybullet 3.2.7 編譯成功）。
+- **請 Dof 決定（未自行調整 ROADMAP）**：
+  1. **Phase 7 順序**：建議把 T605 → T607 → T801（P1 撰寫）移到 T601a 之前。P1 是唯一有固定截稿日的論文（IROS 2027，2027-03-01）；依排程估計，目前順序下 P1 初稿約 2027-01-12（餘裕 48 天），建議順序約 2026-12-21（餘裕 70 天），其餘項目完成日不變。維持目前順序也可行。
+  2. **T602 設計**：改為每種子一路訓練到 8× 並在 1×／2×／4×／8× 存 checkpoint 評估（估計 50.0 核·時、19 次執行＋評估 1 次），各預算點分開從頭訓練需 87.4 核·時、33 次執行；obstplace 只在 1× 與 8× 加做。
+  3. **投稿目標與 AI 撰寫**：查證結果——CASE 2027 明文禁止由生成式 AI 產生的稿件；Springer Nature 把「AI 獨立撰寫結果或討論」列為不允許；IEEE／RAS 與 Elsevier 允許但須揭露（且 AI 撰寫的程式碼須在方法節詳述）。
+     因此 P1 首選改為 IROS 2027（原考慮 CASE）、P2 不投 RCIM（建模與模擬類論文一般不在範圍內）而投 Robotics and Autonomous Systems、P3 投 Empirical Software Engineering 但結果與討論須由人類作者撰寫。
+     建議把 T801–T803 的產出定位為「供作者改寫的草稿＋每個數字的出處表＋AI 揭露聲明草稿」。
+  4. **溯源檢查的盲點**：補充檢索找到 Alfaqeeh 等 2026——AI 代理論文的無依據數字約五分之四「存在於代理自己的檔案但出自錯誤條件」；本專案 T404 的溯源檢查只驗證存在性。建議 T801 起的論文溯源加入條件比對（`finalreport.cooccurrence` 的同列規則升級為檢查）。
+- 實作：
+  - `docs/papers/PLAN.md`：缺口分析（T501–T503 定位表 38 列 → 三篇論文的判定分布、缺口 G1–G8、最接近研究的判定、不可主張事項）、P1／P2／P3 的主張／貢獻聲明／既有證據／所需 Phase 7 實驗／限制／投稿目標、
+    投稿目標查證表（自動段落）、T602 預算與排程（自動段落，由快照 JSON 產生）、建議與待 Dof 決定事項；`docs/papers/P1|P2|P3/OUTLINE.md` 一頁大綱（英文摘要草稿、章節與圖表對應既有媒體、待完成）。
+  - `docs/papers/data/venues.json`：15 個投稿目標／出版者規定、54 個事實（已查證 46、沿用上一屆 7、查不到 1），每個附 https 網址＋逐字原句＋查證方式。
+  - 最接近既有研究的補充檢索：71 次搜尋（WebSearch／arXiv API／Crossref）→ 每類 8 篇共 24 篇 → `lit_verify.py T504` 24/24 通過併入 refs.bib（共 237 筆，T501–T503 條目逐字不變）；
+    `docs/literature/T504_closest_work.md`（分類表、對缺口的判定 6 列、對論文的影響）、`data/T504_{sources,verify,search_log}.json`。
+  - `sixaxis/papers.py`（`check_venues`、定位表彙總、`t602_budget`、`schedule`、`check_doc`）、`scripts/t504_plan.py`（`--check`）、`scripts/t504_media.py`；`tests/test_papers.py` 13 項、`tests/test_literature.py` T504 1 項＋參數化 2 項。
+  - 兩個子代理平行做投稿目標查證與反例檢索；其結果只當輸入：文獻全部再經權威查核，投稿事實逐一挑選並以 `check_venues` 檢查，Springer Nature 的分級另以 curl 取得原始頁面逐字確認。
+  - catalog 加 T504、網站重新產生；FINAL_REPORT 10.1 加 T504 段落、自動段落重新產生（`t404_final.py` 覆寫的 T404 JSON 以 git 還原）；CLAUDE.md 加 `sixaxis/papers.py` 說明。
+- 量化：缺口 G1–G8 無一被反例推翻；需修正的主張 2 處（P2「傳統勝出」須以任務範圍界定——同一手臂上只做運動規劃／到達的比較報告 RL 成功率較高；P3 溯源檢查只驗證存在性）；
+  PLAN／三份大綱的數值記號 146／13／24／4 個溯源 0 錯誤、連結 0 失效、引用文獻鍵全部在 refs.bib。
+- 測試：**763 passed**（兩批：不依賴文件狀態的 688 項 1719.3 s；文件狀態相關的 75 項在 INDEX／網站／總報告更新後重跑；fast 530 項 205.7 s／slow 97 項 1247.0 s／model 61 項 261.3 s；最慢 test_f007 seed1 99.5 s）＝T503 的 747＋本項 16；`ruff check .`、`lit_write.py T501–T504 --check`、`t504_plan.py --check`、`t404_final.py --check`、`t402_site.py --check` 通過
+- Repo（提交前）：.git 426 MB、models 104 MB、docs/media 276 MB；新增二進位僅 1 張 PNG 140 kB（文件與資料 JSON 約 0.3 MB）。
+- 報告：docs/test-reports/2026-12-19_T504.md；資料：docs/test-reports/data/2026-12-19_T504.json；圖：docs/media/2026-12-19_T504_plan.png（研究定位項目免動畫）。
+- 下一步：依目前 ROADMAP 順序為 T601a 跨引擎模型一致性（MuJoCo）；若 Dof 採用建議順序則為 T605 學習式失敗偵測器。

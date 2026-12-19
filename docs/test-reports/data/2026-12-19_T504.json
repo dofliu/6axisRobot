@@ -1,0 +1,1229 @@
+{
+ "task": "T504",
+ "date": "2026-12-19",
+ "inventory": {
+  "rows": 38,
+  "by_task": {
+   "T501": 12,
+   "T502": 10,
+   "T503": 16
+  },
+  "per_paper": {
+   "P1": {
+    "rows": 13,
+    "novelty": {
+     "沿用": 4,
+     "同類": 9,
+     "延伸": 4,
+     "未見報告": 1
+    },
+    "agreement": {
+     "一致": 1,
+     "矛盾": 0
+    },
+    "keys": 63
+   },
+   "P2": {
+    "rows": 21,
+    "novelty": {
+     "沿用": 3,
+     "同類": 5,
+     "延伸": 1,
+     "未見報告": 1
+    },
+    "agreement": {
+     "一致": 9,
+     "矛盾": 3
+    },
+    "keys": 63
+   },
+   "P3": {
+    "rows": 10,
+    "novelty": {
+     "沿用": 0,
+     "同類": 8,
+     "延伸": 3,
+     "未見報告": 2
+    },
+    "agreement": {
+     "一致": 0,
+     "矛盾": 0
+    },
+    "keys": 39
+   }
+  }
+ },
+ "inventory_rows": [
+  {
+   "task": "T501",
+   "n": 1,
+   "verdict": "部分一致，有反例",
+   "keys": [
+    "recht2019tour",
+    "hwangbo2019learning",
+    "lee2020learning",
+    "luo2025precise"
+   ],
+   "papers": [
+    "P2"
+   ]
+  },
+  {
+   "task": "T501",
+   "n": 2,
+   "verdict": "一致",
+   "keys": [
+    "song2023reaching"
+   ],
+   "papers": [
+    "P2"
+   ]
+  },
+  {
+   "task": "T501",
+   "n": 3,
+   "verdict": "一致",
+   "keys": [
+    "song2023reaching",
+    "johannink2019residual"
+   ],
+   "papers": [
+    "P2"
+   ]
+  },
+  {
+   "task": "T501",
+   "n": 4,
+   "verdict": "一致",
+   "keys": [
+    "yamada2021motion",
+    "xia2021relmogen",
+    "faust2018prm"
+   ],
+   "papers": [
+    "P2"
+   ]
+  },
+  {
+   "task": "T501",
+   "n": 5,
+   "verdict": "一致",
+   "keys": [
+    "nair2018overcoming",
+    "rajeswaran2018learning",
+    "vecerik2017leveraging",
+    "ball2023efficient"
+   ],
+   "papers": [
+    "P2"
+   ]
+  },
+  {
+   "task": "T501",
+   "n": 6,
+   "verdict": "部分矛盾",
+   "keys": [
+    "nair2018overcoming",
+    "mandlekar2022what"
+   ],
+   "papers": [
+    "P2"
+   ]
+  },
+  {
+   "task": "T501",
+   "n": 7,
+   "verdict": "表面矛盾，可解釋",
+   "keys": [
+    "peng2018sim",
+    "tobin2017domain",
+    "tan2018sim",
+    "andrychowicz2020learning",
+    "mehta2020active"
+   ],
+   "papers": [
+    "P2"
+   ]
+  },
+  {
+   "task": "T501",
+   "n": 8,
+   "verdict": "一致",
+   "keys": [
+    "tan2018sim",
+    "dulacarnold2021challenges"
+   ],
+   "papers": [
+    "P2"
+   ]
+  },
+  {
+   "task": "T501",
+   "n": 9,
+   "verdict": "一致，但算力條件不同",
+   "keys": [
+    "mahmood2018benchmarking",
+    "recht2019tour",
+    "rudin2022learning",
+    "luo2024serl"
+   ],
+   "papers": [
+    "P2"
+   ]
+  },
+  {
+   "task": "T501",
+   "n": 10,
+   "verdict": "一致",
+   "keys": [
+    "johannink2019residual",
+    "silver2018residual",
+    "schoettler2020deep"
+   ],
+   "papers": [
+    "P2",
+    "P1"
+   ]
+  },
+  {
+   "task": "T501",
+   "n": 11,
+   "verdict": "部分矛盾",
+   "keys": [
+    "pinto2018asymmetric",
+    "james2019sim",
+    "kumar2021rma"
+   ],
+   "papers": [
+    "P2"
+   ]
+  },
+  {
+   "task": "T501",
+   "n": 12,
+   "verdict": "一致",
+   "keys": [
+    "qureshi2019motion",
+    "fishman2023motion"
+   ],
+   "papers": [
+    "P2"
+   ]
+  },
+  {
+   "task": "T502",
+   "n": 1,
+   "verdict": "沿用（語意）＋同類（工業應用）",
+   "keys": [
+    "colledanchise2018behavior",
+    "colledanchise2017how",
+    "iovino2022survey",
+    "rovida2017extended",
+    "paxton2017costar",
+    "colledanchise2019towards",
+    "styrud2022combining",
+    "colledanchise2021implementation"
+   ],
+   "papers": [
+    "P1"
+   ]
+  },
+  {
+   "task": "T502",
+   "n": 2,
+   "verdict": "沿用（碰撞）＋同類（其他）",
+   "keys": [
+    "deluca2003actuator",
+    "deluca2006collision",
+    "haddadin2017robot",
+    "pettersson2005execution",
+    "khalastchi2019fault",
+    "romano2011human",
+    "dong2019maintaining",
+    "park2018multimodal",
+    "inceoglu2021fino",
+    "fawcett2006introduction",
+    "agia2024unpacking",
+    "xu2025can"
+   ],
+   "papers": [
+    "P1"
+   ]
+  },
+  {
+   "task": "T502",
+   "n": 3,
+   "verdict": "同類",
+   "keys": [
+    "dilello2013bayesian",
+    "pastor2011skill",
+    "saunders2017trial",
+    "knepper2015recovering",
+    "saunders2017trial",
+    "huang2023inner",
+    "liu2023reflect",
+    "ren2023robots",
+    "duan2024aha",
+    "zhou2024code"
+   ],
+   "papers": [
+    "P1"
+   ]
+  },
+  {
+   "task": "T502",
+   "n": 4,
+   "verdict": "延伸",
+   "keys": [
+    "colledanchise2017how",
+    "pedersen2016robot",
+    "avizienis2004basic",
+    "honig2018understanding"
+   ],
+   "papers": [
+    "P1"
+   ]
+  },
+  {
+   "task": "T502",
+   "n": 5,
+   "verdict": "同類（物理層）",
+   "keys": [
+    "natella2016assessing",
+    "hutchison2018robustness",
+    "jha2019ml",
+    "afzal2020study",
+    "natella2016assessing",
+    "hutchison2018robustness",
+    "jha2019ml"
+   ],
+   "papers": [
+    "P1"
+   ]
+  },
+  {
+   "task": "T502",
+   "n": 6,
+   "verdict": "同類（評估方法）＋延伸（物理模擬中驗證）",
+   "keys": [
+    "little1961proof",
+    "negahban2014simulation",
+    "muchiri2008performance",
+    "heo2023furniturebench",
+    "heo2023furniturebench"
+   ],
+   "papers": [
+    "P1"
+   ]
+  },
+  {
+   "task": "T502",
+   "n": 7,
+   "verdict": "延伸",
+   "keys": [
+    "avizienis2004basic",
+    "muchiri2008performance",
+    "eysenbach2017leave",
+    "jha2019ml"
+   ],
+   "papers": [
+    "P1"
+   ]
+  },
+  {
+   "task": "T502",
+   "n": 8,
+   "verdict": "沿用（公式）＋同類（縮放）",
+   "keys": [
+    "marvel2017implementing",
+    "marvel2013performance",
+    "zanchettin2013path",
+    "lucci2020combining",
+    "byner2019dynamic",
+    "pupa2024efficient",
+    "pereira2018overapproximative",
+    "ragaglia2018trajectory"
+   ],
+   "papers": [
+    "P1"
+   ]
+  },
+  {
+   "task": "T502",
+   "n": 9,
+   "verdict": "同類（結論一致）＋延伸（班次層級）",
+   "keys": [
+    "byner2019dynamic",
+    "svarny2019safe",
+    "kumar2019speed",
+    "villani2018survey",
+    "tao2019digital"
+   ],
+   "papers": [
+    "P1"
+   ]
+  },
+  {
+   "task": "T502",
+   "n": 10,
+   "verdict": "同類",
+   "keys": [
+    "timperley2018crashing",
+    "afzal2020study",
+    "hutchison2018robustness",
+    "timperley2018crashing"
+   ],
+   "papers": [
+    "P1",
+    "P3"
+   ]
+  },
+  {
+   "task": "T503",
+   "n": 1,
+   "verdict": "未見報告（機制）＋同類（接觸數值近似造成偏差）",
+   "keys": [
+    "lelidec2024contact",
+    "horak2019similarities",
+    "kolbert2017experimental",
+    "bender2014interactive",
+    "erez2015simulation",
+    "lelidec2024contact",
+    "horak2019similarities",
+    "kolbert2017experimental"
+   ],
+   "papers": [
+    "P2",
+    "P3"
+   ]
+  },
+  {
+   "task": "T503",
+   "n": 2,
+   "verdict": "同類（原理已知）＋未見報告（作為故障注入的假象）",
+   "keys": [
+    "baumgarte1972stabilization",
+    "cline2003post",
+    "anitescu2004constraint",
+    "todorov2014convex",
+    "stewart1996implicit",
+    "hutchison2018robustness",
+    "jha2019ml"
+   ],
+   "papers": [
+    "P1",
+    "P3"
+   ]
+  },
+  {
+   "task": "T503",
+   "n": 3,
+   "verdict": "同類（文獻已報告）；本專案待檢查",
+   "keys": [
+    "kadian2020sim2real",
+    "lehman2020surprising",
+    "pan2022effects",
+    "skalse2022defining",
+    "amodei2016concrete",
+    "lehman2020surprising",
+    "pan2022effects"
+   ],
+   "papers": [
+    "P2",
+    "P3"
+   ]
+  },
+  {
+   "task": "T503",
+   "n": 4,
+   "verdict": "同類（方法既有）",
+   "keys": [
+    "erez2015simulation",
+    "acosta2022validating",
+    "audonnet2022systematic",
+    "collins2019quantifying",
+    "kaup2024review",
+    "korber2021comparing",
+    "erez2015simulation",
+    "audonnet2022systematic",
+    "acosta2022validating",
+    "fazeli2017empirical"
+   ],
+   "papers": [
+    "P2"
+   ]
+  },
+  {
+   "task": "T503",
+   "n": 5,
+   "verdict": "沿用",
+   "keys": [
+    "wilson1927probable",
+    "brown2001interval"
+   ],
+   "papers": [
+    "P2"
+   ]
+  },
+  {
+   "task": "T503",
+   "n": 6,
+   "verdict": "沿用",
+   "keys": [
+    "mcnemar1947note",
+    "dietterich1998approximate",
+    "demsar2006statistical"
+   ],
+   "papers": [
+    "P2"
+   ]
+  },
+  {
+   "task": "T503",
+   "n": 7,
+   "verdict": "同類（種子數偏少）",
+   "keys": [
+    "henderson2018deep",
+    "colas2018how",
+    "colas2019hitchhiker",
+    "agarwal2021deep",
+    "patterson2024empirical",
+    "jordan2020evaluating",
+    "colas2018how"
+   ],
+   "papers": [
+    "P2"
+   ]
+  },
+  {
+   "task": "T503",
+   "n": 8,
+   "verdict": "沿用",
+   "keys": [
+    "benjamini1995controlling",
+    "patterson2024empirical"
+   ],
+   "papers": [
+    "P2"
+   ]
+  },
+  {
+   "task": "T503",
+   "n": 9,
+   "verdict": "同類＋延伸",
+   "keys": [
+    "nagarajan2018deterministic",
+    "henderson2018deep",
+    "bouthillier2021accounting",
+    "afzal2021simulation",
+    "nagarajan2018deterministic",
+    "afzal2021simulation"
+   ],
+   "papers": [
+    "P2",
+    "P3"
+   ]
+  },
+  {
+   "task": "T503",
+   "n": 10,
+   "verdict": "沿用",
+   "keys": [
+    "kapoor2023leakage"
+   ],
+   "papers": [
+    "P1"
+   ]
+  },
+  {
+   "task": "T503",
+   "n": 11,
+   "verdict": "未驗證（T609）",
+   "keys": [
+    "kadian2020sim2real",
+    "li2024evaluating",
+    "collins2019quantifying",
+    "choi2021use"
+   ],
+   "papers": [
+    "P2"
+   ]
+  },
+  {
+   "task": "T503",
+   "n": 12,
+   "verdict": "延伸",
+   "keys": [
+    "jimenez2023swebench",
+    "yang2024sweagent",
+    "wang2024openhands",
+    "xia2024agentless",
+    "kwa2025measuring",
+    "becker2025measuring",
+    "jimenez2023swebench",
+    "kwa2025measuring",
+    "xia2024agentless"
+   ],
+   "papers": [
+    "P3"
+   ]
+  },
+  {
+   "task": "T503",
+   "n": 13,
+   "verdict": "延伸",
+   "keys": [
+    "beel2025evaluating",
+    "lu2024ai",
+    "beel2025evaluating"
+   ],
+   "papers": [
+    "P3"
+   ]
+  },
+  {
+   "task": "T503",
+   "n": 14,
+   "verdict": "同類",
+   "keys": [
+    "walters2023fabrication"
+   ],
+   "papers": [
+    "P3"
+   ]
+  },
+  {
+   "task": "T503",
+   "n": 15,
+   "verdict": "同類",
+   "keys": [
+    "liu2023your",
+    "schafer2024empirical",
+    "chen2021evaluating",
+    "siegel2024corebench",
+    "starace2025paperbench",
+    "liu2023your",
+    "schafer2024empirical"
+   ],
+   "papers": [
+    "P3"
+   ]
+  },
+  {
+   "task": "T503",
+   "n": 16,
+   "verdict": "同類（分工不同）",
+   "keys": [
+    "lu2024ai",
+    "boiko2023autonomous",
+    "huang2023mlagentbench"
+   ],
+   "papers": [
+    "P3"
+   ]
+  }
+ ],
+ "budget": {
+  "tasks": {
+   "place": {
+    "base_core_h_per_seed": 0.89,
+    "base_steps_per_seed": 157670,
+    "final_runs": 2,
+    "separate_core_h": 37.5,
+    "incremental_core_h": 21.5
+   },
+   "randplace": {
+    "base_core_h_per_seed": 1.19,
+    "base_steps_per_seed": 276615,
+    "final_runs": 3,
+    "separate_core_h": 49.9,
+    "incremental_core_h": 28.5
+   }
+  },
+  "core_h_per_run": 2.67,
+  "separate_core_h": 87.4,
+  "incremental_core_h": 50.0,
+  "separate_runs": 33,
+  "incremental_runs": 19
+ },
+ "run_assumptions": {
+  "T603": [
+   3,
+   "3 種子從頭訓練（T302b 等預算約 1.2 核·時/種子）＋4 條件評估"
+  ],
+  "T604": [
+   3,
+   "3 種子 DR 訓練＋T303 延遲／頻寬／質量掃描重跑（T303 約 70 分鐘/4 行程）"
+  ],
+  "T711": [
+   2,
+   "題庫 ≥ 60 題＋教師手冊＋網站"
+  ],
+  "T801": [
+   2,
+   "IEEE 雙欄研討會稿：Markdown＋LaTeX、圖表、自我審查"
+  ],
+  "T802": [
+   3,
+   "期刊長度"
+  ],
+  "T803": [
+   2,
+   "git 歷史指標萃取＋撰寫"
+  ]
+ },
+ "remaining": [
+  "T601a",
+  "T601b",
+  "T602",
+  "T603",
+  "T604",
+  "T605",
+  "T606",
+  "T607",
+  "T608",
+  "T609",
+  "T701",
+  "T702",
+  "T703",
+  "T704",
+  "T705",
+  "T706",
+  "T707",
+  "T708",
+  "T709",
+  "T710",
+  "T711",
+  "T801",
+  "T802",
+  "T803"
+ ],
+ "schedule_current": [
+  {
+   "id": "T601a",
+   "runs": 1,
+   "first_run": 1,
+   "last_run": 1,
+   "start": "2026-12-20",
+   "end": "2026-12-20"
+  },
+  {
+   "id": "T601b",
+   "runs": 1,
+   "first_run": 2,
+   "last_run": 2,
+   "start": "2026-12-20",
+   "end": "2026-12-20"
+  },
+  {
+   "id": "T602",
+   "runs": 20,
+   "first_run": 3,
+   "last_run": 22,
+   "start": "2026-12-21",
+   "end": "2026-12-30"
+  },
+  {
+   "id": "T603",
+   "runs": 3,
+   "first_run": 23,
+   "last_run": 25,
+   "start": "2026-12-31",
+   "end": "2027-01-01"
+  },
+  {
+   "id": "T604",
+   "runs": 3,
+   "first_run": 26,
+   "last_run": 28,
+   "start": "2027-01-01",
+   "end": "2027-01-02"
+  },
+  {
+   "id": "T605",
+   "runs": 1,
+   "first_run": 29,
+   "last_run": 29,
+   "start": "2027-01-03",
+   "end": "2027-01-03"
+  },
+  {
+   "id": "T606",
+   "runs": 1,
+   "first_run": 30,
+   "last_run": 30,
+   "start": "2027-01-03",
+   "end": "2027-01-03"
+  },
+  {
+   "id": "T607",
+   "runs": 1,
+   "first_run": 31,
+   "last_run": 31,
+   "start": "2027-01-04",
+   "end": "2027-01-04"
+  },
+  {
+   "id": "T608",
+   "runs": 1,
+   "first_run": 32,
+   "last_run": 32,
+   "start": "2027-01-04",
+   "end": "2027-01-04"
+  },
+  {
+   "id": "T609",
+   "runs": 1,
+   "first_run": 33,
+   "last_run": 33,
+   "start": "2027-01-05",
+   "end": "2027-01-05"
+  },
+  {
+   "id": "T701",
+   "runs": 1,
+   "first_run": 34,
+   "last_run": 34,
+   "start": "2027-01-05",
+   "end": "2027-01-05"
+  },
+  {
+   "id": "T702",
+   "runs": 1,
+   "first_run": 35,
+   "last_run": 35,
+   "start": "2027-01-06",
+   "end": "2027-01-06"
+  },
+  {
+   "id": "T703",
+   "runs": 1,
+   "first_run": 36,
+   "last_run": 36,
+   "start": "2027-01-06",
+   "end": "2027-01-06"
+  },
+  {
+   "id": "T704",
+   "runs": 1,
+   "first_run": 37,
+   "last_run": 37,
+   "start": "2027-01-07",
+   "end": "2027-01-07"
+  },
+  {
+   "id": "T705",
+   "runs": 1,
+   "first_run": 38,
+   "last_run": 38,
+   "start": "2027-01-07",
+   "end": "2027-01-07"
+  },
+  {
+   "id": "T706",
+   "runs": 1,
+   "first_run": 39,
+   "last_run": 39,
+   "start": "2027-01-08",
+   "end": "2027-01-08"
+  },
+  {
+   "id": "T707",
+   "runs": 1,
+   "first_run": 40,
+   "last_run": 40,
+   "start": "2027-01-08",
+   "end": "2027-01-08"
+  },
+  {
+   "id": "T708",
+   "runs": 1,
+   "first_run": 41,
+   "last_run": 41,
+   "start": "2027-01-09",
+   "end": "2027-01-09"
+  },
+  {
+   "id": "T709",
+   "runs": 1,
+   "first_run": 42,
+   "last_run": 42,
+   "start": "2027-01-09",
+   "end": "2027-01-09"
+  },
+  {
+   "id": "T710",
+   "runs": 1,
+   "first_run": 43,
+   "last_run": 43,
+   "start": "2027-01-10",
+   "end": "2027-01-10"
+  },
+  {
+   "id": "T711",
+   "runs": 2,
+   "first_run": 44,
+   "last_run": 45,
+   "start": "2027-01-10",
+   "end": "2027-01-11"
+  },
+  {
+   "id": "T801",
+   "runs": 2,
+   "first_run": 46,
+   "last_run": 47,
+   "start": "2027-01-11",
+   "end": "2027-01-12"
+  },
+  {
+   "id": "T802",
+   "runs": 3,
+   "first_run": 48,
+   "last_run": 50,
+   "start": "2027-01-12",
+   "end": "2027-01-13"
+  },
+  {
+   "id": "T803",
+   "runs": 2,
+   "first_run": 51,
+   "last_run": 52,
+   "start": "2027-01-14",
+   "end": "2027-01-14"
+  }
+ ],
+ "schedule_suggested": [
+  {
+   "id": "T605",
+   "runs": 1,
+   "first_run": 1,
+   "last_run": 1,
+   "start": "2026-12-20",
+   "end": "2026-12-20"
+  },
+  {
+   "id": "T607",
+   "runs": 1,
+   "first_run": 2,
+   "last_run": 2,
+   "start": "2026-12-20",
+   "end": "2026-12-20"
+  },
+  {
+   "id": "T801",
+   "runs": 2,
+   "first_run": 3,
+   "last_run": 4,
+   "start": "2026-12-21",
+   "end": "2026-12-21"
+  },
+  {
+   "id": "T601a",
+   "runs": 1,
+   "first_run": 5,
+   "last_run": 5,
+   "start": "2026-12-22",
+   "end": "2026-12-22"
+  },
+  {
+   "id": "T601b",
+   "runs": 1,
+   "first_run": 6,
+   "last_run": 6,
+   "start": "2026-12-22",
+   "end": "2026-12-22"
+  },
+  {
+   "id": "T602",
+   "runs": 20,
+   "first_run": 7,
+   "last_run": 26,
+   "start": "2026-12-23",
+   "end": "2027-01-01"
+  },
+  {
+   "id": "T603",
+   "runs": 3,
+   "first_run": 27,
+   "last_run": 29,
+   "start": "2027-01-02",
+   "end": "2027-01-03"
+  },
+  {
+   "id": "T604",
+   "runs": 3,
+   "first_run": 30,
+   "last_run": 32,
+   "start": "2027-01-03",
+   "end": "2027-01-04"
+  },
+  {
+   "id": "T606",
+   "runs": 1,
+   "first_run": 33,
+   "last_run": 33,
+   "start": "2027-01-05",
+   "end": "2027-01-05"
+  },
+  {
+   "id": "T608",
+   "runs": 1,
+   "first_run": 34,
+   "last_run": 34,
+   "start": "2027-01-05",
+   "end": "2027-01-05"
+  },
+  {
+   "id": "T609",
+   "runs": 1,
+   "first_run": 35,
+   "last_run": 35,
+   "start": "2027-01-06",
+   "end": "2027-01-06"
+  },
+  {
+   "id": "T701",
+   "runs": 1,
+   "first_run": 36,
+   "last_run": 36,
+   "start": "2027-01-06",
+   "end": "2027-01-06"
+  },
+  {
+   "id": "T702",
+   "runs": 1,
+   "first_run": 37,
+   "last_run": 37,
+   "start": "2027-01-07",
+   "end": "2027-01-07"
+  },
+  {
+   "id": "T703",
+   "runs": 1,
+   "first_run": 38,
+   "last_run": 38,
+   "start": "2027-01-07",
+   "end": "2027-01-07"
+  },
+  {
+   "id": "T704",
+   "runs": 1,
+   "first_run": 39,
+   "last_run": 39,
+   "start": "2027-01-08",
+   "end": "2027-01-08"
+  },
+  {
+   "id": "T705",
+   "runs": 1,
+   "first_run": 40,
+   "last_run": 40,
+   "start": "2027-01-08",
+   "end": "2027-01-08"
+  },
+  {
+   "id": "T706",
+   "runs": 1,
+   "first_run": 41,
+   "last_run": 41,
+   "start": "2027-01-09",
+   "end": "2027-01-09"
+  },
+  {
+   "id": "T707",
+   "runs": 1,
+   "first_run": 42,
+   "last_run": 42,
+   "start": "2027-01-09",
+   "end": "2027-01-09"
+  },
+  {
+   "id": "T708",
+   "runs": 1,
+   "first_run": 43,
+   "last_run": 43,
+   "start": "2027-01-10",
+   "end": "2027-01-10"
+  },
+  {
+   "id": "T709",
+   "runs": 1,
+   "first_run": 44,
+   "last_run": 44,
+   "start": "2027-01-10",
+   "end": "2027-01-10"
+  },
+  {
+   "id": "T710",
+   "runs": 1,
+   "first_run": 45,
+   "last_run": 45,
+   "start": "2027-01-11",
+   "end": "2027-01-11"
+  },
+  {
+   "id": "T711",
+   "runs": 2,
+   "first_run": 46,
+   "last_run": 47,
+   "start": "2027-01-11",
+   "end": "2027-01-12"
+  },
+  {
+   "id": "T802",
+   "runs": 3,
+   "first_run": 48,
+   "last_run": 50,
+   "start": "2027-01-12",
+   "end": "2027-01-13"
+  },
+  {
+   "id": "T803",
+   "runs": 2,
+   "first_run": 51,
+   "last_run": 52,
+   "start": "2027-01-14",
+   "end": "2027-01-14"
+  }
+ ],
+ "slack_days_p1": {
+  "current": 48,
+  "suggested": 70
+ },
+ "start": "2026-12-20",
+ "deadline_p1": "2027-03-01",
+ "suggested_first": [
+  "T605",
+  "T607",
+  "T801"
+ ],
+ "runs_per_day": 2,
+ "venue_stats": {
+  "venues": 15,
+  "facts": 54,
+  "by_status": {
+   "confirmed": 46,
+   "precedent": 7,
+   "unconfirmed": 1
+  },
+  "by_method": {
+   "webfetch": 53
+  },
+  "by_type": {
+   "deadline": 6,
+   "dates": 1,
+   "scope": 7,
+   "length": 13,
+   "format": 8,
+   "ai_policy": 16,
+   "review": 3
+  }
+ },
+ "docs": {
+  "PLAN": {
+   "claims": 146,
+   "trace_errors": 0,
+   "link_errors": 0,
+   "links": {
+    "relative": 73,
+    "external": 53,
+    "images": 0
+   },
+   "cited_keys": 57,
+   "missing_keys": [],
+   "perturbation": {
+    "total": 146,
+    "caught": 53,
+    "by_class": {
+     "significant": {
+      "total": 80,
+      "caught": 40
+     },
+     "small": {
+      "total": 66,
+      "caught": 13
+     }
+    }
+   }
+  },
+  "P1": {
+   "claims": 13,
+   "trace_errors": 0,
+   "link_errors": 0,
+   "links": {
+    "relative": 25,
+    "external": 0,
+    "images": 0
+   },
+   "cited_keys": 13,
+   "missing_keys": [],
+   "perturbation": {
+    "total": 13,
+    "caught": 3,
+    "by_class": {
+     "significant": {
+      "total": 5,
+      "caught": 2
+     },
+     "small": {
+      "total": 8,
+      "caught": 1
+     }
+    }
+   }
+  },
+  "P2": {
+   "claims": 24,
+   "trace_errors": 0,
+   "link_errors": 0,
+   "links": {
+    "relative": 26,
+    "external": 0,
+    "images": 0
+   },
+   "cited_keys": 12,
+   "missing_keys": [],
+   "perturbation": {
+    "total": 24,
+    "caught": 6,
+    "by_class": {
+     "significant": {
+      "total": 16,
+      "caught": 6
+     },
+     "small": {
+      "total": 8,
+      "caught": 0
+     }
+    }
+   }
+  },
+  "P3": {
+   "claims": 4,
+   "trace_errors": 0,
+   "link_errors": 0,
+   "links": {
+    "relative": 23,
+    "external": 0,
+    "images": 0
+   },
+   "cited_keys": 11,
+   "missing_keys": [],
+   "perturbation": {
+    "total": 4,
+    "caught": 2,
+    "by_class": {
+     "significant": {
+      "total": 4,
+      "caught": 2
+     },
+     "small": {
+      "total": 0,
+      "caught": 0
+     }
+    }
+   }
+  }
+ },
+ "errors": []
+}

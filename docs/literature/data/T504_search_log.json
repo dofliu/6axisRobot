@@ -1,0 +1,715 @@
+{
+ "task": "T504",
+ "date": "2026-12-19",
+ "note": "最接近既有研究的補充檢索紀錄（WebSearch、arXiv API、Crossref 查詢）。papers 欄的 24 篇另經 scripts/lit_verify.py 權威查核後列入 refs.bib；also_considered 為檢索中看過、識別碼已由 arXiv API／Crossref 確認但未列入的候選（未經 lit_verify，不可直接引用）。",
+ "searches": [
+  {
+   "gap": "G1",
+   "query": "fault injection robot manipulation simulation failure recovery rate evaluation",
+   "tool": "WebSearch (extended)",
+   "notable_results": "Alpha 2610.30197; LIBERO-RECOVER 2609.05178; Residual Fault Adaptation 2609.17404; neuro-symbolic recovery 2405.18948; a GitHub harness (not a paper, not used)"
+  },
+  {
+   "gap": "G1",
+   "query": "long-horizon robotic workcell simulation availability KPI random failures recovery human intervention",
+   "tool": "WebSearch (extended)",
+   "notable_results": "No study combining all elements; Delgado Sobrino 2026 Eng (real packaging workcell maintenance KPIs); Recova 2610.01178; SimPT 2610.29161"
+  },
+  {
+   "gap": "G1",
+   "query": "behavior tree failure recovery industrial robot evaluation fault injection",
+   "tool": "WebSearch (extended)",
+   "notable_results": "BT-Agent 2610.13862; Ahmad 2025 VLM+BT 2503.15202; BTMG 2404.06129; FailBench 2608.05313; MERL TR2026-149 (not verified, not used)"
+  },
+  {
+   "gap": "G1",
+   "query": "digital twin fault injection manufacturing robot cell error recovery evaluation",
+   "tool": "WebSearch (extended)",
+   "notable_results": "Ademujimi 2022 Sensors (10.3390/s22041430); EAST 2610.34358; review 2402.02980"
+  },
+  {
+   "gap": "G1",
+   "query": "automatic error recovery robotic assembly cell skill-based evaluation recovery rate operator intervention",
+   "tool": "WebSearch (extended)",
+   "notable_results": "Kristiansen 2020 JIRS (10.1007/s10846-020-01248-3); 1980s-90s error-recovery work (out of range)"
+  },
+  {
+   "gap": "G1",
+   "query": "simulation study robotic cell availability OEE stochastic failures repair time physics-based simulation manipulator",
+   "tool": "WebSearch (extended)",
+   "notable_results": "DES/OEE robotic-line studies with stochastic failures (no physics manipulator); none combines physics sim + task-level recovery"
+  },
+  {
+   "gap": "G1",
+   "query": "\"silent failures\" robot manipulation detection escalation evaluation",
+   "tool": "WebSearch (standard)",
+   "notable_results": "Bedi 2606.03134 (false-success observability); Song 2611.25179 (checker audit); FAIL-Detect (already in refs.bib); RAFAIL 2609.18324; SAFE 2506.09937"
+  },
+  {
+   "gap": "G1",
+   "query": "resilience evaluation robotic manufacturing system fault injection simulation throughput downtime analytical model",
+   "tool": "WebSearch (extended)",
+   "notable_results": "Magodi 2026 Frontiers Mech Eng (10.3389/fmech.2026.1854257, RL scheduling, weak); FailBench; Ademujimi 2022"
+  },
+  {
+   "gap": "G1",
+   "query": "robotic workcell physics simulation long-running production shift failures mean time between failures simulation evaluation behavior tree",
+   "tool": "WebSearch (standard)",
+   "notable_results": "LABIT 2610.16398; BT-Agent; Real2Sim BT 2601.08454; no combined study"
+  },
+  {
+   "gap": "G1",
+   "query": "skill-based robot system industrial deployment failure handling human intervention rate long-term evaluation hours autonomous operation",
+   "tool": "WebSearch (extended)",
+   "notable_results": "AutoInspect 2404.12785 (49-day MTBI, mobile inspection); STRANDS; Robot Learning on the Job (IJRR 2025)"
+  },
+  {
+   "gap": "G1",
+   "query": "\"fault injection\" \"behavior tree\" robot",
+   "tool": "WebSearch (standard)",
+   "notable_results": "BT-Agent 2610.13862 only; Iovino 2301.06434 (short overview)"
+  },
+  {
+   "gap": "G1",
+   "query": "automated error recovery manipulation \"mean time between interventions\" OR \"interventions per hour\" robot pick and place deployment",
+   "tool": "WebSearch (extended)",
+   "notable_results": "Recova 2610.01178; Wu 2017 revertive recovery 1708.00200; no published MTBI for pick-and-place cells"
+  },
+  {
+   "gap": "G1",
+   "query": "chaos engineering robotics ROS fault injection framework evaluation recovery",
+   "tool": "WebSearch (standard)",
+   "notable_results": "MAVFI (TCAD 2023, UAV); ROS Help Desk 2507.07846; RobResilience 2609.17349; Scenario Execution 2409.07080"
+  },
+  {
+   "gap": "G1",
+   "query": "exception handling robotic cell simulation operator response time downtime production loss model robot errors",
+   "tool": "WebSearch (extended)",
+   "notable_results": "No academic match; vendor pages only; 2208.00565 (human responses to robot errors)"
+  },
+  {
+   "gap": "G1",
+   "query": "execution monitoring and recovery industrial manipulation task-level evaluation injected failures success rate before after recovery 2023 2024 2025",
+   "tool": "WebSearch (extended)",
+   "notable_results": "Qin 2604.07833 (runtime governance, 1000 trials); SAVER 2612.16278; MAGMA-GEN 2609.20056; LabFixer 2612.16223; RESCUE 2610.13516"
+  },
+  {
+   "gap": "G1",
+   "query": "virtual commissioning fault injection robot cell error handling PLC test simulation",
+   "tool": "WebSearch (extended)",
+   "notable_results": "MDPI Appl Sci 12(6):3164 virtual commissioning (no recovery KPIs, not used); Forester BT blog; theses"
+  },
+  {
+   "gap": "G1",
+   "query": "\"digital twin\" robotic cell \"failure\" \"recovery\" \"availability\" simulation evaluation discrete event physics co-simulation robot arm 2022 2023 2024",
+   "tool": "WebSearch (extended)",
+   "notable_results": "Ademujimi 2022 again; Sci Rep 2025 edge co-simulation (factory level); railcar DT preprint (Research Square)"
+  },
+  {
+   "gap": "G1",
+   "query": "robot manipulation reliability evaluation thousands of episodes injected faults detection coverage \"undetected failures\" simulation industrial pick and place",
+   "tool": "WebSearch (extended)",
+   "notable_results": "Ma 2023 CASE ROS fault injection (10.1109/case56687.2023.10260634); ROBOGATE 2603.22126; EAST; FailBench; property-based testing 2108.08726"
+  },
+  {
+   "gap": "G1",
+   "query": "Journal of Manufacturing Systems robot cell error recovery simulation human operator intervention throughput availability model validation",
+   "tool": "WebSearch (extended)",
+   "notable_results": "Urrea 2026 Electronics (10.3390/electronics15235537) — pre-registered sim with fault injection + availability incl. simulated operator; RoboIntervene 2612.05133"
+  },
+  {
+   "gap": "G1",
+   "query": "behavior tree manufacturing robot cell simulation fault handling KPIs throughput downtime evaluation Isaac Sim OR Gazebo OR PyBullet production",
+   "tool": "WebSearch (extended)",
+   "notable_results": "Liu 2024 Biomimetics ARIAC 2023 PDDL+BT (10.3390/biomimetics9100612); Ademujimi 2022"
+  },
+  {
+   "gap": "G1",
+   "query": "SkiROS OR \"skill-based\" robot architecture error handling evaluation industrial kitting failure injection autonomous recovery rate",
+   "tool": "WebSearch (standard)",
+   "notable_results": "EzSkiROS (deployment-time checks); Banerjee 2001.10386 recovery-driven development; no recovery-rate studies"
+  },
+  {
+   "gap": "G1",
+   "query": "ARIAC Agile Robotics for Industrial Automation Competition agility challenges faulty parts robot malfunction sensor blackout evaluation paper NIST Downs",
+   "tool": "WebSearch (extended)",
+   "notable_results": "Downs 2021 RCIM (10.1016/j.rcim.2020.102113); Downs 2021 ARSO agility metrics (10.1109/arso51874.2021.9542831); Liu 2024"
+  },
+  {
+   "gap": "G1",
+   "query": "abs:\"fault injection\" AND abs:manipulation",
+   "tool": "arXiv API search (export.arxiv.org/api/query)",
+   "notable_results": "Hardware-security fault-injection papers; 2609.17404 (joint faults, dexterous hand)"
+  },
+  {
+   "gap": "G1",
+   "query": "abs:\"fault injection\" AND abs:robot AND abs:recovery",
+   "tool": "arXiv API search (export.arxiv.org/api/query)",
+   "notable_results": "Swarm/AGV/simplex papers only; nothing on manipulation workcells"
+  },
+  {
+   "gap": "G1",
+   "query": "abs:\"failure injection\" AND abs:manipulation",
+   "tool": "arXiv API search (export.arxiv.org/api/query)",
+   "notable_results": "2606.09258 (VLA failure recovery) only"
+  },
+  {
+   "gap": "G1",
+   "query": "abs:\"error recovery\" AND abs:assembly AND abs:robot",
+   "tool": "arXiv API search (export.arxiv.org/api/query)",
+   "notable_results": "Hayami 2103.13532; Lian 2103.05140; Chen 2409.03966; NovaPlan 2602.20119"
+  },
+  {
+   "gap": "G1",
+   "query": "abs:\"behavior tree\" AND abs:recovery AND abs:industrial",
+   "tool": "arXiv API search (export.arxiv.org/api/query)",
+   "notable_results": "no results"
+  },
+  {
+   "gap": "G1",
+   "query": "abs:\"workcell\" AND abs:failure AND abs:simulation",
+   "tool": "arXiv API search (export.arxiv.org/api/query)",
+   "notable_results": "2610.32755 (automated labs) only"
+  },
+  {
+   "gap": "G1",
+   "query": "abs:\"human intervention\" AND abs:\"recovery\" AND abs:manufacturing AND abs:robot",
+   "tool": "arXiv API search (export.arxiv.org/api/query)",
+   "notable_results": "Itadera 2308.15044 (tele-recovery; cell suspension causes productivity loss; RAS 2025)"
+  },
+  {
+   "gap": "G1",
+   "query": "Crossref title lookups: Kristiansen JIRS; Ademujimi Sensors; Ma CASE 2023; Liu ARIAC 2023; Downs ARSO 2021",
+   "tool": "Crossref API query.bibliographic",
+   "notable_results": "Resolved DOIs listed above; Ma 2023 and Downs ARSO have no Crossref abstract"
+  },
+  {
+   "gap": "G2",
+   "query": "comparison classical motion planning versus deep reinforcement learning robot arm pick and place same scenarios success rate cycle time energy",
+   "tool": "WebSearch (extended)",
+   "notable_results": "Astorquia 2025 Sensors (10.3390/s25175282); Al Bashir 2610.22337; SkipVLA 2609.20648; Kenjayeva 2026 Frontiers AI"
+  },
+  {
+   "gap": "G2",
+   "query": "\"reinforcement learning\" versus \"model-based control\" manipulator comparative study benchmark robustness perturbations precision",
+   "tool": "WebSearch (extended)",
+   "notable_results": "Koryakovskiy 2017 RAS (10.1016/j.robot.2017.02.006, cart-pendulum, no Crossref abstract); Akki 2501.16590 (MPC vs RL, legged)"
+  },
+  {
+   "gap": "G2",
+   "query": "benchmarking learning-based versus classical grasping manipulation methods same tasks analytic vs learned comparison",
+   "tool": "WebSearch (extended)",
+   "notable_results": "Rameshbabu 2307.11622 / 2503.11163 (5040 grasping experiments); GCA-Bench 2607.14341"
+  },
+  {
+   "gap": "G2",
+   "query": "deep reinforcement learning vs sampling-based motion planner obstacle avoidance manipulator comparison RRT PPO SAC evaluation",
+   "tool": "WebSearch (extended)",
+   "notable_results": "Only hybrids (SAC-Bi-RRT, Actuators 2025) and RL-vs-RL comparisons; no head-to-head"
+  },
+  {
+   "gap": "G2",
+   "query": "peg-in-hole insertion reinforcement learning compared with classical force control baseline same setup success time comparison study",
+   "tool": "WebSearch (extended)",
+   "notable_results": "Wrede 2024 Machines (10.3390/machines12100682)"
+  },
+  {
+   "gap": "G2",
+   "query": "\"reinforcement learning\" \"motion planning\" manipulation comparison \"engineering effort\" OR \"development time\" OR \"training cost\" industrial robot programming versus learning",
+   "tool": "WebSearch (extended)",
+   "notable_results": "No study measuring development/engineering cost of RL vs engineered pipeline"
+  },
+  {
+   "gap": "G2",
+   "query": "model predictive control vs reinforcement learning robot manipulator comparison trajectory tracking reaching 2023 2024 2025 arXiv",
+   "tool": "WebSearch (extended)",
+   "notable_results": "Tsai 2022 Robotics (10.3390/robotics11050116); 2209.13052 (non-manipulator)"
+  },
+  {
+   "gap": "G2",
+   "query": "benchmark comparing task and motion planning baselines with reinforcement learning and imitation learning on same manipulation tasks planners outperform learning",
+   "tool": "WebSearch (extended)",
+   "notable_results": "SPIRE 2410.18065 and Guided Imitation of TAMP 2112.03386 (hybrids, not pure comparisons)"
+  },
+  {
+   "gap": "G2",
+   "query": "\"classical\" vs \"learning-based\" robot manipulation controller comparison robustness disturbances payload friction delay sim study reinforcement learning operational space control",
+   "tool": "WebSearch (extended)",
+   "notable_results": "Kumar 2011.06332 (RL joint control vs traditional error); Factory 2205.03532; no perturbation-sweep comparison"
+  },
+  {
+   "gap": "G2",
+   "query": "energy consumption comparison reinforcement learning policy versus conventional trajectory planner industrial robot arm same task measured joint torque energy",
+   "tool": "WebSearch (extended)",
+   "notable_results": "2606.15918 (humanoid arm vs min-jerk); no matched planner-vs-RL energy study"
+  },
+  {
+   "gap": "G2",
+   "query": "\"model-based\" versus \"model-free\" contact-rich manipulation fair comparison same task robustness study arXiv",
+   "tool": "WebSearch (extended)",
+   "notable_results": "No head-to-head found"
+  },
+  {
+   "gap": "G2",
+   "query": "case study reinforcement learning versus traditional robot programming industrial pick-and-place comparison cycle time accuracy reliability",
+   "tool": "WebSearch (extended)",
+   "notable_results": "Louette 2406.13453 (RL throw vs PaP); Iqdymat 2025 Sustainability (10.3390/su17020432); Gomes 2022 Automation; Lobbezoo 2023 Robotics"
+  },
+  {
+   "gap": "G2",
+   "query": "\"hand-engineered\" OR \"scripted\" controller outperforms reinforcement learning robot manipulation benchmark comparison failure analysis robustness 2024 2025 2026",
+   "tool": "WebSearch (extended)",
+   "notable_results": "Residual RL (already in refs.bib); EARN 2612.19296 (hybrid, locomotion focus)"
+  },
+  {
+   "gap": "G2",
+   "query": "sim-to-real comparison deep reinforcement learning vs analytical inverse kinematics controller UR5 reaching robustness latency noise study",
+   "tool": "WebSearch (standard)",
+   "notable_results": "Kumar 2011.06332; Josifovski 2206.06282; no matched IK-vs-RL latency/noise sweep"
+  },
+  {
+   "gap": "G2",
+   "query": "comparative evaluation traditional trajectory planning vs reinforcement learning industrial manipulator cycle time precision energy robustness development effort same test set",
+   "tool": "WebSearch (extended)",
+   "notable_results": "Xu 2025 Sci Rep (10.1038/s41598-025-25949-7, no abstract retrievable); Kenjayeva 2026 Frontiers AI (10.3389/frai.2026.1922657); Astorquia 2025"
+  },
+  {
+   "gap": "G2",
+   "query": "abs:\"reinforcement learning\" AND abs:\"motion planning\" AND abs:comparison AND abs:manipulator",
+   "tool": "arXiv API search (export.arxiv.org/api/query)",
+   "notable_results": "KinDER 2604.25788; others are hybrids"
+  },
+  {
+   "gap": "G2",
+   "query": "ti:\"versus\" AND abs:\"reinforcement learning\" AND abs:manipulation",
+   "tool": "arXiv API search (export.arxiv.org/api/query)",
+   "notable_results": "Shapley-value paper 2111.02936 only (irrelevant)"
+  },
+  {
+   "gap": "G2",
+   "query": "abs:\"classical control\" AND abs:\"reinforcement learning\" AND abs:robot AND abs:comparison",
+   "tool": "arXiv API search (export.arxiv.org/api/query)",
+   "notable_results": "racing/goal discovery papers; irrelevant"
+  },
+  {
+   "gap": "G2",
+   "query": "abs:\"scripted\" AND abs:\"reinforcement learning\" AND abs:\"pick-and-place\" AND abs:compare",
+   "tool": "arXiv API search (export.arxiv.org/api/query)",
+   "notable_results": "no results"
+  },
+  {
+   "gap": "G2",
+   "query": "ti:\"reinforcement learning\" AND ti:\"model predictive control\" AND abs:manipulator",
+   "tool": "arXiv API search (export.arxiv.org/api/query)",
+   "notable_results": "Bing 2304.09119 (RL planner + MPC actor hybrid)"
+  },
+  {
+   "gap": "G2",
+   "query": "abs:\"is reinforcement learning\" AND abs:robot AND abs:manipulation",
+   "tool": "arXiv API search (export.arxiv.org/api/query)",
+   "notable_results": "reviews and RL methods; Gu 2016 already in refs.bib"
+  },
+  {
+   "gap": "G2",
+   "query": "abs:\"reinforcement learning\" AND abs:\"rrt\" AND abs:\"compare\" AND abs:arm",
+   "tool": "arXiv API search (export.arxiv.org/api/query)",
+   "notable_results": "hybrid RL-RRT planners only"
+  },
+  {
+   "gap": "G2",
+   "query": "abs:\"reinforcement learning\" AND abs:\"inverse kinematics\" AND abs:\"baseline\" AND abs:\"pick and place\"",
+   "tool": "arXiv API search (export.arxiv.org/api/query)",
+   "notable_results": "humanoid teleoperation 2511.12390 only"
+  },
+  {
+   "gap": "G2",
+   "query": "abs:\"learning-based\" AND abs:\"classical\" AND abs:\"grasping\" AND abs:benchmark",
+   "tool": "arXiv API search (export.arxiv.org/api/query)",
+   "notable_results": "GMatch 2505.16144 only"
+  },
+  {
+   "gap": "G2",
+   "query": "abs:\"reinforcement learning\" AND abs:\"motion planner\" AND abs:\"success rate\" AND abs:\"planning time\" AND abs:manipulator",
+   "tool": "arXiv API search (export.arxiv.org/api/query)",
+   "notable_results": "no results"
+  },
+  {
+   "gap": "G3",
+   "query": "longitudinal case study AI coding agent autonomously developing software repository over weeks many sessions",
+   "tool": "WebSearch (extended)",
+   "notable_results": "Anderson 2604.09388 (100-day experience report); Popescu 2604.00917; Agarwal 2601.13597; ACM low-code vs AI assistant study"
+  },
+  {
+   "gap": "G3",
+   "query": "agentic coding in the wild empirical study pull requests Claude Code Codex autonomous agents GitHub 2025",
+   "tool": "WebSearch (extended)",
+   "notable_results": "Watanabe 2509.14745 (TOSEM 10.1145/3798166); Ehsani 2601.15195; Pinna 2602.08915; 2607.21832"
+  },
+  {
+   "gap": "G3",
+   "query": "AI scientist end-to-end research evaluation 2025 autonomous research agent verification hallucinated results audit",
+   "tool": "WebSearch (extended)",
+   "notable_results": "EviBound 2511.05524; Ding survey 2608.05179; ScientistOne 2605.26340; Fujimura 2610.39620; Beel (already in refs.bib)"
+  },
+  {
+   "gap": "G3",
+   "query": "experience report LLM coding agent developing scientific research software autonomously tests reproducibility lessons learned 2025 2026",
+   "tool": "WebSearch (extended)",
+   "notable_results": "Barnes 2611.23334 (PROOF/vaibify); Vangala 2512.22387; Alizadeh 2606.11447; Repo2Reproduce 2612.07445; OpenAI field report (no DOI/arXiv id, not used)"
+  },
+  {
+   "gap": "G3",
+   "query": "benchmark long-horizon software development agents evolving codebase multiple sessions memory continuity repository from scratch",
+   "tool": "WebSearch (extended)",
+   "notable_results": "Li 2612.21569 (From Tasks to Projects); DejaVuBench 2612.10884; memory benchmarks"
+  },
+  {
+   "gap": "G3",
+   "query": "LLM agent robotics simulation research autonomously writes code runs experiments writes paper robot learning AI scientist",
+   "tool": "WebSearch (extended)",
+   "notable_results": "SimEX 2609.38982; FAEA 2601.20334; surveys"
+  },
+  {
+   "gap": "G3",
+   "query": "autonomous coding agent built large software project over weeks case study tests as guardrails agent-written research codebase robotics simulation",
+   "tool": "WebSearch (extended)",
+   "notable_results": "Davis 2607.01087 (12-week case study); Ferris 2610.08651 (assuring AI-written software); Wang survey 2612.11858"
+  },
+  {
+   "gap": "G3",
+   "query": "automated verification of numerical claims in AI-generated scientific papers provenance check citations verification pipeline agent",
+   "tool": "WebSearch (extended)",
+   "notable_results": "Alfaqeeh 2610.38691 (misattributed numbers); ScientistCrew 2611.39546; CiteCheck 2605.27700; claim-verification benchmark 2612.14537"
+  },
+  {
+   "gap": "G3",
+   "query": "ti:Kosmos AND abs:\"AI scientist\"",
+   "tool": "arXiv API search (export.arxiv.org/api/query)",
+   "notable_results": "Kosmos 2511.02824; Nusrat 2511.13825"
+  },
+  {
+   "gap": "G3",
+   "query": "ti:\"AI Scientist-v2\"",
+   "tool": "arXiv API search (export.arxiv.org/api/query)",
+   "notable_results": "Yamada 2504.08066"
+  },
+  {
+   "gap": "G3",
+   "query": "ti:\"Agent Laboratory\"",
+   "tool": "arXiv API search (export.arxiv.org/api/query)",
+   "notable_results": "Schmidgall 2501.04227; FEAL 2612.25628"
+  },
+  {
+   "gap": "G3",
+   "query": "abs:\"Agents4Science\"",
+   "tool": "arXiv API search (export.arxiv.org/api/query)",
+   "notable_results": "Bianchi 2511.15534; Miyai 2511.04583; Trehan 2601.03315"
+  },
+  {
+   "gap": "G3",
+   "query": "abs:\"coding agent\" AND abs:\"case study\" AND abs:\"months\"",
+   "tool": "arXiv API search (export.arxiv.org/api/query)",
+   "notable_results": "AgentBeats 2606.13608; Canopy 2612.01099 (irrelevant)"
+  },
+  {
+   "gap": "G3",
+   "query": "abs:\"Claude Code\" AND abs:\"experience report\"",
+   "tool": "arXiv API search (export.arxiv.org/api/query)",
+   "notable_results": "Anderson 2604.09388; PrimeAgentOrchestrator 2608.20342"
+  },
+  {
+   "gap": "G3",
+   "query": "abs:\"vibe coding\" AND abs:scientific",
+   "tool": "arXiv API search (export.arxiv.org/api/query)",
+   "notable_results": "Palmblad 2604.21744 (GROUNDING.md); Vibe Medicine 2604.23674"
+  },
+  {
+   "gap": "G3",
+   "query": "ti:SimEX",
+   "tool": "arXiv API search (export.arxiv.org/api/query)",
+   "notable_results": "SimEX 2609.38982"
+  }
+ ],
+ "also_considered": [
+  {
+   "gap": "G1",
+   "id_type": "doi",
+   "id": "10.1109/case56687.2023.10260634",
+   "title": "Case Study: ROS-Based Fault Injection for Risk Analysis of Robotic Manipulator",
+   "first_author_family": "Ma",
+   "year": 2023,
+   "note": "ROS/Gazebo fault injection (sensor bias/noise) on a pick-and-place manipulator, validated on a real Panda; Crossref has no abstract (abstract seen only via Semantic Scholar), so excluded from the main list.",
+   "verified_with": "https://api.crossref.org/works/10.1109/case56687.2023.10260634"
+  },
+  {
+   "gap": "G1",
+   "id_type": "doi",
+   "id": "10.1016/j.rcim.2020.102113",
+   "title": "Assessing Industrial Robot agility through international competitions",
+   "first_author_family": "Downs",
+   "year": 2021,
+   "note": "ARIAC competition design (simulated kitting/assembly with agility challenges such as faulty parts and sensor blackout); no Crossref abstract (abstract read from NIST-hosted published PDF).",
+   "verified_with": "https://api.crossref.org/works/10.1016/j.rcim.2020.102113"
+  },
+  {
+   "gap": "G1",
+   "id_type": "arxiv",
+   "id": "2503.15202",
+   "title": "A Unified Framework for Real-Time Failure Handling in Robotics Using Vision-Language Models, Reactive Planner and Behavior Trees",
+   "first_author_family": "Ahmad",
+   "year": 2025,
+   "note": "VLM + reactive planner + behavior trees for pre-execution and reactive failure handling on an ABB YuMi and AI2-THOR.",
+   "verified_with": "http://export.arxiv.org/api/query?id_list=2503.15202"
+  },
+  {
+   "gap": "G1",
+   "id_type": "arxiv",
+   "id": "2608.05313",
+   "title": "Failing Gracefully: Mitigating Impact of Inevitable Robot Failures",
+   "first_author_family": "Nguyen",
+   "year": 2026,
+   "note": "FailBench: MuJoCo framework for robot behaviour under sensing/actuator failure modes; safety impact, not recovery KPIs.",
+   "verified_with": "http://export.arxiv.org/api/query?id_list=2608.05313"
+  },
+  {
+   "gap": "G1",
+   "id_type": "arxiv",
+   "id": "2609.05178",
+   "title": "LIBERO-RECOVER: Beyond Task Success Towards Failure Recovery in Robotic Manipulation Models",
+   "first_author_family": "Liu",
+   "year": 2026,
+   "note": "LIBERO-RECOVER benchmark of recovery from real execution failures (VLA policies).",
+   "verified_with": "http://export.arxiv.org/api/query?id_list=2609.05178"
+  },
+  {
+   "gap": "G1",
+   "id_type": "arxiv",
+   "id": "2610.01178",
+   "title": "Recova: Agent-Guided Failure Recovery for Autonomous Robotic Manipulation",
+   "first_author_family": "Liu",
+   "year": 2026,
+   "note": "Recova: agent-guided recovery in a reconstructed digital twin; human intervention falls over collection rounds.",
+   "verified_with": "http://export.arxiv.org/api/query?id_list=2610.01178"
+  },
+  {
+   "gap": "G1",
+   "id_type": "arxiv",
+   "id": "2610.13862",
+   "title": "BT-Agent: Deploying Onboard Robot Agents with Behavior Trees and Multi-Fidelity Evaluation",
+   "first_author_family": "Hübel",
+   "year": 2026,
+   "note": "BT-Agent: LLM decisions over behavior-tree skills with structured failure feedback; text + Habitat fault tests.",
+   "verified_with": "http://export.arxiv.org/api/query?id_list=2610.13862"
+  },
+  {
+   "gap": "G1",
+   "id_type": "arxiv",
+   "id": "2308.15044",
+   "title": "Motion Priority Optimization Framework towards Automated and Teleoperated Robot Cooperation in Industrial Recovery Scenarios",
+   "first_author_family": "Itadera",
+   "year": 2023,
+   "note": "Industrial recovery scenario where a robot failure suspends the cell (productivity loss); teleoperated recovery (RAS 2025).",
+   "verified_with": "http://export.arxiv.org/api/query?id_list=2308.15044"
+  },
+  {
+   "gap": "G1",
+   "id_type": "arxiv",
+   "id": "1708.00200",
+   "title": "Recovering from External Disturbances in Online Manipulation through State-Dependent Revertive Recovery Policies",
+   "first_author_family": "Wu",
+   "year": 2017,
+   "note": "Revertive recovery policies; anomalies triggered at every node of the task graph.",
+   "verified_with": "http://export.arxiv.org/api/query?id_list=1708.00200"
+  },
+  {
+   "gap": "G1",
+   "id_type": "doi",
+   "id": "10.3390/eng7030134",
+   "title": "A Framework for Integrated Maintenance of a Multi-Robot Packaging Workcell",
+   "first_author_family": "Delgado Sobrino",
+   "year": 2026,
+   "note": "Integrated maintenance framework for a real multi-robot packaging workcell with availability/MTBF-type KPIs (no simulation, no task-level recovery).",
+   "verified_with": "https://api.crossref.org/works/10.3390/eng7030134"
+  },
+  {
+   "gap": "G1",
+   "id_type": "arxiv",
+   "id": "2404.12785",
+   "title": "AutoInspect: Towards Long-Term Autonomous Industrial Inspection",
+   "first_author_family": "Staniaszek",
+   "year": 2024,
+   "note": "AutoInspect: 49-day and 35-day deployments with intervention statistics (mobile inspection robot).",
+   "verified_with": "http://export.arxiv.org/api/query?id_list=2404.12785"
+  },
+  {
+   "gap": "G1",
+   "id_type": "arxiv",
+   "id": "2611.25179",
+   "title": "Phantom Success, Silent Failure: Auditing the Success Checkers of Simulated Manipulation Benchmarks",
+   "first_author_family": "Song",
+   "year": 2026,
+   "note": "SimAudit: phantom successes / silent failures in simulated benchmark success checkers.",
+   "verified_with": "http://export.arxiv.org/api/query?id_list=2611.25179"
+  },
+  {
+   "gap": "G2",
+   "id_type": "doi",
+   "id": "10.3390/su17020432",
+   "title": "Reinforcement Learning of a Six-DOF Industrial Manipulator for Pick-and-Place Application Using Efficient Control in Warehouse Management",
+   "first_author_family": "Iqdymat",
+   "year": 2025,
+   "note": "DDPG+LQR vs 'traditional methods' for ABB IRB120 pick-and-place over 100 scenarios (accuracy, success, energy); hybrid RL, baseline details unclear.",
+   "verified_with": "https://api.crossref.org/works/10.3390/su17020432"
+  },
+  {
+   "gap": "G2",
+   "id_type": "doi",
+   "id": "10.1016/j.robot.2017.02.006",
+   "title": "Benchmarking model-free and model-based optimal control",
+   "first_author_family": "Koryakovskiy",
+   "year": 2017,
+   "note": "RL vs nonlinear MPC on cart-pendulum under parametric/structural uncertainty (no Crossref abstract).",
+   "verified_with": "https://api.crossref.org/works/10.1016/j.robot.2017.02.006"
+  },
+  {
+   "gap": "G2",
+   "id_type": "arxiv",
+   "id": "2501.16590",
+   "title": "Benchmarking Model Predictive Control and Reinforcement Learning Based Control for Legged Robot Locomotion in MuJoCo Simulation",
+   "first_author_family": "Akki",
+   "year": 2025,
+   "note": "MPC vs RL on a Go1 quadruped in MuJoCo: disturbance rejection, energy, terrain (legged, not manipulation).",
+   "verified_with": "http://export.arxiv.org/api/query?id_list=2501.16590"
+  },
+  {
+   "gap": "G2",
+   "id_type": "arxiv",
+   "id": "2011.06332",
+   "title": "Joint Space Control via Deep Reinforcement Learning",
+   "first_author_family": "Kumar",
+   "year": 2020,
+   "note": "RL joint-space controller vs traditional IK-based control: similar error, sub-centimetre accuracy.",
+   "verified_with": "http://export.arxiv.org/api/query?id_list=2011.06332"
+  },
+  {
+   "gap": "G2",
+   "id_type": "arxiv",
+   "id": "2103.05140",
+   "title": "Benchmarking Off-The-Shelf Solutions to Robotic Assembly Tasks",
+   "first_author_family": "Lian",
+   "year": 2021,
+   "note": "Benchmark of off-the-shelf industrial assembly solutions on NIST task boards (no RL).",
+   "verified_with": "http://export.arxiv.org/api/query?id_list=2103.05140"
+  },
+  {
+   "gap": "G3",
+   "id_type": "arxiv",
+   "id": "2511.02824",
+   "title": "Kosmos: An AI Scientist for Autonomous Discovery",
+   "first_author_family": "Mitchener",
+   "year": 2025,
+   "note": "Kosmos: AI scientist running up to 12 h with structured world model; statements cited to code/literature; 79.4% judged accurate.",
+   "verified_with": "http://export.arxiv.org/api/query?id_list=2511.02824"
+  },
+  {
+   "gap": "G3",
+   "id_type": "arxiv",
+   "id": "2511.05524",
+   "title": "Evidence-Bound Autonomous Research (EviBound): A Governance Framework for Eliminating False Claims",
+   "first_author_family": "Chen",
+   "year": 2025,
+   "note": "EviBound: approval and verification gates to eliminate false completion claims of research agents.",
+   "verified_with": "http://export.arxiv.org/api/query?id_list=2511.05524"
+  },
+  {
+   "gap": "G3",
+   "id_type": "arxiv",
+   "id": "2605.26340",
+   "title": "ScientistOne: Towards Human-Level Autonomous Research via Chain-of-Evidence",
+   "first_author_family": "Meng",
+   "year": 2026,
+   "note": "ScientistOne: chain-of-evidence audit of 75 agent-written papers (hallucinated references up to 21%).",
+   "verified_with": "http://export.arxiv.org/api/query?id_list=2605.26340"
+  },
+  {
+   "gap": "G3",
+   "id_type": "arxiv",
+   "id": "2611.39546",
+   "title": "ScientistCrew: A Multi-Agent Crew of AI Scientists That Writes, Checks, and Polishes Your Paper",
+   "first_author_family": "Nguyen",
+   "year": 2026,
+   "note": "ScientistCrew: writing agents whose hand-offs are checked in code (numbers recompute, citations read against cited papers).",
+   "verified_with": "http://export.arxiv.org/api/query?id_list=2611.39546"
+  },
+  {
+   "gap": "G3",
+   "id_type": "arxiv",
+   "id": "2608.05179",
+   "title": "Autonomous Research Agents: A Survey of AI Scientists and the Verification Gap",
+   "first_author_family": "Ding",
+   "year": 2026,
+   "note": "Survey of AI-scientist systems and their verification gap (auditability coding).",
+   "verified_with": "http://export.arxiv.org/api/query?id_list=2608.05179"
+  },
+  {
+   "gap": "G3",
+   "id_type": "arxiv",
+   "id": "2609.38982",
+   "title": "SimEX: Simulation-Integrated Robotics AutoResearch",
+   "first_author_family": "Hu",
+   "year": 2026,
+   "note": "SimEX: coding agents doing autoresearch in robot simulation then few real trials.",
+   "verified_with": "http://export.arxiv.org/api/query?id_list=2609.38982"
+  },
+  {
+   "gap": "G3",
+   "id_type": "arxiv",
+   "id": "2604.00917",
+   "title": "Investigating Autonomous Agent Contributions in the Wild: Activity Patterns and Code Change over Time",
+   "first_author_family": "Popescu",
+   "year": 2026,
+   "note": "~110k agent PRs; longitudinal survival/churn of agent code (MSR 2026, 10.1145/3793302.3793354).",
+   "verified_with": "http://export.arxiv.org/api/query?id_list=2604.00917"
+  },
+  {
+   "gap": "G3",
+   "id_type": "arxiv",
+   "id": "2601.13597",
+   "title": "AI IDEs or Autonomous Agents? Measuring the Impact of Coding Agents on Software Development",
+   "first_author_family": "Agarwal",
+   "year": 2026,
+   "note": "Staggered DiD causal study of coding-agent adoption: velocity gains, persistent quality risks.",
+   "verified_with": "http://export.arxiv.org/api/query?id_list=2601.13597"
+  },
+  {
+   "gap": "G3",
+   "id_type": "arxiv",
+   "id": "2509.14745",
+   "title": "On the Use of Agentic Coding: An Empirical Study of Pull Requests on GitHub",
+   "first_author_family": "Watanabe",
+   "year": 2025,
+   "note": "567 Claude Code PRs across 157 projects (TOSEM, 10.1145/3798166).",
+   "verified_with": "http://export.arxiv.org/api/query?id_list=2509.14745"
+  },
+  {
+   "gap": "G3",
+   "id_type": "arxiv",
+   "id": "2512.22387",
+   "title": "AI-Generated Code Is Not Reproducible (Yet): An Empirical Study of Dependency Gaps in LLM-Based Coding Agents",
+   "first_author_family": "Vangala",
+   "year": 2025,
+   "note": "Execution reproducibility of code generated by Claude Code/Codex/Gemini (68.3% run out-of-the-box).",
+   "verified_with": "http://export.arxiv.org/api/query?id_list=2512.22387"
+  },
+  {
+   "gap": "G3",
+   "id_type": "arxiv",
+   "id": "2612.11858",
+   "title": "Trustworthiness of Coding Agents: A Software Development Lifecycle-Oriented Survey",
+   "first_author_family": "Wang",
+   "year": 2026,
+   "note": "Survey of coding-agent trustworthiness across the SDLC (344 studies).",
+   "verified_with": "http://export.arxiv.org/api/query?id_list=2612.11858"
+  }
+ ]
+}

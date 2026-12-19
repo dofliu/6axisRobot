@@ -1,0 +1,1645 @@
+{
+ "task": "T504",
+ "date": "2026-12-19",
+ "rules": {
+  "title_min": 0.93,
+  "author": "第一作者姓氏（去重音、小寫）相同",
+  "year": "預期年份 ∈ 紀錄的 published-print/issued/published-online 年份；arXiv 用首版年份",
+  "pass": "至少一個權威紀錄三項皆符合",
+  "bib": "只由權威紀錄產生"
+ },
+ "stats": {
+  "candidates": 24,
+  "pass": 24,
+  "reject": 0,
+  "queries": 24,
+  "queries_by_kind": {
+   "doi": 7,
+   "arxiv": 17,
+   "url": 0
+  },
+  "query_results": {
+   "match": 24,
+   "mismatch": 0,
+   "not_found": 0
+  },
+  "rejected_ids": 0,
+  "evidence": 3,
+  "evidence_found": 3,
+  "http_live": 24,
+  "http_cached": 0,
+  "seconds": 54.2,
+  "live_run": {
+   "seconds": 54.2,
+   "http_live": 24
+  }
+ },
+ "results": [
+  {
+   "key": "urrea2026hardware",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.3390/electronics15235537",
+     "url": "https://api.crossref.org/works/10.3390/electronics15235537",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "journal-article",
+     "title": "A Hardware-Abstracted Control Architecture with a Barrier-Function Safety Filter for Human–Robot Collaboration: Publicly Pre-Registered Simulation Evaluation of Timing, Fault Handling and Safety Behaviour",
+     "authors": [
+      {
+       "family": "Urrea",
+       "given": "Claudio"
+      }
+     ],
+     "years": [
+      2026
+     ],
+     "year": 2026,
+     "year_source": "date",
+     "venue": "Electronics",
+     "venues": [
+      "Electronics"
+     ],
+     "volume": "15",
+     "number": "23",
+     "pages": "5537",
+     "publisher": "MDPI AG",
+     "doi": "10.3390/electronics15235537"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "A",
+   "src_hash": "1b2bf0b47fab7de8",
+   "evidence": []
+  },
+  {
+   "key": "kristiansen2020novel",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.1007/s10846-020-01248-3",
+     "url": "https://api.crossref.org/works/10.1007/s10846-020-01248-3",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "journal-article",
+     "title": "A Novel Strategy for Automatic Error Classification and Error Recovery for Robotic Assembly in Flexible Production",
+     "authors": [
+      {
+       "family": "Kristiansen",
+       "given": "Ewa"
+      },
+      {
+       "family": "Nielsen",
+       "given": "Emil Krabbe"
+      },
+      {
+       "family": "Hansen",
+       "given": "Lasse"
+      },
+      {
+       "family": "Bourne",
+       "given": "David"
+      }
+     ],
+     "years": [
+      2020
+     ],
+     "year": 2020,
+     "year_source": "date",
+     "venue": "Journal of Intelligent & Robotic Systems",
+     "venues": [
+      "Journal of Intelligent & Robotic Systems"
+     ],
+     "volume": "100",
+     "number": "3-4",
+     "pages": "863-877",
+     "publisher": "Springer Science and Business Media LLC",
+     "doi": "10.1007/s10846-020-01248-3"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "A",
+   "src_hash": "4120929ff8f99e00",
+   "evidence": []
+  },
+  {
+   "key": "joy2026alpha",
+   "status": "pass",
+   "primary": "arxiv",
+   "queries": [
+    {
+     "kind": "arxiv",
+     "id": "2610.30197",
+     "url": "https://export.arxiv.org/api/query?id_list=2610.30197",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "arxiv": {
+     "source": "arxiv",
+     "id": "2610.30197",
+     "version": "v1",
+     "type": "preprint",
+     "title": "Alpha: Systematic Fault Injection and Robustness Evaluation for LLM-Driven Embodied Manipulation",
+     "authors": [
+      {
+       "family": "Joy",
+       "given": "Jona",
+       "full": "Jona Joy"
+      }
+     ],
+     "years": [
+      2026
+     ],
+     "year": 2026,
+     "venue": "arXiv",
+     "journal_ref": "",
+     "doi": "",
+     "primary_class": "cs.RO",
+     "abstract": "Large language models (LLMs) are increasingly integrated into embodied robotic planning, yet standard benchmarks primarily evaluate end-to-end task completion in nominal environments, obscuring failure origins across the execution stack. We present Alpha, a systematic fault-injection and robustness-evaluation framework for LLM-driven manipulation in simulation. Alpha injects calibrated faults across perception (sensor lag), actuation (grip slip), kinematics (unreachable targets), and planning (planner-output corruption), alongside concurrent conditions. To separate physical vulnerabilities from planner sensitivities, we introduce a matched methodology pairing an LLM agent (Llama-3 via Ollama) against a deterministic Scripted Oracle planner across a balanced 150-episode matrix under identical seeds, geometries, and safety criteria. Across the matrix, the Oracle achieves 64.0% (48/75) success while the LLM achieves 44.0% (33/75) (paired McNemar p = 3.01 x 10^-4). Crucially, excluding planner-output corruption, performance across all physical and kinematic conditions is identical: 55.0% (33/60) for both planners with zero discordant pairs (McNemar p = 1.00). This demonstrates that physical actuator slip, kinematic reach boundaries, and perceptual staleness affect deterministic controllers and LLM planners equivalently. The performance gap is driven entirely by planner-output corruption (100% Oracle vs. 0% LLM), isolating the prompt-to-JSON serialization and validation interface rather than a cognitive reasoning deficit. We also audit 169 historical pilot attempts for transparency."
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "A",
+   "src_hash": "d703d0ecc67d7bb5",
+   "evidence": [
+    {
+     "quote": "we introduce a matched methodology pairing an LLM agent (Llama-3 via Ollama) against a deterministic Scripted Oracle planner across a balanced 150-episode matrix under identical seeds, geometries, and safety criteria",
+     "found": true
+    }
+   ]
+  },
+  {
+   "key": "liu2024autonomous",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.3390/biomimetics9100612",
+     "url": "https://api.crossref.org/works/10.3390/biomimetics9100612",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "journal-article",
+     "title": "Autonomous Robot Task Execution in Flexible Manufacturing: Integrating PDDL and Behavior Trees in ARIAC 2023",
+     "authors": [
+      {
+       "family": "Liu",
+       "given": "Ruikai"
+      },
+      {
+       "family": "Wan",
+       "given": "Guangxi"
+      },
+      {
+       "family": "Jiang",
+       "given": "Maowei"
+      },
+      {
+       "family": "Chen",
+       "given": "Haojie"
+      },
+      {
+       "family": "Zeng",
+       "given": "Peng"
+      }
+     ],
+     "years": [
+      2024
+     ],
+     "year": 2024,
+     "year_source": "date",
+     "venue": "Biomimetics",
+     "venues": [
+      "Biomimetics"
+     ],
+     "volume": "9",
+     "number": "10",
+     "pages": "612",
+     "publisher": "MDPI AG",
+     "doi": "10.3390/biomimetics9100612"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "A",
+   "src_hash": "588ca32f3f146d09",
+   "evidence": []
+  },
+  {
+   "key": "ademujimi2022digital",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.3390/s22041430",
+     "url": "https://api.crossref.org/works/10.3390/s22041430",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "journal-article",
+     "title": "Digital Twin for Training Bayesian Networks for Fault Diagnostics of Manufacturing Systems",
+     "authors": [
+      {
+       "family": "Ademujimi",
+       "given": "Toyosi"
+      },
+      {
+       "family": "Prabhu",
+       "given": "Vittaldas"
+      }
+     ],
+     "years": [
+      2022
+     ],
+     "year": 2022,
+     "year_source": "date",
+     "venue": "Sensors",
+     "venues": [
+      "Sensors"
+     ],
+     "volume": "22",
+     "number": "4",
+     "pages": "1430",
+     "publisher": "MDPI AG",
+     "doi": "10.3390/s22041430"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "A",
+   "src_hash": "ea87995f4b504927",
+   "evidence": []
+  },
+  {
+   "key": "bedi2026how",
+   "status": "pass",
+   "primary": "arxiv",
+   "queries": [
+    {
+     "kind": "arxiv",
+     "id": "2606.03134",
+     "url": "https://export.arxiv.org/api/query?id_list=2606.03134",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "arxiv": {
+     "source": "arxiv",
+     "id": "2606.03134",
+     "version": "v1",
+     "type": "preprint",
+     "title": "How Visible Are Silent Manipulation Failures? An Observability Study of False-Success Detection in Simulated Robot Episodes",
+     "authors": [
+      {
+       "family": "Bedi",
+       "given": "Aarav",
+       "full": "Aarav Bedi"
+      }
+     ],
+     "years": [
+      2026
+     ],
+     "year": 2026,
+     "venue": "arXiv",
+     "journal_ref": "",
+     "doi": "",
+     "primary_class": "cs.RO",
+     "abstract": "Imitation-learning policies for robot manipulation inherit the quality of the success labels attached to their training episodes, and those labels are usually produced by the robot's own success check. A particularly damaging error is the false success: an episode the robot logs as a success when the task outcome was actually wrong. We ask a narrow but practical question about these episodes. Once an episode has already been flagged as a success, how much of the information needed to overturn that label is present in proprioception, and how much requires vision? We build a simulated testbed on two bimanual ALOHA tasks, induce failures through environment perturbations rather than label edits, label every episode by privileged simulator state that the detector never sees, and keep only episodes the robot flagged as successful. We then compare detectors restricted to proprioception against a vision-based detector. We find that recoverability spans a wide range: in cube transfer the false successes are almost fully recoverable from joint data alone, while in peg insertion proprioception recovers only part of them and a vision detector closes most of the gap. We also show that the proprioceptive separability we measure rests on velocity differences far below any realistic sensor noise floor, so it is best read as an optimistic upper bound that a noiseless simulator inflates. We release the generation and evaluation pipeline."
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "A",
+   "src_hash": "1ff21681064c4329",
+   "evidence": []
+  },
+  {
+   "key": "tian2026east",
+   "status": "pass",
+   "primary": "arxiv",
+   "queries": [
+    {
+     "kind": "arxiv",
+     "id": "2610.34358",
+     "url": "https://export.arxiv.org/api/query?id_list=2610.34358",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "arxiv": {
+     "source": "arxiv",
+     "id": "2610.34358",
+     "version": "v1",
+     "type": "preprint",
+     "title": "EAST: Embodied AI Safety Testing via Systematic Fault Injection in Digital Twins",
+     "authors": [
+      {
+       "family": "Tian",
+       "given": "Yuhao",
+       "full": "Yuhao Tian"
+      },
+      {
+       "family": "Li",
+       "given": "Tao",
+       "full": "Tao Li"
+      },
+      {
+       "family": "Zhou",
+       "given": "Ling",
+       "full": "Ling Zhou"
+      },
+      {
+       "family": "Towey",
+       "given": "Dave",
+       "full": "Dave Towey"
+      },
+      {
+       "family": "Fan",
+       "given": "Zhaoxin",
+       "full": "Zhaoxin Fan"
+      },
+      {
+       "family": "Wu",
+       "given": "Wenjun",
+       "full": "Wenjun Wu"
+      },
+      {
+       "family": "Huang",
+       "given": "Rubing",
+       "full": "Rubing Huang"
+      },
+      {
+       "family": "Chen",
+       "given": "Tsong Yueh",
+       "full": "Tsong Yueh Chen"
+      }
+     ],
+     "years": [
+      2026
+     ],
+     "year": 2026,
+     "venue": "arXiv",
+     "journal_ref": "",
+     "doi": "",
+     "primary_class": "cs.SE",
+     "abstract": "Task success is not a sufficient measure of safety for embodied artificial intelligence (AI), because robots may complete objectives while violating safety requirements. Existing evaluations often emphasize performance and robustness, but lack a systematic route from documented safety hazards to executable, verifiable tests. We present EAST (Embodied AI Safety Testing), a digital-twin framework that converts literature-grounded safety evidence into fault-injection tests across perception, instructions, environments, actions, and timing. EAST combines an expert-reviewed safety-fault taxonomy and eight executable operators with applicability and validity constraints. Its three-stage workflow generates test specifications, verifies fault realization during simulated execution, and independently assesses safety challenges, violations, task outcomes, and behavioral signatures using simulator-state evidence. The framework preserves execution traces and replayable records, supporting attribution and reproducibility across experiments. We evaluate EAST on six RoboTwin manipulation tasks and two policy architectures, ACT and RDT, against alternative testing strategies under matched budgets. Across five comparative campaigns, EAST targets all 74 admissible task-policy-operator combinations and obtains valid evidence for 63, while achieving safety-challenge exposure rates close to Random-Legal and Rule-Based. Moreover, 82 valid EAST executions complete their tasks despite safety violations, revealing risks concealed by success-oriented evaluation. These findings support systematic, validity-aware, reproducible safety testing beyond task-completion metrics."
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "A",
+   "src_hash": "54f49b4c47ff676e",
+   "evidence": []
+  },
+  {
+   "key": "qin2026harnessing",
+   "status": "pass",
+   "primary": "arxiv",
+   "queries": [
+    {
+     "kind": "arxiv",
+     "id": "2604.07833",
+     "url": "https://export.arxiv.org/api/query?id_list=2604.07833",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "arxiv": {
+     "source": "arxiv",
+     "id": "2604.07833",
+     "version": "v4",
+     "type": "preprint",
+     "title": "Harnessing Embodied Agents: Runtime Governance for Policy-Constrained Execution",
+     "authors": [
+      {
+       "family": "Qin",
+       "given": "Xue",
+       "full": "Xue Qin"
+      },
+      {
+       "family": "Luan",
+       "given": "Simin",
+       "full": "Simin Luan"
+      },
+      {
+       "family": "See",
+       "given": "John",
+       "full": "John See"
+      },
+      {
+       "family": "Boukhers",
+       "given": "Zeyd",
+       "full": "Zeyd Boukhers"
+      },
+      {
+       "family": "Yang",
+       "given": "Cong",
+       "full": "Cong Yang"
+      },
+      {
+       "family": "Li",
+       "given": "Zhijun",
+       "full": "Zhijun Li"
+      }
+     ],
+     "years": [
+      2026
+     ],
+     "year": 2026,
+     "venue": "arXiv",
+     "journal_ref": "",
+     "doi": "",
+     "primary_class": "cs.RO",
+     "abstract": "Embodied Agents are evolving from passive reasoning systems into active executors that interact with tools, robots, and physical environments. Once an agent gains execution authority, the central challenge shifts from how to make it act to how to keep its actions governable at runtime. Existing approaches embed safety, recovery, and decision constraints inside the agent loop, making execution control difficult to standardize, audit, and adapt across environments. We propose a runtime governance framework for policy-constrained execution that separates agent cognition from execution oversight. Governance is externalized into a dedicated runtime layer performing policy checking, capability admission, execution monitoring, rollback, and human override. We formalize the control boundary among a persistent Embodied Agent, modular Capability Packages, and the governance layer, and define a policy-constrained execution pipeline evaluated under controlled simulation. Over 1000 randomized trials, the framework achieves 96.2%+/-2.7% interception of unauthorized actions, reduces unsafe continuation from 100% to 22.2%+/-3.1% under runtime drift, and attains 90.7%+/-3.0% recovery success with full policy compliance. Comparison with five baselines, including AutoRT-style constitution filtering and RoboGuard-style two-stage guardrails, shows that pre-execution filtering is equally effective across governance-aware methods, while only the proposed framework provides continuous runtime detection (RVDR = 61.3% vs. 0%) and structured recovery (all p<0.001). A sensitivity sweep across the full detection range confirms a genuine detection-continuation trade-off. This work argues future embodied systems should be designed for governable execution."
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "A",
+   "src_hash": "a4fb12c55d712ec2",
+   "evidence": []
+  },
+  {
+   "key": "astorquia2025comparative",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.3390/s25175282",
+     "url": "https://api.crossref.org/works/10.3390/s25175282",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "journal-article",
+     "title": "Comparative Benchmark of Sampling-Based and DRL Motion Planning Methods for Industrial Robotic Arms",
+     "authors": [
+      {
+       "family": "Astorquia",
+       "given": "Ignacio Fidalgo"
+      },
+      {
+       "family": "Villate-Castillo",
+       "given": "Guillermo"
+      },
+      {
+       "family": "Tellaeche",
+       "given": "Alberto"
+      },
+      {
+       "family": "Vazquez",
+       "given": "Juan-Ignacio"
+      }
+     ],
+     "years": [
+      2025
+     ],
+     "year": 2025,
+     "year_source": "date",
+     "venue": "Sensors",
+     "venues": [
+      "Sensors"
+     ],
+     "volume": "25",
+     "number": "17",
+     "pages": "5282",
+     "publisher": "MDPI AG",
+     "doi": "10.3390/s25175282"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "B",
+   "src_hash": "b1831a5745cf68bf",
+   "evidence": []
+  },
+  {
+   "key": "albashir2026sim",
+   "status": "pass",
+   "primary": "arxiv",
+   "queries": [
+    {
+     "kind": "arxiv",
+     "id": "2610.22337",
+     "url": "https://export.arxiv.org/api/query?id_list=2610.22337",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "arxiv": {
+     "source": "arxiv",
+     "id": "2610.22337",
+     "version": "v1",
+     "type": "preprint",
+     "title": "Sim-to-Real Reinforcement Learning for Path-Safe Target Reaching in Robotic Harvesting of Hydroponic Lettuce",
+     "authors": [
+      {
+       "family": "Bashir",
+       "given": "Al",
+       "full": "Al Bashir"
+      },
+      {
+       "family": "Ghose",
+       "given": "Partho",
+       "full": "Partho Ghose"
+      },
+      {
+       "family": "Wang",
+       "given": "Yibin",
+       "full": "Yibin Wang"
+      },
+      {
+       "family": "Hardin",
+       "given": "Robert G.",
+       "full": "Robert G. Hardin"
+      },
+      {
+       "family": "Peeples",
+       "given": "Joshua",
+       "full": "Joshua Peeples"
+      },
+      {
+       "family": "Niu",
+       "given": "Genhua",
+       "full": "Genhua Niu"
+      },
+      {
+       "family": "Zahid",
+       "given": "Azlan",
+       "full": "Azlan Zahid"
+      }
+     ],
+     "years": [
+      2026
+     ],
+     "year": 2026,
+     "venue": "arXiv",
+     "journal_ref": "",
+     "doi": "",
+     "primary_class": "cs.RO",
+     "abstract": "Robotic harvesting requires precise manipulation to ensure accurate positioning of the end-effector, especially in a constraint workspace. This study introduces the Path-Safe Approach Proximal Policy Optimization (PSA-PPO), a target-conditioned local reaching framework designed for robotic harvesting of nutrient film technique (NFT)-hydroponic lettuce in greenhouses. The proposed PSA-PPO preserves the standard clipped PPO objective while introducing a harvesting-oriented policy formulation that integrates target-conditioned observations, corridor-aware spatial constraints, trajectory-history-based safety encoding, and task-specific success criteria for constrained robotic manipulation. PSAPPO was trained entirely in Isaac Lab and successfully transferred to a physical UR10e robotic arm without any real-world policy fine-tuning. In a controlled physical benchmark against 150 scheduled targets, PSA-PPO achieved the highest reaching rate of 94.7%, outperforming Cartesian+TOTG (86.0%), RRTConnect (88.0%), and RRT* (80.0%), while reducing median RMS jerk by 39.8 to 73.0% relative to the classical planners during the final approach segment. A formulation ablation evaluated over 200 simulation targets demonstrates that path-safety and side-corridor shaping are the principal drivers of harvesting-compatible performance: removing either term substantially degrades strict success even when terminal endpoint accuracy is preserved or improved, confirming that optimization toward the endpoint alone is an insufficient objective for constrained crop-proximal manipulation. Finally, PSA-PPO was integrated with an RGB-D vision module and an end-effector and evaluated as a complete greenhouse harvesting system across 144 lettuce harvesting attempts, achieving 94.4% vision-guided target reaching and 86.1% complete harvesting success."
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "B",
+   "src_hash": "8dad49268e76f152",
+   "evidence": [
+    {
+     "quote": "In a controlled physical benchmark against 150 scheduled targets, PSA-PPO achieved the highest reaching rate of 94.7%, outperforming Cartesian+TOTG (86.0%), RRTConnect (88.0%), and RRT* (80.0%)",
+     "found": true
+    }
+   ]
+  },
+  {
+   "key": "louette2024reinforcement",
+   "status": "pass",
+   "primary": "arxiv",
+   "queries": [
+    {
+     "kind": "arxiv",
+     "id": "2406.13453",
+     "url": "https://export.arxiv.org/api/query?id_list=2406.13453",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "arxiv": {
+     "source": "arxiv",
+     "id": "2406.13453",
+     "version": "v2",
+     "type": "preprint",
+     "title": "Reinforcement Learning to improve delta robot throws for sorting scrap metal",
+     "authors": [
+      {
+       "family": "Louette",
+       "given": "Arthur",
+       "full": "Arthur Louette"
+      },
+      {
+       "family": "Lambrechts",
+       "given": "Gaspard",
+       "full": "Gaspard Lambrechts"
+      },
+      {
+       "family": "Ernst",
+       "given": "Damien",
+       "full": "Damien Ernst"
+      },
+      {
+       "family": "Pirard",
+       "given": "Eric",
+       "full": "Eric Pirard"
+      },
+      {
+       "family": "Dislaire",
+       "given": "Godefroid",
+       "full": "Godefroid Dislaire"
+      }
+     ],
+     "years": [
+      2024
+     ],
+     "year": 2024,
+     "venue": "arXiv",
+     "journal_ref": "",
+     "doi": "",
+     "primary_class": "cs.RO",
+     "abstract": "This study proposes a novel approach based on reinforcement learning (RL) to enhance the sorting efficiency of scrap metal using delta robots and a Pick-and-Place (PaP) process, widely used in the industry. We use three classical model-free RL algorithms (TD3, SAC and PPO) to reduce the time to sort metal scraps. We learn the release position and speed needed to throw an object in a bin instead of moving to the exact bin location, as with the classical PaP technique. Our contribution is threefold. First, we provide a new simulation environment for learning RL-based Pick-and-Throw (PaT) strategies for parallel grippers. Second, we use RL algorithms for learning this task in this environment resulting in 89% accuracy while speeding up the throughput by 51% in simulation. Third, we evaluate the performances of RL algorithms and compare them to a PaP and a state-of-the-art PaT method both in simulation and reality, learning only from simulation with domain randomisation and without fine tuning in reality to transfer our policies. This work shows the benefits of RL-based PaT compared to PaP or classical optimization PaT techniques used in the industry."
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "B",
+   "src_hash": "f877020d79e6560b",
+   "evidence": []
+  },
+  {
+   "key": "rameshbabu2023benchmarking",
+   "status": "pass",
+   "primary": "arxiv",
+   "queries": [
+    {
+     "kind": "arxiv",
+     "id": "2307.11622",
+     "url": "https://export.arxiv.org/api/query?id_list=2307.11622",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "arxiv": {
+     "source": "arxiv",
+     "id": "2307.11622",
+     "version": "v2",
+     "type": "preprint",
+     "title": "A Benchmarking Study of Vision-Based Robotic Grasping Algorithms: A Comparative Analysis",
+     "authors": [
+      {
+       "family": "Rameshbabu",
+       "given": "Bharath K",
+       "full": "Bharath K Rameshbabu"
+      },
+      {
+       "family": "Balakrishna",
+       "given": "Sumukh S",
+       "full": "Sumukh S Balakrishna"
+      },
+      {
+       "family": "Flynn",
+       "given": "Brian",
+       "full": "Brian Flynn"
+      },
+      {
+       "family": "Kapoor",
+       "given": "Vinayak",
+       "full": "Vinayak Kapoor"
+      },
+      {
+       "family": "Norton",
+       "given": "Adam",
+       "full": "Adam Norton"
+      },
+      {
+       "family": "Yanco",
+       "given": "Holly",
+       "full": "Holly Yanco"
+      },
+      {
+       "family": "Calli",
+       "given": "Berk",
+       "full": "Berk Calli"
+      }
+     ],
+     "years": [
+      2023,
+      2025
+     ],
+     "year": 2023,
+     "venue": "arXiv",
+     "journal_ref": "",
+     "doi": "10.1109/mra.2025.3603931",
+     "primary_class": "cs.RO",
+     "abstract": "We present a benchmarking study of vision-based robotic grasping algorithms and provide a comparative analysis. In particular, we compare two machine-learning-based and two analytical algorithms using an existing benchmarking protocol from the literature and determine the algorithms strengths and weaknesses under different experimental conditions. These conditions include variations in lighting, background textures, cameras with different noise levels, and grippers. We also run analogous experiments in simulations and with real robots and present the discrepancies. Some experiments are also run in two different laboratories using the same protocols to further analyze the repeatability of our results. We believe that this study, comprising 5040 experiments, provides important insights into the role and challenges of systematic experimentation in robotic manipulation and guides the development of new algorithms by considering the factors that could impact the performance. The experiment recordings and our benchmarking software are publicly available."
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "B",
+   "src_hash": "5c4bfd368f8dd70c",
+   "evidence": []
+  },
+  {
+   "key": "wrede2024curriculum",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.3390/machines12100682",
+     "url": "https://api.crossref.org/works/10.3390/machines12100682",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "journal-article",
+     "title": "Curriculum Design and Sim2Real Transfer for Reinforcement Learning in Robotic Dual-Arm Assembly",
+     "authors": [
+      {
+       "family": "Wrede",
+       "given": "Konstantin"
+      },
+      {
+       "family": "Zarnack",
+       "given": "Sebastian"
+      },
+      {
+       "family": "Lange",
+       "given": "Robert"
+      },
+      {
+       "family": "Donath",
+       "given": "Oliver"
+      },
+      {
+       "family": "Wohlfahrt",
+       "given": "Tommy"
+      },
+      {
+       "family": "Feldmann",
+       "given": "Ute"
+      }
+     ],
+     "years": [
+      2024
+     ],
+     "year": 2024,
+     "year_source": "date",
+     "venue": "Machines",
+     "venues": [
+      "Machines"
+     ],
+     "volume": "12",
+     "number": "10",
+     "pages": "682",
+     "publisher": "MDPI AG",
+     "doi": "10.3390/machines12100682"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "B",
+   "src_hash": "1cd033a1f4c7bfe6",
+   "evidence": []
+  },
+  {
+   "key": "kim2026robogate",
+   "status": "pass",
+   "primary": "arxiv",
+   "queries": [
+    {
+     "kind": "arxiv",
+     "id": "2603.22126",
+     "url": "https://export.arxiv.org/api/query?id_list=2603.22126",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "arxiv": {
+     "source": "arxiv",
+     "id": "2603.22126",
+     "version": "v4",
+     "type": "preprint",
+     "title": "ROBOGATE: Adaptive Failure Discovery for Safe Robot Policy Deployment via Two-Stage Boundary-Focused Sampling",
+     "authors": [
+      {
+       "family": "Kim",
+       "given": "Azuki",
+       "full": "Azuki Kim"
+      }
+     ],
+     "years": [
+      2026
+     ],
+     "year": 2026,
+     "venue": "arXiv",
+     "journal_ref": "",
+     "doi": "10.5281/zenodo.19166967",
+     "primary_class": "cs.RO",
+     "abstract": "Deploying learned robot manipulation policies in industrial settings requires rigorous pre-deployment validation, yet exhaustive testing across high-dimensional parameter spaces is intractable. We present ROBOGATE, a deployment risk management framework that combines physics-based simulation with a two-stage adaptive sampling strategy to efficiently discover failure boundaries in the operational parameter space. Stage 1 employs Latin Hypercube Sampling (LHS) across an 8-dimensional parameter space; Stage 2 applies boundary-focused sampling concentrated in the 30-70% success rate transition zone. Using NVIDIA Isaac Sim with Newton physics, we evaluate a scripted pick-and-place controller across four robot embodiments -- Franka Panda (7-DOF), UR3e (6-DOF), UR5e (6-DOF), and UR10e (6-DOF) -- totaling over 50,000 experiments. Our logistic regression risk model achieves AUC 0.780 and identifies a closed-form failure boundary equation. We further benchmark eight VLA (Vision-Language-Action) policies, including a fine-tuned NVIDIA GR00T N1.6 (3B) trained on LIBERO-Spatial for 20K steps. The same checkpoint achieves 97.65% success rate on LIBERO (MuJoCo) but 0% on RoboGate's 68 industrial scenarios in NVIDIA Isaac Sim -- a 97.65 percentage point cross-simulator gap on a single model that underscores the deployment validation challenge. Inspired by the validation-layer paradigm NVIDIA codified for quantum computing with Ising, ROBOGATE provides this validation layer for Physical AI. Open-source."
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "B",
+   "src_hash": "5375d08f93e82a18",
+   "evidence": []
+  },
+  {
+   "key": "huang2026kinder",
+   "status": "pass",
+   "primary": "arxiv",
+   "queries": [
+    {
+     "kind": "arxiv",
+     "id": "2604.25788",
+     "url": "https://export.arxiv.org/api/query?id_list=2604.25788",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "arxiv": {
+     "source": "arxiv",
+     "id": "2604.25788",
+     "version": "v2",
+     "type": "preprint",
+     "title": "KinDER: A Physical Reasoning Benchmark for Robot Learning and Planning",
+     "authors": [
+      {
+       "family": "Huang",
+       "given": "Yixuan",
+       "full": "Yixuan Huang"
+      },
+      {
+       "family": "Li",
+       "given": "Bowen",
+       "full": "Bowen Li"
+      },
+      {
+       "family": "Saxena",
+       "given": "Vaibhav",
+       "full": "Vaibhav Saxena"
+      },
+      {
+       "family": "Liang",
+       "given": "Yichao",
+       "full": "Yichao Liang"
+      },
+      {
+       "family": "Mishra",
+       "given": "Utkarsh Aashu",
+       "full": "Utkarsh Aashu Mishra"
+      },
+      {
+       "family": "Ji",
+       "given": "Liang",
+       "full": "Liang Ji"
+      },
+      {
+       "family": "Zha",
+       "given": "Lihan",
+       "full": "Lihan Zha"
+      },
+      {
+       "family": "Wu",
+       "given": "Jimmy",
+       "full": "Jimmy Wu"
+      },
+      {
+       "family": "Kumar",
+       "given": "Nishanth",
+       "full": "Nishanth Kumar"
+      },
+      {
+       "family": "Scherer",
+       "given": "Sebastian",
+       "full": "Sebastian Scherer"
+      },
+      {
+       "family": "Xu",
+       "given": "Danfei",
+       "full": "Danfei Xu"
+      },
+      {
+       "family": "Silver",
+       "given": "Tom",
+       "full": "Tom Silver"
+      }
+     ],
+     "years": [
+      2026
+     ],
+     "year": 2026,
+     "venue": "arXiv",
+     "journal_ref": "",
+     "doi": "",
+     "primary_class": "cs.RO",
+     "abstract": "Robotic systems that interact with the physical world must reason about kinematic and dynamic constraints imposed by their own embodiment, their environment, and the task at hand. We introduce KinDER, a benchmark for Kinematic and Dynamic Embodied Reasoning that targets physical reasoning challenges arising in robot learning and planning. KinDER comprises 25 procedurally generated environments, a Gymnasium-compatible Python library with parameterized skills and demonstrations, and a standardized evaluation suite with 13 implemented baselines spanning task and motion planning, imitation learning, reinforcement learning, and foundation-model-based approaches. The environments are designed to isolate five core physical reasoning challenges: basic spatial relations, nonprehensile multi-object manipulation, tool use, combinatorial geometric constraints, and dynamic constraints, disentangled from perception, language understanding, and application-specific complexity. Empirical evaluation shows that existing methods struggle to solve many of the environments, indicating substantial gaps in current approaches to physical reasoning. We additionally include real-to-sim-to-real experiments on a mobile manipulator to assess the correspondence between simulation and real-world physical interaction. KinDER is fully open-sourced and intended to enable systematic comparison across diverse paradigms for advancing physical reasoning in robotics. Website and code: https://prpl-group.com/kinder-site/"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "B",
+   "src_hash": "e6c5355e6e3d9ef4",
+   "evidence": []
+  },
+  {
+   "key": "tsai2022trajectory",
+   "status": "pass",
+   "primary": "doi",
+   "queries": [
+    {
+     "kind": "doi",
+     "id": "10.3390/robotics11050116",
+     "url": "https://api.crossref.org/works/10.3390/robotics11050116",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "doi": {
+     "source": "crossref",
+     "type": "journal-article",
+     "title": "Trajectory Control of An Articulated Robot Based on Direct Reinforcement Learning",
+     "authors": [
+      {
+       "family": "Tsai",
+       "given": "Chia-Hao"
+      },
+      {
+       "family": "Lin",
+       "given": "Jun-Ji"
+      },
+      {
+       "family": "Hsieh",
+       "given": "Teng-Feng"
+      },
+      {
+       "family": "Yen",
+       "given": "Jia-Yush"
+      }
+     ],
+     "years": [
+      2022
+     ],
+     "year": 2022,
+     "year_source": "date",
+     "venue": "Robotics",
+     "venues": [
+      "Robotics"
+     ],
+     "volume": "11",
+     "number": "5",
+     "pages": "116",
+     "publisher": "MDPI AG",
+     "doi": "10.3390/robotics11050116"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "B",
+   "src_hash": "87badee173219890",
+   "evidence": []
+  },
+  {
+   "key": "davis2026cheap",
+   "status": "pass",
+   "primary": "arxiv",
+   "queries": [
+    {
+     "kind": "arxiv",
+     "id": "2607.01087",
+     "url": "https://export.arxiv.org/api/query?id_list=2607.01087",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "arxiv": {
+     "source": "arxiv",
+     "id": "2607.01087",
+     "version": "v2",
+     "type": "preprint",
+     "title": "Cheap Code, Costly Judgment: A Case Study on Governable Agentic Software Engineering",
+     "authors": [
+      {
+       "family": "Davis",
+       "given": "James C.",
+       "full": "James C. Davis"
+      },
+      {
+       "family": "Amusuo",
+       "given": "Paschal C.",
+       "full": "Paschal C. Amusuo"
+      },
+      {
+       "family": "Singla",
+       "given": "Tanmay",
+       "full": "Tanmay Singla"
+      },
+      {
+       "family": "Çakar",
+       "given": "Berk",
+       "full": "Berk Çakar"
+      },
+      {
+       "family": "Davis",
+       "given": "Kirsten A.",
+       "full": "Kirsten A. Davis"
+      }
+     ],
+     "years": [
+      2026
+     ],
+     "year": 2026,
+     "venue": "arXiv",
+     "journal_ref": "",
+     "doi": "",
+     "primary_class": "cs.SE",
+     "abstract": "Generative AI is shifting software engineering from a practice organized around scarce implementation effort toward one organized around abundant, low-cost code production. This shift changes the central engineering problem: not whether AI can generate useful code, but how engineers organize architectures, tools, evidence, and feedback loops so that AI-mediated development remains inspectable, correctable, and maintainable. We study this problem through a first-person case study: a 12-week development effort in which a single expert software engineer used frontier AI coding agents to build a document accessibility remediation system. The empirical record comprises 88 contemporaneous field notes, 420 KLOC of production code, and 1.16 MLOC of tests, lints, supporting documentation, and agent tooling. From this record, we develop a candidate middle-range theory of governance conversion, expressed as a process model explaining how high-velocity agentic implementation becomes governable. The model explains how agentic implementation velocity surfaces recurring structural failure classes, and how engineering judgment sustains velocity by converting those failures into durable governance mechanisms. In contrast to existing governance models that derive controls from known obligations, governance conversion explains how controls are discovered from failures that become visible only during agentic work. We use our model to make testable predictions and to describe implications for software engineering research and practice."
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "C",
+   "src_hash": "8346a08fbbe7d8cc",
+   "evidence": []
+  },
+  {
+   "key": "anderson2026ai",
+   "status": "pass",
+   "primary": "arxiv",
+   "queries": [
+    {
+     "kind": "arxiv",
+     "id": "2604.09388",
+     "url": "https://export.arxiv.org/api/query?id_list=2604.09388",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "arxiv": {
+     "source": "arxiv",
+     "id": "2604.09388",
+     "version": "v2",
+     "type": "preprint",
+     "title": "The AI Codebase Maturity Model: From Assisted Coding to Fully Autonomous Systems",
+     "authors": [
+      {
+       "family": "Anderson",
+       "given": "Andy",
+       "full": "Andy Anderson"
+      }
+     ],
+     "years": [
+      2026
+     ],
+     "year": 2026,
+     "venue": "arXiv",
+     "journal_ref": "",
+     "doi": "",
+     "primary_class": "cs.SE",
+     "abstract": "AI coding tools are widely adopted, but most teams plateau at prompt-and-review without a framework for systematic progression. This paper presents the AI Codebase Maturity Model (ACMM), a 6-level framework describing how codebases evolve from basic AI-assisted coding to fully autonomous systems. Inspired by CMMI, each level is defined by its feedback loop topology - the specific mechanisms that must exist before the next level becomes possible. I validate the model through a 100-day experience report maintaining KubeStellar Console, a CNCF Kubernetes dashboard built from scratch with Claude Code (Opus) and GitHub Copilot, and through the initial production deployment of Hive - an open-source multi-agent orchestration system that realizes Level 6: full autonomy. The system currently operates with 74 CI/CD workflows, 32 nightly test suites, 91% code coverage, and achieves bug-to-fix times under 30 minutes - 24 hours a day. The central finding: the intelligence of an AI-driven development system resides not in the AI model itself, but in the infrastructure of instructions, tests, metrics, and feedback loops that surround it. You cannot skip levels, and at each level, the thing that unlocks the next one is another feedback mechanism. Testing - the volume of test cases, the coverage thresholds, and the reliability of test execution - proved to be the single most important investment in the entire journey. v2 extends the model from 5 to 6 levels, adding Level 6 (Fully Autonomous) with Hive as reference implementation and Beads for cross-agent memory continuity, plus throughput acceleration data showing 5x PR throughput and 37x issue throughput from Level 2 to Level 6."
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "C",
+   "src_hash": "a6ec3061edafe913",
+   "evidence": []
+  },
+  {
+   "key": "ferris2026case",
+   "status": "pass",
+   "primary": "arxiv",
+   "queries": [
+    {
+     "kind": "arxiv",
+     "id": "2610.08651",
+     "url": "https://export.arxiv.org/api/query?id_list=2610.08651",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "arxiv": {
+     "source": "arxiv",
+     "id": "2610.08651",
+     "version": "v1",
+     "type": "preprint",
+     "title": "A Case Study in Assuring AI-Written Software",
+     "authors": [
+      {
+       "family": "Ferris",
+       "given": "Lindsey",
+       "full": "Lindsey Ferris"
+      },
+      {
+       "family": "Bonilla",
+       "given": "Sierra",
+       "full": "Sierra Bonilla"
+      }
+     ],
+     "years": [
+      2026
+     ],
+     "year": 2026,
+     "venue": "arXiv",
+     "journal_ref": "",
+     "doi": "",
+     "primary_class": "cs.SE",
+     "abstract": "Software-engineering agents can enable people without formal software training to build systems they could not otherwise implement and simultaneously can produce more code than even experts can meaningfully inspect. In both cases, exhaustive code review is not reliable as the sole basis for human control. We report a case study of a production healthcare platform built through coding agents and governed by an operator without formal software-engineering training. Over time, its workflow grew into a human-led meta-agent system where one agent wrote code, other agents supervised and reviewed it, and project rules carried lessons forward. The operator found that tests, monitors and reviewing agents used to supervise the system were fallible. Some monitors measured proxies rather than outcomes, some audits failed silently, missing checks disappeared from reported results and one automated repair caused operational disruption. In this case, human control depended on keeping the intended outcome, the evidence used to judge it, the agents' permissions and the final human decision were all tied to the same underlying objective."
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "C",
+   "src_hash": "70a03309a453b8b9",
+   "evidence": []
+  },
+  {
+   "key": "barnes2026integrating",
+   "status": "pass",
+   "primary": "arxiv",
+   "queries": [
+    {
+     "kind": "arxiv",
+     "id": "2611.23334",
+     "url": "https://export.arxiv.org/api/query?id_list=2611.23334",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "arxiv": {
+     "source": "arxiv",
+     "id": "2611.23334",
+     "version": "v1",
+     "type": "preprint",
+     "title": "Integrating AI Coding Agents Into Scientific Research",
+     "authors": [
+      {
+       "family": "Barnes",
+       "given": "Rory",
+       "full": "Rory Barnes"
+      }
+     ],
+     "years": [
+      2026
+     ],
+     "year": 2026,
+     "venue": "arXiv",
+     "journal_ref": "",
+     "doi": "",
+     "primary_class": "cs.SE",
+     "abstract": "New software tools have emerged that enable AI agents to quickly develop code that analyzes data and generates figures, but their mistakes can also harm a researcher's computer, require extensive resources for validation, and cause the results to be received more skeptically. These concerns could be mitigated if scientific software is developed in a secure environment with a system for monitoring file changes and well-defined standards for handling AI agents. This paper first describes how coding agents change eleven aspects of generating, verifying, and reproducing numerical results. A six-level scale is then proposed for classifying AI-assisted numerical experiments by their provenance, reproducibility, openness, oversight, and falsifiability (PROOF). The scale begins with locally self-consistent, version-controlled, human-verified results and culminates in a publicly accessible and curated archive of the files, change history, prompt transcripts, independent agent regeneration of the analysis, and multiple cryptographically verifiable attestations of regeneration by independent researchers. These aspects of AI-assisted scientific software development have been synthesized into a new open source software package called vaibify that optimizes the agentic development of computational experiments ascending the PROOF Ladder. Docker containers sequester the agents while a GUI enables researchers to prompt command line agents, monitor the current status of local and remote files, and drive a project to PROOF Level 3 (reproducible). The methods described in this paper could help researchers reduce the time required to verify agent-written software and efficiently communicate trust in AI-assisted science."
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "C",
+   "src_hash": "db9e0f75ccfcb520",
+   "evidence": []
+  },
+  {
+   "key": "alfaqeeh2026beyond",
+   "status": "pass",
+   "primary": "arxiv",
+   "queries": [
+    {
+     "kind": "arxiv",
+     "id": "2610.38691",
+     "url": "https://export.arxiv.org/api/query?id_list=2610.38691",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "arxiv": {
+     "source": "arxiv",
+     "id": "2610.38691",
+     "version": "v2",
+     "type": "preprint",
+     "title": "Beyond fabrication: Misattributed numbers in papers written by AI research agents",
+     "authors": [
+      {
+       "family": "Alfaqeeh",
+       "given": "Mosab",
+       "full": "Mosab Alfaqeeh"
+      },
+      {
+       "family": "Horani",
+       "given": "Omar Mohammed",
+       "full": "Omar Mohammed Horani"
+      },
+      {
+       "family": "Hourani",
+       "given": "Mou'th",
+       "full": "Mou'th Hourani"
+      },
+      {
+       "family": "Alfaqeeh",
+       "given": "Hashem",
+       "full": "Hashem Alfaqeeh"
+      }
+     ],
+     "years": [
+      2026
+     ],
+     "year": 2026,
+     "venue": "arXiv",
+     "journal_ref": "",
+     "doi": "",
+     "primary_class": "cs.AI",
+     "abstract": "Verifying numerical claims in research written by AI agents is an important but challenging problem. Recent benchmarks show that many agent-written papers fail integrity checks, but such verdicts, often produced by a single LLM judge, identify failure without explaining its nature, and existing checks either test a paper for internal consistency or test whether a reported value appears somewhere in an agent's output. We re-analyze all 540 released judgments from a recent public benchmark of AI research agents (nine agents, fifteen open research problems) and manually label 256 numerical claims from 18 submissions. Failures concentrate on alignment between the paper and the underlying work rather than overt cheating, and about four in five unsupported claims correspond to values in the agent's own files that come from the wrong experiment, metric, or run. We introduce a deterministic claim-to-evidence checker that scores whether the surrounding context identifies the claimed result and calibrates each claim against numerical decoys. With its rules fixed before labeling, it certifies claims with over 90% precision against blinded annotators (78 of 85; Cohen's kappa = 0.89), while verifying only a subset of claims; most claims it cannot verify are nevertheless traceable, so failure to verify is not evidence of falsehood. An LLM verifier given the same evidence recovers more traceable claims but accepts about three times as many misattributed ones, so the two are best used together. Applied to 99 submissions, the checker reveals large differences in traceability across agents, and on 30 submissions a second judge configuration, with a different model and harness, orders the agents' vendor groups as the official judge does while passing twice as many papers. These findings motivate provenance-first auditing of AI-produced research."
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "C",
+   "src_hash": "58acb19570422f61",
+   "evidence": [
+    {
+     "quote": "about four in five unsupported claims correspond to values in the agent's own files that come from the wrong experiment, metric, or run",
+     "found": true
+    }
+   ]
+  },
+  {
+   "key": "trehan2026why",
+   "status": "pass",
+   "primary": "arxiv",
+   "queries": [
+    {
+     "kind": "arxiv",
+     "id": "2601.03315",
+     "url": "https://export.arxiv.org/api/query?id_list=2601.03315",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "arxiv": {
+     "source": "arxiv",
+     "id": "2601.03315",
+     "version": "v1",
+     "type": "preprint",
+     "title": "Why LLMs Aren't Scientists Yet: Lessons from Four Autonomous Research Attempts",
+     "authors": [
+      {
+       "family": "Trehan",
+       "given": "Dhruv",
+       "full": "Dhruv Trehan"
+      },
+      {
+       "family": "Chopra",
+       "given": "Paras",
+       "full": "Paras Chopra"
+      }
+     ],
+     "years": [
+      2026
+     ],
+     "year": 2026,
+     "venue": "arXiv",
+     "journal_ref": "",
+     "doi": "",
+     "primary_class": "cs.LG",
+     "abstract": "We report a case study of four end-to-end attempts to autonomously generate ML research papers using a pipeline of six LLM agents mapped to stages of the scientific workflow. Of these four, three attempts failed during implementation or evaluation. One completed the pipeline and was accepted to Agents4Science 2025, an experimental inaugural venue that required AI systems as first authors, passing both human and multi-AI review. From these attempts, we document six recurring failure modes: bias toward training data defaults, implementation drift under execution pressure, memory and context degradation across long-horizon tasks, overexcitement that declares success despite obvious failures, insufficient domain intelligence, and weak scientific taste in experimental design. We conclude by discussing four design principles for more robust AI-scientist systems, implications for autonomous scientific discovery, and we release all prompts, artifacts, and outputs at https://github.com/Lossfunk/ai-scientist-artefacts-v1"
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "C",
+   "src_hash": "7086182398824446",
+   "evidence": []
+  },
+  {
+   "key": "fujimura2026letting",
+   "status": "pass",
+   "primary": "arxiv",
+   "queries": [
+    {
+     "kind": "arxiv",
+     "id": "2610.39620",
+     "url": "https://export.arxiv.org/api/query?id_list=2610.39620",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "arxiv": {
+     "source": "arxiv",
+     "id": "2610.39620",
+     "version": "v1",
+     "type": "preprint",
+     "title": "Letting AI Formulate the Research Question: Autonomous Research Agents",
+     "authors": [
+      {
+       "family": "Fujimura",
+       "given": "Ko",
+       "full": "Ko Fujimura"
+      }
+     ],
+     "years": [
+      2026
+     ],
+     "year": 2026,
+     "venue": "arXiv",
+     "journal_ref": "",
+     "doi": "",
+     "primary_class": "cs.AI",
+     "abstract": "Systems such as The AI Scientist have shown that AI agents can carry out and write up research, but in those demonstrations humans chose the research area and selected the outputs to show. We study letting the AI formulate the research question itself, and we report every run. Our system gives an off-the-shelf coding agent an instruction document and two skills: one for formulating the question, in which the agent diverges from recent technologies into problems of other fields, screens its candidates for known failure modes and obtains a critique from a different model; and one for peer review, in which a reviewer from another model family reruns the study from its records before the agent revises the paper. Over 13 development runs, changes to the one or two sentences that set the research area coincided with large shifts in what the candidate questions and the chosen papers were about, which led us to the area of a new technology applied to a societal problem. We froze the system after a pilot run and report five consecutive runs: the pilot, counted by a disclosed amendment to the pre-registration, and four pre-registered runs. All five runs went from question formulation to a revised, re-computable paper, with local computation on a laptop and no research input from humans, and external AI reviewers reading only the papers judged them at or near workshop level. We release the system, the five papers and the records needed to reproduce them."
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "C",
+   "src_hash": "8e6dfd711d173a30",
+   "evidence": []
+  },
+  {
+   "key": "li2026from",
+   "status": "pass",
+   "primary": "arxiv",
+   "queries": [
+    {
+     "kind": "arxiv",
+     "id": "2612.21569",
+     "url": "https://export.arxiv.org/api/query?id_list=2612.21569",
+     "status": 200,
+     "found": true,
+     "title_ratio": 1.0,
+     "author_ok": true,
+     "year_ok": true,
+     "ok": true,
+     "reasons": [],
+     "result": "match"
+    }
+   ],
+   "records": {
+    "arxiv": {
+     "source": "arxiv",
+     "id": "2612.21569",
+     "version": "v1",
+     "type": "preprint",
+     "title": "From Tasks to Projects: Long-Horizon Software Engineering Agents",
+     "authors": [
+      {
+       "family": "Li",
+       "given": "Yanlin",
+       "full": "Yanlin Li"
+      },
+      {
+       "family": "Ju",
+       "given": "Tianjie",
+       "full": "Tianjie Ju"
+      },
+      {
+       "family": "Li",
+       "given": "Kaixin",
+       "full": "Kaixin Li"
+      },
+      {
+       "family": "Tian",
+       "given": "Yuchen",
+       "full": "Yuchen Tian"
+      },
+      {
+       "family": "Cao",
+       "given": "Shidong",
+       "full": "Shidong Cao"
+      },
+      {
+       "family": "Huang",
+       "given": "Zhiyong",
+       "full": "Zhiyong Huang"
+      },
+      {
+       "family": "Chen",
+       "given": "Yanyu",
+       "full": "Yanyu Chen"
+      },
+      {
+       "family": "Jian",
+       "given": "Xiangru",
+       "full": "Xiangru Jian"
+      },
+      {
+       "family": "Yang",
+       "given": "Yan",
+       "full": "Yan Yang"
+      },
+      {
+       "family": "Zhou",
+       "given": "Pengfei",
+       "full": "Pengfei Zhou"
+      },
+      {
+       "family": "Luo",
+       "given": "Meng",
+       "full": "Meng Luo"
+      },
+      {
+       "family": "Luo",
+       "given": "Ziyang",
+       "full": "Ziyang Luo"
+      },
+      {
+       "family": "Lin",
+       "given": "Hongzhan",
+       "full": "Hongzhan Lin"
+      }
+     ],
+     "years": [
+      2026
+     ],
+     "year": 2026,
+     "venue": "arXiv",
+     "journal_ref": "",
+     "doi": "",
+     "primary_class": "cs.SE",
+     "abstract": "Software engineering agents can now navigate repositories, run tests, and resolve many real GitHub issues. Most evaluations, however, score each issue in isolation and discard the agent's patch afterward, whereas real projects accumulate: today's changes constrain tomorrow's work. This work examines what changes when an agent must keep working on software it has already produced. We compare evaluation protocols on two axes: who produces the state that the next request starts from, and whether behavior accepted earlier is checked again. The axes separate settings that otherwise look alike. Controlled comparisons show that agents succeed markedly less often when they build on their own earlier work, and that retaining the earlier conversation does not close this gap. Along these axes, we organize runtime mechanisms, training methods, and evaluation practice, and find that training remains almost entirely within single requests while evaluation lacks a common way to report what is kept across them. We propose measures of retained functionality and of conformance to active requirements, both defined over a record of obligations, and outline open problems that center on selective revision: keeping useful code and knowledge while correcting what later changes invalidate. We hope this work helps software engineering agents grow from solving isolated tasks into sustaining projects."
+    }
+   },
+   "rejected_ids": [],
+   "reasons": [],
+   "cat": "C",
+   "src_hash": "9746008f952de1ac",
+   "evidence": []
+  }
+ ]
+}

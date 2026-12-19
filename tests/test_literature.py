@@ -1,4 +1,4 @@
-"""Phase 6 文獻（T501–T503）：refs.bib 格式與鍵唯一、md 引用的鍵都在 bib、bib 與查核紀錄一致、
+"""Phase 6 文獻（T501–T504）：refs.bib 格式與鍵唯一、md 引用的鍵都在 bib、bib 與查核紀錄一致、
 文獻回顧 md 的自動段落為最新、敘述的數字可溯源；查核器本身的規則與負對照（離線，不連網）。"""
 
 import json
@@ -362,3 +362,35 @@ def test_short_venue_t503_cases():
     assert lit.label(up) == "Stewart & Trinkle 1996"
     short = dict(base, authors=[{"family": "LIU"}, {"family": "Ng"}])
     assert lit.label(short) == "LIU & Ng 2017"  # 短的全大寫姓氏不改
+
+
+def test_t504_closest_work_requirements():
+    """T504 補充檢索：每個缺口類別 ≥ 6 篇已查核的最接近研究、與既有 refs.bib 鍵不重複（新增條目）、
+    第 4 節每列有判定關鍵詞且引用 T504 文獻、檢索紀錄完整（≥ 50 次搜尋、每次有查詢字串與工具）、
+    未列入的候選只留在檢索紀錄（不在 refs.bib）。"""
+    src, ver = lit.load_sources("T504"), lit.load_verify("T504")
+    V = {v["key"]: v for v in ver["results"]}
+    passed = [k for k, v in V.items() if v["status"] == "pass"]
+    md = lit.task_md("T504").read_text(encoding="utf-8")
+    assert lit.task_md("T504").name == "T504_closest_work.md"
+    assert len(set(passed) & set(lit.cited_keys(md))) >= src["min_refs"] >= 20
+    by_cat = {c: sum(V[k]["cat"] == c for k in passed) for c in src["categories"]}
+    assert min(by_cat.values()) >= 6, by_cat
+    earlier = set()
+    for t in ("T501", "T502", "T503"):
+        earlier |= {v["key"] for v in lit.load_verify(t)["results"]}
+    assert not set(passed) & earlier
+    sec4 = next(p for p in re.split(r"(?m)^## ", md) if p.startswith("4."))
+    rows = [r for r in sec4.splitlines() if re.match(r"\|\s*\d+\s*\|", r)]
+    assert len(rows) >= 5
+    for r in rows:
+        verdict = re.split(r"(?<!\\)\|", r)[4]
+        assert any(w in verdict for w in src["verdict_words"]), verdict
+        assert set(lit.cited_keys(r)) & set(passed), r[:40]
+    log = json.loads((lit.LIT / "data" / "T504_search_log.json").read_text(encoding="utf-8"))
+    assert len(log["searches"]) >= 50 and all(s["query"] and s["tool"] for s in log["searches"])
+    bibkeys = lit.all_bib_keys()
+    titles = {lit.norm_title(V[k]["records"][V[k]["primary"]]["title"]) for k in passed}
+    for c in log["also_considered"]:
+        assert lit.norm_title(c["title"]) not in titles
+    assert set(passed) <= bibkeys
