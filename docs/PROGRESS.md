@@ -1490,3 +1490,27 @@
 - Repo（提交前）：.git 426 MB、models 104 MB、docs/media 276 MB；新增二進位僅 1 張 PNG 140 kB（文件與資料 JSON 約 0.3 MB）。
 - 報告：docs/test-reports/2026-12-19_T504.md；資料：docs/test-reports/data/2026-12-19_T504.json；圖：docs/media/2026-12-19_T504_plan.png（研究定位項目免動畫）。
 - 下一步：依目前 ROADMAP 順序為 T601a 跨引擎模型一致性（MuJoCo）；若 Dof 採用建議順序則為 T605 學習式失敗偵測器。
+
+## 2026-12-20（台北 02:37 排程，開發執行）｜T601a 跨引擎模型一致性（MuJoCo）（完成 [x]；T601 → [~]）
+- 依時段規則（02 時）為開發執行；ROADMAP 無 `[~]` 與 Fxxx，第一個相依皆完成的 `[ ]` 為 T601a（相依：無）。Dof 尚未回覆 T504 提出的順序調整（T605/T607/T801 提前），依 ROADMAP 現有順序執行。
+  新容器依手冊重裝依賴（torch 2.15.0+cpu、numpy 2.4.6、pybullet 3.2.7 編譯成功）＋`mujoco==4.2.0`；MuJoCo 離屏渲染另以 `apt-get install libosmesa6`（容器無 EGL／OSMesa）。
+- 實作：
+  - `sixaxis/mjsim.py`：`build_mjcf` 由 `SixAxisRobot` 的 pF/RF/com/R_in/I_diag/m **直接**產生 MJCF（不經 URDF；`inertiafromgeom="false"`、無阻尼/電樞、法蘭 site 無質量、可選 `flange_mass` 重現 URDF 佔位質量、UR 型外觀網格與碰撞基本形狀、渲染用地坪/天空）；
+    `robots/ur5_like.xml`（`python3 -m sixaxis.mjsim`）；`MJRobot`（介面對應 PBRobot：FK／連桿座標系／質心／Jacobian／逆正動力學／質量矩陣／偏置／能量／自由擺動／力矩步進／渲染；`source="urdf"` 以 MuJoCo URDF 匯入器載入同一 URDF）。
+  - `scripts/t601a_report.py`（參數、FK 1000、IK 往返、Jacobian＋奇異點、質量矩陣、逆/正動力學、自由擺動能量與軌跡分離、混沌放大、Erez 2015 式精度–速度、計算力矩控制轉移、效能 → JSON＋5 張圖，約 43 s）、
+    `scripts/t601a_media.py`（左 MuJoCo 內建渲染器／右 PyBullet 並排＋移動游標的差異曲線：段 A 計算力矩控制追蹤圓、段 B 自由擺動 0.5 倍速）、`scripts/t601a_write_md.py`；`tests/test_mjsim.py` 10 項（fast，約 2 s）。
+  - requirements.txt 加 `mujoco==4.2.0`；pyproject 對 `sixaxis/mjsim.py` 免 E501（同 urdf.py，XML 字串）；CLAUDE.md 技術棧、環境注意與程式結構；catalog 加 T601a、網站重新產生；FINAL_REPORT 新增 10.2 節、自動段落重新產生（`t404_final.py` 覆寫的 T404 JSON 以 git 還原）。
+- 量化：MuJoCo（MJCF）vs robot.py：FK 5.7e-16 m、Jacobian 1.1e-15、質量矩陣 4.0e-15 kg·m²、逆動力學 3.6e-14 N·m、正動力學相對 1.4e-13、IK 往返 7094 組解以 MuJoCo FK 驗證殘差 8.7e-13；RK4 1 ms 自由擺動 2 s 差 2.3e-11 rad、能量漂移同為 7.33e-06 J。
+  **T002 的三個差異找到原因**：(1) PyBullet 逆動力學 1.3e-05 N·m／質量矩陣 8.8e-07 ＝ URDF 法蘭 1e-6 kg 佔位質量（PB − robot 減去 MuJoCo 只加此質量的效應剩 4.3e-14；設 0 後 2.1e-14；陷阱：PyBullet 逆動力學樹於第一次查詢時快取，之後改質量無效）；
+  (2) PyBullet FK 5.5e-08 m ＝ `getLinkState` 輸出連桿座標系的單精度換算（同一呼叫的質心 7.1e-16 m、Jacobian 6.7e-16；q = 0 時 link2 誤差恰等於 float32 捨入 3.060341e-09 m）；
+  (3) 2 s 發散 5.40 rad（本次重現）＝半隱式歐拉一階誤差（0.1 ms 在 0.5 s 為 6.2e-04 rad）× 混沌放大（0.5→2 s 再放大 1798 倍、2 s 總放大 3.63e+04、有限時間 Lyapunov 5.25 s⁻¹）。
+  PyBullet 步進＝半隱式歐拉：同 URDF 同步長與 MuJoCo Euler 2 s 後差 2.7e-10 rad、能量漂移前 10 位小數相同；MuJoCo implicitfast 在無阻尼模型與 Euler 逐位元相同。精度–速度：歐拉收斂階 0.99、RK4 4.03；
+  同一計算力矩控制器在 PB 與 MJ Euler 受控體差 1.5e-07 rad、換 MJ RK4 差 8.7e-05 rad。效能：MuJoCo 逆動力學 5.5 µs、質量矩陣 6.3 µs（robot.py 148／907 µs）。
+  → 剛體模型不依賴 PyBullet；跨引擎差異主要來自積分器與步長，T601b 比較接觸情境須統一兩引擎的積分器與步長（或分開報告積分器的貢獻）。
+- 開發中發現：最初以為把 PyBullet 法蘭質量設 0 不影響逆動力學差異（先查詢過一次 → 快取），改為建立實例後立即設 0 才確認原因（報告列為陷阱並以 JSON 重現）；MuJoCo URDF 匯入需關接觸（否則 `mj_inverse` 含碰撞幾何重疊的約束力，數值爆大）；
+  段 B 動畫最初放地面時手臂擺到地面下看不到 → 兩引擎渲染都不放地面。
+- 測試：**773 passed**（兩批：不依賴文件狀態的 737 項 1658.2 s，單行程，numpy 2.4.6；fast 579 項 198.7 s／slow 97 項 1207.1 s／model 61 項 246.5 s；最慢 test_f007 seed1 97.9 s；
+  文件狀態相關的 test_docsite／test_finalreport 36 項在 INDEX／網站／總報告更新後重跑）＝T504 的 763＋本項 10；`ruff check .`、`t404_final.py --check`、`t402_site.py --check` 通過。
+- Repo（提交前）：.git 425 MB、models 104 MB、docs/media 280 MB；新增二進位約 4.5 MB（GIF 2.98 MB、MP4 0.67 MB、PNG 8 張 0.9 MB）。
+- 報告：docs/test-reports/2026-12-20_T601a.md；資料：docs/test-reports/data/2026-12-20_T601a.json、_media.json；動畫：docs/media/2026-12-20_T601a.gif/.mp4。
+- 下一步：T601b 接觸情境雙引擎比較（T005 夾持力轉折、T109 倒角滑入力比、F003 持物旋轉後鬆爪、T108 觸地超越量；PyBullet vs MuJoCo vs 解析模型，統一積分器與步長）。若 Dof 採用 T504 建議順序則改為 T605。

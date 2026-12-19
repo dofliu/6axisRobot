@@ -64,13 +64,13 @@ RL 共花 24.5 CPU 核·時仍落後傳統（[T207c](test-reports/2026-12-03_T20
 | 項目 | 數量 |
 |---|---:|
 | Roadmap 階段 | 9 |
-| 已完成葉項目（含 F 修正 7 項） | 58 / 82 |
-| 測試報告 | 65 份（2026-11-01 至 2026-12-19） |
+| 已完成葉項目（含 F 修正 7 項） | 59 / 82 |
+| 測試報告 | 66 份（2026-11-01 至 2026-12-20） |
 | 驗證與整備（QA）報告 | 12 份 |
-| 動畫 MP4／GIF | 62／62 |
-| 圖檔 PNG | 449 |
-| `sixaxis/` 模組／非空白行數 | 60／23602 |
-| 測試檔／最近一次全套通過數 | 61／763 passed |
+| 動畫 MP4／GIF | 63／63 |
+| 圖檔 PNG | 457 |
+| `sixaxis/` 模組／非空白行數 | 61／23940 |
+| 測試檔／最近一次全套通過數 | 62／773 passed |
 <!-- /auto:stats -->
 <!-- /nocheck -->
 
@@ -643,6 +643,14 @@ F005 的穿透彈出屬約束穩定化的已知原理，但故障注入器本身
 投稿目標的 54 個事實逐句查證後，P1 改投 IROS 2027（CASE 2027 禁止由生成式 AI 產生的稿件）、P2 投 Robotics and Autonomous Systems（RCIM 不收模擬類論文）、
 P3 投 Empirical Software Engineering（Springer Nature 不允許 AI 獨立撰寫結果與討論）；T602 預算縮放估計需 50.0 核·時（[T504](test-reports/2026-12-19_T504.md)、[投稿規劃](papers/PLAN.md)）。
 
+### 10.2 研究延伸實驗
+
+**T601a 跨引擎模型一致性**：由 DH 參數直接產生的 MuJoCo 模型與自寫的 RNE 一致到捨入誤差（FK 5.7e-16 m、逆動力學 3.6e-14 N·m），
+PyBullet 去掉 URDF 法蘭的 1e-6 kg 佔位質量後也與兩者一致（[T601a](test-reports/2026-12-20_T601a.md)）。
+第 3 章 T002 留下的三個差異都找到原因：逆動力學 1.3e-5 N·m 來自該佔位質量、FK 4.0e-08 m 來自 `getLinkState` 輸出連桿座標系的單精度換算、
+2 s 軌跡發散是半隱式歐拉的一階誤差被混沌放大（初始擾動 2 s 放大 3.63e+04 倍）；本專案的剛體模型不依賴 PyBullet，
+跨引擎比較真正會改變結果的是積分器與步長，所以 T601b 的接觸情境比較須讓兩引擎使用相同的積分器與步長（[T601a](test-reports/2026-12-20_T601a.md)）。
+
 ---
 
 ## 附錄 A：圖表索引
@@ -754,6 +762,7 @@ P3 投 Empirical Software Engineering（Springer Nature 不允許 AI 獨立撰�
 | 2026-12-18 | T502 文獻檢索 B：工廠任務層決策、失敗偵測與恢復、人機協作安全 | [2026-12-18_T502](test-reports/2026-12-18_T502.md) | — | [overview](media/2026-12-18_T502_overview.png) |
 | 2026-12-19 | T503 文獻檢索 C：模擬器接觸模型、可重現性與 AI 代理自動開發 | [2026-12-19_T503](test-reports/2026-12-19_T503.md) | — | [overview](media/2026-12-19_T503_overview.png) |
 | 2026-12-19 | T504 研究定位與投稿規劃 | [2026-12-19_T504](test-reports/2026-12-19_T504.md) | — | [plan](media/2026-12-19_T504_plan.png) |
+| 2026-12-20 | T601a 模型一致性 | [2026-12-20_T601a](test-reports/2026-12-20_T601a.md) | [GIF](media/2026-12-20_T601a.gif)、[MP4](media/2026-12-20_T601a.mp4) | [consistency](media/2026-12-20_T601a_consistency.png)、[swing](media/2026-12-20_T601a_swing.png)、[accuracy_speed](media/2026-12-20_T601a_accuracy_speed.png)、[A_mid](media/2026-12-20_T601a_A_mid.png)、[B_end](media/2026-12-20_T601a_B_end.png)、[B_start](media/2026-12-20_T601a_B_start.png)、[ctc](media/2026-12-20_T601a_ctc.png)、[flange](media/2026-12-20_T601a_flange.png) |
 <!-- /auto:index -->
 <!-- /nocheck -->
 

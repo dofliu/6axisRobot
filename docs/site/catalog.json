@@ -1228,6 +1228,31 @@
           "quote": "50.0 核·時、19 次執行（另加評估 1 次）"
         }
       ]
+    },
+    "T601a": {
+      "summary": "以 DH 直接產生 MuJoCo 模型，與自寫 RNE、PyBullet 三方比對一致到捨入誤差，並找出 T002 三項差異的原因",
+      "metrics": [
+        {
+          "label": "MuJoCo vs robot.py 逆動力學最大差",
+          "value": "3.6e-14 N·m",
+          "quote": "逆動力學 3.6e-14 N·m"
+        },
+        {
+          "label": "PyBullet 與 RNE 差異的來源",
+          "value": "1e-6 kg 佔位質量",
+          "quote": "完全來自 URDF 法蘭的 1e-6 kg 佔位質量"
+        },
+        {
+          "label": "同 URDF、同積分器 2 s 後軌跡差",
+          "value": "2.7e-10 rad",
+          "quote": "PB 與 MJu Euler 在 2 s 後只差 2.7e-10 rad"
+        },
+        {
+          "label": "自由擺動 2 s 混沌放大倍率",
+          "value": "3.63e+04",
+          "quote": "2 s 總放大 3.63e+04 倍"
+        }
+      ]
     }
   }
 }

@@ -101,8 +101,8 @@
 
 ## Phase 7｜研究延伸實驗
 > 規則同 Phase 2–4：數值來自實際執行、≥ 3 種子＋固定 200 測試情境（Wilson 區間）、報告＋動畫＋JSON；RL 單次訓練 ≤ 40 分鐘，跨多次執行以 checkpoint 接續（項目標 `[~]`）。
-- [ ] **T601 跨引擎驗證（MuJoCo）**：同一 DH／慣性參數建立 MuJoCo 模型，檢查本專案的接觸類結論是否依賴 PyBullet。拆為：
-  - [ ] **T601a 模型一致性**：URDF → MJCF（或程式產生），FK／逆動力學／自由擺動能量與 `sixaxis/robot.py`、PyBullet 三方比對；完成條件：誤差統計表（同 T002 指標）、差異原因。相依：無
+- [~] **T601 跨引擎驗證（MuJoCo）**：同一 DH／慣性參數建立 MuJoCo 模型，檢查本專案的接觸類結論是否依賴 PyBullet。拆為：
+  - [x] **T601a 模型一致性**（2026-12-20 完成，報告 docs/test-reports/2026-12-20_T601a.md；`sixaxis/mjsim.py`：MJCF 由 DH 直接產生（`robots/ur5_like.xml`）＋`MJRobot`（FK／Jacobian／逆正動力學／質量矩陣／能量／自由擺動，另可用 MuJoCo URDF 匯入器載入同一 URDF）；MuJoCo 與 robot.py 一致到捨入誤差：FK 5.7e-16 m、Jacobian 1.1e-15、質量矩陣 4.0e-15 kg·m²、逆動力學 3.6e-14 N·m、RK4 1 ms 自由擺動 2 s 差 2.3e-11 rad；T002 的三個差異找到原因：PyBullet 逆動力學 1.3e-5 N·m＝URDF 法蘭 1e-6 kg 佔位質量（去掉後 2.1e-14）、FK 4e-8 m＝`getLinkState` 輸出連桿座標系的單精度換算（質心與 Jacobian 為倍精度）、2 s 發散 5.40 rad＝半隱式歐拉一階誤差被混沌放大（2 s 放大 3.6e4 倍）；PyBullet 步進＝半隱式歐拉（同 URDF 同步長與 MuJoCo Euler 2 s 差 2.7e-10 rad）；跨引擎差異主要來自積分器與步長 → T601b 須統一積分器；`tests/test_mjsim.py` 10 項）：URDF → MJCF（或程式產生），FK／逆動力學／自由擺動能量與 `sixaxis/robot.py`、PyBullet 三方比對；完成條件：誤差統計表（同 T002 指標）、差異原因。相依：無
   - [ ] **T601b 接觸情境雙引擎比較**：T005 夾持力轉折（解析 1.226 N）、T109 倒角滑入力比、F003 持物旋轉後鬆爪鎖死、T108 觸地超越量；完成條件：每情境 PyBullet vs MuJoCo vs 解析模型對照表，判定哪些結論與引擎無關、哪些需註明。相依：T601a
 - [ ] **T602 RL 運算預算縮放**：以 T204 place（SAC＋示範）與 T205 randplace 為主、obstplace 為輔，3 種子把訓練預算放大到原本的 2×／4×／8×（多次執行接續），在固定 200 情境評估各預算點；完成條件：成功率／精度／週期 vs 核·時的縮放曲線（Wilson／種子 t 區間）、外推到傳統 99 % 所需預算、T207「傳統全面勝出」結論在哪個預算點改變或維持。相依：無
 - [ ] **T603 感知閉環的估測時效與動作歷史**（T302b 建議）：RL 觀測加入「距上次完整偵測的時間」與過去 k 步動作，從頭訓練 3 種子，與 T302b 在 camera／clean 條件比較（比值與條件保留率）；完成條件：是否改善相機條件的統計結論與失敗型態分析。相依：無

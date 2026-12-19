@@ -1,6 +1,7 @@
 numpy==2.4.6
 scipy==1.17.1
 pybullet==3.2.7
+mujoco==4.2.0  # T601a 跨引擎驗證（渲染另需 OpenGL：apt-get install libosmesa6）
 matplotlib==3.11.2
 imageio==2.38.1
 imageio-ffmpeg==0.7.0

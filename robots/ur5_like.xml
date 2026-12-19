@@ -1,0 +1,116 @@
+<mujoco model="sixaxis_ur5like">
+  <compiler angle="radian" inertiafromgeom="false" autolimits="true" meshdir="meshes"/>
+  <option timestep="0.001" integrator="RK4" gravity="0 0 -9.81"><flag contact="disable" energy="enable"/></option>
+  <visual><quality shadowsize="4096"/><headlight ambient="0.45 0.45 0.45" diffuse="0.5 0.5 0.5"/></visual>
+  <default>
+    <joint type="hinge" axis="0 0 1" damping="0" armature="0" frictionloss="0"/>
+    <default class="visual"><geom contype="0" conaffinity="0" group="1"/></default>
+    <default class="collision"><geom group="3" rgba="0.9 0.3 0.3 0.4"/></default>
+  </default>
+  <asset>
+    <material name="housing" rgba="0.86 0.87 0.89 1.0" specular="0.3" shininess="0.4"/>
+    <material name="tube" rgba="0.72 0.74 0.77 1.0" specular="0.3" shininess="0.4"/>
+    <material name="cap" rgba="0.16 0.42 0.78 1.0" specular="0.3" shininess="0.4"/>
+    <material name="ring" rgba="0.22 0.23 0.26 1.0" specular="0.3" shininess="0.4"/>
+    <material name="base" rgba="0.28 0.29 0.32 1.0" specular="0.3" shininess="0.4"/>
+    <material name="plate" rgba="0.18 0.18 0.2 1.0" specular="0.3" shininess="0.4"/>
+    <material name="flange" rgba="0.62 0.64 0.67 1.0" specular="0.3" shininess="0.4"/>
+    <material name="tcp" rgba="0.95 0.55 0.1 1.0" specular="0.3" shininess="0.4"/>
+    <mesh name="housing_L0170_R0780" file="housing_L0170_R0780.obj"/>
+    <mesh name="ring_L0030_R0800" file="ring_L0030_R0800.obj"/>
+    <mesh name="housing_L1200_R0600" file="housing_L1200_R0600.obj"/>
+    <mesh name="ring_L0100_R0612" file="ring_L0100_R0612.obj"/>
+    <mesh name="housing_L1700_R0600" file="housing_L1700_R0600.obj"/>
+    <mesh name="cap_L0100_R0516" file="cap_L0100_R0516.obj"/>
+    <mesh name="tube_L4250_R0440" file="tube_L4250_R0440.obj"/>
+    <mesh name="ring_L0120_R0470" file="ring_L0120_R0470.obj"/>
+    <mesh name="housing_L1600_R0500" file="housing_L1600_R0500.obj"/>
+    <mesh name="cap_L0100_R0430" file="cap_L0100_R0430.obj"/>
+    <mesh name="ring_L0100_R0510" file="ring_L0100_R0510.obj"/>
+    <mesh name="tube_L3922_R0360" file="tube_L3922_R0360.obj"/>
+    <mesh name="ring_L0120_R0390" file="ring_L0120_R0390.obj"/>
+    <mesh name="housing_L1120_R0420" file="housing_L1120_R0420.obj"/>
+    <mesh name="cap_L0100_R0361" file="cap_L0100_R0361.obj"/>
+    <mesh name="ring_L0100_R0428" file="ring_L0100_R0428.obj"/>
+    <mesh name="housing_L1770_R0420" file="housing_L1770_R0420.obj"/>
+    <mesh name="housing_L0850_R0380" file="housing_L0850_R0380.obj"/>
+    <mesh name="ring_L0100_R0388" file="ring_L0100_R0388.obj"/>
+    <mesh name="cap_L0100_R0327" file="cap_L0100_R0327.obj"/>
+    <mesh name="ring_L0120_R0320" file="ring_L0120_R0320.obj"/>
+    <texture name="sky" type="skybox" builtin="gradient" rgb1="0.23 0.26 0.31" rgb2="0.59 0.63 0.67" width="256" height="256"/>
+  </asset>
+  <worldbody>
+    <light name="key" pos="1.2 -1.0 2.5" dir="-0.4 0.35 -1" diffuse="0.6 0.6 0.58" castshadow="true"/>
+    <body name="base_link">
+      <geom class="visual" type="box" size="0.11 0.11 0.005" pos="0.0 0.0 0.005" quat="1.0 0.0 0.0 0.0" material="plate"/>
+      <geom class="collision" type="box" size="0.11 0.11 0.005" pos="0.0 0.0 0.005" quat="1.0 0.0 0.0 0.0" />
+      <geom class="visual" type="mesh" mesh="housing_L0170_R0780" pos="0.0 0.0 0.0185" quat="1.0 0.0 0.0 0.0" material="base"/>
+      <geom class="collision" type="cylinder" size="0.078 0.0085" pos="0.0 0.0 0.0185" quat="1.0 0.0 0.0 0.0" />
+      <geom class="visual" type="mesh" mesh="ring_L0030_R0800" pos="0.0 0.0 0.0255" quat="1.0 0.0 0.0 0.0" material="ring"/>
+      <body name="link1" pos="0.0 0.0 0.0" quat="1.0 0.0 0.0 0.0">
+        <joint name="joint1"/>
+        <inertial pos="0.0 0.0 0.0445795" quat="1.0 0.0 0.0 0.0" mass="3.7" diaginertia="0.005781042578308333 0.005781042578308333 0.00666"/>
+        <geom class="visual" type="mesh" mesh="housing_L1200_R0600" pos="0.0 0.0 0.06" quat="1.0 0.0 0.0 0.0" material="housing"/>
+        <geom class="collision" type="cylinder" size="0.06 0.06" pos="0.0 0.0 0.06" quat="1.0 0.0 0.0 0.0" />
+        <geom class="visual" type="mesh" mesh="ring_L0100_R0612" pos="0.0 0.0 0.025999999999999995" quat="1.0 0.0 0.0 0.0" material="ring"/>
+        <geom class="visual" type="mesh" mesh="ring_L0100_R0612" pos="0.0 0.0 0.094" quat="1.0 0.0 0.0 0.0" material="ring"/>
+        <body name="link2" pos="0.0 0.0 0.089159" quat="0.7071067811865476 0.7071067811865475 0.0 0.0">
+          <joint name="joint2"/>
+          <inertial pos="-0.2125 0.0 0.0" quat="0.7071067811865476 0.0 -0.7071067811865475 0.0" mass="8.393" diaginertia="0.13267934166666667 0.13267934166666667 0.012694412500000002"/>
+          <geom class="visual" type="mesh" mesh="housing_L1700_R0600" pos="0.0 0.0 0.068" quat="1.0 0.0 0.0 0.0" material="housing"/>
+          <geom class="collision" type="cylinder" size="0.06 0.085" pos="0.0 0.0 0.068" quat="1.0 0.0 0.0 0.0" />
+          <geom class="visual" type="mesh" mesh="ring_L0100_R0612" pos="0.0 0.0 0.008999999999999994" quat="1.0 0.0 0.0 0.0" material="ring"/>
+          <geom class="visual" type="mesh" mesh="cap_L0100_R0516" pos="0.0 0.0 0.15600000000000003" quat="1.0 0.0 0.0 0.0" material="cap"/>
+          <geom class="visual" type="mesh" mesh="ring_L0100_R0612" pos="0.0 0.0 0.127" quat="1.0 0.0 0.0 0.0" material="ring"/>
+          <geom class="visual" type="mesh" mesh="tube_L4250_R0440" pos="-0.2125 0.0 0.13585" quat="0.7071067811865476 0.0 -0.7071067811865475 0.0" material="tube"/>
+          <geom class="collision" type="cylinder" size="0.044 0.2125" pos="-0.2125 0.0 0.13585" quat="0.7071067811865476 0.0 -0.7071067811865475 0.0" />
+          <geom class="visual" type="mesh" mesh="ring_L0120_R0470" pos="-0.2125 0.0 0.13585" quat="0.7071067811865476 0.0 0.7071067811865475 0.0" material="ring"/>
+          <body name="link3" pos="-0.425 0.0 0.0" quat="1.0 0.0 0.0 0.0">
+            <joint name="joint3"/>
+            <inertial pos="-0.196125 0.0 0.0" quat="0.7071067811865476 0.0 -0.7071067811865475 0.0" mass="2.275" diaginertia="0.030321022265624994 0.030321022265624994 0.0023034375"/>
+            <geom class="visual" type="mesh" mesh="housing_L1600_R0500" pos="0.0 0.0 0.076" quat="1.0 0.0 0.0 0.0" material="housing"/>
+            <geom class="collision" type="cylinder" size="0.05 0.08" pos="0.0 0.0 0.076" quat="1.0 0.0 0.0 0.0" />
+            <geom class="visual" type="mesh" mesh="cap_L0100_R0430" pos="0.0 0.0 -0.007000000000000006" quat="1.0 0.0 0.0 0.0" material="cap"/>
+            <geom class="visual" type="mesh" mesh="ring_L0100_R0510" pos="0.0 0.0 0.021999999999999992" quat="1.0 0.0 0.0 0.0" material="ring"/>
+            <geom class="visual" type="mesh" mesh="cap_L0100_R0430" pos="0.0 0.0 0.159" quat="1.0 0.0 0.0 0.0" material="cap"/>
+            <geom class="visual" type="mesh" mesh="ring_L0100_R0510" pos="0.0 0.0 0.13" quat="1.0 0.0 0.0 0.0" material="ring"/>
+            <geom class="visual" type="mesh" mesh="tube_L3922_R0360" pos="-0.196125 0.0 0.016149999999999998" quat="0.7071067811865476 0.0 -0.7071067811865475 0.0" material="tube"/>
+            <geom class="collision" type="cylinder" size="0.036 0.196125" pos="-0.196125 0.0 0.016149999999999998" quat="0.7071067811865476 0.0 -0.7071067811865475 0.0" />
+            <geom class="visual" type="mesh" mesh="ring_L0120_R0390" pos="-0.196125 0.0 0.016149999999999998" quat="0.7071067811865476 0.0 0.7071067811865475 0.0" material="ring"/>
+            <body name="link4" pos="-0.39225 0.0 0.0" quat="1.0 0.0 0.0 0.0">
+              <joint name="joint4"/>
+              <inertial pos="0.0 0.0 0.054575" quat="1.0 0.0 0.0 0.0" mass="1.219" diaginertia="0.0016978356439583335 0.0016978356439583335 0.0009752000000000001"/>
+              <geom class="visual" type="mesh" mesh="housing_L1120_R0420" pos="0.0 0.0 0.052" quat="1.0 0.0 0.0 0.0" material="housing"/>
+              <geom class="collision" type="cylinder" size="0.042 0.056" pos="0.0 0.0 0.052" quat="1.0 0.0 0.0 0.0" />
+              <geom class="visual" type="mesh" mesh="cap_L0100_R0361" pos="0.0 0.0 -0.006999999999999999" quat="1.0 0.0 0.0 0.0" material="cap"/>
+              <geom class="visual" type="mesh" mesh="ring_L0100_R0428" pos="0.0 0.0 0.021999999999999995" quat="1.0 0.0 0.0 0.0" material="ring"/>
+              <geom class="visual" type="mesh" mesh="ring_L0100_R0428" pos="0.0 0.0 0.082" quat="1.0 0.0 0.0 0.0" material="ring"/>
+              <body name="link5" pos="0.0 0.0 0.10915" quat="0.7071067811865476 0.7071067811865475 0.0 0.0">
+                <joint name="joint5"/>
+                <inertial pos="0.0 0.0 0.047325" quat="1.0 0.0 0.0 0.0" mass="1.219" diaginertia="0.001397646735625 0.001397646735625 0.0009752000000000001"/>
+                <geom class="visual" type="mesh" mesh="housing_L1770_R0420" pos="0.0 0.0 0.0535" quat="1.0 0.0 0.0 0.0" material="housing"/>
+                <geom class="collision" type="cylinder" size="0.042 0.0885" pos="0.0 0.0 0.0535" quat="1.0 0.0 0.0 0.0" />
+                <geom class="visual" type="mesh" mesh="ring_L0100_R0428" pos="0.0 0.0 -0.009000000000000001" quat="1.0 0.0 0.0 0.0" material="ring"/>
+                <geom class="visual" type="mesh" mesh="cap_L0100_R0361" pos="0.0 0.0 0.145" quat="1.0 0.0 0.0 0.0" material="cap"/>
+                <geom class="visual" type="mesh" mesh="ring_L0100_R0428" pos="0.0 0.0 0.11599999999999999" quat="1.0 0.0 0.0 0.0" material="ring"/>
+                <body name="link6" pos="0.0 0.0 0.09465" quat="0.7071067811865476 -0.7071067811865475 0.0 0.0">
+                  <joint name="joint6"/>
+                  <inertial pos="0.0 0.0 0.04115" quat="1.0 0.0 0.0 0.0" mass="0.1879" diaginertia="0.00016360280758333335 0.00016360280758333335 0.00011508875000000002"/>
+                  <geom class="visual" type="mesh" mesh="housing_L0850_R0380" pos="0.0 0.0 0.0275" quat="1.0 0.0 0.0 0.0" material="housing"/>
+                  <geom class="collision" type="cylinder" size="0.038 0.0425" pos="0.0 0.0 0.0275" quat="1.0 0.0 0.0 0.0" />
+                  <geom class="visual" type="mesh" mesh="ring_L0100_R0388" pos="0.0 0.0 0.010999999999999996" quat="1.0 0.0 0.0 0.0" material="ring"/>
+                  <geom class="visual" type="mesh" mesh="cap_L0100_R0327" pos="0.0 0.0 0.073" quat="1.0 0.0 0.0 0.0" material="cap"/>
+                  <geom class="visual" type="mesh" mesh="ring_L0100_R0388" pos="0.0 0.0 0.044000000000000004" quat="1.0 0.0 0.0 0.0" material="ring"/>
+                  <geom class="visual" type="mesh" mesh="ring_L0120_R0320" pos="0.0 0.0 0.07629999999999999" quat="1.0 0.0 0.0 0.0" material="flange"/>
+                  <geom class="collision" type="cylinder" size="0.032 0.006" pos="0.0 0.0 0.07629999999999999" quat="1.0 0.0 0.0 0.0" />
+                  <geom class="visual" type="cylinder" size="0.01 0.0005" pos="0.0 0.0 0.0818" quat="1.0 0.0 0.0 0.0" material="tcp"/>
+                  <site name="flange" pos="0.0 0.0 0.0823" quat="1.0 0.0 0.0 0.0" size="0.005"/>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+</mujoco>
