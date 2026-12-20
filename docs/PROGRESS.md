@@ -1514,3 +1514,36 @@
 - Repo（提交前）：.git 425 MB、models 104 MB、docs/media 280 MB；新增二進位約 4.5 MB（GIF 2.98 MB、MP4 0.67 MB、PNG 8 張 0.9 MB）。
 - 報告：docs/test-reports/2026-12-20_T601a.md；資料：docs/test-reports/data/2026-12-20_T601a.json、_media.json；動畫：docs/media/2026-12-20_T601a.gif/.mp4。
 - 下一步：T601b 接觸情境雙引擎比較（T005 夾持力轉折、T109 倒角滑入力比、F003 持物旋轉後鬆爪、T108 觸地超越量；PyBullet vs MuJoCo vs 解析模型，統一積分器與步長）。若 Dof 採用 T504 建議順序則改為 T605。
+
+## 2026-12-20（台北 14:37 排程，開發執行）｜T601b1 夾持接觸的跨引擎比較（完成 [x]；T601b → [~]，新增 T601b2）
+- 依時段規則（14 時）為開發執行。ROADMAP 的 `[~]` 為 T601，子項 T601b 尚未開始；PROGRESS 無今日 10:37 的紀錄（02:37 已完成 T601a）。
+  T601b 有 4 個接觸情境，每個都要建一個 MuJoCo 場景，太大 → 拆為 T601b1（夾持接觸：T005 夾持力轉折、F003 鬆爪鎖死）與 T601b2（力控接觸：T109 倒角滑入力比、T108 觸地超越量），本次做 T601b1。
+  新容器依手冊重裝依賴（torch 2.15.0+cpu、numpy 2.4.6、pybullet 3.2.7 編譯成功、mujoco 4.2.0、libosmesa6）。
+- 實作：
+  - `sixaxis/mjsim.py::build_mjcf` 加 5 個插入點（`tool_xml/world_xml/tail_xml/option_attrs/collision_attrs`，預設空，ur5_like.xml 逐字不變）。
+  - `sixaxis/mjgrasp.py`：`MJGraspScene`＝T005 `GraspScene` 的 MuJoCo 對應（同夾爪尺寸/質量/慣量、同計算力矩控制 ω_n 60、指 `<position>` 致動器力飽和＝PB 位置馬達、兩指等式約束＝GEAR、所有 geom 摩擦 0.8＝PB 乘積 0.8）；
+    同介面 → `graspsim.run_pick_lift(scene=)`、`hold_slip`（＝`static_slip`）、`release_seq`（＝`release_trial(fix=False)`）兩引擎跑同一序列；接觸變體 `CONTACT` 6 種；`creep_prediction`（軟約束蠕滑的無擬合預測，推導在檔頭）。
+  - `scripts/t601b1_report.py`（834 次執行，PB 4 行程平行約 2.5 分鐘；`--summary` 由逐筆 rows 重算）、`t601b1_media.py`（左 MuJoCo／右 PyBullet 並排）、`t601b1_write_md.py`；`tests/test_mjgrasp.py` 9 項（fast 8、slow 1）。
+  - pyproject 對 `sixaxis/mjgrasp.py` 免 E501（MJCF 字串，同 mjsim.py）；CLAUDE.md 程式結構；catalog 加 T601b1、網站重新產生；FINAL_REPORT 10.2 加 T601b1 段落、自動段落重新產生。
+  - `sixaxis/docsite.py`：ROADMAP 解析支援第三層子項（編號 `T601b1`、以縮排堆疊決定父項）。原本 `[TF]\d{3}[a-z]?` 讀不到 T601b1，網站檢查報「catalog 條目不在葉項目中」；其餘 87 個項目的解析不變，`tests/test_docsite.py` 加 1 項多層解析測試。
+- 量化（判定表見報告 §5.6）：
+  - **與引擎無關**：靜態夾持力轉折 F* MuJoCo 6 種設定 1.230–1.235 N、PyBullet 1.295 N（第一次夾住 1.260 N，之後仍有 3 次掉落＝非單調），解析 1.226 N；PyBullet 重跑 T005 表 10 個值逐位元相同。
+  - **PyBullet 專屬**：
+    - 「夾得住就不滑」：MuJoCo 以等速蠕滑（3 N 時 1 s 下滑 pyr 5.47、ell 2.98、ell10 0.298、ell_tc4 0.707 mm，noslip ≈ 0）。
+      本項推導 v = m g / Σ(B/R)(u·ẑ)²（R、B 讀自 efc_R/efc_KBIP，無擬合），橢圓錐最大誤差 0.38 %，impratio 1→20 比值 20.00，與步長無關。
+      金字塔錐只在 F ≥ 2F_min = 2.45 N 成立：逐列邊力顯示 2.4 N 時鉛直對反向邊為 0、2.5 N 起 > 0。
+    - 40 N 取放：PB 穿透 0.01 mm、滑移 ≤ 1.2 µm；MuJoCo 預設穿透 1.3–6.1 mm、pyr／ell 滑移 2.6–6.6 mm。
+    - **F003 鬆爪鎖死**：PyBullet 18/132（反向點 89 次全在 |Δψ| > 90°，鎖死全部兩指皆有；與 F003 快取 132/132 相同）；MuJoCo 0/264、接觸法向夾角 ≤ 0.14° → 證實為 PyBullet 持久流形假象。
+  - **需註明**：T005 快速抬升「轉折包含解析 1.68 N」只在 0.5 N 粗網格成立；細分後 PyBullet 1.8–2.0 N（+7–19 %），MuJoCo 橢圓錐 1.6–1.7 N。
+- 開發中發現：
+  - MuJoCo 摩擦取兩 geom 最大值（PB 取乘積）→ 全部設 0.8；MuJoCo 4.2 沒有 multiCCD 啟用旗標（已預設啟用）。
+  - 金字塔錐的蠕滑預測在 F < 2F_min 失準 → 查逐列邊力，找到法向力由鉛直/水平兩對邊分擔的機制，邊界改為記錄在 JSON 的量測。
+  - MuJoCo 閉合撞擊（兩引擎的指都以 4.0 m/s 閉合，PB 未強制 URDF 0.15 m/s）時，指墊暫時深入物件（峰值行程 39.8 mm vs PB 12.0 mm），1.6° 偏角的藍柱被撞轉 92°。
+    同時發現 PyBullet 閉合後保留初始偏角（F003 的前提），MuJoCo 會把偏角壓回約一半。
+  - 渲染模型重複定義地坪 → 改為 build_mjcf 的地坪並在渲染時關閉其碰撞（有無渲染的 MuJoCo 物理逐位元相同）。
+  - 報告初稿有 3 處數字來自臨時探查（邊力比例、noslip 的水平位移、閉合峰值）→ 改為報告腳本的正式量測（edges/decomp/close），報告數字全部來自 JSON。
+  - 修正一處過度結論：蠕滑不是與 F 完全無關（F 經穿透改變阻抗），提高夾持力只能略降、不能消除。
+- 測試：**783 passed**（兩批：不依賴文件狀態的 746 項 1659.5 s，單行程，numpy 2.4.6；fast 587 項 200.0 s／slow 98 項 1206.2 s／model 61 項 248.7 s；最慢 test_f007 seed1 98.6 s；文件狀態相關的 test_docsite／test_finalreport 37 項在 INDEX／網站／總報告更新後重跑）＝T601a 的 773＋本項 tests/test_mjgrasp.py 9＋docsite 多層解析 1；`ruff check .`、`t404_final.py --check`、`t402_site.py --check`、`t504_plan.py --check` 通過
+- Repo（提交前）：.git 383 MB（本容器為淺層 clone，與先前紀錄不可直接比較）、models 104 MB、docs/media 285 MB；新增二進位 4.4 MB（GIF 3.13 MB、MP4 0.43 MB、PNG 7 張 0.94 MB）。
+- 報告：docs/test-reports/2026-12-20_T601b1.md；資料：docs/test-reports/data/2026-12-20_T601b1.json、_media.json；動畫：docs/media/2026-12-20_T601b1.gif/.mp4。
+- 下一步：T601b2 力控接觸雙引擎比較（T109 倒角滑入力比、T108 觸地超越量）。T504 提出的順序調整（T605/T607/T801 提前）仍待 Dof 決定。

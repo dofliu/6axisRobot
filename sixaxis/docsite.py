@@ -39,9 +39,10 @@ THUMB_W = 480  # 縮圖寬度 [px]
 THUMB_AT = 0.4  # 擷取時刻（片長比例）
 SUMMARY_MAX = 90  # 一句話摘要字數上限
 
-_ITEM = re.compile(r"^(\s*)- \[([ x~!])\] \*\*([TF]\d{3}[a-z]?)\s+(.+?)\*\*(.*)$")
+# 任務編號：T601、T601a，或第三層子項 T601b1（T601b 再拆）
+_ITEM = re.compile(r"^(\s*)- \[([ x~!])\] \*\*([TF]\d{3}(?:[a-z]\d?)?)\s+(.+?)\*\*(.*)$")
 _PHASE = re.compile(r"^## Phase (\d+)｜(.+)$")
-_ID = re.compile(r"([TF]\d{3}[a-z]?)")
+_ID = re.compile(r"([TF]\d{3}(?:[a-z]\d?)?)")
 STATUS = {"x": "done", "~": "wip", " ": "todo", "!": "blocked"}
 STATUS_ZH = {"done": "完成", "wip": "進行中", "todo": "未開始", "blocked": "受阻"}
 
@@ -87,25 +88,28 @@ class Report:
 
 # ---------------------------------------------------------------- 解析
 def parse_roadmap(text: str) -> tuple[list[tuple[int, str]], list[Task]]:
-    """回傳 (階段 [(編號, 名稱)], 任務清單)。縮排的項目是上一個頂層項目的子項。"""
+    """回傳 (階段 [(編號, 名稱)], 任務清單)。
+    縮排的項目是上方最近一個縮排較淺項目的子項（可多層：T601 → T601b → T601b1）。"""
     phases: list[tuple[int, str]] = []
     tasks: list[Task] = []
-    top: Task | None = None
+    stack: list[tuple[int, Task]] = []  # (縮排, 任務)：目前祖先鏈
     for line in text.splitlines():
         m = _PHASE.match(line)
         if m:
             phases.append((int(m.group(1)), m.group(2).split("（")[0].strip()))
+            stack = []
             continue
         m = _ITEM.match(line)
         if not m:
             continue
         indent, st, tid, title, rest = m.groups()
         t = Task(tid, title.strip(), STATUS[st], phases[-1][0] if phases else 0, desc=_desc(rest))
-        if indent and top is not None:
-            t.parent = top.id
-            top.children.append(t.id)
-        else:
-            top = t
+        while stack and stack[-1][0] >= len(indent):
+            stack.pop()
+        if stack:
+            t.parent = stack[-1][1].id
+            stack[-1][1].children.append(t.id)
+        stack.append((len(indent), t))
         tasks.append(t)
     return phases, tasks
 

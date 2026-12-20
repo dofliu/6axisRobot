@@ -64,13 +64,13 @@ RL 共花 24.5 CPU 核·時仍落後傳統（[T207c](test-reports/2026-12-03_T20
 | 項目 | 數量 |
 |---|---:|
 | Roadmap 階段 | 9 |
-| 已完成葉項目（含 F 修正 7 項） | 59 / 82 |
-| 測試報告 | 66 份（2026-11-01 至 2026-12-20） |
+| 已完成葉項目（含 F 修正 7 項） | 60 / 83 |
+| 測試報告 | 67 份（2026-11-01 至 2026-12-20） |
 | 驗證與整備（QA）報告 | 12 份 |
-| 動畫 MP4／GIF | 63／63 |
-| 圖檔 PNG | 457 |
-| `sixaxis/` 模組／非空白行數 | 61／23940 |
-| 測試檔／最近一次全套通過數 | 62／773 passed |
+| 動畫 MP4／GIF | 64／64 |
+| 圖檔 PNG | 464 |
+| `sixaxis/` 模組／非空白行數 | 62／24408 |
+| 測試檔／最近一次全套通過數 | 63／783 passed |
 <!-- /auto:stats -->
 <!-- /nocheck -->
 
@@ -651,6 +651,11 @@ PyBullet 去掉 URDF 法蘭的 1e-6 kg 佔位質量後也與兩者一致（[T601
 2 s 軌跡發散是半隱式歐拉的一階誤差被混沌放大（初始擾動 2 s 放大 3.63e+04 倍）；本專案的剛體模型不依賴 PyBullet，
 跨引擎比較真正會改變結果的是積分器與步長，所以 T601b 的接觸情境比較須讓兩引擎使用相同的積分器與步長（[T601a](test-reports/2026-12-20_T601a.md)）。
 
+**T601b1 夾持接觸的跨引擎比較**：T005 夾爪場景以 MuJoCo 重建、兩引擎執行同一指令序列後，靜態夾持力轉折與引擎無關
+（MuJoCo 6 種接觸設定 1.230–1.235 N、PyBullet 1.295 N，解析 1.226 N；[T601b1](test-reports/2026-12-20_T601b1.md)）。
+T005「夾得住就不滑」卻只屬於 PyBullet 的硬摩擦約束：MuJoCo 的夾持物以等速蠕滑，蠕滑速度可由軟約束參數無擬合地預測（橢圓錐最大誤差 0.38 %）；
+F003 的鬆爪鎖死在 PyBullet 為 18/132、在 MuJoCo 為 0/264，證實它是 PyBullet 持久接觸流形的假象（[T601b1](test-reports/2026-12-20_T601b1.md)）。
+
 ---
 
 ## 附錄 A：圖表索引
@@ -763,6 +768,7 @@ PyBullet 去掉 URDF 法蘭的 1e-6 kg 佔位質量後也與兩者一致（[T601
 | 2026-12-19 | T503 文獻檢索 C：模擬器接觸模型、可重現性與 AI 代理自動開發 | [2026-12-19_T503](test-reports/2026-12-19_T503.md) | — | [overview](media/2026-12-19_T503_overview.png) |
 | 2026-12-19 | T504 研究定位與投稿規劃 | [2026-12-19_T504](test-reports/2026-12-19_T504.md) | — | [plan](media/2026-12-19_T504_plan.png) |
 | 2026-12-20 | T601a 模型一致性 | [2026-12-20_T601a](test-reports/2026-12-20_T601a.md) | [GIF](media/2026-12-20_T601a.gif)、[MP4](media/2026-12-20_T601a.mp4) | [consistency](media/2026-12-20_T601a_consistency.png)、[swing](media/2026-12-20_T601a_swing.png)、[accuracy_speed](media/2026-12-20_T601a_accuracy_speed.png)、[A_mid](media/2026-12-20_T601a_A_mid.png)、[B_end](media/2026-12-20_T601a_B_end.png)、[B_start](media/2026-12-20_T601a_B_start.png)、[ctc](media/2026-12-20_T601a_ctc.png)、[flange](media/2026-12-20_T601a_flange.png) |
+| 2026-12-20 | T601b1 夾持接觸（T005 夾持力轉折、F003 鬆爪鎖死） | [2026-12-20_T601b1](test-reports/2026-12-20_T601b1.md) | [GIF](media/2026-12-20_T601b1.gif)、[MP4](media/2026-12-20_T601b1.mp4) | [static](media/2026-12-20_T601b1_static.png)、[creep](media/2026-12-20_T601b1_creep.png)、[f003](media/2026-12-20_T601b1_f003.png)、[A_end](media/2026-12-20_T601b1_A_end.png)、[B_end](media/2026-12-20_T601b1_B_end.png)、[dynamic](media/2026-12-20_T601b1_dynamic.png)、[series](media/2026-12-20_T601b1_series.png) |
 <!-- /auto:index -->
 <!-- /nocheck -->
 

@@ -94,20 +94,32 @@ def build_mjcf(
     timestep: float = 1e-3,
     meshdir: Path | str = MESH_DIR,
     flange_mass: float = 0.0,
+    tool_xml: str = "",
+    world_xml: str = "",
+    tail_xml: str = "",
+    option_attrs: str = "",
+    collision_attrs: str = "",
 ) -> str:
-    """由 DH/慣性參數產生 MJCF 字串（見檔頭）。flange_mass > 0 時法蘭為帶點質量的 body（重現 URDF 佔位質量）。"""
+    """由 DH/慣性參數產生 MJCF 字串（見檔頭）。flange_mass > 0 時法蘭為帶點質量的 body（重現 URDF 佔位質量）。
+
+    T601b 接觸情境用的插入點（預設皆空，輸出與 T601a 逐字相同）：tool_xml＝法蘭座標系下的工具 body 內容
+    （包在 `<body name="tool">` 內，接在 link6）、world_xml＝worldbody 內其他物體、tail_xml＝`</worldbody>` 之後的
+    區段（equality／actuator／contact…）、option_attrs＝`<option>` 額外屬性（cone、impratio、noslip_iterations…）、
+    collision_attrs＝手臂碰撞幾何預設類別的額外屬性（contype／conaffinity／friction…）。"""
     robot = robot or SixAxisRobot()
     p = robot.p
     integ = {"euler": "Euler", "rk4": "RK4", "implicitfast": "implicitfast"}[integrator]
     L = [f'<mujoco model="{name}">']
     L.append(f'  <compiler angle="radian" inertiafromgeom="false" autolimits="true" meshdir="{Path(meshdir)}"/>')
     flags = f'<flag contact="{"enable" if contact else "disable"}" energy="enable"/>'
-    L.append(f'  <option timestep="{_f(timestep)}" integrator="{integ}" gravity="0 0 {_f(-G)}">{flags}</option>')
+    oa = f" {option_attrs}" if option_attrs else ""
+    L.append(f'  <option timestep="{_f(timestep)}" integrator="{integ}" gravity="0 0 {_f(-G)}"{oa}>{flags}</option>')
     L.append('  <visual><quality shadowsize="4096"/><headlight ambient="0.45 0.45 0.45" diffuse="0.5 0.5 0.5"/></visual>')
     L.append("  <default>")
     L.append('    <joint type="hinge" axis="0 0 1" damping="0" armature="0" frictionloss="0"/>')
     L.append('    <default class="visual"><geom contype="0" conaffinity="0" group="1"/></default>')
-    L.append('    <default class="collision"><geom group="3" rgba="0.9 0.3 0.3 0.4"/></default>')
+    ca = f" {collision_attrs}" if collision_attrs else ""
+    L.append(f'    <default class="collision"><geom group="3" rgba="0.9 0.3 0.3 0.4"{ca}/></default>')
     L.append("  </default>")
     L.append("  <asset>")
     for mname, rgba in MATERIALS.items():
@@ -163,11 +175,19 @@ def build_mjcf(
         L.append(f"{ind}  </body>")
     else:
         L.append(f'{ind}  <site name="flange" pos="{fpos}" quat="{fquat}" size="0.005"/>')
+    if tool_xml:
+        L.append(f'{ind}  <body name="tool" pos="{fpos}" quat="{fquat}">')
+        L.append(tool_xml)
+        L.append(f"{ind}  </body>")
     for i in range(6):
         L.append(ind + "</body>")
         ind = ind[:-2]
     L.append("    </body>")
+    if world_xml:
+        L.append(world_xml)
     L.append("  </worldbody>")
+    if tail_xml:
+        L.append(tail_xml)
     L.append("</mujoco>\n")
     return "\n".join(L)
 

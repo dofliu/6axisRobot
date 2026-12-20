@@ -1,0 +1,42 @@
+{
+ "A": {
+  "F_N": 2.0,
+  "T_hold_s": 3.0,
+  "slip_mm": {
+   "mj": 26.88196238225407,
+   "pb": 0.0037681425785335287
+  },
+  "hold_slip_mm": {
+   "mj": 23.42405814794998,
+   "pb": 1.7836216253952486e-05
+  }
+ },
+ "B": {
+  "mj": {
+   "locked": false,
+   "n_stale": 0,
+   "max_angle_deg": 0.02734563942039616,
+   "stroke_open_mm": 2.6754755130138997e-15,
+   "obj_dxy_mm": 0.08455387347660047
+  },
+  "pb": {
+   "locked": true,
+   "n_stale": 4,
+   "max_angle_deg": 179.82165878408856,
+   "stroke_open_mm": 10.00179941107667,
+   "obj_dxy_mm": 0.33231134586401245
+  }
+ },
+ "frames": 201,
+ "segment_A_frames": 92,
+ "segment_B_frames": 109,
+ "fps": 20,
+ "size": [
+  470,
+  800
+ ],
+ "wall_s": 65.824828099,
+ "mj_contact": "pyr",
+ "mp4_MB": 0.433968,
+ "gif_MB": 3.129534
+}

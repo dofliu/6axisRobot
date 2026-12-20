@@ -169,6 +169,22 @@ def test_parse_roadmap_synthetic():
     assert by["T002b"].desc == "待做"
 
 
+def test_parse_roadmap_nested_third_level():
+    """T601b1：子項再拆（T601 → T601b → T601b1/T601b2）；葉項目只剩最內層，INDEX 編號也認得 T601b1。"""
+    text = ("## Phase 7｜延伸\n- [~] **T601 跨引擎**：說明\n  - [x] **T601a 一致性**（完成）：說明\n"
+            "  - [~] **T601b 接觸**：說明\n    - [x] **T601b1 夾持**（完成）：說明\n"
+            "    - [ ] **T601b2 力控**：待做\n"
+            "- [ ] **T602 預算**：說明\n")
+    _, tasks = ds.parse_roadmap(text)
+    by = {t.id: t for t in tasks}
+    assert [t.id for t in tasks] == ["T601", "T601a", "T601b", "T601b1", "T601b2", "T602"]
+    assert by["T601"].children == ["T601a", "T601b"] and by["T601b"].children == ["T601b1", "T601b2"]
+    assert by["T601b1"].parent == "T601b" and by["T602"].parent is None
+    assert [t.id for t in tasks if not t.children] == ["T601a", "T601b1", "T601b2", "T602"]
+    row = "| 2026-12-20 | T601b1 夾持接觸 | [r](2026-12-20_T601b1.md) | 9 passed |"
+    assert ds.parse_index(row)[0].id == "T601b1"
+
+
 def test_parse_index_synthetic():
     text = ("| 日期 | 任務 | 報告 | 結果 |\n|---|---|---|---|\n"
             "| 2026-01-02 | T001 甲（**最終**：a \\| b） | [2026-01-02_T001.md](2026-01-02_T001.md) | "

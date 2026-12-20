@@ -26,6 +26,7 @@ ignore = ["E741"]
 [tool.ruff.lint.per-file-ignores]
 "sixaxis/urdf.py" = ["E501"]
 "sixaxis/mjsim.py" = ["E501"]
+"sixaxis/mjgrasp.py" = ["E501"]  # T601b1：MJCF 字串
 "sixaxis/commands.py" = ["E501"]
 "sixaxis/welding.py" = ["E501"]
 "scripts/*.py" = ["E501"]
