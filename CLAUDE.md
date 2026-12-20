@@ -143,6 +143,16 @@ RL 取放回合也敏感：T205/T207a/T302b 報告為 2.4.6（T401 實測 400/40
   接觸變體 `CONTACT`（pyr 預設／pyr_ns／ell／ell10／ell_ns／ell_tc4）、`creep_prediction`（軟約束蠕滑 v = m g / Σ(B/R)(u·ẑ)²，讀 efc_R/efc_KBIP、無擬合；金字塔錐需 F ≥ 2F_min）。
   注意：MuJoCo 摩擦取兩 geom 最大值（PB 取乘積），故所有 geom 設 0.8；MuJoCo 4.x 預設已啟用 multiCCD（只有停用旗標 `mjDSBL_MULTICCD`）；渲染用地坪不碰撞（有無渲染物理逐位元相同）；
   指以約 4 m/s 閉合時 MuJoCo 軟接觸會讓指墊暫時深入物件。報告 `scripts/t601b1_report.py`（`--summary` 由逐筆 rows 重算）、`t601b1_media.py`、`t601b1_write_md.py`。不改寫 robots/，可平行
+* `sixaxis/mjforce.py`：T601b2 力控接觸的 MuJoCo 版——A 倒角滑入台：`MJChamferBench`（孔＝72 個凸扇形網格 `sector_vertices`、銷＝圓柱自由體，
+  RCC 力用同一個 `PegBody._rcc` 以 `xfrc_applied` 施加、50 µs）、`chamfer_mj`/`chamfer_penalty`（＝T109 報告腳本 `chamfer_bench`，逐位元重現 T109）、
+  `chamfer_pb_probe`（PyBullet 原生接觸在 mm 尺度不可用：銷卡在倒角入口，或停在頂面上方 0.3 mm）、接觸變體 `CONTACT`（T601b1 六種＋solref 1 ms 的 pyr_tc1/ell_tc1）、
+  滑動段逐點接觸 `slide_contacts`（接觸弧 φ、摩擦飽和度 η）；B 力控觸地：`MJFinishCell`（＝`FinishCell` 的 MuJoCo 版，共用 `_adm_step/_ref_from/move_j`，
+  contact＝mj_w（同一 Winkler 外力）／mj_wd（感測晚 1 步）／mj_m01、mj_m90（原生接觸、定值阻抗、負值 solref 使靜態剛性＝k_e）／mj_def（預設 solref/solimp））、
+  `touchdown_seq`（＝`finish()` 規劃到觸地完成，PyBullet 上逐位元相同）、`pb_finish_cell`（私有暫存 URDF；`FinishCell(urdf_path=)`）、
+  一維模型 `predict_touchdown_1d`（spring＝T108 `predict_touchdown` 逐位元相同；soft＝MuJoCo 軟約束 F = (K d x + B ẋ + a₀)/(1/Λ + R)＋感測延遲）、
+  `impedance`（solimp 函數，與 efc_KBIP 一致）、`static_stiffness`。注意：MuJoCo 4.2 的 `efc_diagApprox` 改名為 `efc_diagA`（R = (1−d)/d·efc_diagA，取自 body_invweight0，非實際 A）；
+  負值 solref 時 MuJoCo 取 K = −solref₀/d_max²；原生接觸的約束力依賴本步施加力矩，只能步後讀出 → 力前饋必晚 1 步。
+  報告 `scripts/t601b2_report.py`（`--summary` 由逐筆 rows 重算）、`t601b2_media.py`、`t601b2_write_md.py`。不改寫 robots/，可平行
 * `tests/`、`scripts/`（報告/動畫產生）、`docs/`（ROADMAP、PROGRESS、test-reports、media、site）
 * T401 測試分層（`tests/conftest.py`、README）：`-m fast`（≈ 3.6 分）／`-m slow`（≈ 20 分）／`-m model`（≈ 3.4 分）互斥；未標記者自動 fast；
   新測試在參考執行中 ≥ 3 s 標 `@pytest.mark.slow`，讀 `models/*.zip` 必須標 `@pytest.mark.model`（稽核 hook 會讓非 model 層讀模型檔在 teardown 報錯）；

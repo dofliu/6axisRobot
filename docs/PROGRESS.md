@@ -1547,3 +1547,33 @@
 - Repo（提交前）：.git 383 MB（本容器為淺層 clone，與先前紀錄不可直接比較）、models 104 MB、docs/media 285 MB；新增二進位 4.4 MB（GIF 3.13 MB、MP4 0.43 MB、PNG 7 張 0.94 MB）。
 - 報告：docs/test-reports/2026-12-20_T601b1.md；資料：docs/test-reports/data/2026-12-20_T601b1.json、_media.json；動畫：docs/media/2026-12-20_T601b1.gif/.mp4。
 - 下一步：T601b2 力控接觸雙引擎比較（T109 倒角滑入力比、T108 觸地超越量）。T504 提出的順序調整（T605/T607/T801 提前）仍待 Dof 決定。
+
+## 2026-12-21（台北 02:37 排程，開發執行）｜T601b2 力控接觸的跨引擎比較（完成 [x]；T601b、T601 → [x]）
+- 依時段規則（02 時）為開發執行。ROADMAP 的 `[~]` 為 T601 → T601b，唯一未完成子項 T601b2（相依 T601b1 已完成）。新容器依手冊重裝依賴（torch 2.15.0+cpu、numpy 2.4.6、pybullet 3.2.7 編譯成功、mujoco 4.2.0；libosmesa6 需先 `apt-get update`）。
+- 關鍵前提：T109 倒角與 T108 觸地的接觸力**原本就不是 PyBullet 算的**（T109＝自寫罰函數＋錨點摩擦、T108＝Winkler 解析外力），PyBullet 只負責手臂 → 分兩層比較：(1) 只換手臂引擎；(2) 改由引擎原生接觸計算接觸力。
+- 實作：
+  - `sixaxis/mjforce.py`：A 倒角台 `MJChamferBench`（孔＝72 個凸扇形網格、每片中線上精確；銷＝圓柱自由體；RCC 力用同一個 `PegBody._rcc` 以 `xfrc_applied` 施加；50 µs）、`chamfer_penalty`（＝T109 報告腳本的 `chamfer_bench`，逐位元重現 T109 JSON）、`chamfer_mj`（滑動段逐點接觸：點數、方位角弧、摩擦飽和度 η、穿透）、`chamfer_pb_probe`；
+    B 觸地 `MJFinishCell`（＝`FinishCell` 的 MuJoCo 版，共用 `_adm_step/_ref_from/move_j`、雜訊序列相同）、`touchdown_seq`（＝`finish()` 規劃到觸地完成；PyBullet 上與原函式觸地段逐位元相同）、接觸 6 種（pb_w/mj_w/mj_wd/mj_m01/mj_m90/mj_def）、
+    一維模型 `predict_touchdown_1d`（spring＝T108 `predict_touchdown` 逐位元相同；soft＝本項推導的 MuJoCo 軟約束律 F = max(0, (K d x + B ẋ + a₀)/(1/Λ + R))、靜態剛性 K d²/((1−d)Â)；K、B、Â 讀自 efc_KBIP/efc_diagA，無擬合）、`impedance`（solimp 函數）。
+  - `sixaxis/finishing.py`：`FinishCell(urdf_path=)`（私有暫存 URDF 以平行執行；預設行為不變）。pyproject 對 mjforce.py 免 E501。
+  - `scripts/t601b2_report.py`（274 次執行 265 s／4 行程；`--summary` 由逐筆 rows 重算）、`t601b2_media.py`、`t601b2_write_md.py`；`tests/test_mjforce.py` 11 項（fast 6、slow 5）。
+  - CLAUDE.md 程式結構；catalog 加 T601b2、網站重新產生；FINAL_REPORT 10.2 加 T601b2 段落、自動段落重新產生。
+- 量化：
+  - **T109 倒角力比**：MuJoCo 硬接觸（solref 1 ms）金字塔／橢圓錐在 μ 0–0.5、e 0.4–1.0 mm 與 Coulomb (1+μ)/(1−μ) 最大差 0.05 %／0.04 %（T109 原模型 0.46 %）→ 與引擎無關（硬接觸時）。
+    MuJoCo 預設接觸偏離且方向相反：pyr −6.0 %（μ 0.5 時 −18.6 %），機制＝摩擦未飽和 η 0.912（(1+ημ)/(1−ημ) 1.7538 vs 接觸力算 1.7583）；ell +3.3 %（μ 0 也 +2.0 %），機制＝穿透 24.4 µm 使接觸展開成 9 點、φ_rms 11.2°。noslip 無效、tc 4 ms 降到 +0.31 %、步長 25 µs 不變（偏差是模型性質）。
+    PyBullet 原生接觸不可用：圓柱銷卡在倒角入口（軸向 496 N，接觸點半徑 5.66–5.73 mm ＜ 孔徑 6.08 mm → 碰撞幾何膨脹 ≈ 0.4 mm ≫ 間隙 80 µm）、凸包銷＋邊界 0 停在頂面上方 → 支持 T109 自寫接觸模型。
+  - **T108 觸地超越量**：PyBullet 版與 T108 JSON 12 格逐位元相同；只換手臂引擎（同一 Winkler）最大差 0.05 個百分點 → 手臂引擎無關。
+    原生接觸不是彈簧：同靜態剛性、阻抗 0.9 時彈簧模型差 19.8 個百分點（k_e 5e4：13.5 % vs 3.3 %）；預設接觸與 k_e 無關（靜態剛性 96765 N/m，D 600 時 2.7 %）；阻抗 0.01 時＝彈簧＋感測晚 1 步（與 mj_wd 差 0.15 個百分點）。
+    軟約束一維模型在 k_e ≤ 2e5 預測三種原生接觸誤差 ≤ 2.5 個百分點（k_e ≥ 5e5 失準，同 T108 彈簧模型在穩定邊界的失準）。原生接觸的約束力只能步後讀出 → 力前饋晚 1 步：5e4 +1.1、2e5 +2.2 個百分點，k_e 1e6/D 600 失穩（180.3 % vs 47.6 %）。
+- 開發中發現：
+  - 第一次執行 summarize 因 e·1e3 的浮點尾數（0.8000000000000002）找不到 e = 0.8 而中斷、未存 rows → 改為任務值覆寫並在彙總前先存 JSON，重跑一次（265 s）。
+  - MuJoCo 4.2 的 Python 綁定沒有 `efc_diagApprox`，改名為 `efc_diagA`；實測 R = (1−d)/d·efc_diagA 且 efc_diagA＝body_invweight0（0.2445），不是實際 A（Λ_n 4.94 kg → A 0.202）——一維模型因此分開用 Λ_n 與 Â。
+  - 負值 solref 的語意以回讀驗證：MuJoCo 取 K = −solref₀/d_max²（測試 `test_matched_stiffness_readback`）。
+  - 原生接觸的 d₀ = 0.9 模擬在 k_e 5e4 的超越量 13.5 % 先以為是錯誤（彈簧模型 3.7 %），推導軟約束律後一維模型給 13.2 %（無雜訊 12.9 %）→ 是 MuJoCo 軟約束的「瞬時傳遞」性質。
+  - D = 4000（k_e 2e6 臨界阻尼）時導納外環顯式離散本身不穩（D·dt/M = 2），所有實作皆受影響，不納入模型比較（報告 §7）。
+  - 測試初版把扇形邊界方位上的倒角角度當 45°（實為 44.97°，半徑乘 1/cos(π/N)）→ 改量中線。
+- 測試：**794 passed**（兩批：不依賴文件狀態的 757 項 1728.5 s，單行程，numpy 2.4.6；fast 593 項 205.2 s／slow 103 項 1268.3 s／model 61 項 252.9 s；最慢 test_f007 seed1 99.0 s；文件狀態相關的 test_docsite／test_finalreport 37 項在 INDEX／網站／總報告更新後重跑）＝T601b1 的 783＋本項 tests/test_mjforce.py 11；`ruff check .`、`t404_final.py --check`、`t402_site.py --check`、`t504_plan.py --check` 通過。
+- Repo（提交前）：.git 388 MB（淺層 clone）、models 104 MB、docs/media 287 MB；新增二進位 1.9 MB（GIF 0.85 MB、MP4 0.17 MB、PNG 6 張 0.84 MB），資料 JSON 1.07 MB。
+- 報告：docs/test-reports/2026-12-21_T601b2.md；資料：docs/test-reports/data/2026-12-21_T601b2.json、_media.json；動畫：docs/media/2026-12-21_T601b2.gif/.mp4。
+- T601 全部完成（4 個接觸情境：與引擎無關＝T005 夾持力轉折、T109 力比（硬接觸）；PyBullet 專屬＝F003 鬆爪鎖死、「夾住不滑」；依接觸模型＝T108 超越量）。
+- 下一步：依 ROADMAP 順序為 T602 RL 運算預算縮放（多次執行接續的 RL 訓練）。T504 提出的順序調整（T605/T607/T801 提前）仍待 Dof 決定。

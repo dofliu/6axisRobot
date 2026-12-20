@@ -64,13 +64,13 @@ RL 共花 24.5 CPU 核·時仍落後傳統（[T207c](test-reports/2026-12-03_T20
 | 項目 | 數量 |
 |---|---:|
 | Roadmap 階段 | 9 |
-| 已完成葉項目（含 F 修正 7 項） | 60 / 83 |
-| 測試報告 | 67 份（2026-11-01 至 2026-12-20） |
+| 已完成葉項目（含 F 修正 7 項） | 61 / 83 |
+| 測試報告 | 68 份（2026-11-01 至 2026-12-21） |
 | 驗證與整備（QA）報告 | 12 份 |
-| 動畫 MP4／GIF | 64／64 |
-| 圖檔 PNG | 464 |
-| `sixaxis/` 模組／非空白行數 | 62／24408 |
-| 測試檔／最近一次全套通過數 | 63／783 passed |
+| 動畫 MP4／GIF | 65／65 |
+| 圖檔 PNG | 470 |
+| `sixaxis/` 模組／非空白行數 | 63／25137 |
+| 測試檔／最近一次全套通過數 | 64／794 passed |
 <!-- /auto:stats -->
 <!-- /nocheck -->
 
@@ -656,6 +656,13 @@ PyBullet 去掉 URDF 法蘭的 1e-6 kg 佔位質量後也與兩者一致（[T601
 T005「夾得住就不滑」卻只屬於 PyBullet 的硬摩擦約束：MuJoCo 的夾持物以等速蠕滑，蠕滑速度可由軟約束參數無擬合地預測（橢圓錐最大誤差 0.38 %）；
 F003 的鬆爪鎖死在 PyBullet 為 18/132、在 MuJoCo 為 0/264，證實它是 PyBullet 持久接觸流形的假象（[T601b1](test-reports/2026-12-20_T601b1.md)）。
 
+**T601b2 力控接觸的跨引擎比較**：T109 與 T108 的接觸力原本就由自寫模型計算（罰函數、Winkler），PyBullet 只負責手臂，所以分兩層比較。
+T109 倒角滑入力比在 MuJoCo 硬接觸（solref 1 ms）下與 Coulomb 式最大差 0.05 %／0.04 %（金字塔／橢圓錐），與引擎無關；
+MuJoCo 預設軟接觸則會偏離：金字塔錐在 μ = 0.3 偏 -6.0 %（摩擦未飽和），橢圓錐偏 +3.3 %（接觸弧展開）（[T601b2](test-reports/2026-12-21_T601b2.md)）。
+PyBullet 原生接觸在亞毫米的孔口不可用（碰撞幾何膨脹 ≈ 0.4 mm），這支持 T109 採自寫接觸模型。
+T108 觸地超越量在同一 Winkler 外力下，PyBullet 與 MuJoCo 最大差 0.05 個百分點；改用 MuJoCo 原生接觸時，即使靜態剛性相同也不是彈簧（彈簧模型差 19.8 個百分點）。
+本項推導的軟約束一維模型無擬合參數，在 k_e ≤ 2e5 預測三種原生接觸的誤差不超過 2.5 個百分點（[T601b2](test-reports/2026-12-21_T601b2.md)）。
+
 ---
 
 ## 附錄 A：圖表索引
@@ -769,6 +776,7 @@ F003 的鬆爪鎖死在 PyBullet 為 18/132、在 MuJoCo 為 0/264，證實它�
 | 2026-12-19 | T504 研究定位與投稿規劃 | [2026-12-19_T504](test-reports/2026-12-19_T504.md) | — | [plan](media/2026-12-19_T504_plan.png) |
 | 2026-12-20 | T601a 模型一致性 | [2026-12-20_T601a](test-reports/2026-12-20_T601a.md) | [GIF](media/2026-12-20_T601a.gif)、[MP4](media/2026-12-20_T601a.mp4) | [consistency](media/2026-12-20_T601a_consistency.png)、[swing](media/2026-12-20_T601a_swing.png)、[accuracy_speed](media/2026-12-20_T601a_accuracy_speed.png)、[A_mid](media/2026-12-20_T601a_A_mid.png)、[B_end](media/2026-12-20_T601a_B_end.png)、[B_start](media/2026-12-20_T601a_B_start.png)、[ctc](media/2026-12-20_T601a_ctc.png)、[flange](media/2026-12-20_T601a_flange.png) |
 | 2026-12-20 | T601b1 夾持接觸（T005 夾持力轉折、F003 鬆爪鎖死） | [2026-12-20_T601b1](test-reports/2026-12-20_T601b1.md) | [GIF](media/2026-12-20_T601b1.gif)、[MP4](media/2026-12-20_T601b1.mp4) | [static](media/2026-12-20_T601b1_static.png)、[creep](media/2026-12-20_T601b1_creep.png)、[f003](media/2026-12-20_T601b1_f003.png)、[A_end](media/2026-12-20_T601b1_A_end.png)、[B_end](media/2026-12-20_T601b1_B_end.png)、[dynamic](media/2026-12-20_T601b1_dynamic.png)、[series](media/2026-12-20_T601b1_series.png) |
+| 2026-12-21 | T601b2 力控接觸（T109 倒角滑入力比、T108 觸地超越量） | [2026-12-21_T601b2](test-reports/2026-12-21_T601b2.md) | [GIF](media/2026-12-21_T601b2.gif)、[MP4](media/2026-12-21_T601b2.mp4) | [chamfer](media/2026-12-21_T601b2_chamfer.png)、[chamfer_series](media/2026-12-21_T601b2_chamfer_series.png)、[touchdown](media/2026-12-21_T601b2_touchdown.png)、[touch_series](media/2026-12-21_T601b2_touch_series.png)、[A](media/2026-12-21_T601b2_A.png)、[B](media/2026-12-21_T601b2_B.png) |
 <!-- /auto:index -->
 <!-- /nocheck -->
 

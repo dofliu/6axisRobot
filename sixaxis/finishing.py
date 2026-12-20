@@ -376,8 +376,16 @@ class FinishParams:
 class FinishCell(WeldCell):
     """手臂 + 研磨主軸 + 工作台 + 工件。法向力導納外環 + 計算力矩內環。"""
 
-    def __init__(self, render: bool = False, pad: PadModel | None = None, seed: int = 0, **kw):
-        super().__init__(render=render, tool_writer=write_arm_with_polisher, t_tcp=T_POL, **kw)
+    def __init__(self, render: bool = False, pad: PadModel | None = None, seed: int = 0, urdf_path=None,
+                 **kw):
+        """urdf_path：工具 URDF 寫到指定（暫存）路徑，可與 pytest/其他行程平行
+        （預設 robots/ur5_polisher.urdf）。"""
+        if urdf_path is None:
+            writer = write_arm_with_polisher
+        else:
+            def writer(r):
+                return write_arm_with_polisher(r, urdf_path)
+        super().__init__(render=render, tool_writer=writer, t_tcp=T_POL, **kw)
         self.pad = pad or PadModel()
         self.surf: Surface | None = None
         self.ext = (np.zeros(3), np.zeros(3))

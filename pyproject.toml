@@ -27,6 +27,7 @@ ignore = ["E741"]
 "sixaxis/urdf.py" = ["E501"]
 "sixaxis/mjsim.py" = ["E501"]
 "sixaxis/mjgrasp.py" = ["E501"]  # T601b1：MJCF 字串
+"sixaxis/mjforce.py" = ["E501"]  # T601b2：MJCF 字串
 "sixaxis/commands.py" = ["E501"]
 "sixaxis/welding.py" = ["E501"]
 "scripts/*.py" = ["E501"]
