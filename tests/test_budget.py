@@ -138,3 +138,24 @@ def test_resume_resets_target_and_optimizer(tmp_path):
     assert not model.actor.optimizer.state and not model.critic.optimizer.state
     assert float(model.log_ent_coef) == float(ck["log_ent_coef"])
     env.close()
+
+
+@pytest.mark.model
+def test_eval_actor_reproduces_t207a():
+    """預算點評估管線＝T207a：舊 1× 模型只取 actor 權重經 `eval_actor` 評估，與 T207a JSON 的逐回合紀錄
+    （成功、週期、精度、能耗、力矩使用率；牆鐘欄位除外）完全相同。RL 取放回合對 numpy 版本敏感（CLAUDE.md），
+    T207a 為 numpy 2.4.6。"""
+    from pathlib import Path
+
+    if np.__version__ != "2.4.6":
+        pytest.skip(f"T207a 報告為 numpy 2.4.6（目前 {np.__version__}）")
+    ref = json.loads((Path(__file__).resolve().parents[1] / "docs/test-reports/data/2026-12-02_T207a.json")
+                     .read_text())["results"]["randplace"]["sac_rand_demo_s2"]
+    seeds = [1000, 1001, 1002, 1003]
+    got = B.eval_actor(B.old_actor("randplace", 2), "randplace", seeds)
+    want = {r["seed"]: r for r in ref}
+    assert {want[s]["success"] for s in seeds} == {True, False}  # 成功與失敗回合都涵蓋
+    for g in got:
+        w = want[g["seed"]]
+        assert {k: v for k, v in g.items() if k not in B.TIMING_KEYS} == \
+               {k: v for k, v in w.items() if k not in B.TIMING_KEYS}

@@ -3,18 +3,25 @@
 * 讀 models/t602/<鏈>_log.json：各段步數／wall／每步時間、學習曲線（評估集 5000–5049）、已到的預算點、排程預估；
 * 第 0 段與 rltrain.train 從頭訓練逐位元相同（tests/test_budget.py），故與舊模型第一段（同種子、同超參數、同示範）
   在共同評估步數上應完全相同——逐點比對成功率與平均回報，量測硬體／版本變動下的重現性；
-* 圖：學習曲線（新協定實線、舊協定虛線、預算點）；動畫：rand_s0 目前 checkpoint 的 actor 在 DR 測試情境的取放（兩視角）。
+* 預算點評估（第 2 輪起）：已到達的預算點快照（best≤B、last@B）在 T207 的 200 個測試情境（種子 1000–1199、
+  同 `compare.make` 環境、`compare.run_compare_episode` 指標）逐回合評估，與 T207a JSON 中同種子的舊 1× 模型
+  與腳本基準配對比較（McNemar、種子間 t 區間）；舊 1× 模型另以同一管線（只取 actor）重評，逐回合比對 T207a
+  （管線檢查）。逐回合結果快取在 data/t602_eval/（不入庫；鍵＝快照檔 SHA-256＋numpy 版本），JSON 只存成敗字串與彙總；
+* 圖：學習曲線（新協定實線、舊協定虛線、預算點）、預算點成功率；動畫：rand_s0 目前 checkpoint 的 actor 在 DR 測試情境的取放（兩視角）。
 
-PYTHONPATH=.:scripts python3 scripts/t602_report.py --interim 2026-12-21_T602        # JSON＋學習曲線圖
+PYTHONPATH=.:scripts python3 scripts/t602_report.py --interim 2026-12-21_T602        # JSON＋圖（含預算點評估）
 PYTHONPATH=.:scripts python3 scripts/t602_report.py --interim 2026-12-21_T602 --anim # 另做動畫
+PYTHONPATH=.:scripts python3 scripts/t602_report.py --interim 2026-12-21_T602 --no-eval  # 不做預算點評估
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import subprocess
 import sys
 import time
+from multiprocessing import get_context
 from pathlib import Path
 
 import matplotlib
@@ -24,25 +31,34 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 from sixaxis import budget as B  # noqa: E402
+from sixaxis.compare import mcnemar_exact, paired_stats, summarize  # noqa: E402
 from sixaxis.rltrain import MODELS  # noqa: E402
+from sixaxis.stats import seed_summary, wilson  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "docs" / "test-reports" / "data"
 MEDIA = ROOT / "docs" / "media"
+EVAL_DIR = ROOT / "data" / "t602_eval"  # 逐回合評估快取（不入庫）
+DIR = B.T602_DIR  # 鏈紀錄所在目錄
+T207A = DATA / "2026-12-02_T207a.json"
+GROUP_KEYS = ("success_rate", "collision_rate", "t_cycle_mean", "acc_mm_mean", "tau_max_mean", "E_cycle_mean")
 # 舊協定（rltrain.train 分段續訓）的對應模型：同任務、同種子、同超參數與示範
 OLD = {"rand_s0": "sac_rand_demo_s0", "rand_s1": "sac_rand_demo_s1", "rand_s2": "sac_rand_demo_s2",
        "place_s0": "sac_place_demo_s0", "place_s1": "sac_place_demo_s1"}
 
 
+OLD_BUDGET_S = 2100.0  # 舊協定每段 wall 預算（scripts/t204_train.py、t205_train.py 的 --budget 預設）
+
+
 def old_first_session(curve: list[dict]) -> list[dict]:
-    """舊紀錄第一段：評估點為 t = 1 與 10 000 的倍數；第一段結束時的評估（非倍數）之後即第二段。"""
+    """舊紀錄第一段：`rltrain` 的回呼每步先評估（到評估點時）再檢查 wall 預算，超過即結束該段，段末若剛評估過
+    就不再評估——故第一段的最後一次評估＝第一個累計 wall_s ≥ 預算的評估（段末另評估時步數非 10 000 的倍數，
+    例 T205 s0 的 138 729；剛好在評估點超過預算時段末即該評估點，例 T204 s1 的 90 000）。5 個舊紀錄皆符合。"""
     out = []
     for c in curve:
-        t = c["timesteps"]
-        if t != 1 and t % 10_000:
-            out.append(c)
-            break
         out.append(c)
+        if c["wall_s"] >= OLD_BUDGET_S:
+            break
     return out
 
 
@@ -67,12 +83,31 @@ def compare_old(name: str, new_curve: list[dict]) -> dict | None:
             "identical": bool(rows) and first_div is None, "first_divergence_t": first_div,
             "max_abs_ret_diff": max(d) if d else None,
             "old_curve": [[c["timesteps"], c["success_rate"], c["return_mean"]] for c in old["curve"]],
-            "old_best": {k: old["best"][k] for k in ("timesteps", "success_rate", "return_mean")}}
+            "old_best": {k: old["best"][k] for k in ("timesteps", "success_rate", "return_mean")},
+            "old_boundaries": old_boundaries(old["curve"])}
+
+
+def boundaries(curve: list[dict], starts: list[int]) -> list[dict]:
+    """段邊界：續訓前最後一次評估（t ≤ t0）與續訓後前兩次評估的評估集成功率。"""
+    out = []
+    for t0 in starts:
+        before = [c for c in curve if c["timesteps"] <= t0]
+        after = [c for c in curve if c["timesteps"] > t0][:2]
+        if before and after:
+            out.append({"t0": t0, "before": before[-1]["success_rate"],
+                        "after": [[c["timesteps"] - t0, c["success_rate"]] for c in after]})
+    return out
+
+
+def old_boundaries(curve: list[dict]) -> list[dict]:
+    """舊協定第一個段邊界（`old_first_session` 的最後一次評估；舊模型皆只有兩段）。"""
+    first = old_first_session(curve)
+    return boundaries(curve, [first[-1]["timesteps"]]) if len(first) < len(curve) else []
 
 
 def git_bytes() -> dict:
     out = {}
-    for p in sorted(B.T602_DIR.glob("*")):
+    for p in sorted(Path(DIR).glob("*.*")):
         out[p.name] = p.stat().st_size
     return out
 
@@ -84,8 +119,8 @@ def collect(tag: str) -> dict:
 
     chains, rem = {}, {}
     for c in B.CHAINS:
-        log = B.read_log(B.T602_DIR, c.name)
-        st = B.status(c)
+        log = B.read_log(DIR, c.name)
+        st = B.status(c, DIR)
         rem[c.name] = st["remaining"]
         if log is None:
             chains[c.name] = {"status": st}
@@ -99,7 +134,8 @@ def collect(tag: str) -> dict:
                                      "t_success_mean", "train_success", "wall_cum_s")} for c_ in log["curve"]]
         chains[c.name] = {"status": st, "cfg": log["cfg"], "sessions": sess, "curve": curve,
                           "best": {k: log["best"][k] for k in ("timesteps", "session", "success_rate", "return_mean")},
-                          "budgets": log["budgets"], "old": compare_old(c.name, log["curve"])}
+                          "budgets": log["budgets"], "old": compare_old(c.name, log["curve"]),
+                          "boundaries": boundaries(log["curve"], [s_["t0"] for s_ in log["sessions"] if s_["k"] > 0])}
     done = [s for ch in chains.values() for s in ch.get("sessions", [])]
     rate = {}
     for task, t in B.TASKS.items():
@@ -130,6 +166,178 @@ def collect(tag: str) -> dict:
                        "core_h_remaining_est": proj_core_h},
         "files_bytes": git_bytes(),
     }
+
+
+def _sha(path: Path) -> str:
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def eval_job(job: tuple) -> tuple:
+    """job ＝ (key, task, src)；src ＝ ("snap", 鏈名, m, kind, 目錄) 或 ("old", seed)。回傳 (key, 逐回合紀錄, 是否快取)。"""
+    import torch
+
+    torch.set_num_threads(1)
+    key, task, src = job
+    if src[0] == "snap":
+        path = B.snapshot_path(Path(src[4]), src[1], src[2], src[3])
+    else:
+        path = MODELS / f"{B.OLD_RL[task].format(src[1])}_best.zip"
+    sha = _sha(path)
+    cache = EVAL_DIR / f"{key}.json"
+    if cache.exists():
+        c = json.loads(cache.read_text())
+        if c["sha256"] == sha and c["numpy"] == np.__version__ and c["seeds"] == B.TEST_SEEDS:
+            return key, c["rows"], True
+    actor = torch.load(path, weights_only=True) if src[0] == "snap" else B.old_actor(task, src[1])
+    rows = B.eval_actor(actor, task)
+    EVAL_DIR.mkdir(parents=True, exist_ok=True)
+    cache.write_text(json.dumps({"sha256": sha, "numpy": np.__version__, "seeds": B.TEST_SEEDS, "rows": rows}))
+    return key, rows, False
+
+
+def _succ_str(rows: list[dict]) -> str:
+    return "".join("1" if r["success"] else "0" for r in rows)
+
+
+def _strip(rows: list[dict]) -> list[dict]:
+    return [{k: v for k, v in r.items() if k not in B.TIMING_KEYS} for r in rows]
+
+
+def budget_eval(M: dict) -> dict | None:
+    """已到達預算點的快照在 T207 的 200 個測試情境上評估，與 T207a 的舊 1× 模型及腳本基準配對比較。"""
+    R207 = json.loads(T207A.read_text())["results"]
+    jobs = []
+    for name, ch in M["chains"].items():
+        c = B.Chain.parse(name)
+        for m in sorted(int(x) for x in ch.get("budgets", {})):
+            for kind in ("best", "last"):
+                jobs.append((f"{name}_b{m}_{kind}", c.task, ("snap", name, m, kind, str(DIR))))
+            old = B.OLD_RL[c.task].format(c.seed)
+            if m == 1 and old in R207[c.task] and (MODELS / f"{old}_best.zip").exists():
+                jobs.append((f"old_{old}", c.task, ("old", c.seed)))
+    if not jobs:
+        return None
+    t0 = time.perf_counter()
+    with get_context("spawn").Pool(min(4, len(jobs))) as pool:
+        out = {k: (rows, cached) for k, rows, cached in pool.imap_unordered(eval_job, jobs)}
+    E = {"test_seeds": f"{B.TEST_SEEDS[0]}–{B.TEST_SEEDS[-1]}", "n": len(B.TEST_SEEDS), "env": B.TEST_ENV,
+         "numpy": np.__version__, "wall_s": time.perf_counter() - t0,
+         "jobs": {k: {"cached": v[1], "episode_wall_s": float(sum(r["wall_s"] for r in v[0]))}
+                  for k, v in out.items()}, "pipeline_check": {}, "tasks": {}}
+    for k, (rows, _) in out.items():  # 管線檢查：舊模型以 actor-only 管線重評 vs T207a 逐回合紀錄
+        if k.startswith("old_"):
+            name = k[4:]
+            task = "randplace" if "rand" in name else "place"
+            ref = {r["seed"]: r for r in _strip(R207[task][name])}
+            same = sum(r == ref[r["seed"]] for r in _strip(rows))
+            E["pipeline_check"][name] = {"same": int(same), "n": len(rows),
+                                         "success_now": float(np.mean([r["success"] for r in rows])),
+                                         "success_t207a": float(np.mean([r["success"] for r in R207[task][name]]))}
+    for task in B.TASKS:
+        names = [c.name for c in B.CHAINS if c.task == task]
+        mults = sorted({int(m) for n in names for m in M["chains"][n].get("budgets", {})})
+        if not mults:
+            continue
+        scripted = R207[task]["scripted"]
+        T = {"scripted": {k: v for k, v in summarize(scripted).items() if k in GROUP_KEYS + ("k", "n", "wilson")},
+             "old": {}, "points": {}}
+        for n in names:
+            old = B.OLD_RL[task].format(B.Chain.parse(n).seed)
+            if old in R207[task]:
+                s = summarize(R207[task][old])
+                T["old"][n] = {"model": old, **{k: s[k] for k in GROUP_KEYS + ("k", "n", "wilson")},
+                               "succ": _succ_str(R207[task][old])}
+        for m in mults:
+            P = {"chains": {}, "group": {}, "vs_old": {}, "pooled": {}}
+            for n in names:
+                bud = M["chains"][n].get("budgets", {}).get(str(m))
+                if bud is None:
+                    continue
+                C = {}
+                for kind in ("best", "last"):
+                    rows = out[f"{n}_b{m}_{kind}"][0]
+                    s = summarize(rows)
+                    C[kind] = {**{k: s[k] for k in GROUP_KEYS + ("k", "n", "wilson", "t_cycle_median", "acc_mm_p95")},
+                               "timesteps": bud[kind]["timesteps"], "evalset_success": bud[kind]["success_rate"],
+                               "succ": _succ_str(rows), "vs_scripted": paired_stats(scripted, rows)}
+                    if n in T["old"]:
+                        C[kind]["vs_old"] = mcnemar_exact(
+                            [r["success"] for r in R207[task][T["old"][n]["model"]]], [r["success"] for r in rows])
+                C["core_h"] = bud["core_h"]
+                P["chains"][n] = C
+            done = list(P["chains"])
+            for kind in ("best", "last"):
+                P["group"][kind] = {k: seed_summary([P["chains"][n][kind][k] for n in done]) for k in GROUP_KEYS}
+                kk = sum(P["chains"][n][kind]["k"] for n in done)
+                nn = sum(P["chains"][n][kind]["n"] for n in done)
+                P["pooled"][kind] = {"k": kk, "n": nn, "rate": kk / nn, "wilson": wilson(kk, nn)}
+                paired = [n for n in done if n in T["old"]]
+                if paired:
+                    a = "".join(T["old"][n]["succ"] for n in paired)
+                    b = "".join(P["chains"][n][kind]["succ"] for n in paired)
+                    P["vs_old"][kind] = {
+                        "chains": paired,
+                        "diff": seed_summary([P["chains"][n][kind]["success_rate"] - T["old"][n]["success_rate"]
+                                              for n in paired]),
+                        "pooled_mcnemar": mcnemar_exact([x == "1" for x in a], [x == "1" for x in b]),
+                        "old_rate": float(np.mean([x == "1" for x in a])),
+                        "new_rate": float(np.mean([x == "1" for x in b]))}
+            a = "".join(P["chains"][n]["best"]["succ"] for n in done)
+            b = "".join(P["chains"][n]["last"]["succ"] for n in done)
+            P["best_vs_last"] = mcnemar_exact([x == "1" for x in a], [x == "1" for x in b])  # n10＝best 成 last 敗
+            P["core_h"] = seed_summary([P["chains"][n]["core_h"] for n in done])
+            T["points"][str(m)] = P
+        E["tasks"][task] = T
+    return E
+
+
+def plot_budget(M: dict, tag: str) -> str | None:
+    E = M.get("budget_eval")
+    if not E or not E["tasks"]:
+        return None
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4.2))
+    for ax, task in zip(axes, ("randplace", "place")):
+        T = E["tasks"].get(task)
+        names = [c.name for c in B.CHAINS if c.task == task]
+        if T:
+            sc = T["scripted"]
+            ax.axhline(sc["success_rate"], color="k", ls="--", lw=1,
+                       label=f"scripted (T207a) {sc['success_rate']:.3f}")
+            for i, n in enumerate(names):
+                off = (i - 1) * 0.06
+                if n in T["old"]:
+                    o = T["old"][n]
+                    ax.errorbar([1 * (1 - off)], [o["success_rate"]],
+                                yerr=[[o["success_rate"] - o["wilson"][0]], [o["wilson"][1] - o["success_rate"]]],
+                                fmt="x", color=f"C{i}", ms=7, capsize=2, alpha=0.7,
+                                label=f"old 1x {o['model']} (T207a)")
+                for kind, mk in (("best", "o"), ("last", "s")):
+                    xs, ys, lo, hi = [], [], [], []
+                    for m, P in T["points"].items():
+                        if n in P["chains"]:
+                            r = P["chains"][n][kind]
+                            xs.append(int(m) * (1 + off + (0.02 if kind == "last" else 0)))
+                            ys.append(r["success_rate"])
+                            lo.append(r["success_rate"] - r["wilson"][0])
+                            hi.append(r["wilson"][1] - r["success_rate"])
+                    if xs:
+                        ax.errorbar(xs, ys, yerr=[lo, hi], fmt=mk, color=f"C{i}", ms=6, capsize=2,
+                                    mfc=f"C{i}" if kind == "best" else "none",
+                                    label=f"T602 {n} {'best<=B' if kind == 'best' else 'last@B'}")
+        ax.set_xscale("log", base=2)
+        ax.set_xlim(0.8, 10)
+        ax.set_xticks([1, 2, 4, 8])
+        ax.set_xticklabels(["1x", "2x", "4x", "8x"])
+        ax.set_ylim(0.3, 1.03)
+        ax.set_xlabel("training budget (multiple of B1)")
+        ax.set_ylabel("success on 200 T207 test scenarios (Wilson 95%)")
+        ax.set_title({"randplace": "T205 randplace (DR)", "place": "T204 place"}[task])
+        ax.legend(fontsize=6.5, loc="lower right")
+    fig.tight_layout()
+    p = MEDIA / f"{tag}_budget.png"
+    fig.savefig(p, dpi=110)
+    plt.close(fig)
+    return p.name
 
 
 def plots(M: dict, tag: str) -> list[str]:
@@ -204,7 +412,15 @@ def anim(M: dict, tag: str, name: str = "rand_s0") -> dict:
     from sixaxis.rltrain import SB3Policy
 
     c = B.Chain.parse(name)
-    ck = torch.load(B.T602_DIR / f"{name}_ckpt.pt", weights_only=True)
+    log = B.read_log(DIR, name)
+    ms = sorted(int(m) for m in log.get("budgets", {}))
+    if ms:  # 最高已到預算點的 last@B 快照（checkpoint 之後會被下一段覆寫，快照不會）
+        src = f"b{ms[-1]}_last"
+        ck = {"actor": torch.load(B.snapshot_path(DIR, name, ms[-1], "last"), weights_only=True),
+              "num_timesteps": log["budgets"][str(ms[-1])]["timesteps"]}
+    else:
+        src = "ckpt"
+        ck = torch.load(Path(DIR) / f"{name}_ckpt.pt", weights_only=True)
     W, H = 400, 300
     env = RandPlaceEnv(render_mode="rgb_array", render_size=(W, H))
     model = B._new_model(c.task, env, 0, {}, buffer_size=1)[0]
@@ -247,7 +463,7 @@ def anim(M: dict, tag: str, name: str = "rand_s0") -> dict:
     pal = [g.quantize(colors=64, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE) for g in gif]
     pal[0].save(MEDIA / f"{tag}.gif", save_all=True, append_images=pal[1:], duration=100, loop=0, optimize=True)
     Image.fromarray(frames[len(frames) // 2]).save(MEDIA / f"{tag}_key.png", optimize=True)
-    return {"chain": name, "timesteps": int(ck["num_timesteps"]), "seed": seed, "tried": tried,
+    return {"chain": name, "source": src, "timesteps": int(ck["num_timesteps"]), "seed": seed, "tried": tried,
             "frames": len(frames)}
 
 
@@ -257,7 +473,13 @@ if __name__ == "__main__":
         sys.exit("用法：t602_report.py --interim <TAG> [--anim]（最終評估模式待各鏈到達預算點後加入）")
     tag = argv[argv.index("--interim") + 1]
     M = collect(tag)
+    M["models_dir"] = str(Path(DIR).relative_to(ROOT))
+    if "--no-eval" not in argv:
+        M["budget_eval"] = budget_eval(M)
     M["figures"] = plots(M, tag)
+    fb = plot_budget(M, tag)
+    if fb:
+        M["figures"].append(fb)
     if "--anim" in argv:
         M["anim"] = anim(M, tag)
     elif (DATA / f"{tag}.json").exists():  # 只重做資料與圖：沿用既有動畫紀錄
@@ -267,6 +489,10 @@ if __name__ == "__main__":
     M["git_head"] = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True,
                                    cwd=ROOT).stdout.strip()
     (DATA / f"{tag}.json").write_text(json.dumps(M, indent=1, ensure_ascii=False))
+    E = M.get("budget_eval") or {}
+    print(json.dumps({"pipeline_check": E.get("pipeline_check"),
+                      "points": {t: {m: {"pooled": P["pooled"], "vs_old": P["vs_old"]} for m, P in T["points"].items()}
+                                 for t, T in E.get("tasks", {}).items()}}, indent=1, ensure_ascii=False))
     print(json.dumps({"projection": M["projection"], "rate": M["rate"],
                       "old": {n: (ch["old"] or {}).get("identical") for n, ch in M["chains"].items() if "old" in ch}},
                      indent=1, ensure_ascii=False))

@@ -1598,3 +1598,28 @@
 - Repo（提交前）：.git 391 MB（淺層 clone）、models 106 MB、docs/media 287 MB；新增二進位：models/t602 5.1 MB（4 個 checkpoint＋4 個 best actor）、媒體 1.71 MB（GIF 1.11 MB、MP4 0.23 MB、PNG 3 張 0.37 MB）。
 - 報告：docs/test-reports/2026-12-21_T602.md；資料：docs/test-reports/data/2026-12-21_T602.json；動畫：docs/media/2026-12-21_T602.gif/.mp4。
 - 下一步：T602 第二輪 `PYTHONPATH=. python3 scripts/t602_train.py`（排程 rand_s0／s1／s2 第 1 段＋place_s1 第 0 段；rand 鏈第 1 段結束即到 1×），之後依 `--status` 繼續；**勿與訓練同時跑全套 pytest**（先訓練、再分組跑測試）。
+
+## 2026-12-22（台北 02:37 排程，開發執行）｜T602 RL 運算預算縮放（進行中 [~]，第二輪）
+- 依時段規則（02 時）為開發執行；ROADMAP 的 `[~]` 為 T602，依 `--status` 排程接續。新容器依手冊重裝依賴（torch 2.15.0+cpu、numpy 2.4.6、pybullet 3.2.7 編譯成功、mujoco 4.2.0）。
+- 第二輪訓練（4 核平行，wall 2738 s）：rand_s0／s1／s2 第 1 段（138 000 → 276 000 步，2737／2656／2680 s，每步 16.77／16.33／16.52 ms）＋place_s1 第 0 段（112 000 步，2279 s）；累計 5.58 核·時，剩餘 76 段（預估 19 次執行）。
+  rand 三鏈到達 1×（276 000 步）：評估集段末 0.80／0.74／0.68、best≤1× 0.84（270 000）／0.84（240 000）／0.72（270 000）；place_s1 段末 0.40、best 0.54。
+- 新增預算點的 200 情境測試評估（與 T207 同情境、同環境、同指標）：`budget.eval_actor`（快照 actor → `compare.run_compare_episode`）、`old_actor`、`TEST_SEEDS/TEST_ENV/OLD_RL`；
+  `t602_report.py` 的 `budget_eval`（4 行程、逐回合快取 data/t602_eval/ 不入庫，鍵＝快照 SHA-256＋numpy 版本；JSON 只存成敗字串與彙總）＋`plot_budget`；`t602_write_md.py` §5.3–5.5 與結論。
+  **管線檢查**：舊 1× 模型只取 actor 經新管線重評，與 T207a 逐回合紀錄 600/600 回合完全相同（`tests/test_budget.py::test_eval_actor_reproduces_t207a`，model 層，4 回合）。
+- **1× 結果（randplace，T207 的 200 情境）**：best≤B 141／163／136 成功（0.705／0.815／0.680），3 種子 0.733 ± 0.072；last@B 0.770／0.815／0.690＝0.758 ± 0.063；舊 1×（T207a）0.720／0.765／0.805＝0.763 ± 0.043。
+  同情境合併配對 McNemar：best≤B p = 0.217、last@B p = 0.886 → 分段協定的 1× 與 T207 的 1× 無顯著差異（單一種子 rand_s2 best≤B 顯著較低，p = 0.0022）；best≤B vs last@B p = 0.29（以 50 回合評估集挑 best 在測試集無優勢）。
+  T207 結論在 1× 維持：腳本 200/200；RL 6 個快照皆顯著較低（McNemar p ≤ 1.5e-11），放置誤差為腳本的 6.2–7.7 倍、力矩使用率 1.19–1.47 倍，週期為腳本的 0.41–0.50、能耗 0.90–0.98。
+- 開發中發現：
+  - 第一輪報告的舊協定段邊界判定（第一個非 10 000 倍數的評估）漏掉 T204 s1：舊 `rltrain` 回呼先評估再檢查 wall 預算 2100 s，剛好在評估點超過時段末即該點 → s1 第一段實際止於 90 000 步，place_s1 在 100 000 的「分歧」是舊模型第二段開始。
+    改為「第一個累計 wall_s ≥ 2100 s 的評估」（5 個舊紀錄皆符合）→ 第 0 段 5/5 鏈逐點重現（rand 各 13 點、place 各 9 點）。
+  - **段邊界的暫時崩落**：本協定（v1）續訓後 rand_s0 0.24 → 0.02（+2 000／+12 000 步）、rand_s2 0.48 → 0.24／0.10，同段內恢復；舊協定同位置只小幅下降。
+    受控診斷 `scripts/t602_boundary.py`（由 git b67c925 的第 0 段 checkpoint 接續 20 000 步、只改續訓後 lr 時程；6 個執行各 ≈ 990 s）：reset 變體與第 2 輪紀錄在 140 000／150 000 逐位元相同；
+    adam_warm（前 2 000 步 lr = 0 只累積動差）− reset 的續訓後平均（+4 000 起）rand_s0 +0.220、rand_s2 +0.036；lr_warmup、critic_first 在 rand_s0 也不如 adam_warm。
+    採用門檻（兩條鏈都 ≥ 0.10；在 rand_s2 跑完前訂定，當時已見 rand_s0 全部與 rand_s2 前 3–4 次評估）未達到 → **協定不變**（曾實作 v2 的 warm_steps 與 v1 紀錄遷移，判定後撤回、未提交）。
+    單點評估本身極不穩定（舊 s2 在第一段內 926 步由 0.48 掉到 0.14，無任何重設）；之後以段內評估平均追蹤邊界效應，最終以預算點 200 情境為準。
+  - 第一次診斷在後處理中斷（第 0 段最後一次評估在 130 000，不是 138 000），9 分鐘的結果未存 → 改為各執行先存原始結果再彙整，重跑一次。
+  - 動畫改用最高預算點的 last@B 快照（checkpoint 下一段會被覆寫，快照不會）：rand_s0 @ 276 000、DR 測試情境 1000 成功。
+- 測試：**803 passed**（不依賴文件狀態的 766 項分 4 組平行：A 222（URDF 改寫者同組）／B 175（F 修正與工作站）／C 100（班次與規劃）／D 269（RL 與其他），wall 484／795／569／484 s，numpy 2.4.6；fast 598 項 278 s／slow 106 項 1717 s／model 62 項 327 s（測試時間合計，平行負載下）；最慢 test_f007 seed1 129.1 s；文件狀態相關的 test_docsite／test_finalreport 37 項在 INDEX／網站／總報告與 PROGRESS 更新後重跑）＝第一輪的 802＋本輪 `test_eval_actor_reproduces_t207a` 1；`ruff check .`、`t404_final.py --check`、`t402_site.py --check`、`t504_plan.py --check` 通過。
+- Repo（提交前）：.git 396 MB（淺層 clone）、models 112 MB、docs/media 290 MB；新增二進位：媒體 2.31 MB（GIF 1.47 MB、MP4 0.23 MB、PNG 5 張 0.61 MB）＋縮圖 7 KB；models/t602 新檔 3.1 MB（place_s1 三檔＋6 個 1× 快照 0.32 MB）、rand 三鏈 checkpoint／best 更新 3.8 MB。
+- 報告：docs/test-reports/2026-12-22_T602.md；資料：docs/test-reports/data/2026-12-22_T602.json、_boundary.json；動畫：docs/media/2026-12-22_T602.gif/.mp4。
+- 下一步：T602 第三輪 `PYTHONPATH=. python3 scripts/t602_train.py`（排程 rand_s0／s1／s2 第 2 段＋place_s2 第 0 段），之後 `t602_report.py --interim <TAG> --anim`（新預算點自動評估）；place 鏈的 1× 在第四輪（place_s0 第 1 段）。**勿與訓練同時跑全套 pytest**。T504 提出的順序調整（T605/T607/T801 提前）仍待 Dof 決定。

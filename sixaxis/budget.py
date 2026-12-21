@@ -195,6 +195,37 @@ def load_actor(path, task: str, env=None, env_kwargs: dict | None = None):
     return model
 
 
+# ---- 預算點的 200 情境測試評估（與 T207 同情境、同環境、同指標） ----
+TEST_SEEDS = list(range(1000, 1200))  # T207 的 200 個測試情境（compare.SEEDS）
+TEST_ENV = {"place": {}, "randplace": {"dr": True}}  # compare.make 建立的測試環境（randplace 開 DR）
+OLD_RL = {"place": "sac_place_demo_s{}", "randplace": "sac_rand_demo_s{}"}  # T207a 評估的舊 1× 模型（依種子）
+TIMING_KEYS = ("ms_mean", "ms_max", "compute_s", "wall_s")  # 牆鐘量測，重現比對時排除
+
+
+def eval_actor(actor_state: dict, task: str, seeds=TEST_SEEDS) -> list[dict]:
+    """actor 權重在 T207 測試情境上逐回合評估：`compare.run_compare_episode`（成功、週期、放置精度、
+    能耗、力矩使用率），環境同 `compare.make(task, ...)`。確定性策略只用 actor（SAC 的 `predict`
+    取 tanh(μ)），故 actor 權重相同 ⇒ 與 T207a 載入完整 SB3 存檔的評估逐回合相同（tests/test_budget.py）。"""
+    from .compare import run_compare_episode
+    from .rltrain import SB3Policy
+
+    env = make_env(task, TEST_ENV[task])
+    model, _ = _new_model(task, env, 0, {}, buffer_size=1)
+    model.policy.actor.load_state_dict(actor_state)
+    pol = SB3Policy(model)
+    try:
+        return [run_compare_episode(task, env, pol, int(s)) for s in seeds]
+    finally:
+        env.close()
+
+
+def old_actor(task: str, seed: int) -> dict:
+    """T207a 採用的舊 1× 模型（models/<OLD_RL>_best.zip）的 actor 權重。"""
+    from .rltrain import load
+
+    return _clone(load(MODELS / f"{OLD_RL[task].format(seed)}_best.zip", "sac").policy.actor.state_dict())
+
+
 def run_session(task: str, seed: int, models_dir: Path = T602_DIR, torch_threads: int = 1,
                 verbose: bool = True, **over) -> dict:
     """訓練鏈 (task, seed) 的下一段（固定步數），存 checkpoint／best／預算點快照並回傳本段紀錄。"""
