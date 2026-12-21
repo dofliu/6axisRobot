@@ -1,0 +1,298 @@
+"""T602 RL 運算預算縮放：以步數定義的分段訓練協定、預算點快照與排程。
+
+背景（docs/papers/PLAN.md §7.1）：T207 採用的最終 RL 模型——T204 place（SAC＋示範）與
+T205 randplace（DR、SAC＋示範）——是以每次 ≈ 2100 s 的訓練執行分段累積（`rltrain.train(resume=True)`）；
+每段開始時回放緩衝清空、重新預填同一組示範（SAC 回放緩衝 > 50 MB，不入庫）。T602 把預算放大到 2×／4×／8×，
+每條（任務, 種子）鏈需 12–16 段，故把舊協定改寫成**以步數定義**、與硬體速度無關、可重現的版本：
+
+* 1× 預算 B₁（每種子環境步數）＝ T207 最終模型的訓練步數平均（`cost.training_ledger`：place 157 670、
+  randplace 276 615，PLAN §7.1），取整為 place 158 000、randplace 276 000；預算點 B ∈ {1, 2, 4, 8}·B₁。
+* 段長 R ＝ 舊協定每段的步數：place 112 000（T204 s1 兩段共 225 341 步）、randplace 138 000
+  （T205 DR 三種子兩段共 270 926–281 640 步，平均每段 138 307）；第 k 段訓練全域步數 (kR, min((k+1)R, 8B₁)]。
+  一段在 1 核上 ≈ 32／39 分鐘（實測 ≈ 15 ms/步，其中 SAC 梯度更新 ≈ 13 ms），
+  符合每次執行 ≈ 40 分鐘的訓練上限。
+* 跨段保存（只存權重，≈ 0.94 MB）：actor、critic、溫度 log α。第 k 段開始時：新建 SAC（種子 σ = s + 100k；
+  k = 0 與 `rltrain.train` 從頭訓練逐位元相同）、載入權重、critic_target ← critic、Adam 動差歸零、
+  回放緩衝清空後預填同一組示範（`rltrain._prefill`，回合種子 20 000 + 1000 s，與舊協定相同）。
+  與舊協定的差異：舊協定另保留 Adam 動差與目標網路（完整 SB3 存檔 3.4 MB/段，84 段會使 repo 增加
+  ≈ 290 MB），且每段以同一種子重設環境與探索亂數（各段重複同一串情境）；本協定每段換種子 σ。
+* 學習曲線：每 10 000 個全域步數與每個預算點，在固定評估集 5000–5049（50 回合）做確定性評估；
+  best 以（成功率, 平均回報）字典序（同 `rltrain` 的 `_best` 選法）。
+* 預算點快照（只存 actor，≈ 0.32 MB）：last@B（第 B 步的策略）與 best≤B（B 以前評估最佳的策略，
+  T207 採用的是此種）。
+* 運算量：每段 wall 時間（1 核）累加為核·時；預算點的核·時＝之前各段 wall＋本段到 B 為止的 wall。
+
+排程：每次執行有 n_slots 個核（預設 4），每條鏈每次執行最多推進 1 段（段與段相依）；以「剩餘段數最多者優先」
+選鏈（單位工時鏈的最短完工時間排程），`project_runs` 估計剩餘執行次數。
+"""
+
+from __future__ import annotations
+
+import json
+import platform
+import time
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+
+from .rltrain import EVAL_SEEDS, HPARAMS, MODELS, _jsonable, _prefill, evaluate
+
+T602_DIR = MODELS / "t602"
+MULTS = (1, 2, 4, 8)
+TASKS = {
+    # ledger：T207 最終模型訓練步數平均（PLAN §7.1、docs/test-reports/data/2026-12-19_T504.json）
+    "place": dict(short="place", B1=158_000, R=112_000, ledger=157_670),
+    "randplace": dict(short="rand", B1=276_000, R=138_000, ledger=276_615),
+}
+DEFAULT_CFG = dict(mults=list(MULTS), eval_freq=10_000, eval_seeds=list(EVAL_SEEDS), demo_episodes=100,
+                   demo_noise=0.15, hparams={}, env_kwargs={})
+
+
+@dataclass(frozen=True)
+class Chain:
+    task: str
+    seed: int
+
+    @property
+    def name(self) -> str:
+        return f"{TASKS[self.task]['short']}_s{self.seed}"
+
+    @staticmethod
+    def parse(name: str) -> Chain:
+        short, s = name.rsplit("_s", 1)
+        task = {v["short"]: k for k, v in TASKS.items()}[short]
+        return Chain(task, int(s))
+
+
+CHAINS = [Chain("randplace", s) for s in range(3)] + [Chain("place", s) for s in range(3)]
+
+
+def config(task: str, **over) -> dict:
+    """鏈的完整組態（存入紀錄；續訓時必須相同）。"""
+    t = TASKS[task]
+    cfg = {"task": task, "B1": t["B1"], "R": t["R"], **DEFAULT_CFG}
+    cfg.update(over)
+    cfg["mults"] = [int(m) for m in cfg["mults"]]
+    cfg["eval_seeds"] = [int(s) for s in cfg["eval_seeds"]]
+    return cfg
+
+
+def budget_points(cfg: dict) -> list[int]:
+    return [int(m * cfg["B1"]) for m in cfg["mults"]]
+
+
+def session_bounds(cfg: dict) -> list[tuple[int, int]]:
+    """各段的全域步數區間 (t0, t1]；最後一段可能較短（到 max(mults)·B₁ 為止）。"""
+    t_end = budget_points(cfg)[-1]
+    out, t0 = [], 0
+    while t0 < t_end:
+        t1 = min(t0 + cfg["R"], t_end)
+        out.append((t0, t1))
+        t0 = t1
+    return out
+
+
+def make_env(task: str, env_kwargs: dict | None = None):
+    kw = dict(env_kwargs or {})
+    if task == "place":
+        from .rlplace import PlaceEnv
+
+        return PlaceEnv(**kw)
+    if task == "randplace":
+        from .rlrand import RandPlaceEnv
+
+        return RandPlaceEnv(**kw)
+    raise ValueError(task)
+
+
+def _paths(models_dir: Path, name: str) -> dict[str, Path]:
+    d = Path(models_dir)
+    return {"log": d / f"{name}_log.json", "ckpt": d / f"{name}_ckpt.pt", "best": d / f"{name}_best.pt"}
+
+
+def snapshot_path(models_dir: Path, name: str, mult: int, kind: str) -> Path:
+    """預算點快照：kind ∈ {"last", "best"}。"""
+    return Path(models_dir) / f"{name}_b{mult}_{kind}.pt"
+
+
+def read_log(models_dir: Path, name: str) -> dict | None:
+    p = _paths(models_dir, name)["log"]
+    return json.loads(p.read_text()) if p.exists() else None
+
+
+def status(chain: Chain, models_dir: Path = T602_DIR, **over) -> dict:
+    cfg = config(chain.task, **over)
+    log = read_log(models_dir, chain.name)
+    bounds = session_bounds(cfg)
+    done = len(log["sessions"]) if log else 0
+    return {"name": chain.name, "task": chain.task, "seed": chain.seed, "sessions_done": done,
+            "sessions_total": len(bounds), "remaining": len(bounds) - done,
+            "timesteps": log["sessions"][-1]["t1"] if done else 0,
+            "budgets_reached": sorted(int(m) for m in (log or {}).get("budgets", {})),
+            "core_h": sum(s["wall_s"] for s in log["sessions"]) / 3600 if log else 0.0}
+
+
+def plan_slots(remaining: dict[str, int], n_slots: int = 4) -> list[str]:
+    """這次執行要推進的鏈：剩餘段數最多者優先（同數時依 dict 順序），每鏈最多 1 段。"""
+    order = sorted((k for k, v in remaining.items() if v > 0), key=lambda k: -remaining[k])
+    return order[:n_slots]
+
+
+def project_runs(remaining: dict[str, int], n_slots: int = 4) -> int:
+    """依 `plan_slots` 反覆排程，完成全部段所需的執行次數。"""
+    rem, runs = dict(remaining), 0
+    while any(v > 0 for v in rem.values()):
+        for k in plan_slots(rem, n_slots):
+            rem[k] -= 1
+        runs += 1
+    return runs
+
+
+def cpu_name() -> str:
+    try:
+        for line in Path("/proc/cpuinfo").read_text().splitlines():
+            if line.startswith("model name"):
+                return line.split(":", 1)[1].strip()
+    except OSError:
+        pass
+    return platform.processor() or platform.machine()
+
+
+def _clone(sd) -> dict:
+    return {k: v.detach().clone() for k, v in sd.items()}
+
+
+def _new_model(task: str, env, seed: int, hparams: dict, buffer_size: int | None = None):
+    from stable_baselines3 import SAC
+
+    hp = dict(HPARAMS["sac"])
+    hp.update(hparams or {})
+    hp["learning_starts"] = 0  # 有示範預填（同 rltrain.train(demo_episodes > 0)）
+    if buffer_size is not None:
+        hp["buffer_size"] = buffer_size
+    return SAC("MlpPolicy", env, seed=seed, verbose=0, **hp), hp
+
+
+def load_weights(model, ckpt: dict) -> None:
+    """載入跨段權重：actor、critic（critic_target ← critic）、log α；最佳化器維持新建狀態（動差為 0）。"""
+    import torch
+
+    model.policy.actor.load_state_dict(ckpt["actor"])
+    model.policy.critic.load_state_dict(ckpt["critic"])
+    model.policy.critic_target.load_state_dict(ckpt["critic"])
+    with torch.no_grad():
+        model.log_ent_coef.copy_(ckpt["log_ent_coef"])
+
+
+def load_actor(path, task: str, env=None, env_kwargs: dict | None = None):
+    """讀 actor 快照，回傳可 `predict` 的 SB3 SAC（回放緩衝 1，只供評估）。"""
+    import torch
+
+    env = env if env is not None else make_env(task, env_kwargs)
+    model, _ = _new_model(task, env, 0, {}, buffer_size=1)
+    model.policy.actor.load_state_dict(torch.load(Path(path), weights_only=True))
+    return model
+
+
+def run_session(task: str, seed: int, models_dir: Path = T602_DIR, torch_threads: int = 1,
+                verbose: bool = True, **over) -> dict:
+    """訓練鏈 (task, seed) 的下一段（固定步數），存 checkpoint／best／預算點快照並回傳本段紀錄。"""
+    import torch
+    from stable_baselines3.common.callbacks import BaseCallback
+    from stable_baselines3.common.monitor import Monitor
+
+    torch.set_num_threads(torch_threads)
+    chain = Chain(task, seed)
+    name = chain.name
+    models_dir = Path(models_dir)
+    models_dir.mkdir(parents=True, exist_ok=True)
+    paths = _paths(models_dir, name)
+    cfg = config(task, **over)
+    log = read_log(models_dir, name)
+    if log is None:
+        log = {"name": name, "task": task, "seed": seed, "cfg": _jsonable(cfg), "sessions": [], "curve": [],
+               "best": None, "budgets": {}}
+    elif log["cfg"] != _jsonable(cfg):
+        raise ValueError(f"{name}: 組態與既有紀錄不同，不可接續（{log['cfg']} vs {cfg}）")
+    bounds = session_bounds(cfg)
+    k = len(log["sessions"])
+    if k >= len(bounds):
+        return {"name": name, "done": True}
+    t0, t1 = bounds[k]
+    sigma = seed + 100 * k
+    pts = budget_points(cfg)
+    wall_prev = sum(s["wall_s"] for s in log["sessions"])
+
+    t_start, started = time.perf_counter(), time.gmtime()
+    env = Monitor(make_env(task, cfg["env_kwargs"]), info_keywords=("success",))
+    eval_env = make_env(task, cfg["env_kwargs"])
+    model, hp = _new_model(task, env, sigma, cfg["hparams"])
+    if k > 0:
+        load_weights(model, torch.load(paths["ckpt"], weights_only=True))
+    model.num_timesteps = t0
+    demo = _prefill(model, lambda: make_env(task, cfg["env_kwargs"]), cfg["demo_episodes"], cfg["demo_noise"],
+                    seed)
+    best_key = (log["best"]["success_rate"], log["best"]["return_mean"]) if log["best"] else (-1.0, -np.inf)
+    best_actor = torch.load(paths["best"], weights_only=True) if log["best"] else None
+    stats = {"evals": 0, "eval_s": 0.0}
+
+    class Cb(BaseCallback):
+        def _on_step(self) -> bool:
+            nonlocal best_key, best_actor
+            t = int(self.model.num_timesteps)
+            if t % cfg["eval_freq"] and t not in pts:
+                return True
+            te = time.perf_counter()
+            m = evaluate(self.model, eval_env, cfg["eval_seeds"])
+            eps = list(self.model.ep_info_buffer)
+            m.update({"timesteps": t, "session": k, "wall_cum_s": wall_prev + time.perf_counter() - t_start,
+                      "eval_s": time.perf_counter() - te,
+                      "train_success": float(np.mean([e.get("success", 0.0) for e in eps])) if eps else None,
+                      "train_return": float(np.mean([e["r"] for e in eps])) if eps else None})
+            stats["evals"] += 1
+            stats["eval_s"] += m["eval_s"]
+            log["curve"].append(m)
+            key = (m["success_rate"], m["return_mean"])
+            if key > best_key:
+                best_key, best_actor = key, _clone(self.model.policy.actor.state_dict())
+                torch.save(best_actor, paths["best"])
+                log["best"] = dict(m)
+            if t in pts:
+                mult = cfg["mults"][pts.index(t)]
+                actor = _clone(self.model.policy.actor.state_dict())
+                torch.save(actor, snapshot_path(models_dir, name, mult, "last"))
+                torch.save(best_actor, snapshot_path(models_dir, name, mult, "best"))
+                log["budgets"][str(mult)] = {"timesteps": t, "core_h": m["wall_cum_s"] / 3600,
+                                             "last": dict(m), "best": dict(log["best"])}
+            if verbose:
+                print(f"[{name}] k={k} t={t:>8d} succ={m['success_rate']:.2f} ret={m['return_mean']:8.2f} "
+                      f"best={best_key[0]:.2f} wall={time.perf_counter() - t_start:7.1f}s", flush=True)
+            return True
+
+    t_learn = time.perf_counter()
+    model.learn(total_timesteps=t1 - t0, callback=Cb(), reset_num_timesteps=False)
+    learn_s = time.perf_counter() - t_learn
+    if int(model.num_timesteps) != t1:
+        raise RuntimeError(f"{name}: 段結束於 {model.num_timesteps}，預期 {t1}")
+    torch.save({"actor": _clone(model.policy.actor.state_dict()),
+                "critic": _clone(model.policy.critic.state_dict()),
+                "log_ent_coef": model.log_ent_coef.detach().clone(), "num_timesteps": t1, "session": k},
+               paths["ckpt"])
+    import gymnasium
+    import stable_baselines3
+
+    sess = {"k": k, "sigma": sigma, "t0": t0, "t1": t1, "wall_s": time.perf_counter() - t_start,
+            "learn_s": learn_s,
+            "step_ms": 1e3 * (learn_s - stats["eval_s"]) / (t1 - t0), "evals": stats["evals"],
+            "eval_s": stats["eval_s"], "demo": demo, "ent_coef": float(np.exp(model.log_ent_coef.item())),
+            "started_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", started), "cpu": cpu_name(),
+            "python": platform.python_version(),
+            "numpy": np.__version__, "torch": torch.__version__, "sb3": stable_baselines3.__version__,
+            "gymnasium": gymnasium.__version__, "hparams": _jsonable(hp)}
+    log["sessions"].append(sess)
+    paths["log"].write_text(json.dumps(log, indent=1))
+    env.close()
+    eval_env.close()
+    return {"name": name, "done": False, **{k_: sess[k_] for k_ in ("k", "t0", "t1", "wall_s", "step_ms")},
+            "best": log["best"]["success_rate"] if log["best"] else None}

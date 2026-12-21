@@ -1,0 +1,59 @@
+"""T602 訓練：RL 運算預算縮放的分段訓練（協定見 sixaxis/budget.py）。
+
+6 條鏈＝{randplace（T205 DR，SAC＋示範）, place（T204，SAC＋示範）} × 種子 {0, 1, 2}；每條鏈訓練到 8×B₁，
+每次執行各推進 1 段（固定步數），存 models/t602/<鏈>_ckpt.pt（只含權重）、_best.pt、_b{1,2,4,8}_{last,best}.pt 與 _log.json。
+
+PYTHONPATH=. python3 scripts/t602_train.py                 # 依排程（剩餘段數最多者優先）平行推進 4 條鏈各 1 段
+PYTHONPATH=. python3 scripts/t602_train.py --status        # 各鏈進度、核·時、預估剩餘執行次數
+PYTHONPATH=. python3 scripts/t602_train.py rand_s0 place_s1   # 指定鏈
+PYTHONPATH=. python3 scripts/t602_train.py --slots 3       # 只用 3 核
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+import time
+from multiprocessing import get_context
+
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+
+from sixaxis.budget import CHAINS, T602_DIR, Chain, plan_slots, project_runs, status  # noqa: E402
+
+
+def run(name: str):
+    from sixaxis.budget import run_session
+
+    c = Chain.parse(name)
+    return run_session(c.task, c.seed, T602_DIR)
+
+
+def print_status(n_slots: int) -> dict[str, int]:
+    rem = {}
+    for c in CHAINS:
+        st = status(c)
+        rem[c.name] = st["remaining"]
+        print(f"{c.name:9s} 段 {st['sessions_done']:2d}/{st['sessions_total']:2d}  步數 {st['timesteps']:>9,d}  "
+              f"核·時 {st['core_h']:5.2f}  已到預算點 {st['budgets_reached']}")
+    print(f"剩餘段數 {sum(rem.values())}，以 {n_slots} 核每次執行預估還需 {project_runs(rem, n_slots)} 次；"
+          f"本次排程：{plan_slots(rem, n_slots)}")
+    return rem
+
+
+if __name__ == "__main__":
+    argv = sys.argv[1:]
+    n_slots = int(argv[argv.index("--slots") + 1]) if "--slots" in argv else 4
+    rem = print_status(n_slots)
+    if "--status" in argv:
+        sys.exit(0)
+    names = [a for a in argv if a in rem] or plan_slots(rem, n_slots)
+    if not names:
+        print("全部鏈已完成")
+        sys.exit(0)
+    t0 = time.perf_counter()
+    with get_context("spawn").Pool(len(names)) as pool:
+        for r in pool.imap_unordered(run, names):
+            print(f"== {r}", flush=True)
+    print(f"完成 {len(names)} 段，wall {time.perf_counter() - t0:.0f} s")
+    print_status(n_slots)

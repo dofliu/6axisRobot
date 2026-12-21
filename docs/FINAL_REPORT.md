@@ -65,12 +65,12 @@ RL 共花 24.5 CPU 核·時仍落後傳統（[T207c](test-reports/2026-12-03_T20
 |---|---:|
 | Roadmap 階段 | 9 |
 | 已完成葉項目（含 F 修正 7 項） | 61 / 83 |
-| 測試報告 | 68 份（2026-11-01 至 2026-12-21） |
+| 測試報告 | 69 份（2026-11-01 至 2026-12-21） |
 | 驗證與整備（QA）報告 | 12 份 |
-| 動畫 MP4／GIF | 65／65 |
-| 圖檔 PNG | 470 |
-| `sixaxis/` 模組／非空白行數 | 63／25137 |
-| 測試檔／最近一次全套通過數 | 64／794 passed |
+| 動畫 MP4／GIF | 66／66 |
+| 圖檔 PNG | 473 |
+| `sixaxis/` 模組／非空白行數 | 64／25379 |
+| 測試檔／最近一次全套通過數 | 65／802 passed |
 <!-- /auto:stats -->
 <!-- /nocheck -->
 
@@ -777,6 +777,7 @@ T108 觸地超越量在同一 Winkler 外力下，PyBullet 與 MuJoCo 最大差 
 | 2026-12-20 | T601a 模型一致性 | [2026-12-20_T601a](test-reports/2026-12-20_T601a.md) | [GIF](media/2026-12-20_T601a.gif)、[MP4](media/2026-12-20_T601a.mp4) | [consistency](media/2026-12-20_T601a_consistency.png)、[swing](media/2026-12-20_T601a_swing.png)、[accuracy_speed](media/2026-12-20_T601a_accuracy_speed.png)、[A_mid](media/2026-12-20_T601a_A_mid.png)、[B_end](media/2026-12-20_T601a_B_end.png)、[B_start](media/2026-12-20_T601a_B_start.png)、[ctc](media/2026-12-20_T601a_ctc.png)、[flange](media/2026-12-20_T601a_flange.png) |
 | 2026-12-20 | T601b1 夾持接觸（T005 夾持力轉折、F003 鬆爪鎖死） | [2026-12-20_T601b1](test-reports/2026-12-20_T601b1.md) | [GIF](media/2026-12-20_T601b1.gif)、[MP4](media/2026-12-20_T601b1.mp4) | [static](media/2026-12-20_T601b1_static.png)、[creep](media/2026-12-20_T601b1_creep.png)、[f003](media/2026-12-20_T601b1_f003.png)、[A_end](media/2026-12-20_T601b1_A_end.png)、[B_end](media/2026-12-20_T601b1_B_end.png)、[dynamic](media/2026-12-20_T601b1_dynamic.png)、[series](media/2026-12-20_T601b1_series.png) |
 | 2026-12-21 | T601b2 力控接觸（T109 倒角滑入力比、T108 觸地超越量） | [2026-12-21_T601b2](test-reports/2026-12-21_T601b2.md) | [GIF](media/2026-12-21_T601b2.gif)、[MP4](media/2026-12-21_T601b2.mp4) | [chamfer](media/2026-12-21_T601b2_chamfer.png)、[chamfer_series](media/2026-12-21_T601b2_chamfer_series.png)、[touchdown](media/2026-12-21_T601b2_touchdown.png)、[touch_series](media/2026-12-21_T601b2_touch_series.png)、[A](media/2026-12-21_T601b2_A.png)、[B](media/2026-12-21_T601b2_B.png) |
+| 2026-12-21 | T602 RL 運算預算縮放 | [2026-12-21_T602](test-reports/2026-12-21_T602.md) | [GIF](media/2026-12-21_T602.gif)、[MP4](media/2026-12-21_T602.mp4) | [curves](media/2026-12-21_T602_curves.png)、[key](media/2026-12-21_T602_key.png)、[repro](media/2026-12-21_T602_repro.png) |
 <!-- /auto:index -->
 <!-- /nocheck -->
 

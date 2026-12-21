@@ -1577,3 +1577,24 @@
 - 報告：docs/test-reports/2026-12-21_T601b2.md；資料：docs/test-reports/data/2026-12-21_T601b2.json、_media.json；動畫：docs/media/2026-12-21_T601b2.gif/.mp4。
 - T601 全部完成（4 個接觸情境：與引擎無關＝T005 夾持力轉折、T109 力比（硬接觸）；PyBullet 專屬＝F003 鬆爪鎖死、「夾住不滑」；依接觸模型＝T108 超越量）。
 - 下一步：依 ROADMAP 順序為 T602 RL 運算預算縮放（多次執行接續的 RL 訓練）。T504 提出的順序調整（T605/T607/T801 提前）仍待 Dof 決定。
+
+## 2026-12-21（台北 14:37 排程，開發執行）｜T602 RL 運算預算縮放（進行中 [~]，第一輪）
+- 依時段規則（14 時）為開發執行。ROADMAP 無 `[~]` 與 Fxxx；第一個相依皆完成的 `[ ]` 為 T602（相依：無）。T504 提出的順序調整（T605/T607/T801 提前）Dof 尚未回覆，依 ROADMAP 現有順序執行。
+  新容器依手冊重裝依賴（torch 2.15.0+cpu、numpy 2.4.6、pybullet 3.2.7 編譯成功、mujoco 4.2.0、libosmesa6）。
+- 設計（`sixaxis/budget.py`，理由寫在模組說明）：
+  - 實測每步 ≈ 15 ms、其中 SAC 梯度更新 ≈ 13 ms（批次 256 × 256 寬網路已是計算瓶頸），8× × 3 種子 × 2 任務 ≈ 44 核·時 → 必須跨多次執行接續。
+  - 舊 1× 模型本身就是「每段 ≈ 2100 s、段間回放緩衝清空並重填示範」分段訓練的；改寫成**以步數定義**的協定：1× B₁＝T207 最終模型訓練步數平均取整（place 158 000、randplace 276 000），
+    段長 R＝舊協定每段步數（112 000／138 000），預算點 1/2/4/8×；6 條鏈共 84 段，每條鏈每次執行最多推進 1 段（段相依）→ 以「剩餘段數最多者優先」排程，4 核需 21 次執行（達下界 max(16, ⌈84/4⌉)）。
+  - Repo 大小：完整 SB3 存檔 3.4 MB/段 × 84 段 ≈ 290 MB → 改為跨段只存權重（actor＋critic＋log α，0.95 MB；新段 critic_target ← critic、Adam 動差歸零、種子 σ = s + 100k），
+    預算點快照只存 actor（0.32 MB，last@B 與 best≤B）；全部完成約增加 95–120 MB（checkpoint 84 × 0.95 MB＋預算點快照 48 × 0.32 MB＋best actor 更新 ≤ 84 × 0.32 MB）。
+  - 第 0 段與 `rltrain.train` 從頭訓練逐位元相同（測試）。
+- 實作：`sixaxis/budget.py`（`config`/`session_bounds`/`run_session`/`load_weights`/`load_actor`/`status`/`plan_slots`/`project_runs`）、`scripts/t602_train.py`（`--status`、指定鏈、`--slots`）、
+  `scripts/t602_report.py --interim <TAG> [--anim]`、`scripts/t602_write_md.py`；`tests/test_budget.py` 8 項（fast 5、slow 3：兩段接續與快照、與 rltrain 逐位元相同、續訓時目標網路與最佳化器重設）；CLAUDE.md 程式結構。
+- 第一輪訓練（4 核平行，2583 s）：rand_s0／s1／s2 第 0 段（138 000 步，2582／2569／2507 s，每步 16.12／16.04／15.82 ms）、place_s0 第 0 段（112 000 步，2075 s）；共 2.70 核·時。
+  評估集成功率（段末／best）：rand 0.24／0.30、0.34／0.46、0.48／0.48；place_s0 0.20／0.20。
+  **重現性**：4 條鏈的第 0 段與舊 T204/T205 模型第一段（數週前其他容器訓練）在 48 個共同評估點的平均回報完全相同（最大差 0.000）→ 訓練管線跨容器確定性，1× 可與 T207 直接比較。
+- 問題：randplace 一段 42.5 分鐘，略超過 40 分鐘上限（段長是協定的一部分，維持並如實記錄）；第 1 段起因 Adam／目標網路重設不再與舊模型逐位元相同，1× 等價性待 200 情境統計比較。
+- 測試：**802 passed**（不依賴文件狀態的 765 項分 4 組平行（共享 URDF 改寫者同組；B 組在 place 段結束後先開始）：A 252／B 81／C 53／D 379 項，wall 409／553／415／487 s，numpy 2.4.6；fast 598 項 221 s／slow 106 項 1375 s／model 61 項 262 s（測試時間合計，平行負載下）；最慢 test_f007 seed1 109.1 s；文件狀態相關的 test_docsite／test_finalreport 37 項在 INDEX／網站／總報告更新後重跑）＝T601b2 的 794＋本項 tests/test_budget.py 8；`ruff check .`、`t404_final.py --check`、`t402_site.py --check`、`t504_plan.py --check` 通過。
+- Repo（提交前）：.git 391 MB（淺層 clone）、models 106 MB、docs/media 287 MB；新增二進位：models/t602 5.1 MB（4 個 checkpoint＋4 個 best actor）、媒體 1.71 MB（GIF 1.11 MB、MP4 0.23 MB、PNG 3 張 0.37 MB）。
+- 報告：docs/test-reports/2026-12-21_T602.md；資料：docs/test-reports/data/2026-12-21_T602.json；動畫：docs/media/2026-12-21_T602.gif/.mp4。
+- 下一步：T602 第二輪 `PYTHONPATH=. python3 scripts/t602_train.py`（排程 rand_s0／s1／s2 第 1 段＋place_s1 第 0 段；rand 鏈第 1 段結束即到 1×），之後依 `--status` 繼續；**勿與訓練同時跑全套 pytest**（先訓練、再分組跑測試）。
