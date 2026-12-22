@@ -186,6 +186,33 @@ def boundary_effects(curve: list[dict], starts: list[int], w: int = 2, floor: fl
                                 "min": float(c.min()) if c.size else None}}
 
 
+def scaling_pairs(prev: dict[str, str], now: dict[str, str]) -> dict:
+    """同一條鏈相鄰預算點（m/2 → m）在同一批測試情境上的逐回合配對比較（第 4 輪起，縮放的主要檢定）。
+
+    prev／now：鏈名 → 成敗字串（'1'＝成功，依測試種子順序，兩點同一批情境）；只比較兩者皆有的鏈。
+    每鏈：精確 McNemar（n10＝前一點成、這一點敗；n01＝前敗後成）；合併：各鏈情境串接後的 McNemar
+    （同一情境在不同鏈視為不同配對，種子間差異由逐鏈差的種子彙總表達）；diff＝逐鏈成功率差（後 − 前）。"""
+    from sixaxis.compare import mcnemar_exact
+    from sixaxis.stats import seed_summary
+
+    names = [n for n in now if n in prev]
+    if not names:
+        return {"chains": [], "per_chain": {}, "pooled": None, "diff": None}
+    per = {}
+    for n in names:
+        a, b = prev[n], now[n]
+        if len(a) != len(b):
+            raise ValueError(f"{n}: 兩個預算點的情境數不同（{len(a)} vs {len(b)}）")
+        per[n] = {**mcnemar_exact([x == "1" for x in a], [x == "1" for x in b]),
+                  "rate_prev": a.count("1") / len(a), "rate_now": b.count("1") / len(b)}
+    a = "".join(prev[n] for n in names)
+    b = "".join(now[n] for n in names)
+    return {"chains": names, "per_chain": per,
+            "pooled": {**mcnemar_exact([x == "1" for x in a], [x == "1" for x in b]),
+                       "rate_prev": a.count("1") / len(a), "rate_now": b.count("1") / len(b), "n": len(a)},
+            "diff": seed_summary([per[n]["rate_now"] - per[n]["rate_prev"] for n in names])}
+
+
 def plan_slots(remaining: dict[str, int], n_slots: int = 4) -> list[str]:
     """這次執行要推進的鏈：剩餘段數最多者優先（同數時依 dict 順序），每鏈最多 1 段。"""
     order = sorted((k for k, v in remaining.items() if v > 0), key=lambda k: -remaining[k])

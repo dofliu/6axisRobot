@@ -131,32 +131,40 @@ def bfx_conclusion(BT: dict) -> str | None:
 
 
 def protocol_decision(M: dict) -> str | None:
-    """邊界效應反覆出現時，列出協定選項與 repo 大小（決策交 Dof；預設維持 v1）。"""
+    """邊界效應反覆出現時，列出協定選項與 repo 大小（第 3 輪提出、決策交 Dof；未收到指示前依預設 A 維持 v1）。"""
     D = M.get("boundary_track", {}).get("dt0", {}).get("randplace", {})
     N, O = D.get("new"), D.get("old")
     co = M.get("ckpt_options")
     if not N or not co or N["n_below_p05"] * 2 <= N["n_boundaries"]:
         return None
-    pre = {}
+    by = {}
     for r in N["rows"]:
-        pre.setdefault(r["t0"], []).append(sum(r["before"]) / len(r["before"]))
-    pre_txt = "、".join(f"{t:,d} 前窗平均 {sum(v) / len(v):.2f}" for t, v in sorted(pre.items()))
+        by.setdefault(r["t0"], []).append(r)
+    per = "、".join(f"{t:,d}：d 平均 {sum(x['d'] for x in v) / len(v):+.3f}（前窗平均 "
+                   f"{sum(sum(x['before']) / len(x['before']) for x in v) / len(v):.2f}）" for t, v in sorted(by.items()))
     rc = [ch["curve"] for n, ch in M["chains"].items() if n.startswith("rand") and "curve" in ch]
     b1 = M["protocol"]["randplace"]["B1"]
     at_b1 = [next(c["success_rate"] for c in cv if c["timesteps"] == b1) for cv in rc]
     last = [cv[-1] for cv in rc]
+    P2 = (((M.get("budget_eval") or {}).get("tasks", {}).get("randplace") or {}).get("points") or {}).get("2")
+    t2 = ""
+    if P2 and P2.get("vs_prev"):
+        pl = P2["vs_prev"]["last"]["pooled"]
+        t2 = (f"200 情境的配對檢定（§5.4）：2× last@B 合併 {pl['rate_now']:.3f} vs 1× {pl['rate_prev']:.3f}"
+              f"（McNemar p = {pl['p']:.3g}）。")
     mb = 1e6
-    return (f"* **協定決策（待 Dof）**：本協定續訓後的下降在第二個邊界更大（{N['n_below_p05']}／{N['n_boundaries']} "
-            f"個邊界低於段內對照 5 百分位，舊協定 {O['n_below_p05'] if O else 0}／{O['n_boundaries'] if O else 0}；"
-            f"續訓前水準也較高：{pre_txt}，可掉的空間較大），"
-            f"rand 三鏈最後一次評估（{last[0]['timesteps']:,d} 步）平均 {sum(c['success_rate'] for c in last) / len(last):.3f}，"
-            f"低於 1×（{b1:,d} 步）的 {sum(at_b1) / len(at_b1):.3f}（單次評估標準誤約 ±0.07，未檢定）。"
-            "若每段都付出這個代價，2×–8× 的縮放會低估連續訓練。選項："
+    return (f"* **協定決策（第 3 輪提出，待 Dof；未收到指示，本輪依預設 A）**：本協定 {N['n_below_p05']}／{N['n_boundaries']} "
+            f"個邊界低於段內對照 5 百分位（舊協定 {O['n_below_p05'] if O else 0}／{O['n_boundaries'] if O else 0}）；"
+            f"各邊界 {per}。rand 三鏈最後一次評估（{last[0]['timesteps']:,d} 步）平均 "
+            f"{sum(c['success_rate'] for c in last) / len(last):.3f}、1×（{b1:,d} 步）{sum(at_b1) / len(at_b1):.3f}"
+            "（評估集單次標準誤約 ±0.07，未檢定）；" + t2 +
+            "若每段都付出續訓代價，2×–8× 的縮放會低估連續訓練。選項："
             "A 維持 v1（預設；縮放曲線註明每段重設 Adam／目標網路的代價）；"
             f"B v2＝checkpoint 另存 Adam 動差與 critic_target（每段 {co['v2_est_bytes'] / mb:.2f} MB vs 目前 "
             f"{co['v1_file_bytes'] / mb:.2f} MB，剩 {co['remaining_sessions']} 段 git 歷史約 "
             f"{co['v2_remaining_est_bytes'] / mb:.0f} MB vs {co['v1_remaining_bytes'] / mb:.0f} MB），自下一段起切換"
-            "（1× 已與舊協定無顯著差異，不受影響）；C v1＋Adam 暖機 2 000 步（大小不變；第 2 輪診斷只在 1／2 條鏈有效）。")
+            "（已到的預算點不受影響，但之後的點與之前的點不再是同一協定）；"
+            "C v1＋Adam 暖機 2 000 步（大小不變；第 2 輪診斷只在 1／2 條鏈有效）。")
 
 
 def budget_section(M: dict, w) -> None:
@@ -197,7 +205,8 @@ def budget_section(M: dict, w) -> None:
             for n, ch in P["chains"].items():
                 o = T["old"].get(n)
                 if o:
-                    w(f"| {n} | 舊 1× `{o['model']}`（T207a） | — | — | {wil(o)} | — | {f(o['t_cycle_mean'], 3)} | "
+                    st = (f"{o['best_steps']:,d}（共 {o['train_steps']:,d}）" if "train_steps" in o else "—")
+                    w(f"| {n} | 舊 1× `{o['model']}`（T207a） | {st} | — | {wil(o)} | — | {f(o['t_cycle_mean'], 3)} | "
                       f"{f(o['acc_mm_mean'], 2)} | {f(o['E_cycle_mean'], 2)} | {f(o['tau_max_mean'], 3)} |")
                 for kind, lab in (("best", "best≤B"), ("last", "last@B")):
                     r = ch[kind]
@@ -249,6 +258,37 @@ def budget_section(M: dict, w) -> None:
                   f"* best≤B vs last@B（同情境配對，合併）：best 成 last 敗 {bl['n10']}、best 敗 last 成 {bl['n01']}，"
                   f"McNemar p = {bl['p']:.3g}。")
             w("")
+            vp = P.get("vs_prev")
+            if vp:
+                pm_ = vp["prev_mult"]
+                w(f"**縮放的配對檢定**：與同鏈 {pm_}× 快照在同一批 200 情境的逐回合配對（`budget.scaling_pairs`；"
+                  f"前成後敗＝{pm_}× 成功、{m}× 失敗）。\n")
+                w(f"| 鏈 | 快照 | {pm_}× 成功率 | {m}× 成功率 | 前成後敗 | 前敗後成 | McNemar p |")
+                w("|---|---|---:|---:|---:|---:|---:|")
+                for kind, lab in (("best", "best≤B"), ("last", "last@B")):
+                    sp = vp[kind]
+                    for n, v in sp["per_chain"].items():
+                        w(f"| {n} | {lab} | {v['rate_prev']:.3f} | {v['rate_now']:.3f} | {v['n10']} | {v['n01']} | "
+                          f"{v['p']:.3g} |")
+                    pl = sp["pooled"]
+                    w(f"| 合併（{pl['n']} 回合） | {lab} | {pl['rate_prev']:.3f} | {pl['rate_now']:.3f} | {pl['n10']} | "
+                      f"{pl['n01']} | {pl['p']:.3g} |")
+                w("")
+                sb = same_best(P, T)
+                if sb:
+                    w(f"{'、'.join(f'{n}（{t:,d} 步）' for n, t in sb)} 的 best≤{m}× 與 best≤{pm_}× 是同一個快照"
+                      "（評估集最佳仍在前一個預算點以前），配對差異為 0。\n")
+                labs2 = {"success_rate": ("成功率", 3), "collision_rate": ("碰撞率", 3),
+                         "t_cycle_mean": ("週期均值（s）", 3), "acc_mm_mean": ("精度均值（mm）", 2),
+                         "E_cycle_mean": ("能耗均值（J）", 2), "tau_max_mean": ("力矩使用率", 3)}
+                w(f"逐種子差（{m}× − {pm_}×；平均 ± 標準差 [t 95 % 區間]，週期／精度／能耗只計各自的成功回合）：\n")
+                w("| 指標 | best≤B | last@B |")
+                w("|---|---|---|")
+                for key, (lab, nd) in labs2.items():
+                    a = vp["best"]["metric_diff"].get(key)
+                    b = vp["last"]["metric_diff"].get(key)
+                    w(f"| {lab} | {'—' if a is None else ss(a, nd)} | {'—' if b is None else ss(b, nd)} |")
+                w("")
 
 
 VAR_LAB = {"reset": "reset（v1：動差歸零後立即以 lr 3e-4 更新）",
@@ -357,6 +397,66 @@ def speed_limit(C: dict, r: dict) -> str:
     return txt
 
 
+def _pm(d: dict, n: int = 3) -> str:
+    """種子彙總的「平均 ± 標準差」（單一種子只有平均；標準差 0＝各種子相同）。"""
+    if d["std"] is None:
+        return f"{d['mean']:.{n}f}"
+    if d["std"] < 1e-9:
+        return f"{d['mean']:.{n}f}（{d['n_seeds']} 種子相同）"
+    return f"{d['mean']:.{n}f} ± {d['std']:.{n}f}"
+
+
+def _sig(p: float, up: bool) -> str:
+    return ("顯著提升" if up else "顯著下降") if p < 0.05 else "統計上無法區分"
+
+
+def same_best(P: dict, T: dict) -> list[tuple[str, int]]:
+    """best≤B 在前一個預算點與這一點選到同一個快照（評估集最佳仍在前一點以前）的鏈與其步數。"""
+    vp = P.get("vs_prev")
+    Q = T["points"].get(str(vp["prev_mult"])) if vp else None
+    if not Q:
+        return []
+    return [(n, c["best"]["timesteps"]) for n, c in P["chains"].items()
+            if n in Q["chains"] and Q["chains"][n]["best"]["timesteps"] == c["best"]["timesteps"]]
+
+
+def scaling_conclusion(task: str, m: str, P: dict, T: dict) -> str | None:
+    """m×（m > 1）：與同鏈前一個預算點的同情境配對（縮放的主要檢定）＋與 T207 舊 1× 的比較。"""
+    vp = P.get("vs_prev")
+    if not vp:
+        return None
+    g = P["group"]
+    parts = []
+    for kind, lab in (("best", "best≤B"), ("last", "last@B")):
+        sp = vp[kind]
+        pl = sp["pooled"]
+        parts.append(f"{lab} {pl['rate_prev']:.3f} → {pl['rate_now']:.3f}（前成後敗 {pl['n10']}、前敗後成 {pl['n01']}，"
+                     f"McNemar p = {pl['p']:.3g}，{_sig(pl['p'], pl['rate_now'] > pl['rate_prev'])}；逐種子差 "
+                     f"{_pm(sp['diff'])}）")
+    per = "、".join(f"{n} {v['rate_prev']:.3f} → {v['rate_now']:.3f}（p = {v['p']:.2g}）"
+                    for n, v in vp["last"]["per_chain"].items())
+    txt = (f"* **{TASK_LAB[task]} {m}×（T207 的 200 情境，縮放的配對檢定）**：best≤B {len(P['chains'])} 種子 "
+           f"{_pm(g['best']['success_rate'])}、last@B {_pm(g['last']['success_rate'])}。與同鏈 {vp['prev_mult']}× "
+           f"同情境配對（合併 {vp['last']['pooled']['n']} 回合）：" + "；".join(parts) + f"。逐鏈 last@B：{per}。")
+    sb = same_best(P, T)
+    if sb:
+        moved = [n for n in vp["best"]["chains"] if n not in dict(sb)]
+        txt += (f"注意：{'、'.join(n for n, _ in sb)} 的 best≤{m}× 與 best≤{vp['prev_mult']}× 是同一個快照"
+                f"（評估集最佳仍在 {'／'.join(format(t, ',d') for _, t in sb)} 步），best≤B 的配對差異全部來自 "
+                f"{'、'.join(moved) if moved else '無'}——是 50 回合評估集的挑選效果，不是加倍訓練的效果；"
+                "以 last@B（第 B 步的策略）判斷加倍訓練本身。")
+    vo = P["vs_old"].get("best"), P["vs_old"].get("last")
+    if all(vo):
+        txt += ("與 T207 的舊 1×（同種子同情境）合併：" + "；".join(
+            f"{lab} {v['old_rate']:.3f} → {v['new_rate']:.3f}，McNemar p = {v['pooled_mcnemar']['p']:.3g}"
+            for lab, v in zip(("best≤B", "last@B"), vo)) + "。")
+    md = vp["last"].get("metric_diff", {})
+    if "acc_mm_mean" in md and "t_cycle_mean" in md:
+        txt += (f"成功回合的放置誤差均值變化（last@B，逐種子）{_pm(md['acc_mm_mean'], 2)} mm、"
+                f"週期均值 {_pm(md['t_cycle_mean'], 3)} s。")
+    return txt
+
+
 def budget_conclusions(M: dict) -> list[str]:
     E = M.get("budget_eval")
     out = []
@@ -365,30 +465,60 @@ def budget_conclusions(M: dict) -> list[str]:
     for task, T in E["tasks"].items():
         for m, P in T["points"].items():
             b, la = P["vs_old"].get("best"), P["vs_old"].get("last")
-            if b and la:
+            if m == "1" and b and la:
+                b1 = M["protocol"][task]["B1"]
+                short = [T["old"][n] for n in b["chains"] if "train_steps" in T["old"][n]
+                         and abs(T["old"][n]["train_steps"] / b1 - 1) > 0.25]
                 g = P["group"]
                 olds = [T["old"][n]["success_rate"] for n in b["chains"]]
                 worse = [n for n in b["chains"] if P["chains"][n]["best"]["vs_old"]["p"] < 0.05
                          and P["chains"][n]["best"]["success_rate"] < T["old"][n]["success_rate"]]
-                out.append(
-                    f"* **{TASK_LAB[task]} {m}×（T207 的 200 情境）**：best≤B {len(b['chains'])} 種子平均 "
-                    f"{g['best']['success_rate']['mean']:.3f} ± {g['best']['success_rate']['std']:.3f}、last@B "
-                    f"{g['last']['success_rate']['mean']:.3f} ± {g['last']['success_rate']['std']:.3f}，舊 1× "
-                    f"{sum(olds) / len(olds):.3f}；同情境合併配對 McNemar p = {b['pooled_mcnemar']['p']:.3g}（best≤B）、"
-                    f"{la['pooled_mcnemar']['p']:.3g}（last@B）→ 本協定的 {m}× 與 T207 的 1× 在統計上無法區分"
-                    + (f"（單一種子 {', '.join(worse)} 的 best≤B 顯著較低）" if worse else "")
-                    + "，可作為縮放曲線的 1× 錨點。" if m == "1" else "。")
+                same = b["pooled_mcnemar"]["p"] >= 0.05 and la["pooled_mcnemar"]["p"] >= 0.05
+                if short:  # 舊模型不是 1× 的同預算對照（place 舊 s0 只訓練一段）
+                    o = short[0]
+                    out.append(
+                        f"* **{TASK_LAB[task]} 1×（T207 的 200 情境）**：{', '.join(b['chains'])} best≤B "
+                        f"{_pm(g['best']['success_rate'])}、last@B {_pm(g['last']['success_rate'])}，同種子舊模型 "
+                        f"`{o['model']}` {o['success_rate']:.3f}（McNemar p = {b['pooled_mcnemar']['p']:.3g}／"
+                        f"{la['pooled_mcnemar']['p']:.3g}）。但舊模型只訓練了 {o['train_steps']:,d} 步（best 在 "
+                        f"{o['best_steps']:,d}，T204 只續訓了 s1），為 B₁ = {b1:,d} 的 {o['train_steps'] / b1:.2f} 倍——"
+                        "B₁ 是舊 s0 與 s1 訓練步數的平均，**這個種子的差異來自舊模型訓練不足，不是協定差異**；"
+                        "place 的 1× 等價性改以 place_s1（舊 s1 訓練 "
+                        + "／".join(f"{T['old'][x]['train_steps']:,d}" for x in T["old"]
+                                    if x != b["chains"][0] and "train_steps" in T["old"][x])
+                        + " 步）到達 1× 後判定，並以 3 種子的 T602 1× 本身作為縮放錨點。")
+                else:
+                    out.append(
+                        f"* **{TASK_LAB[task]} 1×（T207 的 200 情境）**：best≤B {len(b['chains'])} 種子平均 "
+                        f"{_pm(g['best']['success_rate'])}、last@B {_pm(g['last']['success_rate'])}，舊 1× "
+                        f"{sum(olds) / len(olds):.3f}；同情境合併配對 McNemar p = {b['pooled_mcnemar']['p']:.3g}（best≤B）、"
+                        f"{la['pooled_mcnemar']['p']:.3g}（last@B）→ "
+                        + ("本協定的 1× 與 T207 的 1× 在統計上無法區分"
+                           + (f"（單一種子 {', '.join(worse)} 的 best≤B 顯著較低）" if worse else "")
+                           + ("，可作為縮放曲線的 1× 錨點。" if len(b["chains"]) > 1 else
+                              f"（目前只有 {len(b['chains'])} 個種子到達 1×，其餘種子到達後再判定）。")
+                           if same else "本協定的 1× 與 T207 的 1× 有顯著差異（見 §5.4），縮放曲線的錨點須註明。"))
+            sc_txt = scaling_conclusion(task, m, P, T)
+            if sc_txt:
+                out.append(sc_txt)
             sc = T["scripted"]
             vs = [P["chains"][n][k]["vs_scripted"] for n in P["chains"] for k in ("best", "last")]
+            rates = [P["chains"][n][k]["success_rate"] for n in P["chains"] for k in ("best", "last")]
             rs = {key: [v[key]["ratio_of_means"] for v in vs] for key in ("t_cycle", "E_cycle", "acc_mm",
                                                                          "tau_max_cycle")}
             pmax = max(v["mcnemar"]["p"] for v in vs)
+            keep = pmax < 0.05 and max(rates) < sc["success_rate"]
             out.append(
-                f"* **T207 結論在 {m}× 維持**：腳本 {sc['k']}/{sc['n']} 成功；RL 6 個快照成功率皆顯著較低"
-                f"（McNemar p ≤ {pmax:.2g}），兩者皆成功的情境上放置誤差為腳本的 {min(rs['acc_mm']):.1f}–"
+                (f"* **T207 結論在 {m}× 維持**：" if keep else f"* **T207 結論在 {m}× 需重新檢視**：")
+                + f"腳本 {sc['k']}/{sc['n']} 成功；RL {len(vs)} 個快照（{len(P['chains'])} 種子 × best≤B／last@B）成功率 "
+                f"{min(rates):.3f}–{max(rates):.3f}"
+                + ("，皆顯著較低" if keep else "，並非皆顯著低於腳本")
+                + f"（McNemar p ≤ {pmax:.2g}），兩者皆成功的情境上放置誤差為腳本的 {min(rs['acc_mm']):.1f}–"
                 f"{max(rs['acc_mm']):.1f} 倍、成功前最大力矩使用率 {min(rs['tau_max_cycle']):.2f}–"
-                f"{max(rs['tau_max_cycle']):.2f} 倍；RL 的優勢仍是週期（RL／腳本 {min(rs['t_cycle']):.2f}–"
-                f"{max(rs['t_cycle']):.2f}），能耗相當（{min(rs['E_cycle']):.2f}–{max(rs['E_cycle']):.2f}）。")
+                f"{max(rs['tau_max_cycle']):.2f} 倍；"
+                + ("RL 的優勢仍是週期" if max(rs["t_cycle"]) < 1 else "週期")
+                + f"（RL／腳本 {min(rs['t_cycle']):.2f}–{max(rs['t_cycle']):.2f}），"
+                f"能耗 {min(rs['E_cycle']):.2f}–{max(rs['E_cycle']):.2f}。")
     return out
 
 
@@ -533,7 +663,7 @@ def main(tag: str, rnd: int) -> str:
         w(boundary_limit(C, diag))
     elif bt:
         w("* 段邊界的暫時崩落與受控診斷見第 2 輪報告 [2026-12-22_T602.md](2026-12-22_T602.md) §5.5"
-          "（Adam 暖機只在 1/2 條鏈有效 → 協定不變）；本輪起以窗口統計追蹤（§5.3.1），對照分布含學習趨勢，"
+          "（Adam 暖機只在 1/2 條鏈有效 → 協定不變）；第 3 輪起以窗口統計追蹤（§5.3.1），對照分布含學習趨勢，"
           "百分位只作描述（邊界數少，不做檢定）。")
     w("* 只有 3 個種子：縮放曲線的種子間 t 區間會很寬，結論以 Wilson 區間與配對比較補充。\n")
     w("## 8. 結論與下一步\n")

@@ -1646,3 +1646,25 @@
 - Repo（提交前）：.git 403 MB（淺層 clone）、models 114 MB、docs/media 292 MB；新增二進位：媒體 2.16 MB（GIF 1.36 MB、MP4 0.26 MB、PNG 5 張 0.55 MB）＋縮圖；models/t602 新檔 1.25 MB（place_s2 checkpoint＋best）、rand 三鏈 checkpoint 與 rand_s2 best 更新 3.2 MB。
 - 報告：docs/test-reports/2026-12-22_T602_r3.md；資料：docs/test-reports/data/2026-12-22_T602_r3.json；動畫：docs/media/2026-12-22_T602_r3.gif/.mp4（rand_s0 @ 414 000 的 checkpoint，DR 測試情境 1000 成功）。
 - 下一步：T602 第四輪 `PYTHONPATH=. python3 scripts/t602_train.py`（排程 rand_s0／s1／s2 第 3 段＋place_s0 第 1 段：rand 三鏈到 2×、place_s0 到 1×），之後 `t602_report.py --interim <TAG> --prev 2026-12-22_T602_r3 --anim`（新預算點自動評估）；若 Dof 選 B 或 C，先改 `budget.run_session` 再訓練。**勿與訓練同時跑全套 pytest**。T504 提出的順序調整（T605/T607/T801 提前）仍待 Dof 決定。
+
+## 2026-12-23（台北 02:37 排程，開發執行）｜T602 RL 運算預算縮放（進行中 [~]，第四輪）
+- **需要 Dof 決定（沿用第 3 輪，置頂）**：分段協定 A／B／C（見第 3 輪與本輪報告 §8）仍未收到指示，本輪依預設 A（v1）繼續。本輪新證據：第三個段邊界（414 000）續訓後 d −0.33／−0.33／−0.38，本協定 8/9 個邊界低於段內對照 5 百分位（舊協定 0/3）；
+  但 200 情境測試的 2× vs 1×（同鏈同情境配對）last@B 0.743 vs 0.758（McNemar p = 0.589）——邊界的暫時崩落在段末大致恢復，加倍訓練本身也沒有帶來改善。B 的大小代價：剩 68 段 git 歷史約 235 MB vs 65 MB。
+- 依時段規則（02 時）為開發執行；ROADMAP 的 `[~]` 為 T602，依 `--status` 排程接續。新容器依手冊重裝依賴（torch 2.15.0+cpu、numpy 2.4.6、pybullet 3.2.7 編譯成功、mujoco 4.2.0、libosmesa6）；CPU 仍為 Xeon @ 2.10 GHz。
+- 第四輪訓練（4 核平行，wall 3724 s）：rand_s0／s1／s2 第 3 段（414 000 → 552 000 步，3688／3719／3722 s，每步 21.60／22.09／21.90 ms）＋place_s0 第 1 段（112 000 → 224 000 步，3008 s，21.54 ms）；累計 13.44 核·時，剩 68 段（預估 17 次執行，外推約 53.5 核·時）。
+  randplace 一段 61.5–62.0 分鐘，仍超過 40 分鐘上限（段長以步數定義，依協定不變並如實記錄）。rand 三鏈到 2×（552 000 步）：評估集段末 0.82／0.74／0.56、best 0.84（270 000）／0.84（240 000）／0.78（550 000）；place_s0 到 1×（158 000）並續到 224 000：評估集 200 000 步 0.92（best）、段末 0.86。
+- 新增：
+  - `budget.scaling_pairs`（縮放的主要檢定）：同鏈相鄰預算點（m/2 → m）在同一批 200 情境的逐回合配對——每鏈與合併 McNemar、逐鏈差的種子彙總；`t602_report.budget_eval` 為每個 m > 1 的預算點加 `vs_prev`（成敗配對＋6 項指標的逐種子差）；`tests/test_budget.py::test_scaling_pairs_mcnemar_and_pooling`（fast）。
+  - `t602_report.old_steps`：舊模型實際訓練步數與 best 步數（記入 JSON、表格與圖例）；預算點成功率圖 y 軸下限依資料調整（place 舊 s0 的 0.01 原本在圖外）、同鏈預算點連線。
+  - `t602_write_md.py`：§5.4 縮放配對表與逐種子指標差、best≤B 與前一點為同一快照的偵測與註記、`scaling_conclusion`；修正結論產生器的寫死文字——m > 1 時原本只輸出「。」、1× 結論原本不論 p 值都寫「無法區分」、「RL 6 個快照」「RL 的優勢仍是週期」改由資料判定；單一種子時不輸出標準差；協定決策段改為逐邊界資料驅動。
+- 量化（T207 的 200 情境，numpy 2.4.6）：
+  - **randplace 2×**：best≤B 3 種子 0.772 ± 0.059、last@B 0.743 ± 0.063；與同鏈 1× 配對（合併 600 回合）：last@B 0.758 → 0.743（前成後敗 114、前敗後成 105，p = 0.589），逐鏈 rand_s0 0.770 → 0.755、rand_s1 0.815 → 0.800、rand_s2 0.690 → 0.675（p 0.79–0.83）；
+    best≤B 0.733 → 0.772（p = 0.0117）全部來自 rand_s2（rand_s0／s1 的 best≤2× 與 best≤1× 是同一個快照）＝50 回合評估集的挑選效果，不是加倍訓練的效果。與 T207 的舊 1× 合併：best≤B p = 0.773、last@B p = 0.448。
+    last@B 的逐種子差：週期 −0.196 ± 0.124 s（t 區間含 0）、能耗 −1.38 ± 0.28 J（[−2.07, −0.68]，3 種子）、放置誤差 +0.86 ± 0.99 mm。**T207 結論在 2× 維持**：腳本 200/200；RL 6 個快照 0.675–0.815、McNemar p ≤ 1.5e-11，放置誤差為腳本的 6.5–7.7 倍、週期 0.40–0.44。
+  - **place 1×（place_s0）**：best≤B 0.605、last@B 0.460（best vs last p = 0.0019），vs 腳本 p ≤ 3.3e-24。同種子舊模型 `sac_place_demo_s0` 只有 0.010——**開發中發現**：T207 的舊 place s0 只訓練了一段（90 000 步，best 在 60 000；T204 只續訓 s1），place 的 B₁ = 158 000 是舊 s0（90 000）與 s1（225 341）的平均，故 s0 的對照不是同預算比較；place 的 1× 等價性改由 place_s1（舊 s1 225 341 步）到達 1× 後判定，報告已註明。
+  - 管線檢查：4 個舊模型 actor-only 重評與 T207a 逐回合 800/800 相同；1× 的 6 個快照在本容器從空快取重算，與第 3 輪逐回合 1200/1200 相同。
+  - 段邊界（randplace，本協定 9 個）：d 平均 −0.269（d₁₀ −0.279），8/9 低於段內對照 5 百分位、8/9 在段內恢復（+12 000–106 000 步）；舊協定 3 個 +0.010、0/3。place_s0 的第一個邊界 d +0.14（不低於對照）。
+- 測試：**805 passed**（不依賴文件狀態的 768 項分 4 組平行：A 252（URDF 改寫者與手冊／範例）／B 216（F 修正與工作站）／C 59（班次與規劃，訓練末段時先跑）／D 241（RL 與其他），numpy 2.4.6；文件狀態相關的 test_docsite／test_finalreport 37 項在 INDEX／網站／總報告與 PROGRESS 更新後重跑）＝第 3 輪的 804＋`test_scaling_pairs_mcnemar_and_pooling` 1；`ruff check .`、`t404_final.py --check`、`t402_site.py --check`、`t504_plan.py --check` 通過。
+- Repo（提交前）：.git 410 MB（淺層 clone）、models 116 MB、docs/media 294 MB；新增二進位：媒體 2.03 MB（GIF 1.16 MB、MP4 0.25 MB、PNG 5 張 0.62 MB）＋縮圖；models/t602 新檔 2.55 MB（8 個預算點快照：rand 三鏈 2× 與 place_s0 1× 的 best≤B／last@B）、checkpoint／best／紀錄更新 7.1 MB。
+- 報告：docs/test-reports/2026-12-23_T602.md；資料：docs/test-reports/data/2026-12-23_T602.json；動畫：docs/media/2026-12-23_T602.gif/.mp4（rand_s0 的 2× last@B 快照，DR 測試情境 1000 成功）。
+- 下一步：T602 第五輪 `PYTHONPATH=. python3 scripts/t602_train.py`（排程 rand_s0／s1／s2 第 4 段＋place_s1 第 1 段：place_s1 到 1×，可做 place 的 1× 等價性判定），之後 `t602_report.py --interim <TAG> --prev 2026-12-23_T602 --anim`；若 Dof 選 B 或 C，先改 `budget.run_session` 再訓練。**勿與訓練同時跑全套 pytest**。T504 提出的順序調整（T605/T607/T801 提前）仍待 Dof 決定。

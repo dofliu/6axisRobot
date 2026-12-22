@@ -265,6 +265,17 @@ def _strip(rows: list[dict]) -> list[dict]:
     return [{k: v for k, v in r.items() if k not in B.TIMING_KEYS} for r in rows]
 
 
+def old_steps(model: str) -> dict:
+    """舊模型實際訓練步數（紀錄最後一次評估）與 _best.zip 的步數（best 選法同 rltrain：成功率、平均回報字典序）。
+    T207 的 place 舊 s0 只訓練了一段（90 000 步，best 在 60 000）——不是 1× 的同預算對照（第 4 輪發現）。"""
+    p = MODELS / f"{model}_log.json"
+    if not p.exists():
+        return {}
+    cv = json.loads(p.read_text())["curve"]
+    b = max(cv, key=lambda c: (c["success_rate"], c["return_mean"]))
+    return {"train_steps": int(cv[-1]["timesteps"]), "best_steps": int(b["timesteps"])}
+
+
 def budget_eval(M: dict) -> dict | None:
     """已到達預算點的快照在 T207 的 200 個測試情境上評估，與 T207a 的舊 1× 模型及腳本基準配對比較。"""
     R207 = json.loads(T207A.read_text())["results"]
@@ -308,7 +319,7 @@ def budget_eval(M: dict) -> dict | None:
             if old in R207[task]:
                 s = summarize(R207[task][old])
                 T["old"][n] = {"model": old, **{k: s[k] for k in GROUP_KEYS + ("k", "n", "wilson")},
-                               "succ": _succ_str(R207[task][old])}
+                               "succ": _succ_str(R207[task][old]), **old_steps(old)}
         for m in mults:
             P = {"chains": {}, "group": {}, "vs_old": {}, "pooled": {}}
             for n in names:
@@ -348,6 +359,18 @@ def budget_eval(M: dict) -> dict | None:
             b = "".join(P["chains"][n]["last"]["succ"] for n in done)
             P["best_vs_last"] = mcnemar_exact([x == "1" for x in a], [x == "1" for x in b])  # n10＝best 成 last 敗
             P["core_h"] = seed_summary([P["chains"][n]["core_h"] for n in done])
+            Q = T["points"].get(str(m // 2)) if m > 1 else None
+            if Q:  # 縮放：同鏈前一個預算點（m/2）→ m，同情境配對（第 4 輪起）
+                P["vs_prev"] = {"prev_mult": m // 2}
+                for kind in ("best", "last"):
+                    sp = B.scaling_pairs({n: c[kind]["succ"] for n, c in Q["chains"].items()},
+                                         {n: c[kind]["succ"] for n, c in P["chains"].items()})
+                    sp["metric_diff"] = {k: seed_summary([P["chains"][n][kind][k] - Q["chains"][n][kind][k]
+                                                          for n in sp["chains"]])
+                                         for k in GROUP_KEYS
+                                         if all(P["chains"][n][kind][k] is not None
+                                                and Q["chains"][n][kind][k] is not None for n in sp["chains"])}
+                    P["vs_prev"][kind] = sp
             T["points"][str(m)] = P
         E["tasks"][task] = T
     return E
@@ -395,7 +418,8 @@ def plot_budget(M: dict, tag: str) -> str | None:
                     ax.errorbar([1 * (1 - off)], [o["success_rate"]],
                                 yerr=[[o["success_rate"] - o["wilson"][0]], [o["wilson"][1] - o["success_rate"]]],
                                 fmt="x", color=f"C{i}", ms=7, capsize=2, alpha=0.7,
-                                label=f"old 1x {o['model']} (T207a)")
+                                label=f"old {o['model']} (T207a, {o['train_steps'] / 1000:.0f}k steps)"
+                                if "train_steps" in o else f"old 1x {o['model']} (T207a)")
                 for kind, mk in (("best", "o"), ("last", "s")):
                     xs, ys, lo, hi = [], [], [], []
                     for m, P in T["points"].items():
@@ -406,14 +430,17 @@ def plot_budget(M: dict, tag: str) -> str | None:
                             lo.append(r["success_rate"] - r["wilson"][0])
                             hi.append(r["wilson"][1] - r["success_rate"])
                     if xs:
-                        ax.errorbar(xs, ys, yerr=[lo, hi], fmt=mk, color=f"C{i}", ms=6, capsize=2,
+                        ax.errorbar(xs, ys, yerr=[lo, hi], fmt=mk, color=f"C{i}", ms=6, capsize=2, ls="-", lw=0.7,
                                     mfc=f"C{i}" if kind == "best" else "none",
                                     label=f"T602 {n} {'best<=B' if kind == 'best' else 'last@B'}")
         ax.set_xscale("log", base=2)
         ax.set_xlim(0.8, 10)
         ax.set_xticks([1, 2, 4, 8])
         ax.set_xticklabels(["1x", "2x", "4x", "8x"])
-        ax.set_ylim(0.3, 1.03)
+        lows = [o["wilson"][0] for o in (T or {}).get("old", {}).values()] + \
+            [P["chains"][n][k]["wilson"][0] for P in (T or {}).get("points", {}).values() for n in P["chains"]
+             for k in ("best", "last")]
+        ax.set_ylim(min(0.3, max(0.0, min(lows, default=0.3) - 0.05)), 1.03)
         ax.set_xlabel("training budget (multiple of B1)")
         ax.set_ylabel("success on 200 T207 test scenarios (Wilson 95%)")
         ax.set_title({"randplace": "T205 randplace (DR)", "place": "T204 place"}[task])

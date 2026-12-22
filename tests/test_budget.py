@@ -81,6 +81,26 @@ def test_boundary_effects_windows_and_control():
     assert b2["d"] == pytest.approx(0.4 - 0.55)
 
 
+def test_scaling_pairs_mcnemar_and_pooling():
+    """相鄰預算點配對：每鏈與合併的不一致對計數、成功率、逐鏈差；只比較兩點都有的鏈；長度不同報錯。"""
+    from sixaxis.compare import mcnemar_exact
+
+    prev = {"a": "1100", "b": "0000", "c": "1111"}
+    now = {"a": "1010", "b": "0111"}  # c 尚未到新預算點
+    r = B.scaling_pairs(prev, now)
+    assert r["chains"] == ["a", "b"]
+    assert (r["per_chain"]["a"]["n10"], r["per_chain"]["a"]["n01"]) == (1, 1)
+    assert (r["per_chain"]["b"]["n10"], r["per_chain"]["b"]["n01"]) == (0, 3)
+    assert r["per_chain"]["b"]["rate_prev"] == 0.0 and r["per_chain"]["b"]["rate_now"] == 0.75
+    p = r["pooled"]
+    assert (p["n10"], p["n01"], p["n"]) == (1, 4, 8)
+    assert p["p"] == pytest.approx(mcnemar_exact([1, 1, 0, 0, 0, 0, 0, 0], [1, 0, 1, 0, 0, 1, 1, 1])["p"])
+    assert r["diff"]["values"] == pytest.approx([0.0, 0.75])
+    assert B.scaling_pairs({"a": "1"}, {"b": "1"})["pooled"] is None
+    with pytest.raises(ValueError):
+        B.scaling_pairs({"a": "10"}, {"a": "1"})
+
+
 SMALL = dict(B1=150, R=200, mults=[1, 2], eval_freq=100, eval_seeds=[5000], demo_episodes=1)
 
 
