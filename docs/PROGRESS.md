@@ -1623,3 +1623,26 @@
 - Repo（提交前）：.git 396 MB（淺層 clone）、models 112 MB、docs/media 290 MB；新增二進位：媒體 2.31 MB（GIF 1.47 MB、MP4 0.23 MB、PNG 5 張 0.61 MB）＋縮圖 7 KB；models/t602 新檔 3.1 MB（place_s1 三檔＋6 個 1× 快照 0.32 MB）、rand 三鏈 checkpoint／best 更新 3.8 MB。
 - 報告：docs/test-reports/2026-12-22_T602.md；資料：docs/test-reports/data/2026-12-22_T602.json、_boundary.json；動畫：docs/media/2026-12-22_T602.gif/.mp4。
 - 下一步：T602 第三輪 `PYTHONPATH=. python3 scripts/t602_train.py`（排程 rand_s0／s1／s2 第 2 段＋place_s2 第 0 段），之後 `t602_report.py --interim <TAG> --anim`（新預算點自動評估）；place 鏈的 1× 在第四輪（place_s0 第 1 段）。**勿與訓練同時跑全套 pytest**。T504 提出的順序調整（T605/T607/T801 提前）仍待 Dof 決定。
+
+## 2026-12-22（台北 14:37 排程，開發執行）｜T602 RL 運算預算縮放（進行中 [~]，第三輪）
+- **需要 Dof 決定（置頂）**：分段協定（v1：跨段只存權重、續訓時 Adam 動差歸零、critic_target ← critic、σ 換新）在第二個段邊界（276 000 步）的續訓後下降更大，
+  新增的窗口追蹤顯示本協定 6 個邊界中 5 個低於段內對照 5 百分位（舊協定 0/3）。若每段都付出這個代價，2×–8× 的縮放會低估連續訓練。選項（報告 §8）：
+  **A** 維持 v1（預設，下一輪照常；縮放曲線註明代價）；**B** v2＝checkpoint 另存 Adam 動差與 critic_target（每段 3.46 MB vs 目前 0.95 MB，剩 72 段 git 歷史約 249 MB vs 68 MB；.git 目前 403 MB），自下一段起切換（1× 已與舊協定無顯著差異，不受影響）；
+  **C** v1＋Adam 暖機 2 000 步（大小不變；第 2 輪受控診斷只在 1/2 條鏈有效）。未收到指示前依 A 繼續。
+- 依時段規則（14 時）為開發執行；ROADMAP 的 `[~]` 為 T602，依 `--status` 排程接續。新容器依手冊重裝依賴（torch 2.15.0+cpu、numpy 2.4.6、pybullet 3.2.7 編譯成功、mujoco 4.2.0）。
+- 第三輪訓練（4 核平行，wall 3656 s）：rand_s0／s1／s2 第 2 段（276 000 → 414 000 步，3655／3651／3632 s，每步 22.51／22.54／22.42 ms）＋place_s2 第 0 段（112 000 步，3240 s，24.38 ms）；累計 9.52 核·時，剩 72 段（預估 18 次執行，外推約 53.8 核·時）。
+  **本容器 CPU 較慢**（Xeon @ 2.10 GHz；前兩輪 2.30 GHz）：randplace 每步為前兩輪的 1.38 倍，一段 60.5–60.9 分鐘，超過 40 分鐘的單次訓練上限；段長以步數定義、中途切段會改變結果，故跑完並如實記錄（結果與硬體速度無關）。
+  rand 三鏈到 1.5×：評估集 410 000 步 0.66／0.70／0.64（1× 時 0.80／0.74／0.68）、best 0.84（270 000）／0.84（240 000）／0.74（400 000，rand_s2 新 best）；place_s2 段末 0.34、best 0.52（80 000）。本輪未到新預算點（rand 2× 在第四輪、place 1× 在第四輪 place_s0 第 1 段）。
+- 新增：
+  - `budget.boundary_effects`（第 2 輪承諾「之後以段內評估平均追蹤邊界效應」）：窗口差 d＝續訓後 − 續訓前（含邊界）2 次評估平均；對照＝同任務同協定各鏈前後 4 次評估都在同一段內的位置（前窗平均 ≥ 0.10）；
+    `min_dt` 只取 t − t0 ≥ 10 000 的後窗（本協定續訓後第一次評估在 +2 000／+4 000 步、舊協定 +10 000 步，對齊偏移）；`recover_dt` 段內恢復到前窗平均的步數。`tests/test_budget.py::test_boundary_effects_windows_and_control`（fast）。
+  - `t602_report.py`：`boundary_track`（新／舊協定分開、合併對照百分位）、`plot_bfx`、`ckpt_options`（以 rand_s0 checkpoint 張量量測 v2 大小：參數 actor 317 480＋critic 626 696 位元組 × (1＋1＋2)）、`--prev <TAG>` 與前一輪預算點評估逐回合比對、`--anim-ckpt`（動畫用目前 checkpoint，記 SHA-256）；`t602_write_md.py` §5.3.1、跨容器重評、硬體速度限制、協定決策段。CLAUDE.md 程式結構同步。
+- 量化：
+  - **段邊界效應**（randplace）：本協定 t0 = 138 000：d −0.22／−0.01／−0.14；t0 = 276 000：−0.56／−0.26／−0.19（前窗平均 0.29 vs 0.75，可掉的空間較大）；6 個邊界平均 −0.230（d₁₀ −0.233），5/6 低於段內對照 5 百分位（對照 n 74、平均 +0.076）；
+    舊協定 3 個邊界 +0.02／+0.06／−0.05（平均 +0.010），0/3。恢復到前窗平均：本協定 5/6 在段內恢復（+12 000–94 000 步，rand_s0 @ 276 000 段內未恢復），舊協定 +10 000–20 000 步。
+  - **跨容器重評**：1× 的 6 個快照在本容器從空快取重算 200 情境，與第二輪 JSON 逐回合成敗 1200/1200 相同；舊 1× 模型 actor-only 管線檢查 600/600 與 T207a 相同。1× 結論不變（best≤B 0.733 ± 0.072、last@B 0.758 ± 0.063 vs 舊 1× 0.763，McNemar p = 0.217／0.886）。
+- 開發中發現：段邊界第一版統計未對齊兩協定的評估偏移（本協定 +2 000 步、舊協定 +10 000 步），加 `min_dt` 後兩者結論相同（d 平均 −0.230 vs −0.233）；第二個邊界的下降較大部分來自續訓前水準較高，報告已註明。
+- 測試：**804 passed**（不依賴文件狀態的 767 項分 4 組平行：A 183（URDF 改寫者同組）／B 184（F 修正與工作站）／C 50（班次與規劃）／D 350（RL 與其他），wall 507／1034／560／640 s，numpy 2.4.6；fast 599 項 296 s／slow 106 項 2034 s／model 62 項 407 s（測試時間合計，平行負載、較慢容器）；最慢 test_f007 seed1 156.4 s；文件狀態相關的 test_docsite／test_finalreport 37 項在 INDEX／網站／總報告與 PROGRESS 更新後重跑）＝第二輪的 803＋`test_boundary_effects_windows_and_control` 1；`ruff check .`、`t404_final.py --check`、`t402_site.py --check`、`t504_plan.py --check` 通過。
+- Repo（提交前）：.git 403 MB（淺層 clone）、models 114 MB、docs/media 292 MB；新增二進位：媒體 2.16 MB（GIF 1.36 MB、MP4 0.26 MB、PNG 5 張 0.55 MB）＋縮圖；models/t602 新檔 1.25 MB（place_s2 checkpoint＋best）、rand 三鏈 checkpoint 與 rand_s2 best 更新 3.2 MB。
+- 報告：docs/test-reports/2026-12-22_T602_r3.md；資料：docs/test-reports/data/2026-12-22_T602_r3.json；動畫：docs/media/2026-12-22_T602_r3.gif/.mp4（rand_s0 @ 414 000 的 checkpoint，DR 測試情境 1000 成功）。
+- 下一步：T602 第四輪 `PYTHONPATH=. python3 scripts/t602_train.py`（排程 rand_s0／s1／s2 第 3 段＋place_s0 第 1 段：rand 三鏈到 2×、place_s0 到 1×），之後 `t602_report.py --interim <TAG> --prev 2026-12-22_T602_r3 --anim`（新預算點自動評估）；若 Dof 選 B 或 C，先改 `budget.run_session` 再訓練。**勿與訓練同時跑全套 pytest**。T504 提出的順序調整（T605/T607/T801 提前）仍待 Dof 決定。

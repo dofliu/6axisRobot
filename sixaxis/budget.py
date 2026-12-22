@@ -133,6 +133,59 @@ def status(chain: Chain, models_dir: Path = T602_DIR, **over) -> dict:
             "core_h": sum(s["wall_s"] for s in log["sessions"]) / 3600 if log else 0.0}
 
 
+def boundary_effects(curve: list[dict], starts: list[int], w: int = 2, floor: float = 0.1,
+                     min_dt: int = 0) -> dict:
+    """段邊界效應的追蹤統計（第 2 輪段邊界診斷後，改以窗口平均對照段內波動，取代單點比較）。
+
+    curve：評估紀錄（timesteps, success_rate）；starts：續訓的段起點 t0（第 k ≥ 1 段；t0 的評估屬於前一段）。
+    * 邊界統計 d(t0) ＝ t0 之後前 w 次評估的平均 − t0 以前（含）最後 w 次評估的平均。
+    * 段內對照：同一條曲線上前後 2w 次評估都在同一段內的每個位置 i，
+      d_i ＝ mean(c[i+1..i+w]) − mean(c[i−w+1..i])；
+      只取前窗平均 ≥ floor 者（策略尚未成功時沒有東西可掉，d ≡ 0 會把對照分布壓向 0）。
+      對照含學習趨勢（段內平均為正），百分位 P(d_ctrl ≤ d) 低表示邊界的變化在段內少見。
+    * min_dt：後窗只取 t − t0 ≥ min_dt 的評估（本協定評估在全域 10 000 的倍數，續訓後第一次評估離 t0 只有
+      2 000／4 000 步；舊協定在 +10 000 步。min_dt = 10 000 使兩協定的後窗偏移相近）。
+    * recover_dt：續訓後同一段內第一個成功率 ≥ 前窗平均的評估離 t0 的步數（None＝段內未恢復）。
+    評估集 50 回合：單次評估的二項標準誤 ≤ 0.071，w = 2 的兩窗平均差的標準誤 ≤ 0.071。
+    """
+    pts = sorted((int(c["timesteps"]), float(c["success_rate"])) for c in curve)
+    st = sorted(int(s) for s in starts)
+    seg = [sum(t > s for s in st) for t, _ in pts]
+    y = [p for _, p in pts]
+    ctrl = []
+    for i in range(w - 1, len(pts) - w):
+        if len(set(seg[i - w + 1:i + w + 1])) == 1:
+            before = float(np.mean(y[i - w + 1:i + 1]))
+            if before >= floor:
+                ctrl.append(float(np.mean(y[i + 1:i + w + 1])) - before)
+    out = []
+    for s in st:
+        idx = [i for i, (t, _) in enumerate(pts) if t <= s]
+        if not idx:
+            continue
+        j = idx[-1]
+        if j - w + 1 < 0:
+            continue
+        sb = seg[j - w + 1:j + 1]
+        ia = [i for i in range(j + 1, len(pts)) if seg[i] == seg[j] + 1 and pts[i][0] - s >= min_dt][:w]
+        if len(set(sb)) != 1 or len(ia) < w:
+            continue  # 兩窗須各自完整落在邊界前後的段內
+        b, a = y[j - w + 1:j + 1], [y[i] for i in ia]
+        d = float(np.mean(a) - np.mean(b))
+        # 恢復：續訓後同一段內第一個 ≥ 前窗平均的評估（離 t0 的步數；段內未恢復為 None）
+        rec = next((pts[i][0] - s for i in range(j + 1, len(pts)) if seg[i] == seg[j] + 1
+                    and y[i] >= float(np.mean(b)) - 1e-12), None)
+        out.append({"t0": s, "before": b, "after": a, "after_dt": [pts[i][0] - s for i in ia],
+                    "d": d, "pct": float(np.mean([c <= d for c in ctrl])) if ctrl else None,
+                    "recover_dt": rec})
+    c = np.array(ctrl, float)
+    return {"w": w, "floor": floor, "min_dt": min_dt, "boundaries": out, "control": ctrl,
+            "control_summary": {"n": int(c.size), "mean": float(c.mean()) if c.size else None,
+                                "sd": float(c.std(ddof=1)) if c.size > 1 else None,
+                                "p05": float(np.quantile(c, 0.05)) if c.size else None,
+                                "min": float(c.min()) if c.size else None}}
+
+
 def plan_slots(remaining: dict[str, int], n_slots: int = 4) -> list[str]:
     """這次執行要推進的鏈：剩餘段數最多者優先（同數時依 dict 順序），每鏈最多 1 段。"""
     order = sorted((k for k, v in remaining.items() if v > 0), key=lambda k: -remaining[k])

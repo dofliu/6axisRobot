@@ -57,6 +57,30 @@ def test_project_runs_matches_lower_bound():
         assert B.project_runs(r, n) == lb
 
 
+def test_boundary_effects_windows_and_control():
+    """段邊界統計 d＝後窗平均 − 前窗平均（t0 的評估屬前一段）；段內對照不跨邊界、前窗平均 < floor 者不計。"""
+    ys = [0.0, 0.0, 0.2, 0.4, 0.5, 0.6,  # 段 0：10–60（t0 = 60）
+          0.1, 0.3, 0.5, 0.7, 0.8, 0.9]  # 段 1：70–120
+    curve = [{"timesteps": 10 * (i + 1), "success_rate": y} for i, y in enumerate(ys)]
+    r = B.boundary_effects(curve, [60], w=2, floor=0.1)
+    (b,) = r["boundaries"]
+    assert b["before"] == [0.5, 0.6] and b["after"] == [0.1, 0.3] and b["after_dt"] == [10, 20]
+    assert b["d"] == pytest.approx(0.2 - 0.55)
+    assert b["recover_dt"] == 40  # 段 1 第一個 ≥ 0.55 的評估是 100（0.7）
+    # 段 0 的位置 i = 1..3（前窗 [0,0] 低於 floor 不計）、段 1 的 i = 7..9
+    exp = [np.mean(ys[i + 1:i + 3]) - np.mean(ys[i - 1:i + 1]) for i in (2, 3, 7, 8, 9)]
+    assert r["control"] == pytest.approx(exp)
+    assert b["pct"] == 0.0 and r["control_summary"]["n"] == 5
+    # 對照不跨邊界：把邊界移除後跨邊界的位置也被計入
+    assert B.boundary_effects(curve, [], w=2, floor=0.1)["control_summary"]["n"] == 8
+    # 邊界後評估不足 w 次 → 不回報
+    assert B.boundary_effects(curve[:7], [60])["boundaries"] == []
+    # min_dt：後窗跳過離 t0 不足 min_dt 的評估
+    (b2,) = B.boundary_effects(curve, [60], w=2, floor=0.1, min_dt=15)["boundaries"]
+    assert b2["after"] == [0.3, 0.5] and b2["after_dt"] == [20, 30]
+    assert b2["d"] == pytest.approx(0.4 - 0.55)
+
+
 SMALL = dict(B1=150, R=200, mults=[1, 2], eval_freq=100, eval_seeds=[5000], demo_episodes=1)
 
 

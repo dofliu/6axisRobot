@@ -7,11 +7,15 @@
   同 `compare.make` 環境、`compare.run_compare_episode` 指標）逐回合評估，與 T207a JSON 中同種子的舊 1× 模型
   與腳本基準配對比較（McNemar、種子間 t 區間）；舊 1× 模型另以同一管線（只取 actor）重評，逐回合比對 T207a
   （管線檢查）。逐回合結果快取在 data/t602_eval/（不入庫；鍵＝快照檔 SHA-256＋numpy 版本），JSON 只存成敗字串與彙總；
-* 圖：學習曲線（新協定實線、舊協定虛線、預算點）、預算點成功率；動畫：rand_s0 目前 checkpoint 的 actor 在 DR 測試情境的取放（兩視角）。
+* 段邊界效應追蹤（第 3 輪起）：`budget.boundary_effects` 的窗口差 d（後 2 次 − 前 2 次評估平均）對同任務、
+  同協定各鏈合併的段內對照取百分位（新協定與舊協定分開）；
+* 圖：學習曲線（新協定實線、舊協定虛線、預算點）、預算點成功率、段邊界效應；動畫：rand_s0 的 actor 在 DR 測試情境的取放（兩視角）。
 
 PYTHONPATH=.:scripts python3 scripts/t602_report.py --interim 2026-12-21_T602        # JSON＋圖（含預算點評估）
 PYTHONPATH=.:scripts python3 scripts/t602_report.py --interim 2026-12-21_T602 --anim # 另做動畫
 PYTHONPATH=.:scripts python3 scripts/t602_report.py --interim 2026-12-21_T602 --no-eval  # 不做預算點評估
+PYTHONPATH=.:scripts python3 scripts/t602_report.py --interim 2026-12-22_T602_r3 --prev 2026-12-22_T602 --anim --anim-ckpt
+  （--prev：與前一輪 JSON 的預算點評估逐回合比對；--anim-ckpt：動畫用目前 checkpoint 而非最高預算點快照）
 """
 
 from __future__ import annotations
@@ -83,6 +87,9 @@ def compare_old(name: str, new_curve: list[dict]) -> dict | None:
             "identical": bool(rows) and first_div is None, "first_divergence_t": first_div,
             "max_abs_ret_diff": max(d) if d else None,
             "old_curve": [[c["timesteps"], c["success_rate"], c["return_mean"]] for c in old["curve"]],
+            "old_bfx": B.boundary_effects(old["curve"], [t_end_old] if len(first) < len(old["curve"]) else []),
+            "old_bfx10": B.boundary_effects(old["curve"], [t_end_old] if len(first) < len(old["curve"]) else [],
+                                            min_dt=10_000),
             "old_best": {k: old["best"][k] for k in ("timesteps", "success_rate", "return_mean")},
             "old_boundaries": old_boundaries(old["curve"])}
 
@@ -103,6 +110,55 @@ def old_boundaries(curve: list[dict]) -> list[dict]:
     """舊協定第一個段邊界（`old_first_session` 的最後一次評估；舊模型皆只有兩段）。"""
     first = old_first_session(curve)
     return boundaries(curve, [first[-1]["timesteps"]]) if len(first) < len(curve) else []
+
+
+def boundary_track(chains: dict, key: str = "bfx", old_key: str = "old_bfx") -> dict:
+    """段邊界效應追蹤（`budget.boundary_effects`，w = 2）：各邊界的 d 對同任務、同協定各鏈合併的段內對照取百分位。
+    協定 new＝T602（Adam／目標網路重設、σ 換新），old＝T207 採用模型的舊協定（只有一個邊界）。
+    key／old_key：bfx（後窗＝續訓後前 2 次評估）或 bfx10（後窗只取 t − t0 ≥ 10 000，兩協定偏移相近）。"""
+    out = {}
+    for task in B.TASKS:
+        for proto in ("new", "old"):
+            rows, ctrl = [], []
+            for name, ch in chains.items():
+                if B.Chain.parse(name).task != task:
+                    continue
+                bf = ch.get(key) if proto == "new" else (ch.get("old") or {}).get(old_key)
+                if not bf:
+                    continue
+                ctrl += bf["control"]
+                rows += [{"chain": name, "model": None if proto == "new" else ch["old"]["old_model"], **b}
+                         for b in bf["boundaries"]]
+            if not rows and not ctrl:
+                continue
+            c = np.array(ctrl, float)
+            for r in rows:
+                r["pct_pooled"] = float(np.mean(c <= r["d"])) if c.size else None
+            ds = [r["d"] for r in rows]
+            out.setdefault(task, {})[proto] = {
+                "rows": rows, "control_n": int(c.size),
+                "control_mean": float(c.mean()) if c.size else None,
+                "control_sd": float(c.std(ddof=1)) if c.size > 1 else None,
+                "control_p05": float(np.quantile(c, 0.05)) if c.size else None,
+                "d_mean": float(np.mean(ds)) if ds else None, "n_boundaries": len(ds),
+                "n_below_p05": int(sum(r["pct_pooled"] is not None and r["pct_pooled"] <= 0.05 for r in rows))}
+    return out
+
+
+def ckpt_options(remaining: int) -> dict:
+    """跨段 checkpoint 的大小選項（供協定決策）：v1＝目前（actor＋critic＋log α）；v2＝另存 critic_target 與
+    Adam 動差（exp_avg、exp_avg_sq，actor 與 critic 各一份）＝參數位元組 × (1 + 1 + 2)。以 rand_s0 的 checkpoint 量測。"""
+    import torch
+
+    p = Path(DIR) / "rand_s0_ckpt.pt"
+    ck = torch.load(p, weights_only=True)
+    a = sum(v.numel() * v.element_size() for v in ck["actor"].values())
+    c = sum(v.numel() * v.element_size() for v in ck["critic"].values())
+    v1 = p.stat().st_size
+    v2 = a + c + c + 2 * (a + c)
+    return {"actor_param_bytes": a, "critic_param_bytes": c, "v1_file_bytes": v1, "v2_est_bytes": v2,
+            "remaining_sessions": remaining, "v1_remaining_bytes": v1 * remaining,
+            "v2_remaining_est_bytes": v2 * remaining}
 
 
 def git_bytes() -> dict:
@@ -135,7 +191,10 @@ def collect(tag: str) -> dict:
         chains[c.name] = {"status": st, "cfg": log["cfg"], "sessions": sess, "curve": curve,
                           "best": {k: log["best"][k] for k in ("timesteps", "session", "success_rate", "return_mean")},
                           "budgets": log["budgets"], "old": compare_old(c.name, log["curve"]),
-                          "boundaries": boundaries(log["curve"], [s_["t0"] for s_ in log["sessions"] if s_["k"] > 0])}
+                          "boundaries": boundaries(log["curve"], [s_["t0"] for s_ in log["sessions"] if s_["k"] > 0]),
+                          "bfx": B.boundary_effects(log["curve"], [s_["t0"] for s_ in log["sessions"] if s_["k"] > 0]),
+                          "bfx10": B.boundary_effects(log["curve"], [s_["t0"] for s_ in log["sessions"] if s_["k"] > 0],
+                                                      min_dt=10_000)}
     done = [s for ch in chains.values() for s in ch.get("sessions", [])]
     rate = {}
     for task, t in B.TASKS.items():
@@ -165,6 +224,9 @@ def collect(tag: str) -> dict:
                        "runs_4core": B.project_runs(rem, 4), "core_h_done": sum(s["wall_s"] for s in done) / 3600,
                        "core_h_remaining_est": proj_core_h},
         "files_bytes": git_bytes(),
+        "ckpt_options": ckpt_options(sum(rem.values())),
+        "boundary_track": {"dt0": boundary_track(chains, "bfx", "old_bfx"),
+                           "dt10": boundary_track(chains, "bfx10", "old_bfx10")},
     }
 
 
@@ -291,6 +353,29 @@ def budget_eval(M: dict) -> dict | None:
     return E
 
 
+def prev_check(E: dict, prev_tag: str) -> dict:
+    """與前一輪 JSON 的預算點評估逐回合成敗比對（同快照、新容器重評：跨容器重現性）。"""
+    P0 = json.loads((DATA / f"{prev_tag}.json").read_text()).get("budget_eval") or {"tasks": {}}
+    out = {"prev_tag": prev_tag, "prev_numpy": P0.get("numpy"), "items": {}}
+    for task, T in E["tasks"].items():
+        T0 = P0["tasks"].get(task)
+        if not T0:
+            continue
+        for m, P in T["points"].items():
+            for n, ch in P["chains"].items():
+                c0 = T0["points"].get(m, {}).get("chains", {}).get(n)
+                if not c0:
+                    continue
+                for kind in ("best", "last"):
+                    a, b = ch[kind]["succ"], c0[kind]["succ"]
+                    out["items"][f"{n}_b{m}_{kind}"] = {"same": sum(x == y for x, y in zip(a, b)), "n": len(a),
+                                                       "rate_now": ch[kind]["success_rate"],
+                                                       "rate_prev": c0[kind]["success_rate"]}
+    out["same"] = sum(v["same"] for v in out["items"].values())
+    out["n"] = sum(v["n"] for v in out["items"].values())
+    return out
+
+
 def plot_budget(M: dict, tag: str) -> str | None:
     E = M.get("budget_eval")
     if not E or not E["tasks"]:
@@ -335,6 +420,46 @@ def plot_budget(M: dict, tag: str) -> str | None:
         ax.legend(fontsize=6.5, loc="lower right")
     fig.tight_layout()
     p = MEDIA / f"{tag}_budget.png"
+    fig.savefig(p, dpi=110)
+    plt.close(fig)
+    return p.name
+
+
+def plot_bfx(M: dict, tag: str) -> str | None:
+    """段邊界效應：段內對照分布（直方圖）與各邊界的 d（垂直線），新／舊協定分開，依任務分圖。"""
+    BT = (M.get("boundary_track") or {}).get("dt0", {})
+    B10 = (M.get("boundary_track") or {}).get("dt10", {})
+    tasks = [t for t in ("randplace", "place") if t in BT and "new" in BT[t] and BT[t]["new"]["rows"]]
+    if not tasks:
+        return None
+    fig, axes = plt.subplots(1, len(tasks), figsize=(6 * len(tasks), 3.8), squeeze=False)
+    bins = np.arange(-0.6, 0.61, 0.05)
+    for ax, task in zip(axes[0], tasks):
+        for proto, col, lab in (("new", "C0", "T602"), ("old", "C1", "old protocol")):
+            D = BT[task].get(proto)
+            if not D:
+                continue
+            ctrl = [c for n, ch in M["chains"].items() if B.Chain.parse(n).task == task
+                    for c in ((ch.get("bfx") or {}).get("control", []) if proto == "new"
+                              else ((ch.get("old") or {}).get("old_bfx") or {}).get("control", []))]
+            ax.hist(ctrl, bins=bins, color=col, alpha=0.35, density=True,
+                    label=f"{lab}: within-session control (n={D['control_n']})")
+            if proto == "new":
+                for r in B10[task]["new"]["rows"]:
+                    ax.axvline(r["d"], color=col, lw=1.0, ls=":")
+            for i, r in enumerate(sorted(D["rows"], key=lambda x: x["d"])):
+                ax.axvline(r["d"], color=col, lw=1.6, ls="-" if proto == "new" else "--")
+                ax.text(r["d"], ax.get_ylim()[1] * ((0.95 if i % 2 == 0 else 0.7) if proto == "new" else 0.45),
+                        f"{r['chain'].split('_')[1]}@{r['t0'] // 1000}k", rotation=90, fontsize=6.5, color=col,
+                        ha="right", va="top")
+        ax.axvline(0, color="k", lw=0.6)
+        ax.set_xlabel("d = mean(next 2 evals) - mean(last 2 evals)  (eval-set success)")
+        ax.set_ylabel("density")
+        ax.set_title(f"{task}: boundaries (T602 solid = first 2 evals after, dotted = evals >= +10k; "
+                     "old dashed)", fontsize=8)
+        ax.legend(fontsize=7, loc="upper left")
+    fig.tight_layout()
+    p = MEDIA / f"{tag}_bfx.png"
     fig.savefig(p, dpi=110)
     plt.close(fig)
     return p.name
@@ -401,8 +526,10 @@ def plots(M: dict, tag: str) -> list[str]:
     return names
 
 
-def anim(M: dict, tag: str, name: str = "rand_s0") -> dict:
-    """目前 checkpoint 的 actor（第 k 段末）在 DR 測試情境（種子 1000 起第一個成功者，最多試 20 個）。"""
+def anim(M: dict, tag: str, name: str = "rand_s0", src_kind: str = "snap") -> dict:
+    """DR 測試情境（種子 1000 起第一個成功者，最多試 20 個）的取放動畫。src_kind＝snap：最高已到預算點的
+    last@B 快照（預設；之後不會被覆寫）；ckpt：目前 checkpoint（第 k 段末，下一段會覆寫，以 SHA-256 記錄，
+    由 git 歷史取回）。"""
     import imageio.v2 as imageio
     import torch
     from PIL import Image
@@ -414,7 +541,7 @@ def anim(M: dict, tag: str, name: str = "rand_s0") -> dict:
     c = B.Chain.parse(name)
     log = B.read_log(DIR, name)
     ms = sorted(int(m) for m in log.get("budgets", {}))
-    if ms:  # 最高已到預算點的 last@B 快照（checkpoint 之後會被下一段覆寫，快照不會）
+    if ms and src_kind == "snap":  # 最高已到預算點的 last@B 快照（checkpoint 之後會被下一段覆寫，快照不會）
         src = f"b{ms[-1]}_last"
         ck = {"actor": torch.load(B.snapshot_path(DIR, name, ms[-1], "last"), weights_only=True),
               "num_timesteps": log["budgets"][str(ms[-1])]["timesteps"]}
@@ -463,8 +590,11 @@ def anim(M: dict, tag: str, name: str = "rand_s0") -> dict:
     pal = [g.quantize(colors=64, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE) for g in gif]
     pal[0].save(MEDIA / f"{tag}.gif", save_all=True, append_images=pal[1:], duration=100, loop=0, optimize=True)
     Image.fromarray(frames[len(frames) // 2]).save(MEDIA / f"{tag}_key.png", optimize=True)
-    return {"chain": name, "source": src, "timesteps": int(ck["num_timesteps"]), "seed": seed, "tried": tried,
-            "frames": len(frames)}
+    out = {"chain": name, "source": src, "timesteps": int(ck["num_timesteps"]), "seed": seed, "tried": tried,
+           "frames": len(frames)}
+    if src == "ckpt":
+        out["ckpt_sha256"] = _sha(Path(DIR) / f"{name}_ckpt.pt")
+    return out
 
 
 if __name__ == "__main__":
@@ -477,11 +607,13 @@ if __name__ == "__main__":
     if "--no-eval" not in argv:
         M["budget_eval"] = budget_eval(M)
     M["figures"] = plots(M, tag)
-    fb = plot_budget(M, tag)
-    if fb:
-        M["figures"].append(fb)
+    for fb in (plot_budget(M, tag), plot_bfx(M, tag)):
+        if fb:
+            M["figures"].append(fb)
+    if "--prev" in argv and M.get("budget_eval"):
+        M["budget_eval"]["prev_check"] = prev_check(M["budget_eval"], argv[argv.index("--prev") + 1])
     if "--anim" in argv:
-        M["anim"] = anim(M, tag)
+        M["anim"] = anim(M, tag, src_kind="ckpt" if "--anim-ckpt" in argv else "snap")
     elif (DATA / f"{tag}.json").exists():  # 只重做資料與圖：沿用既有動畫紀錄
         prev = json.loads((DATA / f"{tag}.json").read_text())
         if "anim" in prev:
