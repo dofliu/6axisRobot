@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 from scipy import stats
 
-from sixaxis.stats import seed_summary, welch, wilson
+from sixaxis.stats import paired_diff_ci, seed_summary, welch, wilson
 
 
 def test_wilson_known_values():
@@ -57,3 +57,32 @@ def test_welch_zero_variance_is_degenerate_not_significant():
     r1 = welch([0.25, 0.25], [0.5, 0.75])
     assert not r1["degenerate"] and r1["p"] == pytest.approx(stats.ttest_ind([0.25, 0.25], [0.5, 0.75],
                                                                              equal_var=False).pvalue)
+
+
+def test_paired_diff_ci_hand_value_symmetry_and_degenerate():
+    """Agresti & Min 2005：每格 +0.5。n10 = 11、n01 = 17、n = 200（T602 第 5 輪 place_s1 best≤t）手算：
+    δ̃ = 6/202 = 0.029703、se = √(29 − 36/202)/202 = 0.026577，區間 δ̃ ± 1.95996·se。"""
+    r = paired_diff_ci(11, 17, 200)
+    se = np.sqrt(29 - 36 / 202) / 202
+    assert r["diff"] == pytest.approx(0.03)
+    assert (r["lo"], r["hi"]) == pytest.approx((6 / 202 - 1.959964 * se, 6 / 202 + 1.959964 * se), abs=1e-6)
+    q = paired_diff_ci(17, 11, 200)  # A、B 對調
+    assert (q["lo"], q["hi"]) == pytest.approx((-r["hi"], -r["lo"]))
+    z = paired_diff_ci(0, 0, 200)  # 完全一致的成敗仍有不確定度（Wald 會給寬度 0）
+    assert z["diff"] == 0 and z["lo"] < 0 < z["hi"]
+    with pytest.raises(ValueError):
+        paired_diff_ci(5, 6, 10)
+
+
+def test_paired_diff_ci_coverage_and_not_equivalence():
+    """涵蓋率：不一致機率 (0.06, 0.09)、n = 200 → 95 % 區間實際涵蓋 0.95 ± 0.02。
+    另檢驗「p ≥ 0.05 不代表不劣於」：真差 −5 個百分點時，McNemar 常不顯著而區間下界仍低於 −5 個百分點。"""
+    rng = np.random.default_rng(0)
+    N, n = 4000, 200
+    k = rng.multinomial(n, [0.06, 0.09, 0.85], size=N)
+    c = [paired_diff_ci(a, b, n) for a, b, _ in k]
+    assert abs(np.mean([r["lo"] <= 0.03 <= r["hi"] for r in c]) - 0.95) < 0.02
+    k = rng.multinomial(n, [0.12, 0.07, 0.81], size=500)
+    ns = [(a, b) for a, b, _ in k if stats.binomtest(int(a), int(a + b), 0.5).pvalue >= 0.05]
+    assert len(ns) > 250  # 檢定力不足：真的較差卻多半「無顯著差異」
+    assert np.mean([paired_diff_ci(a, b, n)["lo"] < -0.05 for a, b in ns]) > 0.8

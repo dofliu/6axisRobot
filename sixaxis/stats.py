@@ -10,6 +10,8 @@
   Henderson et al. 2018 "Deep RL that Matters"；
   Agarwal et al. 2021 "Deep RL at the Edge of the Statistical Precipice"）。
 * Welch t 檢定（不假設等變異）比較兩組種子平均。
+* 配對成功率差的信賴區間（Agresti & Min 2005, Statistics in Medicine 24:729–740，"Wald + 0.5 於每格"）：
+  McNemar 只檢定「有沒有差」，p ≥ 0.05 不代表等價；「不劣於」須看差值區間的下界（QA 2026-12-23）。
 """
 
 from __future__ import annotations
@@ -30,6 +32,22 @@ def wilson(k: int, n: int, conf: float = 0.95) -> tuple[float, float]:
     center = (p + z * z / (2 * n)) / den
     half = z * np.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / den
     return float(max(0.0, center - half)), float(min(1.0, center + half))
+
+
+def paired_diff_ci(n10: int, n01: int, n: int, conf: float = 0.95) -> dict:
+    """同情境配對的成功率差 δ = p_B − p_A 與其信賴區間（Agresti & Min 2005）。
+
+    n10＝A 成 B 敗、n01＝A 敗 B 成、n＝情境數。2×2 表每格加 0.5：b = n10 + ½、c = n01 + ½、N = n + 2，
+    δ̃ = (c − b)/N，se = √(b + c − (c − b)²/N)/N，區間 δ̃ ± z·se（截到 [−1, 1]）；
+    點估計 diff 用原始 (n01 − n10)/n。
+    只含情境的抽樣誤差：條件於這兩個已訓練完成的模型，不含訓練種子間的變異。
+    """
+    if n <= 0 or n10 < 0 or n01 < 0 or n10 + n01 > n:
+        raise ValueError("need n > 0, n10, n01 >= 0, n10 + n01 <= n")
+    b, c, N = n10 + 0.5, n01 + 0.5, n + 2.0
+    d = (c - b) / N
+    h = float(stats.norm.ppf(0.5 + conf / 2)) * np.sqrt(b + c - (c - b) ** 2 / N) / N
+    return {"diff": (n01 - n10) / n, "lo": float(max(-1.0, d - h)), "hi": float(min(1.0, d + h))}
 
 
 def seed_summary(x, conf: float = 0.95) -> dict:

@@ -247,3 +247,25 @@ def test_eval_actor_reproduces_t207a():
         w = want[g["seed"]]
         assert {k: v for k, v in g.items() if k not in B.TIMING_KEYS} == \
                {k: v for k, v in w.items() if k not in B.TIMING_KEYS}
+
+
+def test_report_old_protocol_comparability_and_paired_ci():
+    """QA 2026-12-23：報告結論產生器（scripts/t602_write_md.py）——舊協定邊界的續訓前水準與本協定不重疊時，
+    不得把續訓後的下降歸因於 Adam／目標網路重設；等步數對照只報區間、不宣稱「不劣於」。"""
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    import t602_write_md as W
+
+    old = {"rows": [{"before": [0.1, 0.3]}, {"before": [0.3, 0.46]}]}
+    new = {"rows": [{"before": [0.2, 0.3]}, {"before": [0.7, 0.8]}, {"before": [0.6, 0.7]}]}
+    hi = W.old_comparable(new, old)
+    assert "0.20–0.38" in hi and "有 2 個邊界高於此範圍" in hi and "不能" in hi
+    assert "不能" not in W.old_comparable({"rows": [{"before": [0.2, 0.3]}]}, old)
+    assert "沒有邊界資料" in W.old_comparable({"rows": []}, None)
+    v = {"chains": ["a", "b"], "pooled_mcnemar": {"n10": 104, "n01": 86, "p": 0.217}}
+    ci = W.pooled_ci(v, {"chains": {n: {"best": {"n": 300}} for n in "ab"}})
+    assert ci["diff"] == pytest.approx(-0.03) and ci["lo"] < -0.05 < ci["hi"]
+    txt = W.main("2026-12-23_T602_r5", 5)
+    assert "沒有本協定較差的證據" in txt and "**不劣於**" not in txt

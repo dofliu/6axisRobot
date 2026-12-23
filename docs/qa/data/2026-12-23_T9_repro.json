@@ -1,0 +1,128 @@
+{
+ "T003": {
+  "cmd": "scripts/t003_report.py 2026-11-01",
+  "json": "2026-11-01_T003_metrics.json",
+  "returncode": 0,
+  "wall_s": 90.48995924200005,
+  "leaves": 90,
+  "excluded_noise": 4,
+  "identical": 90,
+  "n_diff": 0,
+  "new_keys": 0,
+  "diff": []
+ },
+ "T004": {
+  "cmd": "scripts/t004_report.py 2026-11-02",
+  "json": "2026-11-02_T004_metrics.json",
+  "returncode": 0,
+  "wall_s": 172.09410329499997,
+  "leaves": 33,
+  "excluded_noise": 3,
+  "identical": 33,
+  "n_diff": 0,
+  "new_keys": 0,
+  "diff": []
+ },
+ "T005": {
+  "cmd": "scripts/t005_report.py 2026-11-03",
+  "json": "2026-11-03_T005_metrics.json",
+  "returncode": 0,
+  "wall_s": 303.24843976299985,
+  "leaves": 99,
+  "excluded_noise": 3,
+  "identical": 97,
+  "n_diff": 2,
+  "new_keys": 0,
+  "diff": [
+   {
+    "key": "objects.block.fL_N",
+    "report": 39.954819745904565,
+    "rerun": 39.95481974590457,
+    "abs": 7.105427357601002e-15,
+    "rel": 1.7783655145457937e-16
+   },
+   {
+    "key": "objects.block.fR_N",
+    "report": 40.045003713657756,
+    "rerun": 40.04500371365776,
+    "abs": 7.105427357601002e-15,
+    "rel": 1.7743605190820902e-16
+   }
+  ]
+ },
+ "T006": {
+  "cmd": "scripts/t006_report.py 2026-11-04",
+  "json": "2026-11-04_T006_metrics.json",
+  "returncode": 0,
+  "wall_s": 427.28031919,
+  "leaves": 232,
+  "excluded_noise": 3,
+  "identical": 232,
+  "n_diff": 0,
+  "new_keys": 0,
+  "diff": []
+ },
+ "T007": {
+  "cmd": "scripts/t007_report.py 2026-11-05",
+  "json": "2026-11-05_T007_metrics.json",
+  "returncode": 0,
+  "wall_s": 289.6631016439999,
+  "leaves": 363,
+  "excluded_noise": 3,
+  "identical": 361,
+  "n_diff": 2,
+  "new_keys": 0,
+  "diff": [
+   {
+    "key": "programs.A.results[3].fL_N",
+    "report": 39.97007176732303,
+    "rerun": 39.970071767323034,
+    "abs": 7.105427357601002e-15,
+    "rel": 1.7776869150907914e-16
+   },
+   {
+    "key": "programs.B.results[3].fL_N",
+    "report": 40.01790688070971,
+    "rerun": 40.0179068807097,
+    "abs": 7.105427357601002e-15,
+    "rel": 1.7755619699905174e-16
+   }
+  ]
+ },
+ "T601a": {
+  "cmd": "scripts/t601a_report.py 2026-12-20",
+  "json": "2026-12-20_T601a.json",
+  "returncode": 0,
+  "wall_s": 82.63606191100007,
+  "leaves": 412,
+  "excluded_noise": 63,
+  "identical": 412,
+  "n_diff": 0,
+  "new_keys": 0,
+  "diff": []
+ },
+ "T601b1": {
+  "cmd": "scripts/t601b1_report.py 2026-12-20 --procs 1",
+  "json": "2026-12-20_T601b1.json",
+  "returncode": 0,
+  "wall_s": 287.0239866520001,
+  "leaves": 19653,
+  "excluded_noise": 840,
+  "identical": 19653,
+  "n_diff": 0,
+  "new_keys": 0,
+  "diff": []
+ },
+ "T601b2": {
+  "cmd": "scripts/t601b2_report.py 2026-12-21 --procs 1",
+  "json": "2026-12-21_T601b2.json",
+  "returncode": 0,
+  "wall_s": 1556.4288657789998,
+  "leaves": 43818,
+  "excluded_noise": 282,
+  "identical": 43818,
+  "n_diff": 0,
+  "new_keys": 0,
+  "diff": []
+ }
+}
