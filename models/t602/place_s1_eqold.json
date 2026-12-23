@@ -1,0 +1,13 @@
+{
+ "name": "place_s1",
+ "timesteps": 224000,
+ "best_timesteps": 200000,
+ "best_evalset_success": 0.94,
+ "last_evalset_success": null,
+ "core_h": 1.1888243216369445,
+ "tol": 0.02,
+ "old_model": "sac_place_demo_s1",
+ "old_train_steps": 225341,
+ "old_best_steps": 200000,
+ "saved_utc": "2026-12-23T07:24:20Z"
+}

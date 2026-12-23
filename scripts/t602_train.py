@@ -1,7 +1,8 @@
 """T602 訓練：RL 運算預算縮放的分段訓練（協定見 sixaxis/budget.py）。
 
 6 條鏈＝{randplace（T205 DR，SAC＋示範）, place（T204，SAC＋示範）} × 種子 {0, 1, 2}；每條鏈訓練到 8×B₁，
-每次執行各推進 1 段（固定步數），存 models/t602/<鏈>_ckpt.pt（只含權重）、_best.pt、_b{1,2,4,8}_{last,best}.pt 與 _log.json。
+每次執行各推進 1 段（固定步數），存 models/t602/<鏈>_ckpt.pt（只含權重）、_best.pt、_b{1,2,4,8}_{last,best}.pt 與 _log.json；
+checkpoint 步數與同種子 T207 舊模型訓練步數相差 ≤ 2 % 時另存等步數對照快照 _eqold_{last,best}.pt＋_eqold.json（第 5 輪起）。
 
 PYTHONPATH=. python3 scripts/t602_train.py                 # 依排程（剩餘段數最多者優先）平行推進 4 條鏈各 1 段
 PYTHONPATH=. python3 scripts/t602_train.py --status        # 各鏈進度、核·時、預估剩餘執行次數
@@ -56,4 +57,10 @@ if __name__ == "__main__":
         for r in pool.imap_unordered(run, names):
             print(f"== {r}", flush=True)
     print(f"完成 {len(names)} 段，wall {time.perf_counter() - t0:.0f} s")
+    from sixaxis.budget import save_eqold_chain
+
+    for n in names:  # 等步數對照快照（checkpoint 步數 ≈ 同種子 T207 舊模型訓練步數時；下一段會覆寫 checkpoint）
+        meta = save_eqold_chain(Chain.parse(n))
+        if meta:
+            print(f"{n}：等步數對照快照 t = {meta['timesteps']:,d}（舊 {meta['old_model']} {meta['old_train_steps']:,d} 步）")
     print_status(n_slots)

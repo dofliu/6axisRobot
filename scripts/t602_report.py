@@ -15,7 +15,8 @@ PYTHONPATH=.:scripts python3 scripts/t602_report.py --interim 2026-12-21_T602   
 PYTHONPATH=.:scripts python3 scripts/t602_report.py --interim 2026-12-21_T602 --anim # 另做動畫
 PYTHONPATH=.:scripts python3 scripts/t602_report.py --interim 2026-12-21_T602 --no-eval  # 不做預算點評估
 PYTHONPATH=.:scripts python3 scripts/t602_report.py --interim 2026-12-22_T602_r3 --prev 2026-12-22_T602 --anim --anim-ckpt
-  （--prev：與前一輪 JSON 的預算點評估逐回合比對；--anim-ckpt：動畫用目前 checkpoint 而非最高預算點快照）
+  （--prev：與前一輪 JSON 的預算點評估逐回合比對；--anim-ckpt：動畫用目前 checkpoint 而非最高預算點快照；
+    --anim-chain <鏈>：動畫的鏈，預設 rand_s0，第 5 輪起可用 place 鏈）
 """
 
 from __future__ import annotations
@@ -235,13 +236,16 @@ def _sha(path: Path) -> str:
 
 
 def eval_job(job: tuple) -> tuple:
-    """job ＝ (key, task, src)；src ＝ ("snap", 鏈名, m, kind, 目錄) 或 ("old", seed)。回傳 (key, 逐回合紀錄, 是否快取)。"""
+    """job ＝ (key, task, src)；src ＝ ("snap", 鏈名, m, kind, 目錄)、("eqold", 鏈名, kind, 目錄) 或 ("old", seed)。
+    回傳 (key, 逐回合紀錄, 是否快取)。"""
     import torch
 
     torch.set_num_threads(1)
     key, task, src = job
     if src[0] == "snap":
         path = B.snapshot_path(Path(src[4]), src[1], src[2], src[3])
+    elif src[0] == "eqold":
+        path = B.eqold_path(Path(src[3]), src[1], src[2])
     else:
         path = MODELS / f"{B.OLD_RL[task].format(src[1])}_best.zip"
     sha = _sha(path)
@@ -250,7 +254,7 @@ def eval_job(job: tuple) -> tuple:
         c = json.loads(cache.read_text())
         if c["sha256"] == sha and c["numpy"] == np.__version__ and c["seeds"] == B.TEST_SEEDS:
             return key, c["rows"], True
-    actor = torch.load(path, weights_only=True) if src[0] == "snap" else B.old_actor(task, src[1])
+    actor = torch.load(path, weights_only=True) if src[0] != "old" else B.old_actor(task, src[1])
     rows = B.eval_actor(actor, task)
     EVAL_DIR.mkdir(parents=True, exist_ok=True)
     cache.write_text(json.dumps({"sha256": sha, "numpy": np.__version__, "seeds": B.TEST_SEEDS, "rows": rows}))
@@ -265,15 +269,7 @@ def _strip(rows: list[dict]) -> list[dict]:
     return [{k: v for k, v in r.items() if k not in B.TIMING_KEYS} for r in rows]
 
 
-def old_steps(model: str) -> dict:
-    """舊模型實際訓練步數（紀錄最後一次評估）與 _best.zip 的步數（best 選法同 rltrain：成功率、平均回報字典序）。
-    T207 的 place 舊 s0 只訓練了一段（90 000 步，best 在 60 000）——不是 1× 的同預算對照（第 4 輪發現）。"""
-    p = MODELS / f"{model}_log.json"
-    if not p.exists():
-        return {}
-    cv = json.loads(p.read_text())["curve"]
-    b = max(cv, key=lambda c: (c["success_rate"], c["return_mean"]))
-    return {"train_steps": int(cv[-1]["timesteps"]), "best_steps": int(b["timesteps"])}
+old_steps = B.old_steps  # 舊模型實際訓練步數與 best 步數（第 4 輪起；第 5 輪移到 budget 供訓練腳本使用）
 
 
 def budget_eval(M: dict) -> dict | None:
@@ -288,6 +284,9 @@ def budget_eval(M: dict) -> dict | None:
             old = B.OLD_RL[c.task].format(c.seed)
             if m == 1 and old in R207[c.task] and (MODELS / f"{old}_best.zip").exists():
                 jobs.append((f"old_{old}", c.task, ("old", c.seed)))
+        if B.OLD_RL[c.task].format(c.seed) in R207[c.task] and B.save_eqold_chain(c, DIR):
+            for kind in ("best", "last"):  # 等步數對照（第 5 輪起）：checkpoint 步數 ≈ 舊模型訓練步數
+                jobs.append((f"{name}_eqold_{kind}", c.task, ("eqold", name, kind, str(DIR))))
     if not jobs:
         return None
     t0 = time.perf_counter()
@@ -373,7 +372,41 @@ def budget_eval(M: dict) -> dict | None:
                     P["vs_prev"][kind] = sp
             T["points"][str(m)] = P
         E["tasks"][task] = T
+    E["equal_step"] = equal_step(M, out, R207, E)
     return E
+
+
+def equal_step(M: dict, out: dict, R207: dict, E: dict) -> dict:
+    """等步數對照（第 5 輪起）：鏈的 checkpoint 步數 ≈ 同種子舊模型的訓練步數時（`budget.save_eqold`），
+    last@t（checkpoint）與 best≤t 對舊模型同情境配對——舊模型不在預算點上時（place 舊 s1 ＝ 1.43×B₁）的同步數比較。"""
+    res = {}
+    for name in M["chains"]:
+        c = B.Chain.parse(name)
+        meta_p = B.eqold_path(DIR, name, "meta")
+        if f"{name}_eqold_last" not in out or not meta_p.exists():
+            continue
+        meta = json.loads(meta_p.read_text())
+        old_rows = R207[c.task][meta["old_model"]]
+        scripted = R207[c.task]["scripted"]
+        T = E["tasks"].get(c.task, {"points": {}})
+        r = {"task": c.task, "meta": meta}
+        for kind in ("best", "last"):
+            rows = out[f"{name}_eqold_{kind}"][0]
+            s = summarize(rows)
+            C = {**{k: s[k] for k in GROUP_KEYS + ("k", "n", "wilson", "t_cycle_median", "acc_mm_p95")},
+                 "timesteps": meta["timesteps"] if kind == "last" else meta["best_timesteps"],
+                 "succ": _succ_str(rows), "vs_scripted": paired_stats(scripted, rows),
+                 "vs_old": mcnemar_exact([x["success"] for x in old_rows], [x["success"] for x in rows])}
+            one = T["points"].get("1", {}).get("chains", {}).get(name)
+            if one:  # 同鏈 1× 快照 → 等步數（同情境配對）
+                C["vs_b1"] = {**mcnemar_exact([x == "1" for x in one[kind]["succ"]], [x == "1" for x in C["succ"]]),
+                              "rate_b1": one[kind]["success_rate"], "b1_timesteps": one[kind]["timesteps"]}
+            r[kind] = C
+        so = summarize(old_rows)
+        r["old"] = {"model": meta["old_model"], **{k: so[k] for k in GROUP_KEYS + ("k", "n", "wilson")},
+                    "train_steps": meta["old_train_steps"], "best_steps": meta["old_best_steps"]}
+        res[name] = r
+    return res
 
 
 def prev_check(E: dict, prev_tag: str) -> dict:
@@ -415,7 +448,8 @@ def plot_budget(M: dict, tag: str) -> str | None:
                 off = (i - 1) * 0.06
                 if n in T["old"]:
                     o = T["old"][n]
-                    ax.errorbar([1 * (1 - off)], [o["success_rate"]],
+                    xo = o["train_steps"] / M["protocol"][task]["B1"] if "train_steps" in o else 1.0  # 舊模型實際步數
+                    ax.errorbar([xo * (1 - off)], [o["success_rate"]],
                                 yerr=[[o["success_rate"] - o["wilson"][0]], [o["wilson"][1] - o["success_rate"]]],
                                 fmt="x", color=f"C{i}", ms=7, capsize=2, alpha=0.7,
                                 label=f"old {o['model']} (T207a, {o['train_steps'] / 1000:.0f}k steps)"
@@ -433,8 +467,18 @@ def plot_budget(M: dict, tag: str) -> str | None:
                         ax.errorbar(xs, ys, yerr=[lo, hi], fmt=mk, color=f"C{i}", ms=6, capsize=2, ls="-", lw=0.7,
                                     mfc=f"C{i}" if kind == "best" else "none",
                                     label=f"T602 {n} {'best<=B' if kind == 'best' else 'last@B'}")
+                q = (E.get("equal_step") or {}).get(n)
+                if q:  # 等步數對照快照（checkpoint 步數 ≈ 舊模型訓練步數）
+                    for kind, mfc in (("best", f"C{i}"), ("last", "none")):
+                        r = q[kind]
+                        xq = q["meta"]["timesteps"] / M["protocol"][task]["B1"] * (1 + off + (0.02 if kind == "last" else 0))
+                        ax.errorbar([xq], [r["success_rate"]], yerr=[[r["success_rate"] - r["wilson"][0]],
+                                                                     [r["wilson"][1] - r["success_rate"]]],
+                                    fmt="D", color=f"C{i}", mfc=mfc, ms=5, capsize=2,
+                                    label=f"T602 {n} {'best<=t' if kind == 'best' else 'last@t'} "
+                                          f"(equal steps, {q['meta']['timesteps'] / 1000:.0f}k)")
         ax.set_xscale("log", base=2)
-        ax.set_xlim(0.8, 10)
+        ax.set_xlim(0.45, 10)
         ax.set_xticks([1, 2, 4, 8])
         ax.set_xticklabels(["1x", "2x", "4x", "8x"])
         lows = [o["wilson"][0] for o in (T or {}).get("old", {}).values()] + \
@@ -554,7 +598,7 @@ def plots(M: dict, tag: str) -> list[str]:
 
 
 def anim(M: dict, tag: str, name: str = "rand_s0", src_kind: str = "snap") -> dict:
-    """DR 測試情境（種子 1000 起第一個成功者，最多試 20 個）的取放動畫。src_kind＝snap：最高已到預算點的
+    """測試情境（randplace 為 DR；種子 1000 起第一個成功者，最多試 20 個）的取放動畫。src_kind＝snap：最高已到預算點的
     last@B 快照（預設；之後不會被覆寫）；ckpt：目前 checkpoint（第 k 段末，下一段會覆寫，以 SHA-256 記錄，
     由 git 歷史取回）。"""
     import imageio.v2 as imageio
@@ -562,6 +606,7 @@ def anim(M: dict, tag: str, name: str = "rand_s0", src_kind: str = "snap") -> di
     from PIL import Image
     from t201_report import label
 
+    from sixaxis.rlplace import PlaceEnv
     from sixaxis.rlrand import RandPlaceEnv
     from sixaxis.rltrain import SB3Policy
 
@@ -576,7 +621,7 @@ def anim(M: dict, tag: str, name: str = "rand_s0", src_kind: str = "snap") -> di
         src = "ckpt"
         ck = torch.load(Path(DIR) / f"{name}_ckpt.pt", weights_only=True)
     W, H = 400, 300
-    env = RandPlaceEnv(render_mode="rgb_array", render_size=(W, H))
+    env = (RandPlaceEnv if c.task == "randplace" else PlaceEnv)(render_mode="rgb_array", render_size=(W, H))
     model = B._new_model(c.task, env, 0, {}, buffer_size=1)[0]
     model.policy.actor.load_state_dict(ck["actor"])
     pol = SB3Policy(model)
@@ -602,12 +647,14 @@ def anim(M: dict, tag: str, name: str = "rand_s0", src_kind: str = "snap") -> di
                                 supersample=1)
             f2 = env.pbr.render(target=(0.475, 0.0, 0.1), distance=0.9, yaw=90, pitch=-80, size=(W, H),
                                 supersample=1)
-            p = env.params
+            p = getattr(env, "params", None)
+            top = (f"top | box {1e3 * p['L']:.0f}x{1e3 * p['w']:.0f}x{1e3 * p['h']:.0f} mm "
+                   f"{p['mass']:.2f} kg mu {p['mu']:.2f}" if p else "top | green = goal")
             frames.append(np.concatenate([
-                label(f1, f"T602 {name} @ {ck['num_timesteps']:,d} steps | DR task {seed} | "
+                label(f1, f"T602 {name} @ {ck['num_timesteps']:,d} steps | "
+                          f"{'DR task' if c.task == 'randplace' else 'test task'} {seed} | "
                           f"t={env.k * env.dt_c:.1f}s{st}"),
-                label(f2, f"top | box {1e3 * p['L']:.0f}x{1e3 * p['w']:.0f}x{1e3 * p['h']:.0f} mm "
-                          f"{p['mass']:.2f} kg mu {p['mu']:.2f}")], axis=1))
+                label(f2, top)], axis=1))
         if term or trunc:
             break
     env.close()
@@ -640,7 +687,8 @@ if __name__ == "__main__":
     if "--prev" in argv and M.get("budget_eval"):
         M["budget_eval"]["prev_check"] = prev_check(M["budget_eval"], argv[argv.index("--prev") + 1])
     if "--anim" in argv:
-        M["anim"] = anim(M, tag, src_kind="ckpt" if "--anim-ckpt" in argv else "snap")
+        M["anim"] = anim(M, tag, name=argv[argv.index("--anim-chain") + 1] if "--anim-chain" in argv else "rand_s0",
+                         src_kind="ckpt" if "--anim-ckpt" in argv else "snap")
     elif (DATA / f"{tag}.json").exists():  # 只重做資料與圖：沿用既有動畫紀錄
         prev = json.loads((DATA / f"{tag}.json").read_text())
         if "anim" in prev:

@@ -306,6 +306,68 @@ def old_actor(task: str, seed: int) -> dict:
     return _clone(load(MODELS / f"{OLD_RL[task].format(seed)}_best.zip", "sac").policy.actor.state_dict())
 
 
+def old_steps(model: str) -> dict:
+    """舊模型實際訓練步數（紀錄最後一次評估）與 _best.zip 的步數（best 選法同 rltrain：
+    成功率、平均回報字典序）。T207 的 place 舊 s0 只訓練了一段（90 000 步，best 在 60 000）——
+    不是 1× 的同預算對照（第 4 輪發現）。"""
+    p = MODELS / f"{model}_log.json"
+    if not p.exists():
+        return {}
+    cv = json.loads(p.read_text())["curve"]
+    b = max(cv, key=lambda c: (c["success_rate"], c["return_mean"]))
+    return {"train_steps": int(cv[-1]["timesteps"]), "best_steps": int(b["timesteps"])}
+
+
+def eqold_path(models_dir: Path, name: str, kind: str) -> Path:
+    """等步數對照快照：kind ∈ {"last", "best", "meta"}（meta 為 JSON）。"""
+    return Path(models_dir) / (f"{name}_eqold.json" if kind == "meta" else f"{name}_eqold_{kind}.pt")
+
+
+def save_eqold(models_dir: Path, name: str, old: dict, tol: float = 0.02) -> dict | None:
+    """舊模型的訓練步數不在預算點上時（T207 的 place 舊 s1 訓練 225 341 步＝1.43×B₁），
+    預算點快照不是同步數對照。若鏈目前 checkpoint 的步數 t 與舊模型訓練步數 T_old 相差 ≤ tol·T_old，
+    把 checkpoint 的 actor（last@t）與目前的 best actor（best≤t，選法同舊模型的 _best）另存為
+    只含 actor 的快照＋meta——checkpoint／best 會被下一段覆寫，只有在這一段結束後才取得到。
+    已存在則不覆寫（回傳既有 meta）；不在容許範圍回傳 None。
+    old ＝ {"model", "train_steps", "best_steps"}（`old_steps`）。"""
+    import torch
+
+    models_dir = Path(models_dir)
+    meta_p = eqold_path(models_dir, name, "meta")
+    if meta_p.exists():
+        return json.loads(meta_p.read_text())
+    log = read_log(models_dir, name)
+    if not log or not log["sessions"] or not old.get("train_steps"):
+        return None
+    t = int(log["sessions"][-1]["t1"])
+    if abs(t - old["train_steps"]) > tol * old["train_steps"]:
+        return None
+    paths = _paths(models_dir, name)
+    ck = torch.load(paths["ckpt"], weights_only=True)
+    if int(ck["num_timesteps"]) != t:
+        raise RuntimeError(f"{name}: checkpoint 步數 {ck['num_timesteps']} 與紀錄 {t} 不符")
+    torch.save(_clone(ck["actor"]), eqold_path(models_dir, name, "last"))
+    torch.save(torch.load(paths["best"], weights_only=True), eqold_path(models_dir, name, "best"))
+    meta = {"name": name, "timesteps": t, "best_timesteps": int(log["best"]["timesteps"]),
+            "best_evalset_success": log["best"]["success_rate"],
+            "last_evalset_success": next((c["success_rate"] for c in reversed(log["curve"])
+                                          if c["timesteps"] == t), None),
+            "core_h": sum(s["wall_s"] for s in log["sessions"]) / 3600, "tol": tol,
+            "old_model": old["model"], "old_train_steps": int(old["train_steps"]),
+            "old_best_steps": int(old["best_steps"]),
+            "saved_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+    meta_p.write_text(json.dumps(meta, indent=1))
+    return meta
+
+
+def save_eqold_chain(chain: Chain, models_dir: Path = T602_DIR, tol: float = 0.02) -> dict | None:
+    """`save_eqold` 對鏈的同種子 T207 舊模型（`OLD_RL`；無舊模型紀錄回傳 None）。
+    訓練每段結束與報告都會呼叫（冪等）。"""
+    old = OLD_RL[chain.task].format(chain.seed)
+    st = old_steps(old)
+    return save_eqold(models_dir, chain.name, {"model": old, **st}, tol) if st else None
+
+
 def run_session(task: str, seed: int, models_dir: Path = T602_DIR, torch_threads: int = 1,
                 verbose: bool = True, **over) -> dict:
     """訓練鏈 (task, seed) 的下一段（固定步數），存 checkpoint／best／預算點快照並回傳本段紀錄。"""

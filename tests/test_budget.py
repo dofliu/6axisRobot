@@ -101,6 +101,50 @@ def test_scaling_pairs_mcnemar_and_pooling():
         B.scaling_pairs({"a": "10"}, {"a": "1"})
 
 
+def _fake_chain(d, name: str, t: int, ckpt_t: int | None = None) -> None:
+    """不訓練：寫一條鏈的紀錄、checkpoint（只含 actor 的小張量）與 best actor。"""
+    import torch
+
+    log = {"sessions": [{"t1": t, "wall_s": 3600.0}], "best": {"timesteps": t - 4000, "success_rate": 0.9},
+           "curve": [{"timesteps": t - 4000, "success_rate": 0.9}]}
+    (d / f"{name}_log.json").write_text(json.dumps(log))
+    ck = {"actor": {"w": torch.full((2,), float(t))}, "num_timesteps": ckpt_t or t}
+    torch.save(ck, d / f"{name}_ckpt.pt")
+    torch.save({"w": torch.zeros(2)}, d / f"{name}_best.pt")
+
+
+def test_save_eqold_equal_step_snapshot(tmp_path):
+    """等步數對照快照：checkpoint 步數與舊模型訓練步數相差 ≤ 2 % 才存（last＝checkpoint actor、
+    best＝目前 best）；已存在不覆寫；超出容許範圍不存；checkpoint 步數與紀錄不符報錯。
+    舊模型步數取自 T207 紀錄。"""
+    import torch
+
+    assert B.old_steps("sac_place_demo_s1") == {"train_steps": 225_341, "best_steps": 200_000}
+    assert B.old_steps("sac_place_demo_s0") == {"train_steps": 90_000, "best_steps": 60_000}
+    assert B.old_steps("no_such_model") == {}
+    old = {"model": "sac_place_demo_s1", "train_steps": 225_341, "best_steps": 200_000}
+    _fake_chain(tmp_path, "place_s1", 224_000)
+    m = B.save_eqold(tmp_path, "place_s1", old)
+    w_last = lambda: float(torch.load(B.eqold_path(tmp_path, "place_s1", "last"), weights_only=True)["w"][0])  # noqa: E731
+    assert (m["timesteps"], m["best_timesteps"], m["old_train_steps"], m["old_best_steps"]) == \
+        (224_000, 220_000, 225_341, 200_000)
+    assert m["last_evalset_success"] is None and m["best_evalset_success"] == 0.9
+    assert set(torch.load(B.eqold_path(tmp_path, "place_s1", "last"), weights_only=True)) == {"w"}
+    assert w_last() == 224_000.0
+    assert float(torch.load(B.eqold_path(tmp_path, "place_s1", "best"), weights_only=True)["w"][0]) == 0.0
+    _fake_chain(tmp_path, "place_s1", 336_000)  # 下一段覆寫 checkpoint：既有快照不變
+    assert B.save_eqold(tmp_path, "place_s1", old) == m
+    assert w_last() == 224_000.0
+    _fake_chain(tmp_path, "place_s0", 224_000)  # 舊 s0 只訓練 90 000 步：不在容許範圍
+    assert B.save_eqold(tmp_path, "place_s0", {**old, "train_steps": 90_000}) is None
+    assert not B.eqold_path(tmp_path, "place_s0", "meta").exists()
+    assert B.save_eqold(tmp_path, "place_s0", {**old, "train_steps": 229_000}) is None  # 差 5 000 > 4 580
+    _fake_chain(tmp_path, "place_s2", 224_000, ckpt_t=112_000)
+    with pytest.raises(RuntimeError):
+        B.save_eqold(tmp_path, "place_s2", old)
+    assert B.save_eqold_chain(B.Chain("place", 2), tmp_path) is None  # T207 沒有 place 的種子 2 舊模型
+
+
 SMALL = dict(B1=150, R=200, mults=[1, 2], eval_freq=100, eval_seeds=[5000], demo_episodes=1)
 
 
