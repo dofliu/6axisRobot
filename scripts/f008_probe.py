@@ -45,7 +45,7 @@ CACHE = Path(os.environ.get("F008_CACHE", "/tmp/f008_cache"))
 OUT = ROOT / "docs" / "test-reports" / "data" / f"{TAG}.json"
 QA = ROOT / "docs" / "qa" / "data"
 SESSION_K = 5  # 690 000 步起的段
-CELLS = {"v1": 0, "refill40k": 40_000}
+CELLS = {"v1": 0, "refill40k": 40_000, "refill138k": 138_000}  # refill138k 由 F008b 使用（scripts/f008b_probe.py）
 # (組別, σ 偏移, 續訓步數)；依序派工：檢查與主要判定在前
 PLAN = [("v1", 500, 4_000), ("refill40k", 500, 20_000), ("v1", 550, 20_000), ("refill40k", 550, 20_000)]
 JOBS = [(c, *p) for p in PLAN for c in CHAINS]
@@ -124,7 +124,7 @@ def summary(runs: list[dict]) -> dict:
 
     q = json.loads((QA / "2026-12-23_T602_boundary2x2.json").read_text())["chains"]
     p = json.loads((QA / "2026-12-23_T602_partial_buffer.json").read_text())["chains"]
-    M = {"tag": TAG, "ref": REF, "t0": T0, "eval_at": list(EVAL_AT), "cells": CELLS, "margin": 0.10,
+    M = {"tag": TAG, "ref": REF, "t0": T0, "eval_at": list(EVAL_AT), "cells": {x[0]: CELLS[x[0]] for x in PLAN}, "margin": 0.10,
          "versions": {"numpy": np.__version__, "torch": torch.__version__, "sb3": stable_baselines3.__version__,
                       "python": sys.version.split()[0], "cpu": cpu_name()}, "chains": {}}
     for c in CHAINS:
