@@ -120,7 +120,7 @@ def plots(M: dict) -> list[str]:
         ax[0].plot(x, np.mean(y), MK.get(col, "^"), ms=9, color=color, mew=2.2)
         ax[0].annotate(lab, (x, np.mean(y)), xytext=(9, 4), textcoords="offset points", fontsize=9, color="#191919")
     ax[0].axhline(0, color="#191919", lw=0.8)
-    ax[0].set_xlabel("續訓 20 000 步內批次的示範比例（時間平均，理論）")
+    ax[0].set_xlabel("續訓 20 000 步內批次的示範比例（時間平均，理論；同筆數的兩組左右錯開 0.024）")
     ax[0].set_ylabel("D：續訓後 6 次評估平均 − 續訓前")
     ax[0].set_title("評估集：下降量與示範比例（σ，每點單次執行）", fontsize=10)
     ax[0].set_xlim(0.04, 0.74)

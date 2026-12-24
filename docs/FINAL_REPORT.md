@@ -64,13 +64,13 @@ RL 共花 24.5 CPU 核·時仍落後傳統（[T207c](test-reports/2026-12-03_T20
 | 項目 | 數量 |
 |---|---:|
 | Roadmap 階段 | 9 |
-| 已完成葉項目（含 F 修正 8 項） | 62 / 86 |
-| 測試報告 | 74 份（2026-11-01 至 2026-12-24） |
+| 已完成葉項目（含 F 修正 9 項） | 63 / 86 |
+| 測試報告 | 75 份（2026-11-01 至 2026-12-25） |
 | 驗證與整備（QA）報告 | 13 份 |
-| 動畫 MP4／GIF | 71／71 |
-| 圖檔 PNG | 497 |
+| 動畫 MP4／GIF | 72／72 |
+| 圖檔 PNG | 501 |
 | `sixaxis/` 模組／非空白行數 | 64／25651 |
-| 測試檔／最近一次全套通過數 | 65／817 passed |
+| 測試檔／最近一次全套通過數 | 65／820 passed |
 <!-- /auto:stats -->
 <!-- /nocheck -->
 
@@ -669,6 +669,11 @@ T108 觸地超越量在同一 Winkler 外力下，PyBullet 與 MuJoCo 最大差 
 但仍比續訓前低 0.280，且未達「3 條鏈的改善都 ≥ +0.10」的事先門檻，因此沒有採用；只換續訓種子就有最多 0.133 的差異，
 單次執行的比較不足以選定協定（[F008a](test-reports/2026-12-24_F008a.md)）。
 
+**F008b 重新收集的筆數**：把重新收集的筆數補到 138 000 筆，與保留整段緩衝時相同。200 個驗證情境上比清空緩衝高 +0.215 與 +0.255
+（兩個續訓種子），但仍比續訓前低 0.155 與 0.208，比收集 40 000 筆也沒有可重複的改善（[F008b](test-reports/2026-12-25_F008b.md)）。
+筆數與示範比例都相同時，續訓後的評估集變化為 −0.163，保留整段緩衝為 +0.032，因此不支持「只是筆數不夠」的解釋；
+整段比較改以另存最近 40 000 筆轉移為候選協定（[F008b](test-reports/2026-12-25_F008b.md)）。
+
 ---
 
 ## 附錄 A：圖表索引
@@ -789,6 +794,7 @@ T108 觸地超越量在同一 Winkler 外力下，PyBullet 與 MuJoCo 最大差 
 | 2026-12-23 | T602 RL 運算預算縮放 | [2026-12-23_T602](test-reports/2026-12-23_T602.md) | [GIF](media/2026-12-23_T602.gif)、[MP4](media/2026-12-23_T602.mp4) | [curves](media/2026-12-23_T602_curves.png)、[budget](media/2026-12-23_T602_budget.png)、[bfx](media/2026-12-23_T602_bfx.png)、[key](media/2026-12-23_T602_key.png)、[repro](media/2026-12-23_T602_repro.png) |
 | 2026-12-23 | T602 RL 運算預算縮放 | [2026-12-23_T602_r5](test-reports/2026-12-23_T602_r5.md) | [GIF](media/2026-12-23_T602_r5.gif)、[MP4](media/2026-12-23_T602_r5.mp4) | [r5_curves](media/2026-12-23_T602_r5_curves.png)、[r5_budget](media/2026-12-23_T602_r5_budget.png)、[r5_bfx](media/2026-12-23_T602_r5_bfx.png)、[r5_key](media/2026-12-23_T602_r5_key.png)、[r5_repro](media/2026-12-23_T602_r5_repro.png) |
 | 2026-12-24 | F008a 跨段回放緩衝協定 v3／v3r 與短程受控試驗 | [2026-12-24_F008a](test-reports/2026-12-24_F008a.md) | [GIF](media/2026-12-24_F008a.gif)、[MP4](media/2026-12-24_F008a.mp4) | [curves](media/2026-12-24_F008a_curves.png)、[effect](media/2026-12-24_F008a_effect.png)、[joint_curves](media/2026-12-24_F008a_joint_curves.png)、[key](media/2026-12-24_F008a_key.png) |
+| 2026-12-25 | F008b 重新收集的筆數 | [2026-12-25_F008b](test-reports/2026-12-25_F008b.md) | [GIF](media/2026-12-25_F008b.gif)、[MP4](media/2026-12-25_F008b.mp4) | [curves](media/2026-12-25_F008b_curves.png)、[effect](media/2026-12-25_F008b_effect.png)、[joint_curves](media/2026-12-25_F008b_joint_curves.png)、[key](media/2026-12-25_F008b_key.png) |
 <!-- /auto:index -->
 <!-- /nocheck -->
 

@@ -104,10 +104,23 @@ def verdict() -> str:
         out.append(f"2. **續訓後沒有觀察到超過 0.10 的下降**：與續訓前相差 σ {ci(b[0])}、σ' {ci(b[1])}（J1 成立）。")
     else:
         out.append(f"2. **沒有完全回到續訓前的水準**：與續訓前相差 σ {ci(b[0])}、σ' {ci(b[1])}（J1 不成立，下界須 ≥ −0.10）。")
-    out.append(f"3. **筆數的作用**：比收集 40 000 筆高 σ {ci(m[0])}、σ' {ci(m[1])}（J3 {YES[J['J3']]}）。")
-    out.append(f"4. **與全緩衝比較（評估集，粗略）**：同 σ 的 D 平均 {sg(MEAN['refill138k_s500'])}，全緩衝 {sg(MEAN['reset_buf_s500'])}，"
-               f"相差 {sg(d4)}（J4 {YES[J['J4']]}）。全緩衝每鏈只有 1 次執行、沒有驗證集資料，這一項不能證明兩者等價。")
-    out.append(f"5. **F008c 的候選協定：{cand}**，依執行前訂定的規則選出。這只是整段比較的候選，不是改用的決定；T602 維持 v1。")
+    n3 = sum(J["j3_lo"][k] > 0 for k in ("s500", "s550"))
+    out.append(f"3. **收集筆數由 40 000 增為 138 000 的作用**：σ {ci(m[0])}、σ' {ci(m[1])}；J3 {YES[J['J3']]}"
+               + ("。" if J["J3"] else f"（區間下界 > 0 的 σ 有 {n3}/2 個），沒有可重複的改善證據。"))
+    full = [r["vs_full_s500"] for r in CH.values()]
+    txt = (f"4. **與全緩衝比較**：同 σ 的評估集 D 平均 {sg(MEAN['refill138k_s500'])}，全緩衝 {sg(MEAN['reset_buf_s500'])}，"
+           f"逐鏈相差 {'／'.join(sg(x) for x in full)}，平均 {sg(d4)}；J4 {YES[J['J4']]}。")
+    if J["J4"]:
+        txt += "全緩衝每鏈只有 1 次執行、沒有驗證集資料，這一項不能證明兩者等價。"
+    else:
+        rep = max(abs(r["D"]["refill138k_s550"] - r["D"]["refill138k_s500"]) for r in CH.values())
+        two = (MEAN["refill138k_s500"] + MEAN["refill138k_s550"]) / 2 - MEAN["reset_buf_s500"]
+        txt += ("兩者的筆數與示範比例相同、最佳化器同樣重設，只差線上資料的來源，因此結果**不支持「F008a 的不足只是筆數不夠」**；"
+                "較可能的原因是收集資料只來自段末的單一策略，缺少上一段逐步變化的策略所留下的資料。此歸因屬暫定："
+                f"全緩衝每鏈只有 1 次執行，而收集 138k 只換續訓種子 D 就相差最多 {rep:.3f}，與這個差距同量級"
+                f"（收集組改取兩個 σ 平均時，差距為 {sg(two)}）。")
+    out.append(txt)
+    out.append(f"5. **F008c 的候選協定：{cand}**，依執行前訂定的規則選出。存檔 40 000 筆的依據仍是 QA 每鏈 1 次的執行；這只是整段比較的候選，不是改用的決定；T602 維持 v1。")
     return NL.join(out)
 
 
@@ -120,6 +133,10 @@ def main(pytest: str) -> str:
     nm = {A["runs"][0]: "v1", A["runs"][1]: "收集 138k"}
     ep = "；".join(f"情境 {e['seed']}：{nm[e['run']]} {'成功' if e['success'] else '失敗'}（終點誤差 {e['e_xy_mm']:.1f} mm、"
                   f"{e['steps']} 步、力矩使用率 {e['tau_ratio']:.2f}）" for e in A["episodes"])
+    lab = {"s500": "σ", "s550": "σ'"}
+    swing = max((max(y) - min(y), f"{c}、{lab[k]}：{min(y):.2f}–{max(y):.2f}") for c, r in CH.items() for k in lab
+                for y in [[e["success_rate"] for e in r["runs"][f"refill138k_{k}"]["curve"]]])
+    vswing = max(abs(V["rates"][c]["refill138k_s550"]["rate"] - V["rates"][c]["refill138k_s500"]["rate"]) for c in CH)
     seg_min = 138 * K["learn_ms_per_step"] / 60
     return f"""# F008b 修正：T602 段邊界重新收集的筆數（138 000 筆）
 
@@ -220,6 +237,7 @@ python3 -m pytest tests/test_budget.py -k "f008b or demo_fraction"
 {d_rows()}
 
 只換續訓種子時 D 的差（rand_s0／s1／s2）：v1 {'／'.join(sg(x) for x in rep['v1'])}，收集 138k {'／'.join(sg(x) for x in rep['refill138k'])}。
+收集 138k 與存檔 40k（同 σ）的 D 差為 {'／'.join(sg(r['vs_buf40k_s500']) for r in CH.values())}，平均 {sg(M['mean']['vs_buf40k_s500'])}。
 
 各次評估（50 回合，單次二項標準誤約 0.07）：
 
@@ -260,11 +278,13 @@ python3 -m pytest tests/test_budget.py -k "f008b or demo_fraction"
 ## 7. 測試
 
 `tests/test_budget.py` 新增 3 項：示範比例公式（數值平均、實際緩衝抽樣）、判定規則的各分支、報告 JSON 的判定與配對差可由逐情境成敗重算。
-全套：**{pytest}**，`ruff check .` 通過。
+全套：{pytest}，`ruff check .` 通過。
 
 ## 8. 問題與限制
 
 * 只測 1 個邊界（{M['t0']:,d} 步）、3 條鏈、續訓 20 000 步；整段的效果與恢復步數由 F008c 判定。
+* 主要量只取 +20 000 步這一個時間點，而續訓後的策略仍在大幅變動：收集 138k 在同一次執行內，評估集成功率的最大與最小值相差可達 {swing[0]:.2f}
+  （{swing[1]}）。只換續訓種子，收集 138k 的驗證集成功率就相差最多 {vswing:.3f}。
 * 全緩衝沒有 +20 000 步的策略可在驗證集評估（重現需先重跑整段 138 000 步），因此「相當」只能用評估集的 D、每鏈 1 次執行粗略比較。
 * 收集組的兩個 σ 使用同一批收集情境（`refill_seed0(s, k)`），只有探索動作與後續訓練的亂數不同。
 * 沒有直接量測 critic 誤差；「示範比例」是理論值，與下降量的關係只有 6 個組別、每鏈 1 次執行，不作因果推論。
@@ -278,6 +298,7 @@ python3 -m pytest tests/test_budget.py -k "f008b or demo_fraction"
 
 * **T602 第六輪**（下次）：`t602_train.py --save-tail 40000`，維持 v1，結果同時作為 F008c 的起點。
 * **F008c**：由 828 000 步起，以上述候選協定訓練一整段（138 000 步 × 3 鏈），與 T602 第七輪的 v1 同一段比較。
+  單一時間點與單次執行的變異很大（§8），主要量應取段內多個時間點的驗證集成功率平均，不只看段末。
 * **給 Dof**：目前不需要決定；F008c 完成後再提供協定建議。
 """
 
