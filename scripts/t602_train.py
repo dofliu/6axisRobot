@@ -8,6 +8,8 @@ PYTHONPATH=. python3 scripts/t602_train.py                 # 依排程（剩餘�
 PYTHONPATH=. python3 scripts/t602_train.py --status        # 各鏈進度、核·時、預估剩餘執行次數
 PYTHONPATH=. python3 scripts/t602_train.py rand_s0 place_s1   # 指定鏈
 PYTHONPATH=. python3 scripts/t602_train.py --slots 3       # 只用 3 核
+PYTHONPATH=. python3 scripts/t602_train.py --save-tail 40000
+    # 段末另存最近 N 筆線上轉移到 models/t602/<鏈>_tail.xz（F008b 用；只讀緩衝，v1 的訓練結果逐位元不變）
 """
 
 from __future__ import annotations
@@ -23,11 +25,12 @@ os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 from sixaxis.budget import CHAINS, T602_DIR, Chain, plan_slots, project_runs, status  # noqa: E402
 
 
-def run(name: str):
+def run(job: tuple[str, int]):
     from sixaxis.budget import run_session
 
+    name, save_tail = job
     c = Chain.parse(name)
-    return run_session(c.task, c.seed, T602_DIR)
+    return run_session(c.task, c.seed, T602_DIR, save_tail=save_tail)
 
 
 def print_status(n_slots: int) -> dict[str, int]:
@@ -45,6 +48,7 @@ def print_status(n_slots: int) -> dict[str, int]:
 if __name__ == "__main__":
     argv = sys.argv[1:]
     n_slots = int(argv[argv.index("--slots") + 1]) if "--slots" in argv else 4
+    save_tail = int(argv[argv.index("--save-tail") + 1]) if "--save-tail" in argv else 0
     rem = print_status(n_slots)
     if "--status" in argv:
         sys.exit(0)
@@ -54,7 +58,7 @@ if __name__ == "__main__":
         sys.exit(0)
     t0 = time.perf_counter()
     with get_context("spawn").Pool(len(names)) as pool:
-        for r in pool.imap_unordered(run, names):
+        for r in pool.imap_unordered(run, [(n, save_tail) for n in names]):
             print(f"== {r}", flush=True)
     print(f"完成 {len(names)} 段，wall {time.perf_counter() - t0:.0f} s")
     from sixaxis.budget import save_eqold_chain

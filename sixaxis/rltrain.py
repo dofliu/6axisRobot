@@ -383,16 +383,17 @@ def _prefill(model, make_env, n_episodes, noise, seed, separate: bool = False) -
             "wall_s": time.perf_counter() - t0}
 
 
-def _warmup(model, make_env, n_steps: int, seed: int) -> dict:
+def _warmup(model, make_env, n_steps: int, seed: int, seed0: int | None = None) -> dict:
     """以模型目前的隨機性策略（deterministic=False，同 SAC 探索）收集 n_steps 個轉移加入回放緩衝
-    （不做梯度更新）；回合種子 30 000 + 1000·seed + k
+    （不做梯度更新）；回合種子 seed0 + k，預設 seed0 = 30 000 + 1000·seed
     （與示範 20 000 + 1000·seed、評估 5000–5049、測試 1000–1199 不重疊）。"""
+    seed0 = 30_000 + 1000 * seed if seed0 is None else seed0
     t0 = time.perf_counter()
     env = make_env()
     rb = model.replay_buffer
     n, k, succ = 0, 0, []
     while n < n_steps:
-        obs, _ = env.reset(seed=30_000 + 1000 * seed + k)
+        obs, _ = env.reset(seed=seed0 + k)
         term = trunc = False
         info = {}
         while not (term or trunc):

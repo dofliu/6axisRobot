@@ -228,6 +228,175 @@ def test_resume_resets_target_and_optimizer(tmp_path):
     env.close()
 
 
+# ---- F008：跨段回放緩衝（協定 v3 存檔／v3r 重新收集） ----
+def _toy_buffer(n_demo: int = 7, n: int = 60, obs_dim: int = 5, act_dim: int = 3, seed: int = 0):
+    """SB3 ReplayBuffer：n_demo 筆示範＋n 筆線上轉移（回合長 4–9，結尾為終止或逾時，最後一回合未結束）。"""
+    from gymnasium.spaces import Box
+    from stable_baselines3.common.buffers import ReplayBuffer
+
+    rng = np.random.default_rng(seed)
+    rb = ReplayBuffer(200, Box(-np.inf, np.inf, (obs_dim,), np.float32), Box(-1, 1, (act_dim,), np.float32))
+    o, left, trunc_next = rng.normal(size=obs_dim).astype(np.float32), 5, False
+    for _ in range(n_demo + n):
+        o2 = rng.normal(size=obs_dim).astype(np.float32)
+        left -= 1
+        end = left == 0
+        rb.add(o[None], o2[None], rng.uniform(-1, 1, (1, act_dim)).astype(np.float32),
+               np.array([rng.normal() * 5], np.float32), np.array([end]),
+               [{"TimeLimit.truncated": bool(end and trunc_next)}])
+        o = o2
+        if end:
+            o = rng.normal(size=obs_dim).astype(np.float32)
+            left, trunc_next = int(rng.integers(4, 10)), not trunc_next
+    return rb
+
+
+TAIL_COLS = ("observations", "next_observations", "actions", "rewards", "dones", "timeouts")
+
+
+@pytest.mark.parametrize("n", [1, 25, 60, 500])
+def test_tail_pack_roundtrip(n):
+    """存檔再讀回＝最近 n 筆線上轉移的 float16 值（next_obs 由下一筆還原或另存，逐元素相同）；示範不入檔；
+    接在新緩衝的示範之後、原內容不動。"""
+    rb, n_demo = _toy_buffer(), 7
+    m = min(n, 60)  # 不足 n 筆時全存，不含示範
+    data = B.pack_tail(rb, n, n_demo, {"name": "x", "num_timesteps": 60})
+    tail = B.unpack_tail(data)
+    assert tail["meta"] == {"name": "x", "num_timesteps": 60} and len(tail["observations"]) == m
+    dst = _toy_buffer(n_demo, 0, seed=1)
+    before = {k: getattr(dst, k)[:n_demo].copy() for k in TAIL_COLS}
+    assert B.restore_tail(dst, tail) == m and dst.pos == n_demo + m
+    for k in TAIL_COLS:
+        want = getattr(rb, k)[rb.pos - m:rb.pos].astype(np.float16).astype(np.float32)
+        assert np.array_equal(getattr(dst, k)[n_demo:n_demo + m], want), k
+        assert np.array_equal(getattr(dst, k)[:n_demo], before[k]), k
+    if m == 60:
+        nt = rb.timeouts[n_demo:rb.pos].sum()
+        assert 0 < nt < rb.dones[n_demo:rb.pos].sum() < 20  # 終止與逾時兩種結尾都涵蓋
+
+
+def test_tail_pack_rejects_invalid():
+    """float16 溢位、非有限值、沒有線上轉移、緩衝已繞回、容量不足都報錯，不寫出錯誤資料。"""
+    rb = _toy_buffer()
+    rb.rewards[20] = 1e5
+    with pytest.raises(ValueError):
+        B.pack_tail(rb, 60, 7)
+    rb.rewards[20] = np.nan
+    with pytest.raises(ValueError):
+        B.pack_tail(rb, 60, 7)
+    rb.rewards[20] = 0.0
+    with pytest.raises(ValueError):
+        B.pack_tail(rb, 10, rb.pos)
+    tail = B.unpack_tail(B.pack_tail(rb, 60, 7))
+    dst = _toy_buffer(100, 50)
+    with pytest.raises(ValueError):
+        B.restore_tail(dst, tail)
+    assert dst.pos == 150
+    rb.full = True
+    with pytest.raises(ValueError):
+        B.pack_tail(rb, 60, 7)
+
+
+def test_refill_seeds_disjoint():
+    """重新收集的回合種子：各（種子, 段）區間互不重疊，且與示範、暖機、評估、測試種子不重疊。"""
+    starts = sorted(B.refill_seed0(s, k) for s in range(10) for k in range(16))
+    assert min(np.diff(starts)) == 10_000  # 每段最多 10 000 回合（N = 100 000 約 700 回合）
+    others = [20_000 + 1000 * 9 + 999, 30_000 + 1000 * 9 + 999, max(B.TEST_SEEDS), max(B.EVAL_SEEDS)]
+    assert starts[0] > max(others)
+
+
+def _grab_models(monkeypatch) -> list:
+    """記下 run_session 建立的 SAC（檢查回放緩衝內容）。"""
+    got, orig = [], B._new_model
+    monkeypatch.setattr(B, "_new_model", lambda *a, **k: (lambda r: (got.append(r[0]), r)[1])(orig(*a, **k)))
+    return got
+
+
+def _same_ckpt(a, b) -> bool:
+    import torch
+
+    x, y = (torch.load(p, weights_only=True) for p in (a, b))
+    return all(torch.equal(x[p][k], y[p][k]) for p in ("actor", "critic") for k in x[p]) and \
+        torch.equal(x["log_ent_coef"], y["log_ent_coef"]) and x["num_timesteps"] == y["num_timesteps"]
+
+
+V3 = dict(B1=100, R=100, mults=[1, 2], eval_freq=1000, eval_seeds=[5000], demo_episodes=1)
+
+
+@pytest.mark.slow
+def test_v1_unchanged_and_v3_restores_tail(tmp_path, monkeypatch):
+    """v3 存檔：(1) `save_tail` 不影響訓練（兩段 v1 的 checkpoint、學習曲線逐位元相同，v1 紀錄不多出欄位）；
+    (2) carry="tail" 的第 1 段緩衝＝示範｜上一段最近 N 筆（float16）｜本段線上轉移；
+    (3) 存檔不是本段起點的資料時拒絕接續。"""
+    got = _grab_models(monkeypatch)
+    a, b = tmp_path / "a", tmp_path / "b"
+    kw = dict(verbose=False, **V3)
+    B.run_session("place", 0, a, **kw)
+    B.run_session("place", 0, b, save_tail=40, **kw)
+    src = got[1].replay_buffer
+    assert _same_ckpt(a / "place_s0_ckpt.pt", b / "place_s0_ckpt.pt")
+    assert not B.tail_path(a, "place_s0").exists() and B.tail_path(b, "place_s0").exists()
+    c = tmp_path / "c"
+    c.mkdir()
+    for f in b.iterdir():
+        (c / f.name).write_bytes(f.read_bytes())
+    B.run_session("place", 0, a, **kw)
+    B.run_session("place", 0, b, save_tail=40, **kw)  # 仍為 v1（只存不接回）
+    assert _same_ckpt(a / "place_s0_ckpt.pt", b / "place_s0_ckpt.pt")
+    la, lb = (json.loads((d / "place_s0_log.json").read_text()) for d in (a, b))
+    strip = lambda p: {k: v for k, v in p.items() if k not in ("wall_cum_s", "eval_s")}  # noqa: E731
+    assert [strip(p) for p in la["curve"]] == [strip(p) for p in lb["curve"]]
+    assert all(set(s) & {"protocol", "carry", "tail_saved"} == set() for s in la["sessions"])
+    assert [s["tail_saved"]["n"] for s in lb["sessions"]] == [40, 40]
+
+    B.run_session("place", 0, c, carry="tail", **kw)
+    rb = got[-1].replay_buffer
+    nd = int(src.pos) - 100
+    assert rb.pos == nd + 40 + 100 and got[2].replay_buffer.pos == nd + 100  # v3 多 40 筆；v1 只有示範＋本段
+    for k in TAIL_COLS:
+        assert np.array_equal(getattr(rb, k)[:nd], getattr(src, k)[:nd]), k  # 同一組示範
+        want = getattr(src, k)[src.pos - 40:src.pos].astype(np.float16)
+        assert np.array_equal(getattr(rb, k)[nd:nd + 40], want), k
+    s = json.loads((c / "place_s0_log.json").read_text())["sessions"][1]
+    assert (s["protocol"], s["carry"]["kind"], s["carry"]["transitions"]) == ("v3", "tail", 40)
+    assert not _same_ckpt(a / "place_s0_ckpt.pt", c / "place_s0_ckpt.pt")
+
+    B.run_session("place", 1, c, save_tail=40, **kw)
+    B.tail_path(c, "place_s1").write_bytes(B.tail_path(b, "place_s0").read_bytes())
+    with pytest.raises(RuntimeError):
+        B.run_session("place", 1, c, carry="tail", **kw)
+    with pytest.raises(ValueError):
+        B.run_session("place", 1, c, carry="full", **kw)
+
+
+@pytest.mark.slow
+def test_v3r_refill_from_checkpoint_policy(tmp_path, monkeypatch):
+    """重新收集：緩衝＝示範｜≥ N 筆（整回合）｜本段；不計入訓練步數；同設定重跑逐位元相同；第 0 段等同 v1；
+    收集的動作來自 checkpoint 的隨機性策略（非決定性輸出、分量皆在 [−1, 1]）。"""
+    got = _grab_models(monkeypatch)
+    kw = dict(verbose=False, carry="refill", refill=120, **V3)
+    a, b = tmp_path / "a", tmp_path / "b"
+    B.run_session("place", 1, a, verbose=False, **V3)
+    B.run_session("place", 1, b, **kw)
+    assert _same_ckpt(a / "place_s1_ckpt.pt", b / "place_s1_ckpt.pt")  # 第 0 段沒有上一段
+    assert json.loads((b / "place_s1_log.json").read_text())["sessions"][0]["carry"] is None
+    for f in b.iterdir():
+        (a / f.name).write_bytes(f.read_bytes())
+    actor0 = B.load_actor(b / "place_s1_b1_last.pt", "place")
+    r = B.run_session("place", 1, a, **kw)
+    B.run_session("place", 1, b, **kw)
+    assert (r["t0"], r["t1"]) == (100, 200) and _same_ckpt(a / "place_s1_ckpt.pt", b / "place_s1_ckpt.pt")
+    s = json.loads((a / "place_s1_log.json").read_text())["sessions"][1]
+    n = s["carry"]["transitions"]
+    assert s["protocol"] == "v3r" and n >= 120 and s["t1"] == 200
+    rb = got[-1].replay_buffer
+    nd = int(rb.pos) - n - 100
+    assert nd == s["demo"]["transitions"]
+    act = rb.actions[nd:nd + n, 0]
+    mu = np.stack([actor0.predict(o, deterministic=True)[0] for o in rb.observations[nd:nd + n, 0]])
+    assert np.abs(act).max() <= 1.0 and 0.01 < np.abs(act - mu).mean()
+
+
 @pytest.mark.model
 def test_eval_actor_reproduces_t207a():
     """預算點評估管線＝T207a：舊 1× 模型只取 actor 權重經 `eval_actor` 評估，與 T207a JSON 的逐回合紀錄

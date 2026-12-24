@@ -22,6 +22,14 @@ T205 randplace（DR、SAC＋示範）——是以每次 ≈ 2100 s 的訓練執�
   T207 採用的是此種）。
 * 運算量：每段 wall 時間（1 核）累加為核·時；預算點的核·時＝之前各段 wall＋本段到 B 為止的 wall。
 
+跨段回放緩衝（F008；協定 v3，預設關閉，關閉時與上述協定 v1 逐位元相同）：v1 每段清空緩衝，續訓後 critic 只在
+16 000 筆示範的窄分布上更新，randplace 的成功率在邊界後崩落（QA 2026-12-23 的 2×2 分解：緩衝主效應 +0.30、
+Adam／目標網路 −0.01）。`run_session(carry=...)` 在示範之後補回線上資料：
+* carry="tail"（v3）：上一段以 `save_tail=N` 另存的最近 N 筆線上轉移（`pack_tail`：float16、
+  next_obs 只存不能由下一筆還原的列、位元組重排＋LZMA）。
+* carry="refill"（v3r）：不存任何資料，續訓開始時以 checkpoint 的隨機性策略重新收集 N 筆（不做梯度更新，
+  `rltrain._warmup`；回合種子 `refill_seed0`）——以環境步數換 repo 容量。
+
 排程：每次執行有 n_slots 個核（預設 4），每條鏈每次執行最多推進 1 段（段與段相依）；以「剩餘段數最多者優先」
 選鏈（單位工時鏈的最短完工時間排程），`project_runs` 估計剩餘執行次數。
 """
@@ -36,7 +44,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .rltrain import EVAL_SEEDS, HPARAMS, MODELS, _jsonable, _prefill, evaluate
+from .rltrain import EVAL_SEEDS, HPARAMS, MODELS, _jsonable, _prefill, _warmup, evaluate
 
 T602_DIR = MODELS / "t602"
 MULTS = (1, 2, 4, 8)
@@ -368,9 +376,107 @@ def save_eqold_chain(chain: Chain, models_dir: Path = T602_DIR, tol: float = 0.0
     return save_eqold(models_dir, chain.name, {"model": old, **st}, tol) if st else None
 
 
+# ---- 跨段回放緩衝（F008，協定 v3／v3r） ----
+TAIL_N = 40_000  # QA 2026-12-23 選項 D：N = 40 000 達門檻、20 000 未達
+CARRY = {None: "v1", "tail": "v3", "refill": "v3r"}
+
+
+def tail_path(models_dir: Path, name: str) -> Path:
+    return Path(models_dir) / f"{name}_tail.xz"
+
+
+def refill_seed0(seed: int, k: int) -> int:
+    """重新收集的回合種子起點（第 k 段）：與示範（20 000 起）、暖機（30 000 起）、評估／測試種子及各段不重疊
+    （每段 ≤ 10 000 回合）。"""
+    return 1_000_000 + 1_000_000 * seed + 10_000 * k
+
+
+def _f16(x: np.ndarray) -> np.ndarray:
+    with np.errstate(over="ignore"):
+        y = np.asarray(x).astype(np.float16)
+    if not np.isfinite(y).all():
+        raise ValueError("轉移含 float16 無法表示的值（|x| > 65 504 或非有限值）")
+    return y
+
+
+def _shuffle(x: np.ndarray) -> bytes:
+    """(n, d) float16 → 逐欄、高低位元組分開排列（同一觀測分量的時間序列相鄰，壓縮率較高；無失真）。"""
+    return np.ascontiguousarray(x.T).view(np.uint8).reshape(-1, 2).T.tobytes()
+
+
+def _unshuffle(buf: bytes, n: int, d: int) -> np.ndarray:
+    b = np.frombuffer(buf, np.uint8).reshape(2, -1).T
+    return np.ascontiguousarray(b).view(np.float16).reshape(d, n).T
+
+
+def pack_tail(rb, n: int, first: int, meta: dict | None = None) -> bytes:
+    """回放緩衝 rb（未繞回）中最近 n 筆線上轉移（位置 ≥ first；first 之前是示範，續訓時重新產生故不存）
+    → 壓縮位元組。obs、action、reward 以 float16 儲存；next_obs 與下一筆 obs 相同者不存（回合內連續）。"""
+    import lzma
+
+    if rb.full or rb.n_envs != 1:
+        raise ValueError("只支援未繞回、單一環境的回放緩衝")
+    b = int(rb.pos)
+    a = max(int(first), b - int(n))
+    if b - a <= 0:
+        raise ValueError("沒有線上轉移可存")
+    obs, nxt = rb.observations[a:b, 0], rb.next_observations[a:b, 0]
+    act, rew = rb.actions[a:b, 0], rb.rewards[a:b]
+    keep = np.ones(b - a, bool)
+    keep[:-1] = (nxt[:-1] != obs[1:]).any(axis=1)
+    parts = [_shuffle(_f16(obs)), _shuffle(_f16(nxt[keep])), _shuffle(_f16(act)), _shuffle(_f16(rew)),
+             np.packbits(keep).tobytes(), np.packbits(rb.dones[a:b, 0] > 0.5).tobytes(),
+             np.packbits(rb.timeouts[a:b, 0] > 0.5).tobytes()]
+    head = {"n": b - a, "n_next": int(keep.sum()), "obs_dim": obs.shape[1], "act_dim": act.shape[1],
+            "sizes": [len(p) for p in parts], "meta": _jsonable(meta or {})}
+    h = json.dumps(head).encode()
+    return lzma.compress(len(h).to_bytes(4, "little") + h + b"".join(parts), preset=6)
+
+
+def unpack_tail(data: bytes) -> dict:
+    """`pack_tail` 的反函數：緩衝各欄（連續量為 float16、旗標為 bool）與 meta。"""
+    import lzma
+
+    raw = lzma.decompress(data)
+    m = int.from_bytes(raw[:4], "little")
+    head = json.loads(raw[4:4 + m])
+    pos, parts = 4 + m, []
+    for s in head["sizes"]:
+        parts.append(raw[pos:pos + s])
+        pos += s
+    n, d, da = head["n"], head["obs_dim"], head["act_dim"]
+    bits = [np.unpackbits(np.frombuffer(p, np.uint8), count=n).astype(bool) for p in parts[4:]]
+    obs = _unshuffle(parts[0], n, d)
+    nxt = np.empty_like(obs)
+    nxt[:-1] = obs[1:]
+    nxt[bits[0]] = _unshuffle(parts[1], head["n_next"], d)
+    return {"observations": obs, "next_observations": nxt, "actions": _unshuffle(parts[2], n, da),
+            "rewards": _unshuffle(parts[3], n, 1), "dones": bits[1], "timeouts": bits[2],
+            "meta": head["meta"]}
+
+
+def restore_tail(rb, tail: dict) -> int:
+    """把 `unpack_tail` 的轉移依時間順序接在緩衝目前內容（示範）之後；回傳筆數。"""
+    n, a = len(tail["observations"]), int(rb.pos)
+    if rb.full or a + n >= rb.buffer_size:
+        raise ValueError(f"回放緩衝容量不足（{a} + {n} ≥ {rb.buffer_size}）")
+    for key in ("observations", "next_observations", "actions"):
+        getattr(rb, key)[a:a + n, 0] = tail[key]
+    rb.rewards[a:a + n] = tail["rewards"]
+    rb.dones[a:a + n, 0] = tail["dones"]
+    rb.timeouts[a:a + n, 0] = tail["timeouts"]
+    rb.pos = a + n
+    return n
+
+
 def run_session(task: str, seed: int, models_dir: Path = T602_DIR, torch_threads: int = 1,
-                verbose: bool = True, **over) -> dict:
-    """訓練鏈 (task, seed) 的下一段（固定步數），存 checkpoint／best／預算點快照並回傳本段紀錄。"""
+                verbose: bool = True, carry: str | None = None, save_tail: int = 0, refill: int = TAIL_N,
+                **over) -> dict:
+    """訓練鏈 (task, seed) 的下一段（固定步數），存 checkpoint／best／預算點快照並回傳本段紀錄。
+
+    carry：跨段回放緩衝（None＝協定 v1，清空；"tail"＝接回上一段存的線上轉移；"refill"＝以 checkpoint 策略重新
+    收集 refill 筆）；第 0 段沒有上一段，carry 無作用。save_tail > 0：段末另存最近 save_tail 筆線上轉移
+    （只讀緩衝、在訓練之後，不影響本段結果）。"""
     import torch
     from stable_baselines3.common.callbacks import BaseCallback
     from stable_baselines3.common.monitor import Monitor
@@ -406,6 +512,21 @@ def run_session(task: str, seed: int, models_dir: Path = T602_DIR, torch_threads
     model.num_timesteps = t0
     demo = _prefill(model, lambda: make_env(task, cfg["env_kwargs"]), cfg["demo_episodes"], cfg["demo_noise"],
                     seed)
+    n_demo = int(model.replay_buffer.pos)
+    carried = None
+    if carry not in CARRY:
+        raise ValueError(f"carry 須為 {list(CARRY)}：{carry}")
+    if carry is not None and k > 0:
+        t_c = time.perf_counter()
+        if carry == "tail":
+            tail = unpack_tail(tail_path(models_dir, name).read_bytes())
+            if tail["meta"].get("num_timesteps") != t0 or tail["meta"].get("name") != name:
+                raise RuntimeError(f"{name}: 轉移存檔 {tail['meta']} 不是第 {k} 段起點 {t0} 的資料")
+            carried = {"transitions": restore_tail(model.replay_buffer, tail)}
+        else:
+            carried = _warmup(model, lambda: make_env(task, cfg["env_kwargs"]), refill, seed,
+                              refill_seed0(seed, k))
+        carried.update({"kind": carry, "wall_s": time.perf_counter() - t_c})
     best_key = (log["best"]["success_rate"], log["best"]["return_mean"]) if log["best"] else (-1.0, -np.inf)
     best_actor = torch.load(paths["best"], weights_only=True) if log["best"] else None
     stats = {"evals": 0, "eval_s": 0.0}
@@ -452,6 +573,10 @@ def run_session(task: str, seed: int, models_dir: Path = T602_DIR, torch_threads
                 "critic": _clone(model.policy.critic.state_dict()),
                 "log_ent_coef": model.log_ent_coef.detach().clone(), "num_timesteps": t1, "session": k},
                paths["ckpt"])
+    if save_tail:
+        tail_path(models_dir, name).write_bytes(
+            pack_tail(model.replay_buffer, save_tail, n_demo,
+                      {"name": name, "num_timesteps": t1, "session": k}))
     import gymnasium
     import stable_baselines3
 
@@ -463,6 +588,10 @@ def run_session(task: str, seed: int, models_dir: Path = T602_DIR, torch_threads
             "python": platform.python_version(),
             "numpy": np.__version__, "torch": torch.__version__, "sb3": stable_baselines3.__version__,
             "gymnasium": gymnasium.__version__, "hparams": _jsonable(hp)}
+    if carry is not None:  # v1 的紀錄格式不變
+        sess.update({"protocol": CARRY[carry], "carry": carried})
+    if save_tail:
+        sess["tail_saved"] = {"n": int(save_tail), "bytes": tail_path(models_dir, name).stat().st_size}
     log["sessions"].append(sess)
     paths["log"].write_text(json.dumps(log, indent=1))
     env.close()

@@ -64,13 +64,13 @@ RL 共花 24.5 CPU 核·時仍落後傳統（[T207c](test-reports/2026-12-03_T20
 | 項目 | 數量 |
 |---|---:|
 | Roadmap 階段 | 9 |
-| 已完成葉項目（含 F 修正 7 項） | 61 / 84 |
-| 測試報告 | 73 份（2026-11-01 至 2026-12-23） |
+| 已完成葉項目（含 F 修正 8 項） | 62 / 86 |
+| 測試報告 | 74 份（2026-11-01 至 2026-12-24） |
 | 驗證與整備（QA）報告 | 13 份 |
-| 動畫 MP4／GIF | 70／70 |
-| 圖檔 PNG | 493 |
-| `sixaxis/` 模組／非空白行數 | 64／25543 |
-| 測試檔／最近一次全套通過數 | 65／806 passed |
+| 動畫 MP4／GIF | 71／71 |
+| 圖檔 PNG | 497 |
+| `sixaxis/` 模組／非空白行數 | 64／25651 |
+| 測試檔／最近一次全套通過數 | 65／817 passed |
 <!-- /auto:stats -->
 <!-- /nocheck -->
 
@@ -663,6 +663,12 @@ PyBullet 原生接觸在亞毫米的孔口不可用（碰撞幾何膨脹 ≈ 0.4
 T108 觸地超越量在同一 Winkler 外力下，PyBullet 與 MuJoCo 最大差 0.05 個百分點；改用 MuJoCo 原生接觸時，即使靜態剛性相同也不是彈簧（彈簧模型差 19.8 個百分點）。
 本項推導的軟約束一維模型無擬合參數，在 k_e ≤ 2e5 預測三種原生接觸的誤差不超過 2.5 個百分點（[T601b2](test-reports/2026-12-21_T601b2.md)）。
 
+**F008a 分段訓練的回放緩衝**：運算預算縮放（T602）把訓練切成多段，每段開始清空回放緩衝，成功率會在段邊界後下降。
+本項實作兩種補回線上資料的協定：另存最近 40 000 筆轉移（每段 1.83 MB），或續訓前以目前策略重新收集同樣筆數、不需存檔
+（[F008a](test-reports/2026-12-24_F008a.md)）。重新收集在 200 個驗證情境上比清空緩衝高 +0.183（95 % 區間 [+0.132, +0.234]），
+但仍比續訓前低 0.280，且未達「3 條鏈的改善都 ≥ +0.10」的事先門檻，因此沒有採用；只換續訓種子就有最多 0.133 的差異，
+單次執行的比較不足以選定協定（[F008a](test-reports/2026-12-24_F008a.md)）。
+
 ---
 
 ## 附錄 A：圖表索引
@@ -782,6 +788,7 @@ T108 觸地超越量在同一 Winkler 外力下，PyBullet 與 MuJoCo 最大差 
 | 2026-12-22 | T602 RL 運算預算縮放 | [2026-12-22_T602_r3](test-reports/2026-12-22_T602_r3.md) | [GIF](media/2026-12-22_T602_r3.gif)、[MP4](media/2026-12-22_T602_r3.mp4) | [r3_curves](media/2026-12-22_T602_r3_curves.png)、[r3_budget](media/2026-12-22_T602_r3_budget.png)、[r3_bfx](media/2026-12-22_T602_r3_bfx.png)、[r3_key](media/2026-12-22_T602_r3_key.png)、[r3_repro](media/2026-12-22_T602_r3_repro.png) |
 | 2026-12-23 | T602 RL 運算預算縮放 | [2026-12-23_T602](test-reports/2026-12-23_T602.md) | [GIF](media/2026-12-23_T602.gif)、[MP4](media/2026-12-23_T602.mp4) | [curves](media/2026-12-23_T602_curves.png)、[budget](media/2026-12-23_T602_budget.png)、[bfx](media/2026-12-23_T602_bfx.png)、[key](media/2026-12-23_T602_key.png)、[repro](media/2026-12-23_T602_repro.png) |
 | 2026-12-23 | T602 RL 運算預算縮放 | [2026-12-23_T602_r5](test-reports/2026-12-23_T602_r5.md) | [GIF](media/2026-12-23_T602_r5.gif)、[MP4](media/2026-12-23_T602_r5.mp4) | [r5_curves](media/2026-12-23_T602_r5_curves.png)、[r5_budget](media/2026-12-23_T602_r5_budget.png)、[r5_bfx](media/2026-12-23_T602_r5_bfx.png)、[r5_key](media/2026-12-23_T602_r5_key.png)、[r5_repro](media/2026-12-23_T602_r5_repro.png) |
+| 2026-12-24 | F008a 跨段回放緩衝協定 v3／v3r 與短程受控試驗 | [2026-12-24_F008a](test-reports/2026-12-24_F008a.md) | [GIF](media/2026-12-24_F008a.gif)、[MP4](media/2026-12-24_F008a.mp4) | [curves](media/2026-12-24_F008a_curves.png)、[effect](media/2026-12-24_F008a_effect.png)、[joint_curves](media/2026-12-24_F008a_joint_curves.png)、[key](media/2026-12-24_F008a_key.png) |
 <!-- /auto:index -->
 <!-- /nocheck -->
 
