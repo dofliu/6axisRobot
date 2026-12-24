@@ -183,8 +183,9 @@ def plots(M: dict) -> list[str]:
     return figs
 
 
-def anim(M: dict) -> dict:
-    """同一驗證情境、同一條鏈的 v1（左）與重新收集 40k（右）續訓 +20 000 步的策略。情境選法：鏈＝兩者差最大者；
+def anim(M: dict, runs=("v1_s550", "refill40k_s550"), names=("v1: buffer cleared", "v3r: 40k refill"),
+         titles=("v1 清空緩衝", "重新收集 40k"), tag: str = TAG) -> dict:
+    """同一驗證情境、同一條鏈的 v1（左）與重新收集（右，預設 40k）續訓 +20 000 步的策略。情境選法：鏈＝兩者差最大者；
     情境＝第一個「v1 敗、收集成」與第一個「v1 成、收集敗」（後者沒有則省略）——兩種不一致各一個，不代表比例
     （比例見字幕的 200 情境成功率）。"""
     import imageio.v2 as imageio
@@ -195,7 +196,6 @@ def anim(M: dict) -> dict:
     from sixaxis.rlplace import run_place_episode
     from sixaxis.rltrain import SB3Policy
 
-    runs = ("v1_s550", "refill40k_s550")
     R = M["val"]["rates"]
     chain = max(CHAINS, key=lambda c: R[c][runs[1]]["k"] - R[c][runs[0]]["k"])
     sa, sb = (R[chain][r]["succ"] for r in runs)
@@ -224,19 +224,19 @@ def anim(M: dict) -> dict:
         n = max(len(eps[s, r][1]) for r in runs)
         for i in range(n):
             col = []
-            for r, name in zip(runs, ("v1: buffer cleared", "v3r: 40k refill"), strict=True):
+            for r, name in zip(runs, names, strict=True):
                 e, g = eps[s, r]
                 f = g[min(i, len(g) - 1)]
                 end = " | " + ("SUCCESS" if e["success"] else "FAIL") if i >= len(g) - 1 else ""
                 col.append(label(f, f"{name} ({R[chain][r]['rate']:.3f} on 200) seed {s}{end}"))
             frames.append(np.concatenate(col, axis=1))
         frames += [frames[-1]] * 8
-    imageio.mimsave(MEDIA / f"{TAG}.mp4", frames, fps=10, macro_block_size=None, quality=6)
+    imageio.mimsave(MEDIA / f"{tag}.mp4", frames, fps=10, macro_block_size=None, quality=6)
     gif = [Image.fromarray(x).resize((480, 360), Image.LANCZOS) for x in frames[::2]]
     pal = [g.quantize(colors=64, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE) for g in gif]
-    pal[0].save(MEDIA / f"{TAG}.gif", save_all=True, append_images=pal[1:], duration=200, loop=0, optimize=True)
+    pal[0].save(MEDIA / f"{tag}.gif", save_all=True, append_images=pal[1:], duration=200, loop=0, optimize=True)
     n0 = len(eps[seeds[0], runs[0]][1])
-    Image.fromarray(frames[min(n0, len(frames)) - 1]).save(MEDIA / f"{TAG}_key.png", optimize=True)
+    Image.fromarray(frames[min(n0, len(frames)) - 1]).save(MEDIA / f"{tag}_key.png", optimize=True)
 
     s = seeds[0]
     fig, ax = plt.subplots(4, 2, figsize=(12, 9), sharex=True, sharey="row")
@@ -245,14 +245,14 @@ def anim(M: dict) -> dict:
         for i, y in enumerate((np.degrees(L["q"]), np.degrees(L["qd"]), L["tau"], 1e3 * L["e_goal"])):
             ax[i, j].plot(L["t"], y, lw=1.1, color="k" if i == 3 else None)
             ax[i, j].grid(alpha=0.3)
-        ax[0, j].set_title(f"{chain} {('v1 清空緩衝', '重新收集 40k')[j]}，情境 {s}："
+        ax[0, j].set_title(f"{chain} {titles[j]}，情境 {s}："
                            f"{'成功' if eps[s, r][0]['success'] else '失敗'}", fontsize=10)
         ax[3, j].set_xlabel("時間 [s]")
     for a, lab in zip(ax[:, 0], ("關節角 [deg]", "關節速度 [deg/s]", "關節力矩 [N·m]", "物件–目標距離 [mm]"), strict=True):
         a.set_ylabel(lab)
     ax[0, 0].legend([f"q{i + 1}" for i in range(6)], ncol=6, fontsize=7)
     fig.tight_layout()
-    fig.savefig(MEDIA / f"{TAG}_joint_curves.png", dpi=90)
+    fig.savefig(MEDIA / f"{tag}_joint_curves.png", dpi=90)
     plt.close(fig)
     return {"chain": chain, "runs": list(runs), "seeds": seeds, "frames": len(frames),
             "episodes": [{"seed": s, "run": r, "success": e["success"], "e_xy_mm": 1e3 * e["e_xy_final"], "steps": e["steps"],

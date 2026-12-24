@@ -438,3 +438,94 @@ def test_report_old_protocol_comparability_and_paired_ci():
     assert ci["diff"] == pytest.approx(-0.03) and ci["lo"] < -0.05 < ci["hi"]
     txt = W.main("2026-12-23_T602_r5", 5)
     assert "沒有本協定較差的證據" in txt and "**不劣於**" not in txt
+
+
+def _f008b():
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    import f008b_probe
+
+    return f008b_probe
+
+
+def test_demo_fraction_matches_buffer_sampling():
+    """F008b 的示範比例公式：(1) 與逐步比例 n_d/(n_d + n + u) 的數值平均相符；
+    (2) 前提（SB3 均勻抽樣）以實際緩衝檢查。"""
+    from gymnasium.spaces import Box
+    from stable_baselines3.common.buffers import ReplayBuffer
+
+    f = _f008b().demo_fraction
+    for n in (0, 40_000, 138_000):
+        u = np.arange(20_000) + 0.5
+        assert f(n, 20_000) == pytest.approx(np.mean(16_000 / (16_000 + n + u)), rel=1e-6)
+    assert f(138_000, 20_000) < f(40_000, 20_000) < f(0, 20_000)
+    box = Box(-1.0, 1.0, (1,), np.float32)
+    rb = ReplayBuffer(1000, box, box, device="cpu", optimize_memory_usage=False)
+    rb.observations[:] = (np.arange(1000) < 160)[:, None, None]  # 示範標記為 1，佔前 160 筆
+    rb.pos = 560  # 示範 160＋線上 400
+    np.random.seed(0)
+    frac = float(np.mean([rb.sample(256).observations.numpy().mean() for _ in range(400)]))
+    p = 160 / 560
+    assert abs(frac - p) < 4 * np.sqrt(p * (1 - p) / (400 * 256))
+
+
+def _decision_input(lo_start, d_v1, lo_40k, vs_full=0.0, vs_buf40k=0.0) -> dict:
+    ch = ("rand_s0", "rand_s1", "rand_s2")
+    P = {}
+    for s in ("s500", "s550"):
+        P[f"start->refill138k_{s}"] = {"pooled": {"lo": lo_start[s]}}
+        P[f"v1_{s}->refill138k_{s}"] = {"per_chain": {c: {"diff": d_v1[s][i]} for i, c in enumerate(ch)}}
+        P[f"refill40k_{s}->refill138k_{s}"] = {"pooled": {"lo": lo_40k[s]}}
+    return {"chains": dict.fromkeys(ch), "margin": 0.10, "val": {"pairs": P},
+            "mean": {"vs_full_s500": vs_full, "vs_buf40k_s500": vs_buf40k}}
+
+
+def test_f008b_decision_rules():
+    """F008b 事先訂定的判定：J1／J3 兩個 σ 都要成立、J2 逐鏈（兩個 σ 平均）、候選協定的各分支。"""
+    decide = _f008b().decide
+    two = lambda a, b: {"s500": a, "s550": b}  # noqa: E731
+    good = two([0.3, 0.3, 0.1], [0.3, 0.3, 0.1])
+    d = decide(_decision_input(two(-0.10, -0.05), good, two(0.01, 0.02)))
+    assert (d["J1"], d["J2"], d["J3"], d["J4"], d["candidate"]) == (True, True, True, True, "v3r")
+    d = decide(_decision_input(two(-0.05, -0.11), good, two(0.01, 0.02), vs_buf40k=0.05))
+    assert not d["J1"] and d["candidate"] == "v3r"  # 未回到續訓前，但筆數有作用且優於存檔
+    d = decide(_decision_input(two(-0.05, -0.11), good, two(0.01, 0.02), vs_buf40k=0.04))
+    assert d["J3"] and d["candidate"] == "v3"  # 與存檔相差 < 0.05：取環境互動少者
+    d = decide(_decision_input(two(-0.05, -0.11), good, two(0.01, 0.0), vs_buf40k=0.2))
+    assert not d["J3"] and d["candidate"] == "v3"
+    weak = two([0.3, 0.3, 0.0], [0.3, 0.3, 0.19])
+    d = decide(_decision_input(two(0.0, 0.0), weak, two(0.1, 0.1), vs_full=-0.11))
+    assert not d["J2"] and not d["J4"] and d["candidate"] == "v3"  # rand_s2 平均 0.095 < 0.10
+    assert d["j2_chain"]["rand_s2"] == pytest.approx(0.095)
+
+
+def test_f008b_report_data_consistent():
+    """F008b JSON：判定可由驗證集逐情境成敗重算；引用的組別與 F008a JSON 相同。"""
+    from pathlib import Path
+
+    from sixaxis.compare import mcnemar_exact
+    from sixaxis.stats import paired_diff_ci
+
+    f = _f008b()
+    M = json.loads(f.OUT.read_text())
+    ref = json.loads((Path(f.OUT).with_name("2026-12-24_F008a.json")).read_text())
+    V = M["val"]
+    assert M["decision"] == json.loads(json.dumps(f.decide(M)))
+    for c, r in V["rates"].items():
+        for k in ("v1_s550", "refill40k_s500", "refill40k_s550"):
+            assert r[k]["succ"] == ref["val"]["rates"][c][k]["succ"]
+        assert all(len(x["succ"]) == 200 and x["k"] == x["succ"].count("1") for x in r.values())
+    for name, p in V["pairs"].items():
+        a, b = ("".join(V["rates"][c][r]["succ"] for c in V["rates"]) for r in name.split("->"))
+        m = mcnemar_exact([x == "1" for x in a], [x == "1" for x in b])
+        ci = paired_diff_ci(m["n10"], m["n01"], 600)
+        assert (p["pooled"]["n10"], p["pooled"]["n01"]) == (m["n10"], m["n01"])
+        assert all(p["pooled"][q] == pytest.approx(ci[q]) for q in ("diff", "lo", "hi"))
+    for c, r in M["chains"].items():
+        for k, run in r["runs"].items():
+            n = run["refill"]["transitions"] if run["refill"] else 0
+            assert (run["buffer_pos0"], run["n_steps"]) == (16_000 + n, 20_000)
+            D = np.mean([e["success_rate"] for e in run["curve"]]) - ref["chains"][c]["before_mean"]
+            assert r["D"][k] == pytest.approx(D)
