@@ -503,7 +503,7 @@ def plot_budget(M: dict, tag: str) -> str | None:
     E = M.get("budget_eval")
     if not E or not E["tasks"]:
         return None
-    fig, axes = plt.subplots(1, 2, figsize=(12, 4.2))
+    fig, axes = plt.subplots(1, 2, figsize=(12, 6))
     for ax, task in zip(axes, ("randplace", "place")):
         T = E["tasks"].get(task)
         names = [c.name for c in B.CHAINS if c.task == task]
@@ -565,7 +565,7 @@ def plot_budget(M: dict, tag: str) -> str | None:
         ax.set_xlabel("training budget (multiple of B1)")
         ax.set_ylabel("success on 200 T207 test scenarios (Wilson 95%)")
         ax.set_title({"randplace": "T205 randplace (DR)", "place": "T204 place"}[task])
-        ax.legend(fontsize=6.5, loc="lower right")
+        ax.legend(fontsize=6.5, loc="upper center", bbox_to_anchor=(0.5, -0.14), ncol=2)
     fig.tight_layout()
     p = MEDIA / f"{tag}_budget.png"
     fig.savefig(p, dpi=110)

@@ -65,12 +65,12 @@ RL 共花 24.5 CPU 核·時仍落後傳統（[T207c](test-reports/2026-12-03_T20
 |---|---:|
 | Roadmap 階段 | 9 |
 | 已完成葉項目（含 F 修正 9 項） | 63 / 86 |
-| 測試報告 | 75 份（2026-11-01 至 2026-12-25） |
+| 測試報告 | 76 份（2026-11-01 至 2026-12-25） |
 | 驗證與整備（QA）報告 | 13 份 |
-| 動畫 MP4／GIF | 72／72 |
-| 圖檔 PNG | 501 |
+| 動畫 MP4／GIF | 73／73 |
+| 圖檔 PNG | 507 |
 | `sixaxis/` 模組／非空白行數 | 64／25651 |
-| 測試檔／最近一次全套通過數 | 65／820 passed |
+| 測試檔／最近一次全套通過數 | 65／825 passed |
 <!-- /auto:stats -->
 <!-- /nocheck -->
 
@@ -795,6 +795,7 @@ T108 觸地超越量在同一 Winkler 外力下，PyBullet 與 MuJoCo 最大差 
 | 2026-12-23 | T602 RL 運算預算縮放 | [2026-12-23_T602_r5](test-reports/2026-12-23_T602_r5.md) | [GIF](media/2026-12-23_T602_r5.gif)、[MP4](media/2026-12-23_T602_r5.mp4) | [r5_curves](media/2026-12-23_T602_r5_curves.png)、[r5_budget](media/2026-12-23_T602_r5_budget.png)、[r5_bfx](media/2026-12-23_T602_r5_bfx.png)、[r5_key](media/2026-12-23_T602_r5_key.png)、[r5_repro](media/2026-12-23_T602_r5_repro.png) |
 | 2026-12-24 | F008a 跨段回放緩衝協定 v3／v3r 與短程受控試驗 | [2026-12-24_F008a](test-reports/2026-12-24_F008a.md) | [GIF](media/2026-12-24_F008a.gif)、[MP4](media/2026-12-24_F008a.mp4) | [curves](media/2026-12-24_F008a_curves.png)、[effect](media/2026-12-24_F008a_effect.png)、[joint_curves](media/2026-12-24_F008a_joint_curves.png)、[key](media/2026-12-24_F008a_key.png) |
 | 2026-12-25 | F008b 重新收集的筆數 | [2026-12-25_F008b](test-reports/2026-12-25_F008b.md) | [GIF](media/2026-12-25_F008b.gif)、[MP4](media/2026-12-25_F008b.mp4) | [curves](media/2026-12-25_F008b_curves.png)、[effect](media/2026-12-25_F008b_effect.png)、[joint_curves](media/2026-12-25_F008b_joint_curves.png)、[key](media/2026-12-25_F008b_key.png) |
+| 2026-12-25 | T602 RL 運算預算縮放 | [2026-12-25_T602_r6](test-reports/2026-12-25_T602_r6.md) | [GIF](media/2026-12-25_T602_r6.gif)、[MP4](media/2026-12-25_T602_r6.mp4) | [r6_curves](media/2026-12-25_T602_r6_curves.png)、[r6_budget](media/2026-12-25_T602_r6_budget.png)、[r6_bfx](media/2026-12-25_T602_r6_bfx.png)、[r6_joint_curves](media/2026-12-25_T602_r6_joint_curves.png)、[r6_key](media/2026-12-25_T602_r6_key.png)、[r6_repro](media/2026-12-25_T602_r6_repro.png) |
 <!-- /auto:index -->
 <!-- /nocheck -->
 

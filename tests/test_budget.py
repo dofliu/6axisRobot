@@ -611,3 +611,32 @@ def test_report_text_seed_names_and_f008_gate():
     assert W.f008_text("2026-12-23_T602_r5") == "" and "F008c" in W.f008_text("2026-12-25_T602_r6")
     rep = Path(__file__).resolve().parents[1] / "docs" / "test-reports" / "2026-12-23_T602_r5.md"
     assert W.main("2026-12-23_T602_r5", 5) == rep.read_text()
+
+
+def test_round6_report_data_consistent():
+    """第 6 輪 JSON：段末評估的配對與合併可由逐情境成敗重算；預測檢查全部相同；報告可由 JSON 逐字重建。"""
+    _scripts()
+    from pathlib import Path
+
+    import t602_write_md as W
+
+    from sixaxis.compare import mcnemar_exact
+
+    tag = "2026-12-25_T602_r6"
+    M = json.loads((W.DATA / f"{tag}.json").read_text())
+    E = M["budget_eval"]
+    assert set(E["seg_end"]) == {"randplace@828000", "place@224000"}
+    for g in E["seg_end"].values():
+        prev = E["tasks"][g["task"]]["points"][str(g["prev_mult"])]["chains"]
+        a = "".join(prev[n]["last"]["succ"] for n in g["chains"])
+        b = "".join(r["succ"] for r in g["chains"].values())
+        assert len(a) == len(b) == 600 and all(r["k"] == r["succ"].count("1") for r in g["chains"].values())
+        m = mcnemar_exact([x == "1" for x in a], [x == "1" for x in b])
+        pl = g["vs_prev"]["pooled"]
+        assert (pl["n10"], pl["n01"], pl["p"]) == (m["n10"], m["n01"], m["p"])
+        assert pl["rate_now"] - pl["rate_prev"] == pytest.approx((m["n01"] - m["n10"]) / 600)
+    # place_s1 的段末 checkpoint 與等步數對照快照是同一個 actor
+    seg = E["seg_end"]["place@224000"]["chains"]["place_s1"]["succ"]
+    assert seg == E["equal_step"]["place_s1"]["last"]["succ"]
+    assert M["prediction_check"]["same"] == M["prediction_check"]["n"] == 6
+    assert W.main(tag, 6) == (Path(W.REP) / f"{tag}.md").read_text()

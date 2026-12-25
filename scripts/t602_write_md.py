@@ -434,11 +434,25 @@ def seg_section(E: dict, M: dict, w) -> None:
         w("")
         w(f"* 合併配對差 {_dci(paired_diff_ci(pl['n10'], pl['n01'], pl['n']))}（95 % 區間只含情境抽樣誤差）；"
           f"逐種子差 {ss(g['vs_prev']['diff'], 3)}。")
+        sb = M["protocol"][g["task"]]["session_bounds"]
+        da, db = (x - max(a for a, b in sb if a < x) for x in (g["prev_t"], g["t"]))
+        w(f"* 兩點離各自最近的段邊界 {da:,d} 與 {db:,d} 步"
+          + ("（同為段末，邊界效應的位置相同）。" if da == db else
+             "（位置不同；v1 每段開始清空緩衝，差異含段內位置的影響，不全是總步數的作用）。"))
         vs = [r["vs_scripted"] for r in g["chains"].values()]
         w("* vs 腳本：McNemar p " + "／".join(f"{v['mcnemar']['p']:.2g}" for v in vs)
           + "；兩者皆成功情境的週期比（RL／腳本）" + "／".join(f(v["t_cycle"]["ratio_of_means"], 2) for v in vs)
           + "、放置誤差比 " + "／".join(f(v["acc_mm"]["ratio_of_means"], 1) for v in vs) + "。")
         w("")
+
+
+def seed_ci_text(d: dict) -> str:
+    """逐種子差的 t 區間：McNemar 只含情境抽樣誤差，推論到其他訓練種子要看這個區間。"""
+    if d.get("ci") is None:
+        return ""
+    lo, hi = d["ci"]
+    return (f"；種子間 t 95 % 區間 [{lo:+.3f}, {hi:+.3f}]"
+            + ("，含 0：結論限於這幾條鏈，推論到其他訓練種子的證據不足" if lo <= 0 <= hi else "，不含 0"))
 
 
 def seg_conclusion(E: dict, M: dict) -> list[str]:
@@ -462,7 +476,7 @@ def seg_conclusion(E: dict, M: dict) -> list[str]:
             f"Holm 校正後 {pa:.3g}，{_sig(pa, up)}；配對差 {_dci(paired_diff_ci(pl['n10'], pl['n01'], pl['n']))}；逐鏈差 "
             + "／".join(f"{d:+.3f}" for d in dif) + ("，三條鏈方向一致" if same_dir and len(dif) == 3 else
                                                      "" if same_dir else "，方向不一致")
-            + f"）。對腳本（{sc['k']}/{sc['n']}）"
+            + seed_ci_text(g["vs_prev"]["diff"]) + f"）。對腳本（{sc['k']}/{sc['n']}）"
             + (f"仍皆顯著較低（{min(rates):.3f}–{max(rates):.3f}，McNemar p ≤ {pmax:.2g}）"
                if pmax < 0.05 and max(rates) < sc["success_rate"] else
                f"並非皆顯著較低（{min(rates):.3f}–{max(rates):.3f}，McNemar p 最大 {pmax:.2g}）")
@@ -1005,7 +1019,8 @@ def main(tag: str, rnd: int) -> str:
         w(pd)
     E = M.get("budget_eval") or {"tasks": {}}
     todo = [TASK_LAB[t] for t in ("randplace", "place") if t not in E["tasks"]]
-    w(f"* 下一步：`PYTHONPATH=. python3 scripts/t602_train.py` 依排程繼續（還需 {pr['runs_4core']} 次執行）；"
+    w(("* 下一步：先做 F008c（由本輪結束的 828 000 步以 v3 訓練同一段），再以" if f008_text(tag) else "* 下一步：")
+      + f"`PYTHONPATH=. python3 scripts/t602_train.py` 依排程繼續（還需 {pr['runs_4core']} 次執行）；"
       + (f"{'、'.join(todo)} 的鏈到達 1× 後做同樣的 1× 200 情境比較（T207a 的舊模型為同任務 s0/s1）；" if todo else "")
       + "每個新預算點以同一管線評估（快取），全部到 8× 後做縮放曲線、外推到腳本 99 % 所需預算與最終報告。")
     return "\n".join(L) + "\n"
