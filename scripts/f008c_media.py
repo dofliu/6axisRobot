@@ -80,7 +80,7 @@ def effect(M: dict) -> str:
     ax[0].set_ylabel("驗證集成功率")
     ax[0].set_title("○□△＝rand_s0／s1／s2；黑＝起點、藍實心＝v3、橘空心＝v1", fontsize=10)
     y, lab = 0, []
-    for name, key in (("續訓後下降（840–860k − 起點）", "dip"), ("段內平均 v3 − v1", "segment")):
+    for name, key in (("續訓後變化（840–860k − 起點）", "dip"), ("段內平均 v3 − v1", "segment")):
         items = []
         if key == "dip":
             for g in ("v3", "v1"):

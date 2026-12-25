@@ -226,7 +226,7 @@ python3 -m pytest tests/test_budget.py tests/test_stats.py -k "f008c or cluster 
 |---|---:|
 | 每段轉移存檔 | {min(tb):.2f}–{max(tb):.2f} MB |
 | 接回 40 000 筆的時間 | {min(kb):.2f}–{max(kb):.2f} s |
-| randplace 剩餘 {M['remaining_rand']} 段全用 v3 的 repo 增加量 | 約 {np.mean(tb) * M['remaining_rand']:.0f} MB |
+| 由 {F.T1:,d} 步起 randplace 剩餘 {M['remaining_rand']} 段全用 v3 的 repo 增加量 | 約 {np.mean(tb) * M['remaining_rand']:.0f} MB |
 
 ## 6. 圖表與動畫
 

@@ -229,7 +229,7 @@ def summary(val: dict, pairs: list[tuple[str, str]], tag: str = TAG, base: dict 
             "versions": {"numpy": np.__version__, "torch": torch.__version__, "sb3": stable_baselines3.__version__,
                          "python": sys.version.split()[0], "cpu": B.cpu_name()},
             "null": null_margin(logs), "val": val, "compare": C, "decision": decide(C), "train": train,
-            "remaining_rand": sum(B.status(c)["remaining"] for c in B.CHAINS if c.task == "randplace")}
+            "remaining_rand": len(CHAINS) * (len(B.session_bounds(B.config("randplace"))) - SESSION_K - 1)}
 
 
 def main() -> None:
