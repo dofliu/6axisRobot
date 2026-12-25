@@ -1783,7 +1783,8 @@
   - T207 結論維持：所有快照仍顯著低於腳本 200/200（p ≤ 4.9e-04），放置誤差為腳本的 6.6–6.7 倍（randplace）與 32.4–35.9 倍（place）；RL 週期為腳本的 0.35–0.45 倍。
   - 段邊界：690 000 的 d −0.20／−0.35／−0.34（rand_s1 段內未恢復），randplace 累計 14/15 低於段內對照 5 百分位；place 0/3。
   - 管線檢查：舊模型重評 1000/1000、前五輪快照跨容器重評 3200/3200 逐回合成敗相同。
-- 測試：TESTLINE
+- 測試：**825 passed**（F008b 的 820＋`tests/test_budget.py` 5 項：存檔任務過濾、預測檢查須完全相等、段末評估分組與配對、報告鏈名與 F008 段落的日期條件、第六輪 JSON 可重算且報告逐字可重建；
+  以 4 核工作佇列在 5 份工作樹副本上逐檔執行，numpy 2.4.6，最慢 test_f007 seed1 181 s；test_docsite／test_finalreport 37 項與 test_budget 29 項在最終工作樹執行）；`ruff check .`、`t404_final.py --check`、`t402_site.py --check`、`t504_plan.py --check` 通過。
 - Repo（提交前）：.git 438 MB（淺層 clone）、models 123 MB、docs/media 305 MB；新增二進位約 13 MB：媒體 3.0 MB（GIF 1.63、MP4 0.54、PNG 6 張 0.86）、轉移存檔 5.4 MB、checkpoint／best 更新 4.1 MB、place_s2 的 1× 快照 0.6 MB。
 - 報告：docs/test-reports/2026-12-25_T602_r6.md；資料：docs/test-reports/data/2026-12-25_T602_r6.json；動畫：docs/media/2026-12-25_T602_r6.gif/.mp4（place_s0，1× vs 1.42×，情境 1001／1023）。
 - 下一步：**F008c**。先為 `run_session` 加只讀的段內 actor 快照選項（不入庫；v1 逐位元不變），判定門檻執行前提交；由 828 000 步的 `_ckpt.pt`＋`_tail.xz` 以 `carry="tail"` 在獨立目錄訓練三條鏈一整段（不可覆寫 `models/t602/` 的 v1 檔案）。
