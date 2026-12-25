@@ -529,3 +529,85 @@ def test_f008b_report_data_consistent():
             assert (run["buffer_pos0"], run["n_steps"]) == (16_000 + n, 20_000)
             D = np.mean([e["success_rate"] for e in run["curve"]]) - ref["chains"][c]["before_mean"]
             assert r["D"][k] == pytest.approx(D)
+
+
+def _scripts():
+    import sys
+    from pathlib import Path
+
+    p = str(Path(__file__).resolve().parents[1] / "scripts")
+    if p not in sys.path:
+        sys.path.insert(0, p)
+
+
+def test_train_jobs_tail_task_filter():
+    """`t602_train.py --save-tail N --tail-task`：只有指定任務的鏈存轉移；省略＝全部；錯字報錯。"""
+    _scripts()
+    from t602_train import make_jobs
+
+    names = ["rand_s0", "place_s2"]
+    assert make_jobs(names, 40_000, "randplace") == [("rand_s0", 40_000), ("place_s2", 0)]
+    assert make_jobs(names, 40_000) == [("rand_s0", 40_000), ("place_s2", 40_000)]
+    assert make_jobs(names) == [("rand_s0", 0), ("place_s2", 0)]
+    with pytest.raises(ValueError):
+        make_jobs(names, 40_000, "rand")
+
+
+def test_prediction_check_requires_exact_match():
+    """QA 續訓分支的預測檢查：只比對共同的全域步數，成功率與平均回報都要完全相等；t0 以前與其他鏈不計。"""
+    _scripts()
+    from t602_report import prediction_check
+
+    def cv(*pts):
+        return [{"timesteps": t, "success_rate": s, "return_mean": r} for t, s, r in pts]
+
+    qa = {"t0": 100, "chains": {"a": {"runs": {"v1": {"curve": [
+        {"dt": dt, "success_rate": s, "return_mean": r} for dt, s, r in ((4, 0.1, 1.0), (10, 0.2, 2.0),
+                                                                         (20, 0.3, 3.0))]}}}}}
+    chains = {"a": {"curve": cv((100, 0.9, 9.0), (110, 0.2, 2.0), (120, 0.3, 3.0 + 1e-12))},
+              "b": {"curve": cv((110, 0, 0))}}
+    r = prediction_check(chains, qa)
+    assert (r["n"], r["same"]) == (2, 1) and [x["t"] for x in r["rows"]] == [110, 120]
+    assert prediction_check({}, qa)["n"] == 0
+
+
+def test_seg_end_groups_and_pairs():
+    """段末評估：checkpoint 未超過最高預算點者不列；同任務同步數的鏈合併，前一點＝同鏈最高預算點的 last@B。"""
+    _scripts()
+    import t602_report as R
+
+    R207 = json.loads(R.T207A.read_text())["results"]
+    rows = {"place_s0": R207["place"]["sac_place_demo_s1"], "place_s1": R207["place"]["scripted"]}
+
+    def chain(t):
+        return {"status": {"timesteps": t, "core_h": 1.0}, "budgets": {"1": {"timesteps": 158_000}}}
+
+    M = {"chains": {"place_s0": chain(224_000), "place_s1": chain(224_000), "place_s2": chain(158_000),
+                    "rand_s0": {"status": {"timesteps": 138_000, "core_h": 1.0}, "budgets": {}}}}
+    assert R.seg_end_point(M["chains"]["place_s0"]) == (224_000, 1)
+    assert R.seg_end_point(M["chains"]["place_s2"]) == R.seg_end_point(M["chains"]["rand_s0"]) == (0, 0)
+    prev = R207["place"]["sac_place_demo_s1"]
+    from sixaxis.compare import summarize
+
+    last = {**summarize(prev), "succ": R._succ_str(prev), "timesteps": 158_000}
+    E = {"tasks": {"place": {"points": {"1": {"chains": {n: {"last": last} for n in rows}}}}}}
+    G = R.seg_end(M, {f"{n}_t224000_last": (r, True) for n, r in rows.items()}, R207, E)
+    assert list(G) == ["place@224000"]
+    g = G["place@224000"]
+    assert list(g["chains"]) == ["place_s0", "place_s1"] and (g["prev_mult"], g["prev_t"]) == (1, 158_000)
+    p0, p1 = g["vs_prev"]["per_chain"]["place_s0"], g["vs_prev"]["per_chain"]["place_s1"]
+    assert (p0["n10"], p0["n01"], p0["p"]) == (0, 0, 1.0)  # 同一批回合
+    assert (p1["n10"], p1["n01"]) == (0, 200 - summarize(prev)["k"])  # 腳本 200/200
+    assert g["vs_prev"]["pooled"]["n"] == 400 and g["metric_diff"]["success_rate"]["n_seeds"] == 2
+
+
+def test_report_text_seed_names_and_f008_gate():
+    """報告文字：F008 的協定說明只出現在 2026-12-25 起的報告（舊報告重新產生不變）；第 5 輪報告逐字可重現。"""
+    _scripts()
+    from pathlib import Path
+
+    import t602_write_md as W
+
+    assert W.f008_text("2026-12-23_T602_r5") == "" and "F008c" in W.f008_text("2026-12-25_T602_r6")
+    rep = Path(__file__).resolve().parents[1] / "docs" / "test-reports" / "2026-12-23_T602_r5.md"
+    assert W.main("2026-12-23_T602_r5", 5) == rep.read_text()

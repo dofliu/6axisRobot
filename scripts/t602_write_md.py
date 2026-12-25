@@ -182,6 +182,18 @@ def option_d_text() -> str:
                        for k, n in Q["keep_last"].items()) + "，實作與採用見 ROADMAP F008）")
 
 
+def f008_text(tag: str) -> str:
+    """F008a／F008b 之後的協定狀態（2026-12-25 起的報告；之前的報告重新產生時不變）。數字取自 F008b 的 JSON。"""
+    p = DATA / "2026-12-25_F008b.json"
+    if tag[:10] < "2026-12-25" or not p.exists():
+        return ""
+    return ("選項 B（另存 Adam 動差與目標網路）與 C（Adam 暖機）處理的不是原因，已排除（QA 2026-12-23）；重新收集轉移（v3r）"
+            "只補回部分下降、未達事先門檻（[F008a](2026-12-24_F008a.md)、[F008b](2026-12-25_F008b.md)）。"
+            "剩下的候選是 v3（跨段另存最近 40 000 筆線上轉移），由 F008c 以一整段與 v1 比較後再向 Dof 提出建議；"
+            "在那之前不需要決定，縮放曲線一律註明「每段續訓都付出邊界代價」。"
+            "本輪已在段末另存三條 randplace 鏈的轉移，供 F008c 由同一起點開始。")
+
+
 def protocol_decision(M: dict) -> str | None:
     """邊界效應反覆出現時，列出協定選項與 repo 大小（第 3 輪提出、決策交 Dof；未收到指示前依預設 A 維持 v1）。"""
     D = M.get("boundary_track", {}).get("dt0", {}).get("randplace", {})
@@ -205,6 +217,11 @@ def protocol_decision(M: dict) -> str | None:
         t2 = (f"200 情境的配對檢定（§5.4）：2× last@B 合併 {pl['rate_now']:.3f} vs 1× {pl['rate_prev']:.3f}"
               f"（McNemar p = {pl['p']:.3g}）。")
     mb = 1e6
+    if f008_text(M["tag"]):
+        return (f"* **協定**：本輪維持 v1（清空緩衝）。本協定 {N['n_below_p05']}／{N['n_boundaries']} 個邊界低於段內對照 5 百分位；"
+                f"各邊界 {per}。rand 三鏈最後一次評估（{last[0]['timesteps']:,d} 步）平均 "
+                f"{sum(c['success_rate'] for c in last) / len(last):.3f}、1×（{b1:,d} 步）{sum(at_b1) / len(at_b1):.3f}"
+                "（評估集單次標準誤約 ±0.07，未檢定）。" + f008_text(M["tag"]))
     return (f"* **協定決策（第 3 輪提出，待 Dof；未收到指示，本輪依預設 A）**：本協定 {N['n_below_p05']}／{N['n_boundaries']} "
             f"個邊界低於段內對照 5 百分位（舊協定 {O['n_below_p05'] if O else 0}／{O['n_boundaries'] if O else 0}）；"
             f"各邊界 {per}。rand 三鏈最後一次評估（{last[0]['timesteps']:,d} 步）平均 "
@@ -275,7 +292,9 @@ def budget_section(M: dict, w) -> None:
             names = list(P["chains"])
             olds = [T["old"][n] for n in names if n in T["old"]]
             w(f"種子間（{len(names)} 種子：平均 ± 標準差 [t 95 % 區間]）：\n")
-            w("| 指標 | T602 best≤B | T602 last@B | 舊 1×（T207a，同種子） | 腳本基準 |")
+            n_old = [n for n in names if n in T["old"]]
+            w("| 指標 | T602 best≤B | T602 last@B | 舊 1×（T207a，"
+              + ("同種子" if len(n_old) == len(names) else f"只有 {'、'.join(n_old)}") + "） | 腳本基準 |")
             w("|---|---|---|---|---:|")
             from sixaxis.stats import seed_summary
 
@@ -344,6 +363,7 @@ def budget_section(M: dict, w) -> None:
                     w(f"| {lab} | {'—' if a is None else ss(a, nd)} | {'—' if b is None else ss(b, nd)} |")
                 w("")
     eq_section(E, M, w)
+    seg_section(E, M, w)
 
 
 def eq_section(E: dict, M: dict, w) -> None:
@@ -378,6 +398,94 @@ def eq_section(E: dict, M: dict, w) -> None:
               f"{f(v['t_cycle']['ratio_of_means'], 2)}、放置誤差比 {f(v['acc_mm']['ratio_of_means'], 1)}、"
               f"能耗比 {f(v['E_cycle']['ratio_of_means'], 2)}。")
     w("")
+
+
+def seg_groups(E: dict, task: str | None = None, t: int | None = None) -> list[dict]:
+    """≥ 2 條鏈的段末評估組（`t602_report.seg_end`）；可限定任務與步數。"""
+    return [g for g in (E.get("seg_end") or {}).values() if len(g["chains"]) > 1
+            and task in (None, g["task"]) and t in (None, g["t"])]
+
+
+def seg_section(E: dict, M: dict, w) -> None:
+    """段末評估（第 6 輪起）：checkpoint 的 last@t 對同鏈最高預算點 last@B。"""
+    S = E.get("seg_end") or {}
+    if not S:
+        return
+    w("#### 段末評估：checkpoint 對同鏈最高預算點（同情境配對）\n")
+    w("預算點之間相隔數段，段末的 checkpoint（last@t）可先在同一批 200 情境評估，並與同鏈最高預算點的 last@B 逐回合配對"
+      "（`t602_report.seg_end`）。比較方式在看到本輪結果前訂定：主要量＝各任務合併的 McNemar 與配對差 95 % 區間，"
+      f"{len(S)} 個比較做 Holm 校正；只看 last，不看 best（best 是 50 回合評估集的挑選結果）。"
+      "checkpoint 會被下一段覆寫，資料檔記錄其 SHA-256，可由本報告的 commit 取回。\n")
+    adj = holm([g["vs_prev"]["pooled"]["p"] for g in S.values()])
+    for g, pa in zip(S.values(), adj):
+        b1 = M["protocol"][g["task"]]["B1"]
+        w(f"**{TASK_LAB[g['task']]}：{g['t']:,d} 步（{g['t'] / b1:.2f}×）vs {g['prev_mult']}×（{g['prev_t']:,d} 步）**\n")
+        w(f"| 鏈 | 累計核·時 | {g['prev_mult']}× last@B | last@t（Wilson 95 %） | 前成後敗 | 前敗後成 | McNemar p | "
+          "週期均值（s） | 精度均值（mm） | 能耗均值（J） | 力矩使用率 |")
+        w("|---|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|")
+        for n, r in g["chains"].items():
+            v = g["vs_prev"]["per_chain"][n]
+            w(f"| {n} | {r['core_h']:.2f} | {v['rate_prev']:.3f} | {wil(r)} | {v['n10']} | {v['n01']} | {v['p']:.3g} | "
+              f"{f(r['t_cycle_mean'], 3)} | {f(r['acc_mm_mean'], 2)} | {f(r['E_cycle_mean'], 2)} | "
+              f"{f(r['tau_max_mean'], 3)} |")
+        pl = g["vs_prev"]["pooled"]
+        w(f"| 合併（{pl['n']} 回合） | — | {pl['rate_prev']:.3f} | {pl['rate_now']:.3f} | {pl['n10']} | {pl['n01']} | "
+          f"{pl['p']:.3g}（Holm {pa:.3g}） | — | — | — | — |")
+        w("")
+        w(f"* 合併配對差 {_dci(paired_diff_ci(pl['n10'], pl['n01'], pl['n']))}（95 % 區間只含情境抽樣誤差）；"
+          f"逐種子差 {ss(g['vs_prev']['diff'], 3)}。")
+        vs = [r["vs_scripted"] for r in g["chains"].values()]
+        w("* vs 腳本：McNemar p " + "／".join(f"{v['mcnemar']['p']:.2g}" for v in vs)
+          + "；兩者皆成功情境的週期比（RL／腳本）" + "／".join(f(v["t_cycle"]["ratio_of_means"], 2) for v in vs)
+          + "、放置誤差比 " + "／".join(f(v["acc_mm"]["ratio_of_means"], 1) for v in vs) + "。")
+        w("")
+
+
+def seg_conclusion(E: dict, M: dict) -> list[str]:
+    S = E.get("seg_end") or {}
+    out = []
+    adj = holm([g["vs_prev"]["pooled"]["p"] for g in S.values()])
+    for g, pa in zip(S.values(), adj):
+        b1 = M["protocol"][g["task"]]["B1"]
+        pl, sc = g["vs_prev"]["pooled"], E["tasks"][g["task"]]["scripted"]
+        up = pl["rate_now"] > pl["rate_prev"]
+        vs = [r["vs_scripted"] for r in g["chains"].values()]
+        pmax = max(v["mcnemar"]["p"] for v in vs)
+        acc = [v["acc_mm"]["ratio_of_means"] for v in vs]
+        rates = [r["success_rate"] for r in g["chains"].values()]
+        dif = [v["rate_now"] - v["rate_prev"] for v in g["vs_prev"]["per_chain"].values()]
+        same_dir = all(d > 0 for d in dif) or all(d < 0 for d in dif)
+        out.append(
+            f"* **{TASK_LAB[g['task']]} {g['t'] / b1:.2f}×（段末 {g['t']:,d} 步，{len(g['chains'])} 種子）**：last@t "
+            f"{_pm(g['group']['success_rate'])}；與同鏈 {g['prev_mult']}× last@B 同情境配對 {pl['rate_prev']:.3f} → "
+            f"{pl['rate_now']:.3f}（前成後敗 {pl['n10']}、前敗後成 {pl['n01']}，McNemar p = {pl['p']:.3g}、"
+            f"Holm 校正後 {pa:.3g}，{_sig(pa, up)}；配對差 {_dci(paired_diff_ci(pl['n10'], pl['n01'], pl['n']))}；逐鏈差 "
+            + "／".join(f"{d:+.3f}" for d in dif) + ("，三條鏈方向一致" if same_dir and len(dif) == 3 else
+                                                     "" if same_dir else "，方向不一致")
+            + f"）。對腳本（{sc['k']}/{sc['n']}）"
+            + (f"仍皆顯著較低（{min(rates):.3f}–{max(rates):.3f}，McNemar p ≤ {pmax:.2g}）"
+               if pmax < 0.05 and max(rates) < sc["success_rate"] else
+               f"並非皆顯著較低（{min(rates):.3f}–{max(rates):.3f}，McNemar p 最大 {pmax:.2g}）")
+            + f"，兩者皆成功情境的放置誤差為腳本的 {min(acc):.1f}–{max(acc):.1f} 倍。")
+    return out
+
+
+def prediction_section(M: dict, w) -> None:
+    """QA 2026-12-23 的 v1 分支對本鏈第 5 段的預測檢查。"""
+    Q = M.get("prediction_check")
+    if not Q or not Q["n"]:
+        return
+    w("#### 5.3.2 預測檢查：QA 的續訓分支 vs 第 5 段\n")
+    w(f"[QA 2026-12-23](../qa/2026-12-23.md) 由 {Q['t0']:,d} 步的 checkpoint 以 v1 續訓 20,000 步；本輪第 5 段由同一 checkpoint、"
+      "同一種子 σ 開始，共同評估步數上的成功率與平均回報應逐位元相同（預測值在本輪執行前已記於 PROGRESS）。\n")
+    w("| 鏈 | 步數 | 預測成功率 | 本輪成功率 | 預測平均回報 | 本輪平均回報 | 相同 |")
+    w("|---|---:|---:|---:|---:|---:|---|")
+    for r in Q["rows"]:
+        w(f"| {r['chain']} | {r['t']:,d} | {r['pred_succ']:.2f} | {r['now_succ']:.2f} | {r['pred_ret']:.3f} | "
+          f"{r['now_ret']:.3f} | {'是' if r['same'] else '**否**'} |")
+    w("")
+    w(f"{Q['same']}/{Q['n']} 點完全相同" + ("：QA 的 2×2 分解與 F008a／F008b 的 v1 對照就是 T602 實際走過的軌跡。\n"
+                                    if Q["same"] == Q["n"] else "，有差異的點須查明原因。\n"))
 
 
 VAR_LAB = {"reset": "reset（v1：動差歸零後立即以 lr 3e-4 更新）",
@@ -564,8 +672,10 @@ def short_old_conclusion(task: str, M: dict, T: dict, P: dict, b: dict, la: dict
     g = P["group"]
     olds = "、".join(f"`{o['model']}` {o['success_rate']:.3f}（訓練 {o['train_steps']:,d} 步＝{o['train_steps'] / b1:.2f}×，"
                      f"best 在 {o['best_steps']:,d}）" for o in short)
-    txt = (f"* **{TASK_LAB[task]} 1×（T207 的 200 情境）**：{', '.join(b['chains'])} best≤B {_pm(g['best']['success_rate'])}、"
-           f"last@B {_pm(g['last']['success_rate'])}；同種子舊模型 {olds}。舊模型的訓練步數不在 1×"
+    no_old = [n for n in P["chains"] if n not in b["chains"]]
+    txt = (f"* **{TASK_LAB[task]} 1×（T207 的 200 情境）**：{', '.join(P['chains'])} best≤B {_pm(g['best']['success_rate'])}、"
+           f"last@B {_pm(g['last']['success_rate'])}；同種子舊模型 {olds}"
+           + (f"（{'、'.join(no_old)} 沒有同種子舊模型，不在以下的舊／新配對內）" if no_old else "") + "。舊模型的訓練步數不在 1×"
            f"（B₁ = {b1:,d} 是舊模型步數的平均），逐種子不是同預算對照；同情境合併配對只作描述："
            f"best≤B {b['old_rate']:.3f} → {b['new_rate']:.3f}（McNemar p = {b['pooled_mcnemar']['p']:.3g}）、"
            f"last@B {la['old_rate']:.3f} → {la['new_rate']:.3f}（p = {la['pooled_mcnemar']['p']:.3g}）。")
@@ -633,7 +743,9 @@ def eq_scaling_conclusion(M: dict) -> list[str]:
             + ("" if not rp else
                f"——randplace 的 1× → 2× last@B 合併 {rp['rate_prev']:.3f} → {rp['rate_now']:.3f}（McNemar p = "
                f"{rp['p']:.2g}），")
-            + "place 在 1× 仍在學習曲線的上升段（單一種子，其餘 place 鏈到 2× 時以預算點配對確認）。對腳本仍顯著較低（McNemar p = "
+            + "place 在 1× 仍在學習曲線的上升段（單一種子，"
+            + ("三個種子的配對見段末評估" if seg_groups(E, r["task"], t) else "其餘 place 鏈到 2× 時以預算點配對確認")
+            + "）。對腳本仍顯著較低（McNemar p = "
             + "／".join(f"{v['mcnemar']['p']:.2g}" for v in vs)
             + f"，腳本 200/200），兩者皆成功情境的放置誤差為腳本的 {min(acc):.1f}–{max(acc):.1f} 倍、週期 "
             + f"{min(cyc):.2f}–{max(cyc):.2f} 倍"
@@ -697,7 +809,13 @@ def budget_conclusions(M: dict) -> list[str]:
                 f"能耗 {min(rs['E_cycle']):.2f}–{max(rs['E_cycle']):.2f}。")
             if task == "place" and m == "1":
                 out += eq_scaling_conclusion(M)
-    return out
+    return out + seg_conclusion(E, M)
+
+
+def tails(M: dict) -> dict[str, int]:
+    """目前 checkpoint 段末另存的線上轉移筆數（鏈 → N；`t602_train.py --save-tail`）。"""
+    return {n: ch["sessions"][-1]["tail_saved"]["n"] for n, ch in M["chains"].items()
+            if ch.get("sessions") and ch["sessions"][-1].get("tail_saved")}
 
 
 def main(tag: str, rnd: int) -> str:
@@ -733,7 +851,10 @@ def main(tag: str, rnd: int) -> str:
     w("## 3. 可重現指令\n")
     w("```bash")
     w("PYTHONPATH=. python3 scripts/t602_train.py --status      # 進度與排程")
-    w("PYTHONPATH=. python3 scripts/t602_train.py               # 依排程平行推進 4 條鏈各 1 段")
+    tl = tails(M)
+    w("PYTHONPATH=. python3 scripts/t602_train.py" + (f" --save-tail {max(tl.values()):d} --tail-task randplace" if tl
+                                                      else "              ")
+      + " # 依排程平行推進 4 條鏈各 1 段")
     pv = (M.get("budget_eval") or {}).get("prev_check")
     an = M.get("anim") or {}
     flags = (f" --prev {pv['prev_tag']}" if pv else "") + " --anim" + \
@@ -793,6 +914,7 @@ def main(tag: str, rnd: int) -> str:
       if not any(ch.get("budgets") for ch in C.values()) else "")
     boundary_section(C, w)
     bt = bfx_section(M, w)
+    prediction_section(M, w)
     budget_section(M, w)
     diag = diagnostic_section(tag, w)
     pr = M["projection"]
@@ -817,7 +939,10 @@ def main(tag: str, rnd: int) -> str:
     tot = sum(fb.values())
     w(f"本輪後共 {len(fb)} 個檔、{tot / 1e6:.2f} MB：checkpoint 每個 "
       f"{max(v for k, v in fb.items() if k.endswith('_ckpt.pt')) / 1e6:.2f} MB、best actor 每個 "
-      f"{max(v for k, v in fb.items() if k.endswith('_best.pt')) / 1e6:.2f} MB。\n")
+      f"{max(v for k, v in fb.items() if k.endswith('_best.pt')) / 1e6:.2f} MB"
+      + (f"；另存轉移 {len(tl)} 個（{'、'.join(tl)}，各 {max(tl.values()):,d} 筆，"
+         f"{min(fb[f'{n}_tail.xz'] for n in tl) / 1e6:.2f}–{max(fb[f'{n}_tail.xz'] for n in tl) / 1e6:.2f} MB，F008c 的起點，"
+         "只讀緩衝、在訓練之後寫出，不影響 v1 的結果）" if tl else "") + "。\n")
     w("## 6. 圖表與動畫\n")
     for fig in M["figures"]:
         w(f"![{fig}](../media/{fig})\n")
