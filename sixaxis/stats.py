@@ -12,6 +12,8 @@
 * Welch t 檢定（不假設等變異）比較兩組種子平均。
 * 配對成功率差的信賴區間（Agresti & Min 2005, Statistics in Medicine 24:729–740，"Wald + 0.5 於每格"）：
   McNemar 只檢定「有沒有差」，p ≥ 0.05 不代表等價；「不劣於」須看差值區間的下界（QA 2026-12-23）。
+* 以情境為群集的配對差區間（F008c）：同一情境在多個時間點／多條鏈重複評估時各次成敗彼此相關，
+  不能把所有配對當獨立樣本；先對每個情境取平均差 d_i，再以 n 個 d_i 做單樣本 t 區間。
 """
 
 from __future__ import annotations
@@ -48,6 +50,20 @@ def paired_diff_ci(n10: int, n01: int, n: int, conf: float = 0.95) -> dict:
     d = (c - b) / N
     h = float(stats.norm.ppf(0.5 + conf / 2)) * np.sqrt(b + c - (c - b) ** 2 / N) / N
     return {"diff": (n01 - n10) / n, "lo": float(max(-1.0, d - h)), "hi": float(min(1.0, d + h))}
+
+
+def cluster_diff_ci(a, b, conf: float = 0.95) -> dict:
+    """群集（情境）配對差 B − A 的平均與 t 區間。a、b：形狀 (n 情境, m 次評估) 的成敗或數值。
+
+    d_i ＝ mean_j(b_ij − a_ij)，區間 d̄ ± t_{n−1}·s_d/√n。群集內 m 次評估可任意相關；
+    只含情境的抽樣誤差，不含訓練種子間的變異（同 `paired_diff_ci`）。"""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    if a.shape != b.shape or a.ndim != 2 or a.shape[0] < 2:
+        raise ValueError("need two (n >= 2, m) arrays of equal shape")
+    d = (b - a).mean(axis=1)
+    n, m = len(d), float(d.mean())
+    h = float(stats.t.ppf(0.5 + conf / 2, n - 1) * d.std(ddof=1) / np.sqrt(n))
+    return {"diff": m, "lo": m - h, "hi": m + h, "n_clusters": n}
 
 
 def seed_summary(x, conf: float = 0.95) -> dict:

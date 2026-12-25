@@ -86,3 +86,41 @@ def test_paired_diff_ci_coverage_and_not_equivalence():
     ns = [(a, b) for a, b, _ in k if stats.binomtest(int(a), int(a + b), 0.5).pvalue >= 0.05]
     assert len(ns) > 250  # 檢定力不足：真的較差卻多半「無顯著差異」
     assert np.mean([paired_diff_ci(a, b, n)["lo"] < -0.05 for a, b in ns]) > 0.8
+
+
+def test_cluster_diff_ci_vs_naive_and_coverage():
+    """情境群集區間：m = 1 時等於配對 t；同一情境重複 m 次（完全相關）時區間不變窄——把重複當獨立則會窄 √m 倍；
+    帶情境隨機效應的模擬涵蓋率 ≈ 95 %。"""
+    from scipy import stats as sst
+
+    from sixaxis.stats import cluster_diff_ci, paired_diff_ci
+
+    rng = np.random.default_rng(3)
+    a, b = (rng.random((200, 1)) < p for p in (0.5, 0.6))
+    r = cluster_diff_ci(a, b)
+    t = sst.ttest_rel(b[:, 0].astype(float), a[:, 0].astype(float)).confidence_interval()
+    assert np.allclose((r["lo"], r["hi"]), (t.low, t.high)) and r["n_clusters"] == 200
+    rep = cluster_diff_ci(np.repeat(a, 7, 1), np.repeat(b, 7, 1))
+    assert np.allclose([rep[k] for k in ("diff", "lo", "hi")], [r[k] for k in ("diff", "lo", "hi")])
+    A, B = np.repeat(a, 7, 1).ravel(), np.repeat(b, 7, 1).ravel()
+    naive = paired_diff_ci(int((A & ~B).sum()), int((~A & B).sum()), A.size)
+    assert (naive["hi"] - naive["lo"]) < 0.5 * (r["hi"] - r["lo"])
+    hit = 0
+    for _ in range(400):
+        u = rng.normal(size=(200, 1))  # 情境難度（兩組共用）與情境 × 組別效應，使同一情境的各次評估相關
+        v = rng.normal(size=(200, 1))
+        x = rng.random((200, 7)) < 1 / (1 + np.exp(-u))
+        y = rng.random((200, 7)) < 1 / (1 + np.exp(-(u + 0.4 + v)))
+        c = cluster_diff_ci(x, y)
+        hit += c["lo"] <= TRUE_D <= c["hi"]
+    assert 0.92 <= hit / 400 <= 0.98
+
+
+def _true_d() -> float:
+    """上述模擬的真值 E[σ(u + 0.4 + v)] − E[σ(u)]（Gauss–Hermite 積分；u + v ~ N(0, 2)）。"""
+    x, w = np.polynomial.hermite_e.hermegauss(60)
+    w = w / w.sum()
+    return float((w / (1 + np.exp(-(np.sqrt(2) * x + 0.4)))).sum() - 0.5)
+
+
+TRUE_D = _true_d()

@@ -327,12 +327,13 @@ V3 = dict(B1=100, R=100, mults=[1, 2], eval_freq=1000, eval_seeds=[5000], demo_e
 def test_v1_unchanged_and_v3_restores_tail(tmp_path, monkeypatch):
     """v3 存檔：(1) `save_tail` 不影響訓練（兩段 v1 的 checkpoint、學習曲線逐位元相同，v1 紀錄不多出欄位）；
     (2) carry="tail" 的第 1 段緩衝＝示範｜上一段最近 N 筆（float16）｜本段線上轉移；
-    (3) 存檔不是本段起點的資料時拒絕接續。"""
+    (3) 存檔不是本段起點的資料時拒絕接續；
+    (4) `snap_dir` 的 actor 快照同樣不影響訓練，段內者＝該次評估的策略，段末者＝checkpoint。"""
     got = _grab_models(monkeypatch)
     a, b = tmp_path / "a", tmp_path / "b"
-    kw = dict(verbose=False, **V3)
+    kw = dict(verbose=False, **{**V3, "B1": 50, "mults": [1, 2, 4]})  # 預算點 50 在段內
     B.run_session("place", 0, a, **kw)
-    B.run_session("place", 0, b, save_tail=40, **kw)
+    B.run_session("place", 0, b, save_tail=40, snap_dir=tmp_path / "snaps", **kw)
     src = got[1].replay_buffer
     assert _same_ckpt(a / "place_s0_ckpt.pt", b / "place_s0_ckpt.pt")
     assert not B.tail_path(a, "place_s0").exists() and B.tail_path(b, "place_s0").exists()
@@ -341,13 +342,25 @@ def test_v1_unchanged_and_v3_restores_tail(tmp_path, monkeypatch):
     for f in b.iterdir():
         (c / f.name).write_bytes(f.read_bytes())
     B.run_session("place", 0, a, **kw)
-    B.run_session("place", 0, b, save_tail=40, **kw)  # 仍為 v1（只存不接回）
+    B.run_session("place", 0, b, save_tail=40, snap_dir=tmp_path / "snaps", **kw)  # 仍為 v1（只存不接回）
     assert _same_ckpt(a / "place_s0_ckpt.pt", b / "place_s0_ckpt.pt")
     la, lb = (json.loads((d / "place_s0_log.json").read_text()) for d in (a, b))
     strip = lambda p: {k: v for k, v in p.items() if k not in ("wall_cum_s", "eval_s")}  # noqa: E731
     assert [strip(p) for p in la["curve"]] == [strip(p) for p in lb["curve"]]
     assert all(set(s) & {"protocol", "carry", "tail_saved"} == set() for s in la["sessions"])
     assert [s["tail_saved"]["n"] for s in lb["sessions"]] == [40, 40]
+
+    import torch
+
+    steps = sorted({p["timesteps"] for p in lb["curve"]} | {s["t1"] for s in lb["sessions"]})
+    snaps = {t: B.snap_path(tmp_path / "snaps", "place_s0", t) for t in steps}
+    assert steps == [50, 100, 200] and sorted((tmp_path / "snaps").iterdir()) == sorted(snaps.values())
+    st = {t: torch.load(p, weights_only=True) for t, p in snaps.items()}
+    end = torch.load(b / "place_s0_ckpt.pt", weights_only=True)["actor"]
+    same = lambda x, y: all(torch.equal(x[k], y[k]) for k in y)  # noqa: E731
+    assert same(st[steps[-1]], end) and not same(st[steps[0]], end)
+    b1 = torch.load(B.snapshot_path(b, "place_s0", 1, "last"), weights_only=True)  # last@50
+    assert same(st[50], b1)
 
     B.run_session("place", 0, c, carry="tail", **kw)
     rb = got[-1].replay_buffer
@@ -640,3 +653,62 @@ def test_round6_report_data_consistent():
     assert seg == E["equal_step"]["place_s1"]["last"]["succ"]
     assert M["prediction_check"]["same"] == M["prediction_check"]["n"] == 6
     assert W.main(tag, 6) == (Path(W.REP) / f"{tag}.md").read_text()
+
+
+# ---- F008c：v3 與 v1 的整段比較 ----
+def _f008c():
+    _scripts()
+    import f008c_segment
+
+    return f008c_segment
+
+
+def _val(v1: dict, v3: dict, end=(0.7, 0.7), start=0.7) -> dict:
+    """合成驗證集資料：各鏈段內每個時間點的成功率（成功者為前 k 個情境，故兩組成敗巢狀）。"""
+    F = _f008c()
+
+    def s(p):
+        return {"succ": "".join("01"[i < round(200 * p)] for i in range(200))}
+
+    def grp(d, e):
+        return {c: {**{str(t): s(p) for t in F.POINTS}, str(F.T1): s(e)} for c, p in d.items()}
+
+    return {"start": {c: {str(F.T0): s(start)} for c in v3}, "v1": grp(v1, end[0]), "v3": grp(v3, end[1])}
+
+
+def test_f008c_decision_rules():
+    """事先訂定的判定：W1（3 鏈平均 ≥ +0.05、每條鏈 > 0、情境群集區間下界 > 0）且 W3（段末下界 ≥ −0.10）
+    才建議 v3；v1 未齊全時不判定。"""
+    F = _f008c()
+    C = F.CHAINS
+    v1 = dict.fromkeys(C, 0.50)
+
+    def dec(v3, **kw):
+        return F.decide(F.compare(_val(v1, dict(zip(C, v3, strict=True)), **kw)))
+
+    d = dec((0.60, 0.56, 0.58))
+    assert d["W1"] and d["W3"] and d["recommend"] == "v3"
+    d = dec((0.75, 0.56, 0.495))  # 平均夠高但一條鏈變差
+    assert d["W1_parts"]["mean"] and not d["W1_parts"]["all_chains"] and d["recommend"] == "v1"
+    d = dec((0.54, 0.54, 0.54))  # 一致但幅度不足
+    assert d["W1_parts"] == {"mean": False, "all_chains": True, "ci": True} and d["recommend"] == "v1"
+    d = dec((0.60, 0.60, 0.60), end=(0.80, 0.70))  # 段末較差
+    assert d["W1"] and not d["W3"] and d["recommend"] == "v1"
+    x = _val({C[0]: 0.5}, dict.fromkeys(C, 0.6))
+    d = F.decide(F.compare(x))
+    assert d["pending"] and d["missing_v1"] == list(C[1:]) and "recommend" not in d
+    c = F.compare(x)
+    assert c["chains_both"] == [C[0]] and np.isclose(c["segment"]["per_chain"][C[0]]["diff"], 0.1)
+    dip = {g: c["dip"][g]["pooled"]["diff"] for g in ("v3", "v1")}
+    assert np.isclose(dip["v3"], -0.1) and np.isclose(dip["v1"], -0.2)
+
+
+def test_f008c_null_margin_from_logs():
+    """門檻 0.05 的依據（檔頭 0.033／0.027）可由第六輪結束時的紀錄重算。"""
+    F = _f008c()
+    logs = {}
+    for c in F.CHAINS:
+        L = json.loads((B.T602_DIR / f"{c}_log.json").read_text())
+        logs[c] = {"curve": [e for e in L["curve"] if e["timesteps"] <= F.T0]}
+    n = F.null_margin(logs)
+    assert round(n["sd_within"], 3) == 0.033 and round(n["se_diff"], 3) == 0.027

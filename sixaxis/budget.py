@@ -124,6 +124,11 @@ def snapshot_path(models_dir: Path, name: str, mult: int, kind: str) -> Path:
     return Path(models_dir) / f"{name}_b{mult}_{kind}.pt"
 
 
+def snap_path(snap_dir: Path, name: str, t: int) -> Path:
+    """段內 actor 快照（`run_session(snap_dir=...)`；t＝全域步數）。"""
+    return Path(snap_dir) / f"{name}_t{t}.pt"
+
+
 def read_log(models_dir: Path, name: str) -> dict | None:
     p = _paths(models_dir, name)["log"]
     return json.loads(p.read_text()) if p.exists() else None
@@ -471,12 +476,14 @@ def restore_tail(rb, tail: dict) -> int:
 
 def run_session(task: str, seed: int, models_dir: Path = T602_DIR, torch_threads: int = 1,
                 verbose: bool = True, carry: str | None = None, save_tail: int = 0, refill: int = TAIL_N,
-                **over) -> dict:
+                snap_dir: Path | None = None, **over) -> dict:
     """訓練鏈 (task, seed) 的下一段（固定步數），存 checkpoint／best／預算點快照並回傳本段紀錄。
 
     carry：跨段回放緩衝（None＝協定 v1，清空；"tail"＝接回上一段存的線上轉移；"refill"＝以 checkpoint 策略重新
     收集 refill 筆）；第 0 段沒有上一段，carry 無作用。save_tail > 0：段末另存最近 save_tail 筆線上轉移
-    （只讀緩衝、在訓練之後，不影響本段結果）。"""
+    （只讀緩衝、在訓練之後，不影響本段結果）。snap_dir：段內每次評估與段末的 actor 另存為
+    `snap_path`（F008c 的段內驗證集評估用，不入庫）；只複製權重，不耗用亂數、不改變紀錄格式，
+    訓練結果逐位元不變。"""
     import torch
     from stable_baselines3.common.callbacks import BaseCallback
     from stable_baselines3.common.monitor import Monitor
@@ -531,6 +538,12 @@ def run_session(task: str, seed: int, models_dir: Path = T602_DIR, torch_threads
     best_actor = torch.load(paths["best"], weights_only=True) if log["best"] else None
     stats = {"evals": 0, "eval_s": 0.0}
 
+    def snap(t: int) -> None:
+        if snap_dir is not None:
+            p = snap_path(snap_dir, name, t)
+            p.parent.mkdir(parents=True, exist_ok=True)
+            torch.save(_clone(model.policy.actor.state_dict()), p)
+
     class Cb(BaseCallback):
         def _on_step(self) -> bool:
             nonlocal best_key, best_actor
@@ -547,6 +560,7 @@ def run_session(task: str, seed: int, models_dir: Path = T602_DIR, torch_threads
             stats["evals"] += 1
             stats["eval_s"] += m["eval_s"]
             log["curve"].append(m)
+            snap(t)
             key = (m["success_rate"], m["return_mean"])
             if key > best_key:
                 best_key, best_actor = key, _clone(self.model.policy.actor.state_dict())
@@ -573,6 +587,7 @@ def run_session(task: str, seed: int, models_dir: Path = T602_DIR, torch_threads
                 "critic": _clone(model.policy.critic.state_dict()),
                 "log_ent_coef": model.log_ent_coef.detach().clone(), "num_timesteps": t1, "session": k},
                paths["ckpt"])
+    snap(t1)
     if save_tail:
         tail_path(models_dir, name).write_bytes(
             pack_tail(model.replay_buffer, save_tail, n_demo,
