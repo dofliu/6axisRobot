@@ -770,8 +770,9 @@ if __name__ == "__main__":
                          src_kind="ckpt" if "--anim-ckpt" in argv else "snap")
     elif (DATA / f"{tag}.json").exists():  # 只重做資料與圖：沿用既有動畫紀錄
         prev = json.loads((DATA / f"{tag}.json").read_text())
-        if "anim" in prev:
-            M["anim"] = prev["anim"]
+        for key in ("anim", "pair_anim"):
+            if key in prev:
+                M[key] = prev[key]
     M["git_head"] = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True,
                                    cwd=ROOT).stdout.strip()
     (DATA / f"{tag}.json").write_text(json.dumps(M, indent=1, ensure_ascii=False))

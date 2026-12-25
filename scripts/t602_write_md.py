@@ -812,6 +812,22 @@ def budget_conclusions(M: dict) -> list[str]:
     return out + seg_conclusion(E, M)
 
 
+def pair_anim_section(a: dict, tag: str, w) -> None:
+    """段末對照動畫（scripts/t602_pair_anim.py）。"""
+    lab = {True: "成功", False: "失敗"}
+    w(f"動畫：[{tag}.mp4](../media/{tag}.mp4)（預覽 [{tag}.gif](../media/{tag}.gif)、關鍵畫面 "
+      f"[{tag}_key.png](../media/{tag}_key.png)）——`{a['chain']}`，左：{a['prev_mult']}× 的 last@B 快照"
+      f"（200 情境成功率 {a['rates'][0]:.3f}），右：段末 checkpoint {a['t']:,d} 步（{a['rates'][1]:.3f}；"
+      f"SHA-256 {a['ckpt_sha256'][:12]}…，下一段會覆寫，由本報告的 commit 取回）；上：45° 視角、下：俯視。\n")
+    w(f"![{tag}.gif](../media/{tag}.gif)\n")
+    w("選法：該任務中成功率變化絕對值最大的鏈；情境為第一個「左敗、右成」與第一個「左成、右敗」（沒有則省略），"
+      "用來展示兩種不一致，不代表比例。"
+      + "；".join(f"情境 {e['seed']} {'左' if e['model'] == a['names'][0] else '右'}：{lab[e['success']]}"
+                 f"（終點水平誤差 {e['e_xy_mm']:.1f} mm、{e['steps']} 步、最大力矩使用率 {e['tau_ratio']:.2f}）"
+                 for e in a["episodes"]) + "。\n")
+    w(f"![關節角、速度、力矩與物件誤差（情境 {a['seeds'][0]}）](../media/{tag}_joint_curves.png)\n")
+
+
 def tails(M: dict) -> dict[str, int]:
     """目前 checkpoint 段末另存的線上轉移筆數（鏈 → N；`t602_train.py --save-tail`）。"""
     return {n: ch["sessions"][-1]["tail_saved"]["n"] for n, ch in M["chains"].items()
@@ -857,10 +873,13 @@ def main(tag: str, rnd: int) -> str:
       + " # 依排程平行推進 4 條鏈各 1 段")
     pv = (M.get("budget_eval") or {}).get("prev_check")
     an = M.get("anim") or {}
-    flags = (f" --prev {pv['prev_tag']}" if pv else "") + " --anim" + \
+    pa = M.get("pair_anim")
+    flags = (f" --prev {pv['prev_tag']}" if pv else "") + ("" if pa else " --anim") + \
         (" --anim-ckpt" if an.get("ckpt_sha256") else "") + \
         (f" --anim-chain {an['chain']}" if an.get("chain", "rand_s0") != "rand_s0" else "")
     w(f"PYTHONPATH=.:scripts python3 scripts/t602_report.py --interim {tag}{flags}")
+    if pa:
+        w(f"PYTHONPATH=.:scripts python3 scripts/t602_pair_anim.py {tag} --task {pa['task']}   # 段末對照動畫與關節曲線")
     w(f"PYTHONPATH=.:scripts python3 scripts/t602_write_md.py {tag} {rnd}")
     w("```\n")
     v = M["versions"]
@@ -957,6 +976,8 @@ def main(tag: str, rnd: int) -> str:
           + " actor，"
           f"{'DR 測試情境' if a['chain'].startswith('rand') else 'T207 測試情境'} {a['seed']}（由 1000 起依序找第一個成功者，"
           f"試 {len(a['tried'])} 個：{res}），左 45° 視角、右俯視。\n")
+    if pa:
+        pair_anim_section(pa, tag, w)
     w("## 7. 問題與限制\n")
     w("* 分段協定是運算環境的限制（每次執行 ≈ 40 分鐘、回放緩衝不入庫）：每段開始緩衝只剩示範，"
       "8× 的訓練不是一次連續的 SAC 訓練。舊 1× 模型也是這樣分兩段訓練，故 1× 可與 T207 直接比較；"
