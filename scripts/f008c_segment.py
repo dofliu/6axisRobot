@@ -24,6 +24,8 @@ QA 2026-12-23、F008a、F008b 只比較了邊界後 20 000 步。本試驗由同
 
 F008C_CACHE=<暫存目錄> PYTHONPATH=.:scripts python3 scripts/f008c_segment.py --train   # ≈ 45 分鐘（4 核）；已完成的段會跳過
 F008C_CACHE=<同上>    PYTHONPATH=.:scripts python3 scripts/f008c_segment.py --eval    # 驗證集評估 → docs/test-reports/data/<TAG>.json
+F008c2（v1 由 `t602_train.py --snap-dir $F008C_CACHE/v1` 訓練；快照不入庫，v3 與 v1 rand_s0 的逐情境成敗由 F008c1 的 JSON 併入）：
+    ... f008c_segment.py --eval --tag <日期>_F008c2 --pairs v1:rand_s1,v1:rand_s2 --merge 2026-12-26_F008c1
 """
 
 from __future__ import annotations
@@ -46,7 +48,7 @@ from qa_t9_boundary import CHAINS, ROOT, git_file  # noqa: E402
 from sixaxis import budget as B  # noqa: E402
 
 TAG = "2026-12-26_F008c1"
-OUT = ROOT / "docs" / "test-reports" / "data" / f"{TAG}.json"
+DATA = ROOT / "docs" / "test-reports" / "data"
 CACHE = Path(os.environ.get("F008C_CACHE", "/tmp/f008c_cache"))
 REF = "4d382ec"  # T602 第六輪（828 000 步）
 V3_DIR = B.MODELS / "f008c"
@@ -200,18 +202,34 @@ def decide(C: dict) -> dict:
             "recommend": "v3" if all(w1.values()) and w3 else "v1"}
 
 
-def summary(val: dict, pairs: list[tuple[str, str]]) -> dict:
+def merge(val: dict, train: dict, base: dict) -> dict:
+    """併入先前執行的逐情境成敗與訓練段；重複者（起點策略的重評）須逐情境相同，否則兩次執行不可配對。"""
+    for g, x in base["val"].items():
+        for c, r in x.items():
+            for t, e in r.items():
+                have = val.setdefault(g, {}).setdefault(c, {}).setdefault(t, e)
+                if have["succ"] != e["succ"]:
+                    raise RuntimeError(f"{g} {c} {t}：與 {base['tag']} 的逐情境成敗不同")
+    for g, x in base["train"].items():
+        for c, r in x.items():
+            train.setdefault(g, {}).setdefault(c, r)
+    return {"tag": base["tag"], "versions": base["versions"]}
+
+
+def summary(val: dict, pairs: list[tuple[str, str]], tag: str = TAG, base: dict | None = None) -> dict:
     import stable_baselines3
     import torch
 
+    train = {g: {c: segment_curve(B.read_log(group_dir(g), c)) for g_, c in pairs if g_ == g} for g in ("v3", "v1")}
+    merged = merge(val, train, base) if base else None
     logs = {c: json.loads(git_file(REF, f"models/t602/{c}_log.json")) for c in CHAINS}
     C = compare(val)
-    return {"tag": TAG, "ref": REF, "t0": T0, "t1": T1, "points": list(POINTS), "gate": GATE,
+    return {"tag": tag, "merged": merged, "ref": REF, "t0": T0, "t1": T1, "points": list(POINTS), "gate": GATE,
             "val_seeds": [VAL_SEEDS[0], VAL_SEEDS[-1]], "pairs": [list(p) for p in pairs],
             "versions": {"numpy": np.__version__, "torch": torch.__version__, "sb3": stable_baselines3.__version__,
                          "python": sys.version.split()[0], "cpu": B.cpu_name()},
-            "null": null_margin(logs), "val": val, "compare": C, "decision": decide(C),
-            "train": {g: {c: segment_curve(B.read_log(group_dir(g), c)) for g_, c in pairs if g_ == g} for g in ("v3", "v1")}}
+            "null": null_margin(logs), "val": val, "compare": C, "decision": decide(C), "train": train,
+            "remaining_rand": sum(B.status(c)["remaining"] for c in B.CHAINS if c.task == "randplace")}
 
 
 def main() -> None:
@@ -223,10 +241,15 @@ def main() -> None:
                 print("==", r, flush=True)
         print(f"訓練 wall {time.perf_counter() - t:.0f} s")
     if "--eval" in sys.argv:
-        t = time.perf_counter()
-        M = summary(evaluate(TRAIN), TRAIN)
+        def arg(k: str, d: str | None = None) -> str | None:
+            return sys.argv[sys.argv.index(k) + 1] if k in sys.argv else d
+
+        t, tag = time.perf_counter(), arg("--tag", TAG)
+        pairs = [tuple(p.split(":")) for p in arg("--pairs").split(",")] if "--pairs" in sys.argv else TRAIN
+        base = json.loads((DATA / f"{arg('--merge')}.json").read_text()) if "--merge" in sys.argv else None
+        M = summary(evaluate(pairs), pairs, tag, base)
         M["eval_wall_s"] = time.perf_counter() - t
-        OUT.write_text(json.dumps(M, indent=1, ensure_ascii=False))
+        (DATA / f"{tag}.json").write_text(json.dumps(M, indent=1, ensure_ascii=False))
         for g, x in M["val"].items():
             for c, r in x.items():
                 print(g, c, {k: v["rate"] for k, v in r.items()})

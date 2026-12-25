@@ -163,6 +163,9 @@ RL 取放回合也敏感：T205/T207a/T302b 報告為 2.4.6（T401 實測 400/40
   第 6 輪起（2026-12-25）：段末評估 `t602_report.seg_end`（checkpoint 的 last@t 對同鏈最高預算點 last@B 的同情境配對，各任務合併 McNemar＋Holm；checkpoint 會被下一段覆寫，JSON 記 SHA-256）、
   預測檢查 `prediction_check`（QA 的 v1 續訓分支）、段末對照動畫 `t602_pair_anim.py <TAG> --task place|randplace`；`t602_train.py --save-tail 40000 --tail-task randplace` 只存 randplace 鏈的轉移（`models/t602/rand_s{0,1,2}_tail.xz`＝828 000 步，F008c 的起點，F008c 完成前不可覆寫）。
   F008b（2026-12-25，`scripts/f008b_probe.py`＋`f008b_report.py --eval --media`＋`f008b_write_md.py`，沿用 f008_probe 的 `job`；引用組別直接讀 F008a JSON 的逐情境成敗）：重新收集 138 000 筆（與全緩衝同筆數、同示範比例 n_d/(n_d + n + u)）仍比續訓前低 0.155–0.208、D −0.163 vs 全緩衝 +0.032，比收集 40 000 筆沒有可重複的改善 → 補足筆數沒有解決；依事先規則 F008c 候選＝v3 存檔 40 000 筆（v3r 不列入）。同一次執行內評估集成功率可擺動 0.54、只換續訓種子 D 差最多 0.227 → 後續比較取多個時間點的平均。
+  F008c（2026-12-26 起，v3 vs v1 整段比較；拆為 F008c1／F008c2）：`scripts/f008c_segment.py`（`--train`／`--eval`；設計與 W1／W3 門檻在檔頭，訓練前提交）、`f008c_media.py`、`f008c_write_md.py`；
+  段內 actor 快照 `run_session(snap_dir=)`／`t602_train.py --snap-dir <目錄>`（只讀、不入庫，v1 逐位元不變；段末快照＝checkpoint，段內快照＝該次評估的策略）；v3 鏈在獨立目錄 `models/f008c/`（966 000 步的 ckpt＋tail，採用 v3 時可直接接續）；
+  主要量＝段內 7 個等距時間點的驗證集成功率平均，區間用 `stats.cluster_diff_ci`（同一情境重複評估彼此相關，先對情境取平均差）；F008c2 以 `--merge 2026-12-26_F008c1` 併入本次的逐情境成敗（快照不入庫，起點策略重評須逐情境相同）。T602 的 rand_s0 第 6 段（v1）已在 F008c1 訓練，第七輪由 `plan_slots` 接 rand_s1、rand_s2、place_s0、place_s1。
   成功率比較一律附 `stats.paired_diff_ci`（配對差區間），不得由 p ≥ 0.05 推得「不劣於／等價」。不改寫 robots/，可平行；勿與訓練同時跑全套 pytest（搶核使段超過 40 分鐘）
 * `tests/`、`scripts/`（報告/動畫產生）、`docs/`（ROADMAP、PROGRESS、test-reports、media、site）
 * T401 測試分層（`tests/conftest.py`、README）：`-m fast`（≈ 3.6 分）／`-m slow`（≈ 20 分）／`-m model`（≈ 3.4 分）互斥；未標記者自動 fast；

@@ -47,8 +47,8 @@ def choose(E: dict, task: str | None = None) -> tuple[dict, str]:
     return g, max(per, key=lambda n: abs(per[n]["rate_now"] - per[n]["rate_prev"]))
 
 
-def episodes(task: str, actors: list[dict], seeds: list[int], expect: list[str]) -> dict:
-    """(情境, 0／1) → (回合紀錄, 兩視角畫面)；成敗須與 200 情境評估相同。"""
+def episodes(task: str, actors: list[dict], seeds: list[int], expect: list[str], seed0: int = B.TEST_SEEDS[0]) -> dict:
+    """(情境, 0／1) → (回合紀錄, 兩視角畫面)；成敗須與 200 情境評估（情境種子自 seed0 起）相同。"""
     from sixaxis.rlplace import run_place_episode
     from sixaxis.rltrain import SB3Policy
 
@@ -68,17 +68,14 @@ def episodes(task: str, actors: list[dict], seeds: list[int], expect: list[str])
             env.render = render
             e = run_place_episode(env, SB3Policy(model), s, record=True, frames=True, frame_every=2)
             env.close()
-            if e["success"] != (expect[j][s - B.TEST_SEEDS[0]] == "1"):
+            if e["success"] != (expect[j][s - seed0] == "1"):
                 raise RuntimeError(f"情境 {s} 的成敗與 200 情境評估不同")
             out[s, j] = (e, grab)
     return out
 
 
 def main(tag: str, task: str | None) -> dict:
-    import imageio.v2 as imageio
     import torch
-    from PIL import Image
-    from t201_report import label
 
     M = json.loads((DATA / f"{tag}.json").read_text())
     g, chain = choose(M["budget_eval"], task)
@@ -94,6 +91,21 @@ def main(tag: str, task: str | None) -> dict:
     names = [f"{m}x last@B ({g['prev_t'] / 1000:.0f}k steps)", f"{t / b1:.2f}x last@t ({t / 1000:.0f}k steps)"]
     seeds = pick(*succ, B.TEST_SEEDS)
     eps = episodes(task, actors, seeds, succ)
+    n = write_media(tag, chain, names, rates, seeds, eps)
+    return {"task": task, "chain": chain, "t": t, "prev_mult": m, "names": names, "rates": rates, "seeds": seeds,
+            "ckpt_sha256": now["ckpt_sha256"], "frames": n, "episodes": episode_rows(names, eps)}
+
+
+def episode_rows(names: list[str], eps: dict) -> list[dict]:
+    return [{"seed": s, "model": names[j], "success": e["success"], "e_xy_mm": 1e3 * e["e_xy_final"], "steps": e["steps"],
+             "tau_ratio": e["tau_ratio"]} for (s, j), (e, _) in eps.items()]
+
+
+def write_media(tag: str, chain: str, names: list[str], rates: list[float], seeds: list[int], eps: dict) -> int:
+    """左右對照的 MP4／GIF／關鍵畫面與第一個情境的關節曲線；回傳畫面數。"""
+    import imageio.v2 as imageio
+    from PIL import Image
+    from t201_report import label
 
     frames = []
     for s in seeds:
@@ -127,10 +139,7 @@ def main(tag: str, task: str | None) -> dict:
     fig.tight_layout()
     fig.savefig(MEDIA / f"{tag}_joint_curves.png", dpi=90)
     plt.close(fig)
-    return {"task": task, "chain": chain, "t": t, "prev_mult": m, "names": names, "rates": rates, "seeds": seeds,
-            "ckpt_sha256": now["ckpt_sha256"], "frames": len(frames),
-            "episodes": [{"seed": s, "model": names[j], "success": e["success"], "e_xy_mm": 1e3 * e["e_xy_final"],
-                          "steps": e["steps"], "tau_ratio": e["tau_ratio"]} for (s, j), (e, _) in eps.items()]}
+    return len(frames)
 
 
 if __name__ == "__main__":

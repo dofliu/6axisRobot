@@ -712,3 +712,27 @@ def test_f008c_null_margin_from_logs():
         logs[c] = {"curve": [e for e in L["curve"] if e["timesteps"] <= F.T0]}
     n = F.null_margin(logs)
     assert round(n["sd_within"], 3) == 0.033 and round(n["se_diff"], 3) == 0.027
+
+
+def test_f008c1_report_data_consistent():
+    """F008c1 JSON：比較與判定可由逐情境成敗重算；v3 與 v1 的第 6 段起訖、續訓種子相同，只差接回的轉移；
+    v1 未齊全 → 不判定。併入先前執行時，起點策略的逐情境成敗不同須報錯。"""
+    F = _f008c()
+    M = json.loads((F.DATA / f"{F.TAG}.json").read_text())
+    C = F.compare(M["val"])
+    assert json.loads(json.dumps(C)) == M["compare"] and F.decide(C) == M["decision"]
+    assert M["decision"] == {"pending": True, "missing_v1": ["rand_s1", "rand_s2"]}
+    for g, x in M["val"].items():
+        for r in x.values():
+            assert all(len(e["succ"]) == 200 and e["succ"].count("1") / 200 == e["rate"] for e in r.values())
+            assert set(r) == ({str(F.T0)} if g == "start" else {str(t) for t in (*F.POINTS, F.T1)})
+    a, b = (M["train"][g]["rand_s0"]["session"] for g in ("v3", "v1"))
+    assert all(a[k] == b[k] for k in ("k", "sigma", "t0", "t1", "numpy", "torch", "sb3"))
+    assert (a["t0"], a["t1"], a["sigma"]) == (F.T0, F.T1, 600) and b["carry"] is b["protocol"] is None
+    assert all(r["session"]["carry"]["transitions"] == B.TAIL_N for r in M["train"]["v3"].values())
+    val, train = {"start": {"rand_s0": dict(M["val"]["start"]["rand_s0"])}}, {"v3": {}, "v1": {}}
+    F.merge(val, train, M)
+    assert json.loads(json.dumps(F.compare(val))) == M["compare"] and train == M["train"]
+    bad = {"start": {"rand_s0": {str(F.T0): {**M["val"]["start"]["rand_s0"][str(F.T0)], "succ": "0" * 200}}}}
+    with pytest.raises(RuntimeError):
+        F.merge(bad, {}, M)
