@@ -1789,3 +1789,30 @@
 - 報告：docs/test-reports/2026-12-25_T602_r6.md；資料：docs/test-reports/data/2026-12-25_T602_r6.json；動畫：docs/media/2026-12-25_T602_r6.gif/.mp4（place_s0，1× vs 1.42×，情境 1001／1023）。
 - 下一步：**F008c**。先為 `run_session` 加只讀的段內 actor 快照選項（不入庫；v1 逐位元不變），判定門檻執行前提交；由 828 000 步的 `_ckpt.pt`＋`_tail.xz` 以 `carry="tail"` 在獨立目錄訓練三條鏈一整段（不可覆寫 `models/t602/` 的 v1 檔案）。
   對照的 v1 同一段由 T602 第七輪產生（同樣開啟段內快照），兩者都完成後做整段比較。
+
+## 2026-12-26（台北 02:37 排程，開發執行）｜F008c1 協定 v3 的整段訓練與第一條對照鏈（完成 [x]；F008c → [~]，新增 F008c2）
+- **給 Dof（置頂）**：
+  1. T602 分段協定目前**不需要決定**，維持 v1；F008c2 完成後會附上是否改用 v3 的建議（下一次開發執行可望完成）。
+  2. 延續（未收到指示）：QA 觸發時段（上次 QA 為 12-23，之後已 4 次開發執行）、T504 的順序調整（T605／T607／T801 提前）。
+- 依時段規則（02 時）為開發執行；接續 `[~]` F008 的 F008c。整段比較需要 v3 與 v1 各 3 條鏈共 6 段，單次執行只能訓練 4 段 → 拆為 F008c1（本次：v3 三條鏈＋v1 rand_s0）／F008c2（T602 第七輪訓練 v1 rand_s1／s2 後比較）。
+  v1 rand_s0 就是 T602 的正式第 6 段（`models/t602/rand_s0_*` 到 966 000 步），剩 59 段／15 次執行。
+- 新增：
+  - `budget.run_session(snap_dir=)`、`t602_train.py --snap-dir`：段內每次評估與段末的 actor 快照（只讀、不入庫；v1 逐位元不變由測試確認）。
+  - `stats.cluster_diff_ci`：同一情境在多個時間點重複評估時，以情境為群集的配對差區間（模擬涵蓋率測試）。
+  - `scripts/f008c_segment.py`（訓練、評估、判定；W1／W3 門檻於訓練前提交 `28b9af5`）、`f008c_media.py`、`f008c_write_md.py`；`t602_pair_anim.py` 拆出共用的 `write_media`。
+- 量化（驗證集 7000–7199，200 情境；numpy 2.4.6、torch 2.15.0+cpu）：
+  - v3：段內 7 個時間點平均 0.687／0.641／0.633，段末（966 000 步）0.810／0.735／0.730，起點 0.755／0.710／0.555。
+  - 續訓後（840k、860k 平均 − 起點）：v3 合併 −0.103 [−0.145, −0.062]，**仍有下降**；v1 rand_s0 −0.378 [−0.451, −0.304]。
+  - 同鏈對照 rand_s0：段內平均 v3 − v1 +0.159 [+0.123, +0.196]，段末 0.810 vs 0.680（+0.130 [+0.050, +0.207]）→ 方向有利於 v3，但只有 1 條鏈，依事先規則**不判定**。
+  - 評估集恢復步數：v3 三條鏈都是 42 000 步，v1 rand_s0 102 000 步。
+  - 成本：每段存檔 1.79–1.80 MB，剩餘 27 段約 49 MB；接回時間 < 0.1 s。
+- 訓練 4 段平行 wall 3332 s（3.63 核·時）：本次容器每步 19.6–20.5 ms（第六輪約 15.5 ms），每段 52.9–55.5 分鐘，**超過 40 分鐘上限**（段長是協定的一部分，不切段）。驗證集評估 7 000 回合，18 分鐘。
+- 測試：**829 passed**（第六輪的 825＋4：`tests/test_budget.py` 3 項、`tests/test_stats.py` 1 項；4 核工作佇列、4 份工作樹副本逐檔執行 792 項，wall 665 s，numpy 2.4.6，最慢 test_f007 seed1 129 s；
+  test_docsite／test_finalreport 37 項與 test_budget 32 項在最終工作樹執行）；`ruff check .`、`t404_final.py --check`、`t402_site.py --check`、`t504_plan.py --check` 通過。
+- Repo（提交前）：.git 451 MB（淺層 clone）、models 132 MB、docs/media 308 MB；新增二進位約 14 MB（≤ 15 MB）：媒體 3.9 MB（GIF 2.40、MP4 0.90、PNG 4 張 0.59）、`models/f008c/` 9.2 MB（checkpoint 2.9、轉移 5.4、best 1.0；採用 v3 時由此接續）、v1 rand_s0 checkpoint 0.95 MB。
+  F008c2 判定後若維持 v1，`models/f008c/` 與 `models/t602/*_tail.xz`（5.4 MB）可由工作樹移除。
+- 報告：docs/test-reports/2026-12-26_F008c1.md；資料：docs/test-reports/data/2026-12-26_F008c1.json；動畫：docs/media/2026-12-26_F008c1.gif/.mp4（rand_s0，v1 vs v3，情境 7001／7017）。
+- 下一步：**T602 第七輪＋F008c2（同一次執行，段內快照不入庫）**：
+  1. `F008C_CACHE=<暫存> PYTHONPATH=. python3 scripts/t602_train.py --snap-dir <暫存>/v1`（排程 rand_s1、rand_s2、place_s0、place_s1）。
+  2. `F008C_CACHE=<暫存> PYTHONPATH=.:scripts python3 scripts/f008c_segment.py --eval --tag <日期>_F008c2 --pairs v1:rand_s1,v1:rand_s2 --merge 2026-12-26_F008c1` → W1／W3 判定、`f008c_media.py --tag ...`、報告與給 Dof 的建議。
+  3. 以 F008c2 為該次的一項；T602 第七輪的階段報告可併入下一次（段末 checkpoint 已入庫，之後再評估即可）。

@@ -105,6 +105,7 @@ def main(tests: str) -> None:
     se1 = N["sd_within"] * np.sqrt(1 / 3 + 1 / 12)
     v = M["versions"]
     wall = max(r["session"]["wall_s"] for g in T.values() for r in g.values()) / 60
+    ms = [f(r["session"]["step_ms"] for g in T.values() for r in g.values()) for f in (min, max)]
     core = sum(r["session"]["wall_s"] for g in T.values() for r in g.values()) / 3600
     dip_txt = ("仍有下降" if dip3["hi"] < 0 else "區間含 0，沒有觀察到明確的下降" if dip3["lo"] <= 0 else "沒有下降")
     seg_txt = ("v3 較高" if seg["lo"] > 0 else "v3 較低" if seg["hi"] < 0 else "區間含 0，分不出高低")
@@ -178,7 +179,8 @@ python3 -m pytest tests/test_budget.py tests/test_stats.py -k "f008c or cluster 
 ## 4. 執行序列
 
 1. 載入 828 000 步的權重 → 示範 16 000 筆 →（v3）接回 40 000 筆 → 訓練 138 000 步到 966 000 步；每 10 000 步評估並存快照。
-2. 4 段平行，最長 {wall:.1f} 分鐘、共 {core:.2f} 核·時。段長是 T602 協定的一部分，{'略超過' if wall > 40 else '在'} 40 分鐘上限{'' if wall > 40 else '內'}。
+2. 4 段平行，最長 {wall:.1f} 分鐘、共 {core:.2f} 核·時。段長是 T602 協定的一部分，不切段；
+   {f"本次容器較慢（每步 {ms[0]:.1f}–{ms[1]:.1f} ms，第六輪約 15.5 ms），超過 40 分鐘上限。" if wall > 40 else "在 40 分鐘上限內。"}
 3. 起點 3 個策略與 4 段 × 8 個快照，各 200 個驗證情境，共 {200 * (3 + 4 * 8):,d} 回合（{M['eval_wall_s'] / 60:.0f} 分鐘）。
 
 ## 5. 量化結果
@@ -261,7 +263,8 @@ python3 -m pytest tests/test_budget.py tests/test_stats.py -k "f008c or cluster 
 1. **v3 整段訓練完成**：3 條鏈的段內平均 A 為 {'／'.join(f"{C['A']['v3'][c]:.3f}" for c in ch)}，段末 {'／'.join(f"{V['v3'][c][END]['rate']:.3f}" for c in ch)}，起點 {'／'.join(f"{V['start'][c][S0]['rate']:.3f}" for c in ch)}。
 2. **v3 續訓後**：840k、860k 平均與起點相差 {ci(dip3)}（3 鏈合併），{dip_txt}。段末與起點相差 {ci(e3)}。
 3. **同鏈對照只有 rand_s0**：段內平均 v3 − v1 為 {ci(seg)}，{seg_txt}；續訓後下降 v3 {ci(dv3)}、v1 {ci(dv1)}。單一鏈不作判定。
-4. **評估集**：v3 的段內平均比同鏈 v1 過去 4 段的平均高 {sg(dev)}（3 鏈平均；鏈內變異推得的標準誤約 {se1:.3f}），起點不同，只供參考。
+4. **評估集**：v3 的段內平均比同鏈 v1 過去 4 段的平均高 {sg(dev)}（3 鏈平均；鏈內變異推得的標準誤約 {se1:.3f}）；
+   同一次執行的 v1 rand_s0 為 {T['v1']['rand_s0']['mean']:.3f}，與它過去的 {min(N['segment_means']['rand_s0']):.3f}–{max(N['segment_means']['rand_s0']):.3f} 相近。起點與訓練步數不同，只供參考。
 5. **T602 維持 v1**，協定建議待 F008c2。
 
 ### 後續
@@ -269,7 +272,7 @@ python3 -m pytest tests/test_budget.py tests/test_stats.py -k "f008c or cluster 
 * **T602 第七輪**：`t602_train.py --snap-dir $F008C_CACHE/v1`（排程為 rand_s1、rand_s2、place_s0、place_s1）。
 * **F008c2**：同一次執行接著做
   `f008c_segment.py --eval --tag <日期>_F008c2 --pairs v1:rand_s1,v1:rand_s2 --merge {F.TAG}`，再依 §2.2 判定。
-* **給 Dof**：目前不需要決定。
+* **給 Dof**：目前不需要決定；F008c2 會附上是否改用 v3 的建議。
 """)
     print(MD, len(MD.read_text()))
 

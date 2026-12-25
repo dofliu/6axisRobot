@@ -64,13 +64,13 @@ RL 共花 24.5 CPU 核·時仍落後傳統（[T207c](test-reports/2026-12-03_T20
 | 項目 | 數量 |
 |---|---:|
 | Roadmap 階段 | 9 |
-| 已完成葉項目（含 F 修正 9 項） | 63 / 86 |
-| 測試報告 | 76 份（2026-11-01 至 2026-12-25） |
+| 已完成葉項目（含 F 修正 10 項） | 64 / 87 |
+| 測試報告 | 77 份（2026-11-01 至 2026-12-26） |
 | 驗證與整備（QA）報告 | 13 份 |
-| 動畫 MP4／GIF | 73／73 |
-| 圖檔 PNG | 507 |
-| `sixaxis/` 模組／非空白行數 | 64／25651 |
-| 測試檔／最近一次全套通過數 | 65／825 passed |
+| 動畫 MP4／GIF | 74／74 |
+| 圖檔 PNG | 511 |
+| `sixaxis/` 模組／非空白行數 | 64／25676 |
+| 測試檔／最近一次全套通過數 | 65／829 passed |
 <!-- /auto:stats -->
 <!-- /nocheck -->
 
@@ -674,6 +674,11 @@ T108 觸地超越量在同一 Winkler 外力下，PyBullet 與 MuJoCo 最大差 
 筆數與示範比例都相同時，續訓後的評估集變化為 −0.163，保留整段緩衝為 +0.032，因此不支持「只是筆數不夠」的解釋；
 整段比較改以另存最近 40 000 筆轉移為候選協定（[F008b](test-reports/2026-12-25_F008b.md)）。
 
+**F008c1 整段比較的第 1 部分**：由同一起點以候選協定訓練三條鏈各 138 000 步，判定門檻在訓練前提交。
+200 個驗證情境上，段內 7 個時間點的平均成功率為 0.687／0.641／0.633；續訓後仍下降 −0.103（95 % 區間 [−0.145, −0.062]）
+（[F008c1](test-reports/2026-12-26_F008c1.md)）。目前唯一的同鏈對照中，候選協定的段內平均比清空緩衝高 +0.159（[+0.123, +0.196]）；
+只有 1 條對照鏈，因此不作協定判定，其餘兩條鏈待下一輪訓練（[F008c1](test-reports/2026-12-26_F008c1.md)）。
+
 ---
 
 ## 附錄 A：圖表索引
@@ -796,6 +801,7 @@ T108 觸地超越量在同一 Winkler 外力下，PyBullet 與 MuJoCo 最大差 
 | 2026-12-24 | F008a 跨段回放緩衝協定 v3／v3r 與短程受控試驗 | [2026-12-24_F008a](test-reports/2026-12-24_F008a.md) | [GIF](media/2026-12-24_F008a.gif)、[MP4](media/2026-12-24_F008a.mp4) | [curves](media/2026-12-24_F008a_curves.png)、[effect](media/2026-12-24_F008a_effect.png)、[joint_curves](media/2026-12-24_F008a_joint_curves.png)、[key](media/2026-12-24_F008a_key.png) |
 | 2026-12-25 | F008b 重新收集的筆數 | [2026-12-25_F008b](test-reports/2026-12-25_F008b.md) | [GIF](media/2026-12-25_F008b.gif)、[MP4](media/2026-12-25_F008b.mp4) | [curves](media/2026-12-25_F008b_curves.png)、[effect](media/2026-12-25_F008b_effect.png)、[joint_curves](media/2026-12-25_F008b_joint_curves.png)、[key](media/2026-12-25_F008b_key.png) |
 | 2026-12-25 | T602 RL 運算預算縮放 | [2026-12-25_T602_r6](test-reports/2026-12-25_T602_r6.md) | [GIF](media/2026-12-25_T602_r6.gif)、[MP4](media/2026-12-25_T602_r6.mp4) | [r6_curves](media/2026-12-25_T602_r6_curves.png)、[r6_budget](media/2026-12-25_T602_r6_budget.png)、[r6_bfx](media/2026-12-25_T602_r6_bfx.png)、[r6_joint_curves](media/2026-12-25_T602_r6_joint_curves.png)、[r6_key](media/2026-12-25_T602_r6_key.png)、[r6_repro](media/2026-12-25_T602_r6_repro.png) |
+| 2026-12-26 | F008c1 協定 v3 的整段訓練與第一條對照鏈 | [2026-12-26_F008c1](test-reports/2026-12-26_F008c1.md) | [GIF](media/2026-12-26_F008c1.gif)、[MP4](media/2026-12-26_F008c1.mp4) | [curves](media/2026-12-26_F008c1_curves.png)、[effect](media/2026-12-26_F008c1_effect.png)、[joint_curves](media/2026-12-26_F008c1_joint_curves.png)、[key](media/2026-12-26_F008c1_key.png) |
 <!-- /auto:index -->
 <!-- /nocheck -->
 

@@ -98,7 +98,13 @@ def actor_state(run: str, chain: str) -> dict:
     if run == "start":
         return torch.load(io.BytesIO(git_file(REF, f"models/t602/{chain}_ckpt.pt")), weights_only=True)["actor"]
     g, t = run.split("_")
-    return torch.load(B.snap_path(CACHE / g, chain, int(t)), weights_only=True)
+    p = B.snap_path(CACHE / g, chain, int(t))
+    if not p.exists() and int(t) == T1:  # 段末策略也在入庫的 checkpoint（下一段會覆寫，故核對步數）
+        ck = torch.load(group_dir(g) / f"{chain}_ckpt.pt", weights_only=True)
+        if int(ck["num_timesteps"]) != T1:
+            raise RuntimeError(f"{g} {chain}：checkpoint 已是 {ck['num_timesteps']} 步，不是 {T1}")
+        return ck["actor"]
+    return torch.load(p, weights_only=True)
 
 
 def eval_job(args: tuple[str, str, int]) -> tuple:
