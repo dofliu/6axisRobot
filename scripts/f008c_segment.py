@@ -253,8 +253,9 @@ def main() -> None:
         t, tag = time.perf_counter(), arg("--tag", TAG)
         pairs = [tuple(p.split(":")) for p in arg("--pairs").split(",")] if "--pairs" in sys.argv else TRAIN
         base = json.loads((DATA / f"{arg('--merge')}.json").read_text()) if "--merge" in sys.argv else None
+        cached = len(list(CACHE.glob("val_*.json")))  # 事先評估好的區塊數（> 0 時 eval_wall_s 不是整批評估的時間）
         M = summary(evaluate(pairs), pairs, tag, base)
-        M["eval_wall_s"] = time.perf_counter() - t
+        M["eval_wall_s"], M["eval_cached"] = time.perf_counter() - t, cached
         (DATA / f"{tag}.json").write_text(json.dumps(M, indent=1, ensure_ascii=False))
         for g, x in M["val"].items():
             for c, r in x.items():

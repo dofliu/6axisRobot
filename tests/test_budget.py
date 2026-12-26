@@ -736,3 +736,28 @@ def test_f008c1_report_data_consistent():
     bad = {"start": {"rand_s0": {str(F.T0): {**M["val"]["start"]["rand_s0"][str(F.T0)], "succ": "0" * 200}}}}
     with pytest.raises(RuntimeError):
         F.merge(bad, {}, M)
+
+
+def test_f008c2_report_data_consistent():
+    """F008c2 JSON：三條鏈齊全；比較與判定可由逐情境成敗重算、門檻未改；與 F008c1 重疊的資料相同；
+    每條鏈的 v3 與 v1 起訖、續訓種子、套件版本相同，只差接回的轉移；報告可由 JSON 逐字重建。"""
+    F = _f008c()
+    import f008c2_write_md as W2
+
+    tag = "2026-12-26_F008c2"
+    M, M1 = (json.loads((F.DATA / f"{t}.json").read_text()) for t in (tag, F.TAG))
+    C = F.compare(M["val"])
+    assert C["chains_both"] == list(F.CHAINS)
+    assert json.loads(json.dumps(C)) == M["compare"] and F.decide(C) == M["decision"]
+    assert M["gate"] == M1["gate"] == F.GATE == {"W1_mean": 0.05, "W3_lo": -0.10}
+    for g, x in M1["val"].items():
+        for c, r in x.items():
+            assert {t: e["succ"] for t, e in r.items()} == {t: M["val"][g][c][t]["succ"] for t in r}
+    for c in F.CHAINS:
+        a, b = (M["train"][g][c]["session"] for g in ("v3", "v1"))
+        assert all(a[k] == b[k] for k in ("k", "sigma", "t0", "t1", "numpy", "torch", "sb3"))
+        assert (a["t0"], a["t1"]) == (F.T0, F.T1) and b["carry"] is None
+        assert a["carry"]["transitions"] == B.TAIL_N
+    md = (F.DATA.parent / f"{tag}.md").read_text()
+    tests = md.split("全套：")[1].split("，`ruff check .`")[0]
+    assert W2.main(tag, tests) == md

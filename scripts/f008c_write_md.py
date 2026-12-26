@@ -13,12 +13,21 @@ import numpy as np
 
 from sixaxis.stats import paired_diff_ci
 
-M = json.loads((F.DATA / f"{F.TAG}.json").read_text())
-MD = F.DATA.parent / f"{F.TAG}.md"
-V, C, T, N = M["val"], M["compare"], M["train"], M["null"]
 S0, END = str(F.T0), str(F.T1)
 NL = "\n"
 GN = {"v1": "v1（清空）", "v3": "v3（接回 40 000 筆）"}
+
+
+def load(tag: str) -> dict:
+    """讀入一份彙總 JSON 供本模組的表格函式使用（F008c2 的報告產生器共用這些表格）。"""
+    global M, MD, V, C, T, N
+    M = json.loads((F.DATA / f"{tag}.json").read_text())
+    MD = F.DATA.parent / f"{tag}.md"
+    V, C, T, N = M["val"], M["compare"], M["train"], M["null"]
+    return M
+
+
+load(F.TAG)
 
 
 def sg(x: float, n: int = 3) -> str:
@@ -39,16 +48,18 @@ def pooled_end_vs_start(chains: list[str], g: str = "v3") -> dict:
     return {**paired_diff_ci(n10, n01, len(a)), "n10": n10, "n01": n01}
 
 
-def val_rows() -> str:
+def val_rows(groups: tuple[str, ...] = ("v3",)) -> str:
+    """各鏈逐時間點的成功率；groups＝另列 3 鏈平均的組別。"""
     rows = []
     for g in ("v3", "v1"):
         for c, r in V[g].items():
             rows.append(f"| {GN[g]} | {c} | {V['start'][c][S0]['rate']:.3f} | " + " | ".join(f"{r[str(t)]['rate']:.3f}" for t in F.POINTS)
                         + f" | **{C['A'][g][c]:.3f}** | {wil(r[END])} |")
-    A = [C["A"]["v3"][c] for c in F.CHAINS]
-    rows.append("| v3 | 3 鏈平均 | " + f"{np.mean([V['start'][c][S0]['rate'] for c in F.CHAINS]):.3f} | " + " | ".join(
-        f"{np.mean([V['v3'][c][str(t)]['rate'] for c in F.CHAINS]):.3f}" for t in F.POINTS)
-        + f" | **{np.mean(A):.3f}** ± {np.std(A, ddof=1):.3f} | {np.mean([V['v3'][c][END]['rate'] for c in F.CHAINS]):.3f} |")
+    for g in groups:
+        A = [C["A"][g][c] for c in F.CHAINS]
+        rows.append(f"| {g} | 3 鏈平均 | " + f"{np.mean([V['start'][c][S0]['rate'] for c in F.CHAINS]):.3f} | " + " | ".join(
+            f"{np.mean([V[g][c][str(t)]['rate'] for c in F.CHAINS]):.3f}" for t in F.POINTS)
+            + f" | **{np.mean(A):.3f}** ± {np.std(A, ddof=1):.3f} | {np.mean([V[g][c][END]['rate'] for c in F.CHAINS]):.3f} |")
     return NL.join(rows)
 
 
