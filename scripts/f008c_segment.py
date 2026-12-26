@@ -228,6 +228,7 @@ def summary(val: dict, pairs: list[tuple[str, str]], tag: str = TAG, base: dict 
 
     train = {g: {c: segment_curve(B.read_log(group_dir(g), c)) for g_, c in pairs if g_ == g} for g in ("v3", "v1")}
     merged = merge(val, train, base) if base else None
+    val, train = ({g: dict(sorted(x.items())) for g, x in d.items()} for d in (val, train))  # 併入後依鏈名排序
     logs = {c: json.loads(git_file(REF, f"models/t602/{c}_log.json")) for c in CHAINS}
     C = compare(val)
     return {"tag": tag, "merged": merged, "ref": REF, "t0": T0, "t1": T1, "points": list(POINTS), "gate": GATE,

@@ -1,7 +1,7 @@
 """F008c 圖與動畫（資料：scripts/f008c_segment.py 的 JSON）。
 
 圖 1 各鏈的學習曲線（評估集 50 回合）與段內驗證集成功率（200 情境，Wilson 95 %）；圖 2 段內平均與續訓後下降。
-動畫：兩組都有的鏈中段末差距最大者，966 000 步的 v1（左）與 v3（右），同一批驗證情境中第一個「左敗右成」與第一個「左成右敗」。
+動畫：兩組都有的鏈（併入先前執行時，只取本次新增對照的鏈，避免重複同一段動畫）中段末差距最大者，966 000 步的 v1（左）與 v3（右），同一批驗證情境中第一個「左敗右成」與第一個「左成右敗」。
 
 F008C_CACHE=<暫存目錄> PYTHONPATH=.:scripts python3 scripts/f008c_media.py [--tag <TAG>] [--plots]
 """
@@ -115,8 +115,17 @@ def save(fig, M: dict, kind: str) -> str:
     return name
 
 
+def new_chains(M: dict) -> list[str]:
+    """本次才齊全的鏈：--merge 時排除先前 JSON 已有對照（已做過動畫）的鏈。"""
+    both = M["compare"]["chains_both"]
+    if not M.get("merged"):
+        return both
+    old = json.loads((F.DATA / f"{M['merged']['tag']}.json").read_text())["compare"]["chains_both"]
+    return [c for c in both if c not in old] or both
+
+
 def anim(M: dict) -> dict:
-    end = {c: [M["val"][g][c][str(F.T1)] for g in ("v1", "v3")] for c in M["compare"]["chains_both"]}
+    end = {c: [M["val"][g][c][str(F.T1)] for g in ("v1", "v3")] for c in new_chains(M)}
     chain = max(end, key=lambda c: abs(end[c][1]["rate"] - end[c][0]["rate"]))
     succ, rates = ([e[k] for e in end[chain]] for k in ("succ", "rate"))
     names = ["v1 (buffer cleared)", "v3 (40k carried over)"]

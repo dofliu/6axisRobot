@@ -55,7 +55,7 @@ def advice(M: dict) -> tuple[str, str]:
     if D["recommend"] == "v3":
         return ("**W1 與 W3 都成立 → 依事先規則，建議 T602 的 randplace 改用 v3。**",
                 f"""* **需要 Dof 決定：randplace 剩餘的 {rem} 段是否改用協定 v3？** 建議改用。收到指示前 T602 維持 v1。
-  * 改用：由 `models/f008c/` 的 {F.T1:,d} 步接續（不必重訓），repo 約多 {mb:.0f} MB；place 沒有段邊界下降，維持 v1。
+  * 改用：由 `models/f008c/` 的 {F.T1:,d} 步接續（不必重訓），repo 約多 {mb:.0f} MB；place 沒有觀察到段邊界下降（[T602 第六輪](2026-12-25_T602_r6.md)），維持 v1。
     代價是 randplace 的縮放曲線由兩段協定組成（{F.T0:,d} 步以前為 v1），1×／2× 與 4×／8× 的比較須註明。
   * 不改用：整條曲線同一協定，但 4×／8× 的結果會包含每段重新補回緩衝的損失，低估連續訓練。""")
     why = "、".join(k for k, ok in (("W1", D["W1"]), ("W3", D["W3"])) if not ok)
@@ -80,6 +80,7 @@ def main(tag: str, tests: str) -> str:
     acc = {g: np.mean([V[g][c][W.END]["acc_mm"] for c in CH]) for g in ("v3", "v1")}
     cyc = {g: np.mean([V[g][c][W.END]["t_cycle"] for c in CH]) for g in ("v3", "v1")}
     lo, hi = sd["ci"]
+    pt = {t: np.mean([V["v3"][c][str(t)]["rate"] - V["v1"][c][str(t)]["rate"] for c in CH]) for t in F.POINTS}
     seg_t = "不含 0" if lo > 0 or hi < 0 else "含 0"
     n_ep = 200 * (2 + 2 * 8)
     tb = [T["v3"][c]["session"]["tail_saved"]["bytes"] / 1e6 for c in CH]
@@ -146,7 +147,11 @@ place 兩段屬於 T602，本報告不評估，結果留待 T602 第七輪階段
 {segment_rows(M)}
 
 段末合併：v1 成 v3 敗 {end['n10']}、v1 敗 v3 成 {end['n01']}，McNemar p = {end['p']:.3g}。
-以 3 條鏈為單位的段內平均差為 {W.sg(sd['mean'])}，t 區間 [{W.sg(lo)}, {W.sg(hi)}]（{seg_t}；這個區間才包含訓練執行間的變異）。
+以 3 條鏈為單位的段內平均差為 {W.sg(sd['mean'])}，t 區間 [{W.sg(lo)}, {W.sg(hi)}]（{seg_t}）。
+情境群集區間不含訓練執行間的變異，t 區間才包含；但 3 個樣本的標準差只有 {sd['std']:.3f}，可能低估。
+改用 v1 過去各段的鏈內變異估計，3 鏈平均差的標準誤約 {W.N['se_diff']:.3f}（F008c1 §2.2），實測差約為其 {sd['mean'] / W.N['se_diff']:.1f} 倍。
+
+逐時間點的差（只描述）：
 
 {point_rows(M)}
 
@@ -188,7 +193,7 @@ place 兩段屬於 T602，本報告不評估，結果留待 T602 第七輪階段
 
 ![動畫](../media/{tag}.gif)
 
-情境選法：段末差距最大的鏈中，第一個「v1 敗、v3 成」與第一個「v1 成、v3 敗」的驗證情境，不代表比例。{W.anim_text()}。
+選法：本次新增對照的鏈中段末差距最大者（rand_s0 的動畫見 F008c1），取第一個「v1 敗、v3 成」與第一個「v1 成、v3 敗」的驗證情境，不代表比例。{W.anim_text()}。
 
 ![關節角、速度、力矩與物件誤差](../media/{tag}_joint_curves.png)
 
@@ -210,6 +215,8 @@ place 兩段屬於 T602，本報告不評估，結果留待 T602 第七輪階段
 1. {verdict}
 2. **段內平均**：v3 − v1 為 {W.ci(s['pooled'])}（3 鏈合併），逐鏈 {'／'.join(W.sg(s['per_chain'][c]['diff']) for c in CH)}。
 3. **段末**：v3 − v1 為 {W.ci(end)}（McNemar p = {end['p']:.3g}）。與起點相比，v3 {W.ci(e0['v3'])}、v1 {W.ci(e0['v1'])}。
+   差距集中在段的前中段：840k–{F.POINTS[-2] // 1000}k 為 {W.sg(min(list(pt.values())[:-1]))} 到 {W.sg(max(list(pt.values())[:-1]))}，960k 只剩 {W.sg(pt[F.POINTS[-1]])}；
+   這與「v1 的緩衝在段內重新填滿後追上一部分」一致，v3 的主要作用較可能是減少每段開頭的損失（解釋，未另做試驗）。
 4. **續訓後下降**：v3 {W.ci(dip['v3']['pooled'])}、v1 {W.ci(dip['v1']['pooled'])}（3 鏈合併）。評估集的恢復步數 v3 {rec['v3']}、v1 {rec['v1']}。
 5. **段末品質**：成功者放置誤差 v3 {acc['v3']:.1f} mm、v1 {acc['v1']:.1f} mm，週期 {cyc['v3']:.2f} s、{cyc['v1']:.2f} s（3 鏈平均，只描述）。
 6. **成本**：v3 每段存檔 {min(tb):.2f}–{max(tb):.2f} MB，接回時間 < 0.1 s；環境互動與梯度更新次數與 v1 相同。
