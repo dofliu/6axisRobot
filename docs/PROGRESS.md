@@ -1866,7 +1866,9 @@
   - 管線檢查：舊模型重評 1000/1000、第 6 輪快照跨容器重評 3600/3600 逐回合成敗相同。
 - 新增：`t602_report.py`——`--prev-ckpt <rev>`（被覆寫的段末 checkpoint 由 git 取回）、`seg_points`、`scaling_curve`／`plot_scaling`、`level_control`（同水準的段內對照）；`t602_pair_anim.py --mult`（兩個預算點的對照動畫）；
   `t602_write_md.py` 的第 8 輪段落（第 5、6 輪報告重新產生逐字相同）。F008c2 報告與產生器加註更正。
-- 測試：@@TESTS@@
+- 測試：**832 passed**（F008c2 的 830＋`tests/test_budget.py` 2 項：前一輪 checkpoint 併入段末組與縮放曲線、第八輪 JSON 可重算且報告逐字可重建）。
+  62 個檔案 760 項以 4 核工作佇列在 4 份工作樹副本逐檔執行（wall 596 s，最慢 test_f007 seed1 149 s）；test_budget 35 項、test_docsite／test_finalreport 37 項在最終工作樹執行；numpy 2.4.6。
+  `ruff check .`、`t404_final.py --check`、`t402_site.py --check`、`t504_plan.py --check` 通過。
 - Repo（提交前）：.git 470 MB（淺層 clone）、models 138 MB、docs/media 314 MB；新增二進位約 12 MB（≤ 15 MB）：媒體 2.8 MB（GIF 1.30、MP4 0.45、PNG 7 張 1.05）、checkpoint 3.8 MB、轉移 3.6 MB、best 與 2×／4× 快照 1.9 MB。
 - 報告：docs/test-reports/2026-12-27_T602_r8.md；資料：docs/test-reports/data/2026-12-27_T602_r8.json；動畫：docs/media/2026-12-27_T602_r8.gif/.mp4（place_s0，1× vs 2×，情境 1001／1017）。
 - 下一步：**F009**（Dof 沒有另外指示時）。
