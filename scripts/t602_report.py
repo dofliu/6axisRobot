@@ -452,8 +452,18 @@ def prev_ckpt_dir(rev: str) -> Path:
     return EVAL_DIR / f"ckpt_{rev}"
 
 
+def earlier_segs(tag: str) -> list[tuple[str, dict]]:
+    """先前各輪報告（檔名日期＋輪次早於 tag 者）的段末評估組：(報告 tag, 組)。"""
+    out = []
+    for p in sorted(DATA.glob("*_T602*.json")):
+        if p.stem < tag:
+            be = json.loads(p.read_text()).get("budget_eval") or {}
+            out += [(p.stem, g) for g in (be.get("seg_end") or {}).values()]
+    return out
+
+
 def prev_ckpts(M: dict, rev: str) -> dict:
-    """由 git 的 rev 取回已被本輪覆寫的段末 checkpoint（步數與目前不同、且第 0 段已完成的鏈）到
+    """由 git 的 rev 取回已被本輪覆寫的段末 checkpoint（步數與目前不同、先前報告還沒評估過的鏈）到
     `prev_ckpt_dir`（不入庫），核對 checkpoint 步數與該 rev 的紀錄相同；回傳各鏈步數、累計核·時、SHA-256。"""
     import torch
 
@@ -463,11 +473,12 @@ def prev_ckpts(M: dict, rev: str) -> dict:
     rel = Path(DIR).relative_to(ROOT).as_posix()
     d = prev_ckpt_dir(rev)
     d.mkdir(parents=True, exist_ok=True)
+    done = {(n, g["t"]) for _, g in earlier_segs(M["tag"]) for n in g["chains"]}
     out = {"rev": rev, "chains": {}}
     for name, ch in M["chains"].items():
         log = json.loads(show(f"{rel}/{name}_log.json"))
         t = int(log["sessions"][-1]["t1"])
-        if t == ch["status"]["timesteps"]:
+        if t == ch["status"]["timesteps"] or (name, t) in done:
             continue
         p = d / f"{name}_ckpt.pt"
         p.write_bytes(show(f"{rel}/{name}_ckpt.pt"))
@@ -531,11 +542,7 @@ def scaling_curve(M: dict, tag: str) -> dict:
     故較早的段末點取自先前各輪 JSON（檔名日期＋輪次早於 tag 者）的 `seg_end`；同一批 200 情境。
     dt＝離最近段邊界的步數（v1 每段開始清空緩衝，段內位置影響成功率）。"""
     E, out = M["budget_eval"], {}
-    segs = [(tag, g) for g in E["seg_end"].values()]
-    for p in sorted(DATA.glob("*_T602*.json")):
-        if p.stem < tag:
-            be = json.loads(p.read_text()).get("budget_eval") or {}
-            segs += [(p.stem, g) for g in (be.get("seg_end") or {}).values()]
+    segs = [(tag, g) for g in E["seg_end"].values()] + earlier_segs(tag)
     for task, T in E["tasks"].items():
         sb = M["protocol"][task]["session_bounds"]
         pts: dict[int, dict] = {}
