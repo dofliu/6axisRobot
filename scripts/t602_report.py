@@ -13,6 +13,14 @@
   與 T602 第 5 段在共同評估步數上逐點比對（`prediction_check`）；
 * 段邊界效應追蹤（第 3 輪起）：`budget.boundary_effects` 的窗口差 d（後 2 次 − 前 2 次評估平均）對同任務、
   同協定各鏈合併的段內對照取百分位（新協定與舊協定分開）；
+* 前一輪的段末 checkpoint（第 8 輪起，--prev-ckpt <rev>）：某些鏈的 checkpoint 在前一輪之後已被覆寫時，由 git 的 <rev> 取回
+  （`prev_ckpts`），與其他鏈同步數的 checkpoint 合成同一組段末評估；
+* 縮放曲線（第 8 輪起，`scaling_curve`）：各輪量過的 last 點（預算點 last@B＋段末 last@t，段末取自各輪 JSON）依步數彙整；
+* 第 8 輪的比較（2026-12-27 在任何 200 情境評估之前訂定；第七輪訓練的 place_s0／s1 2× 快照與段末 checkpoint 也還沒評估過）：
+  主要比較只有 1 個——place 1× → 2× 的 last@B，3 條鏈合併的 McNemar 與配對差 95 % 區間（`vs_prev`），不需多重比較校正；
+  次要比較＝段末評估各組（randplace 966 000、place 336 000、place 448 000 步；對同鏈 2× last@B），組內合併、各組間 Holm 校正；
+  place 336 000 步離 2×（316 000）只有 20 000 步，用來看「同一段內短距離的波動」，不當成新的縮放點；
+  rand_s0 的 4× 只有 1 條鏈，只描述、不下縮放結論；
 * 圖：學習曲線（新協定實線、舊協定虛線、預算點）、預算點成功率、段邊界效應；動畫：rand_s0 的 actor 在 DR 測試情境的取放（兩視角）。
 
 PYTHONPATH=.:scripts python3 scripts/t602_report.py --interim 2026-12-21_T602        # JSON＋圖（含預算點評估）
@@ -21,6 +29,7 @@ PYTHONPATH=.:scripts python3 scripts/t602_report.py --interim 2026-12-21_T602 --
 PYTHONPATH=.:scripts python3 scripts/t602_report.py --interim 2026-12-22_T602_r3 --prev 2026-12-22_T602 --anim --anim-ckpt
   （--prev：與前一輪 JSON 的預算點評估逐回合比對；--anim-ckpt：動畫用目前 checkpoint 而非最高預算點快照；
     --anim-chain <鏈>：動畫的鏈，預設 rand_s0，第 5 輪起可用 place 鏈）
+PYTHONPATH=.:scripts python3 scripts/t602_report.py --interim 2026-12-27_T602_r8 --prev 2026-12-25_T602_r6 --prev-ckpt 879998a
 """
 
 from __future__ import annotations
@@ -313,9 +322,8 @@ def budget_eval(M: dict) -> dict | None:
         if B.OLD_RL[c.task].format(c.seed) in R207[c.task] and B.save_eqold_chain(c, DIR):
             for kind in ("best", "last"):  # 等步數對照（第 5 輪起）：checkpoint 步數 ≈ 舊模型訓練步數
                 jobs.append((f"{name}_eqold_{kind}", c.task, ("eqold", name, kind, str(DIR))))
-        t, m_top = seg_end_point(ch)
-        if t:  # 段末評估（第 6 輪起）：checkpoint 已超過最高預算點
-            jobs.append((f"{name}_t{t}_last", c.task, ("ckpt", name, str(DIR))))
+    for x in seg_points(M):  # 段末評估（第 6 輪起）：checkpoint 超過最高預算點
+        jobs.append((f"{x['chain']}_t{x['t']}_last", B.Chain.parse(x["chain"]).task, ("ckpt", x["chain"], x["dir"])))
     if not jobs:
         return None
     t0 = time.perf_counter()
@@ -406,23 +414,70 @@ def budget_eval(M: dict) -> dict | None:
     return E
 
 
-def seg_end_point(ch: dict) -> tuple[int, int]:
-    """(checkpoint 步數, 已到的最高預算點倍數)；checkpoint 未超過最高預算點（或尚無預算點）時為 (0, 0)。"""
-    ms = [int(m) for m in ch.get("budgets", {})]
+def seg_end_point(ch: dict, t: int | None = None) -> tuple[int, int]:
+    """(checkpoint 步數 t, 該步數以前已到的最高預算點倍數)；t 省略＝目前 checkpoint。
+    checkpoint 未超過最高預算點（剛好在預算點上，或尚無預算點）時為 (0, 0)。"""
+    t = int(ch["status"]["timesteps"] if t is None else t)
+    ms = [int(m) for m, b in ch.get("budgets", {}).items() if b["timesteps"] <= t]
     if not ms:
         return 0, 0
-    t, m = int(ch["status"]["timesteps"]), max(ms)
+    m = max(ms)
     return (t, m) if t > ch["budgets"][str(m)]["timesteps"] else (0, 0)
+
+
+def prev_ckpt_dir(rev: str) -> Path:
+    return EVAL_DIR / f"ckpt_{rev}"
+
+
+def prev_ckpts(M: dict, rev: str) -> dict:
+    """由 git 的 rev 取回已被本輪覆寫的段末 checkpoint（步數與目前不同、且第 0 段已完成的鏈）到
+    `prev_ckpt_dir`（不入庫），核對 checkpoint 步數與該 rev 的紀錄相同；回傳各鏈步數、累計核·時、SHA-256。"""
+    import torch
+
+    def show(path: str) -> bytes:
+        return subprocess.run(["git", "show", f"{rev}:{path}"], capture_output=True, check=True, cwd=ROOT).stdout
+
+    rel = Path(DIR).relative_to(ROOT).as_posix()
+    d = prev_ckpt_dir(rev)
+    d.mkdir(parents=True, exist_ok=True)
+    out = {"rev": rev, "chains": {}}
+    for name, ch in M["chains"].items():
+        log = json.loads(show(f"{rel}/{name}_log.json"))
+        t = int(log["sessions"][-1]["t1"])
+        if t == ch["status"]["timesteps"]:
+            continue
+        p = d / f"{name}_ckpt.pt"
+        p.write_bytes(show(f"{rel}/{name}_ckpt.pt"))
+        if int(torch.load(p, weights_only=True)["num_timesteps"]) != t:
+            raise RuntimeError(f"{name}：{rev} 的 checkpoint 步數與紀錄 {t} 不符")
+        out["chains"][name] = {"timesteps": t, "core_h": sum(s["wall_s"] for s in log["sessions"]) / 3600,
+                               "sha256": _sha(p)}
+    return out
+
+
+def seg_points(M: dict) -> list[dict]:
+    """段末評估點：各鏈目前 checkpoint 與（有 --prev-ckpt 時）前一輪的 checkpoint，只取超過最高預算點者。"""
+    out = []
+    P = M.get("prev_ckpt") or {"chains": {}}
+    for name, ch in M["chains"].items():
+        pts = [(ch["status"]["timesteps"], str(DIR), ch["status"]["core_h"], None)] if ch.get("status") else []
+        if name in P["chains"]:
+            x = P["chains"][name]
+            pts.insert(0, (x["timesteps"], str(prev_ckpt_dir(P["rev"])), x["core_h"], P["rev"]))
+        for t, d, h, rev in pts:
+            t_, m = seg_end_point(ch, t)
+            if t_:
+                out.append({"chain": name, "t": t_, "m": m, "dir": d, "core_h": h, "rev": rev})
+    return out
 
 
 def seg_end(M: dict, out: dict, R207: dict, E: dict) -> dict:
     """段末 checkpoint（last@t）對同鏈最高預算點 last@B 的同情境配對；同任務、同 (t, m) 的鏈合併（主要量）。
     key ＝ "<任務>@<步數>"。只看 last（第 t 步的策略），不看 best——best≤t 是 50 回合評估集的挑選結果。"""
-    groups: dict[tuple, list[str]] = {}
-    for name, ch in M["chains"].items():
-        t, m = seg_end_point(ch)
-        if t and f"{name}_t{t}_last" in out:
-            groups.setdefault((B.Chain.parse(name).task, t, m), []).append(name)
+    groups: dict[tuple, dict[str, dict]] = {}
+    for x in seg_points(M):
+        if f"{x['chain']}_t{x['t']}_last" in out:
+            groups.setdefault((B.Chain.parse(x["chain"]).task, x["t"], x["m"]), {})[x["chain"]] = x
     res = {}
     for (task, t, m), names in groups.items():
         pts = E["tasks"][task]["points"][str(m)]["chains"]
@@ -431,16 +486,93 @@ def seg_end(M: dict, out: dict, R207: dict, E: dict) -> dict:
             rows = out[f"{n}_t{t}_last"][0]
             s = summarize(rows)
             per[n] = {**{k: s[k] for k in GROUP_KEYS + ("k", "n", "wilson", "t_cycle_median", "acc_mm_p95")},
-                      "timesteps": t, "core_h": M["chains"][n]["status"]["core_h"], "succ": _succ_str(rows),
-                      "ckpt_sha256": _sha(Path(DIR) / f"{n}_ckpt.pt"),
+                      "timesteps": t, "core_h": names[n]["core_h"], "succ": _succ_str(rows),
+                      "ckpt_sha256": _sha(Path(names[n]["dir"]) / f"{n}_ckpt.pt"),
                       "vs_scripted": paired_stats(R207[task]["scripted"], rows)}
+            if names[n]["rev"]:  # 已被下一段覆寫、由 git 取回的 checkpoint
+                per[n]["ckpt_rev"] = names[n]["rev"]
         sp = B.scaling_pairs({n: pts[n]["last"]["succ"] for n in names}, {n: per[n]["succ"] for n in names})
         res[f"{task}@{t}"] = {
-            "task": task, "t": t, "prev_mult": m, "prev_t": pts[names[0]]["last"]["timesteps"], "chains": per,
+            "task": task, "t": t, "prev_mult": m, "prev_t": pts[next(iter(names))]["last"]["timesteps"], "chains": per,
             "group": {k: seed_summary([per[n][k] for n in names]) for k in GROUP_KEYS}, "vs_prev": sp,
             "metric_diff": {k: seed_summary([per[n][k] - pts[n]["last"][k] for n in names]) for k in GROUP_KEYS
                             if all(per[n][k] is not None and pts[n]["last"][k] is not None for n in names)}}
     return res
+
+
+CURVE_KEYS = ("success_rate", "k", "n", "wilson", "t_cycle_mean", "acc_mm_mean", "E_cycle_mean", "core_h")
+
+
+def scaling_curve(M: dict, tag: str) -> dict:
+    """縮放曲線：各任務依步數彙整所有量過的 last 策略（預算點 last@B＋段末 last@t）。段末 checkpoint 會被覆寫，
+    故較早的段末點取自先前各輪 JSON（檔名日期＋輪次早於 tag 者）的 `seg_end`；同一批 200 情境。
+    dt＝離最近段邊界的步數（v1 每段開始清空緩衝，段內位置影響成功率）。"""
+    E, out = M["budget_eval"], {}
+    segs = [(tag, g) for g in E["seg_end"].values()]
+    for p in sorted(DATA.glob("*_T602*.json")):
+        if p.stem < tag:
+            be = json.loads(p.read_text()).get("budget_eval") or {}
+            segs += [(p.stem, g) for g in (be.get("seg_end") or {}).values()]
+    for task, T in E["tasks"].items():
+        sb = M["protocol"][task]["session_bounds"]
+        pts: dict[int, dict] = {}
+        for m, P in T["points"].items():
+            for n, c in P["chains"].items():
+                x = pts.setdefault(c["last"]["timesteps"], {"kind": f"last@{m}×", "src": tag, "chains": {}})
+                x["chains"][n] = {k: (c["core_h"] if k == "core_h" else c["last"][k]) for k in CURVE_KEYS}
+        for src, g in segs:
+            if g["task"] == task:
+                x = pts.setdefault(g["t"], {"kind": "last@t", "src": src, "chains": {}})
+                for n, c in g["chains"].items():
+                    x["chains"].setdefault(n, {k: c[k] for k in CURVE_KEYS})
+        rows = []
+        for t in sorted(pts):
+            x = pts[t]
+            ch = {n: x["chains"][n] for n in sorted(x["chains"])}
+            rows.append({"t": t, "mult": t / M["protocol"][task]["B1"], "kind": x["kind"], "src": x["src"], "chains": ch,
+                         "dt": t - max(a for a, b in sb if a < t),
+                         "group": {k: seed_summary([c[k] for c in ch.values()]) for k in
+                                   ("success_rate", "t_cycle_mean", "acc_mm_mean", "E_cycle_mean", "core_h")}})
+        out[task] = rows
+    return out
+
+
+def plot_scaling(M: dict, tag: str) -> str | None:
+    """縮放曲線圖：成功率、放置誤差 vs 訓練步數（B₁ 的倍數）；各鏈細線＋3 種子平均粗線（只畫 3 條鏈齊全的點），腳本為水平線。"""
+    S = M.get("scaling")
+    if not S:
+        return None
+    fig, axes = plt.subplots(2, 2, figsize=(11, 7), sharex=True)
+    for j, task in enumerate(("randplace", "place")):
+        sc = M["budget_eval"]["tasks"][task]["scripted"]
+        names = sorted({n for r in S[task] for n in r["chains"]})
+        for i, (key, lab) in enumerate((("success_rate", "success on 200 T207 scenarios"),
+                                        ("acc_mm_mean", "placement error, successful episodes [mm]"))):
+            ax = axes[i, j]
+            for k, n in enumerate(names):
+                xy = [(r["mult"], r["chains"][n]) for r in S[task] if n in r["chains"]]
+                yerr = [[c[key] - c["wilson"][0] for _, c in xy], [c["wilson"][1] - c[key] for _, c in xy]] if i == 0 else None
+                ax.errorbar([x for x, _ in xy], [c[key] for _, c in xy], yerr=yerr, color=f"C{k}", marker="o", ms=4, lw=0.8,
+                            elinewidth=0.6, capsize=2, alpha=0.75, label=n)
+            full = [r for r in S[task] if len(r["chains"]) == 3]
+            ax.plot([r["mult"] for r in full], [r["group"][key]["mean"] for r in full], "k-", lw=2.2, marker="s", ms=5,
+                    label="mean of 3 seeds")
+            ax.axhline(sc[key], color="0.4", ls="--", lw=1, label=f"scripted {sc[key]:.3g}")
+            ax.set_ylabel(lab)
+            ax.set_xscale("log", base=2)
+            ax.set_xticks([1, 2, 4, 8])
+            ax.set_xticklabels(["1x", "2x", "4x", "8x"])
+            ax.set_xlim(0.9, 8.8)
+            ax.grid(alpha=0.3)
+            ax.set_ylim((0, 1.03) if i == 0 else (0, None))
+        axes[0, j].set_title({"randplace": "T205 randplace (DR), protocol v1", "place": "T204 place, protocol v1"}[task])
+        axes[1, j].set_xlabel("training steps / B1")
+        axes[0, j].legend(fontsize=7.5, loc="lower right")
+    fig.tight_layout()
+    p = MEDIA / f"{tag}_scaling.png"
+    fig.savefig(p, dpi=110)
+    plt.close(fig)
+    return p.name
 
 
 def equal_step(M: dict, out: dict, R207: dict, E: dict) -> dict:
@@ -755,12 +887,16 @@ if __name__ == "__main__":
     tag = argv[argv.index("--interim") + 1]
     M = collect(tag)
     M["models_dir"] = str(Path(DIR).relative_to(ROOT))
+    if "--prev-ckpt" in argv:
+        M["prev_ckpt"] = prev_ckpts(M, argv[argv.index("--prev-ckpt") + 1])
     if "--no-eval" not in argv:
         M["budget_eval"] = budget_eval(M)
+        if tag >= "2026-12-27":  # 第 8 輪起
+            M["scaling"] = scaling_curve(M, tag)
     if QA_V1.exists():
         M["prediction_check"] = prediction_check(M["chains"], json.loads(QA_V1.read_text()))
     M["figures"] = plots(M, tag)
-    for fb in (plot_budget(M, tag), plot_bfx(M, tag)):
+    for fb in (plot_budget(M, tag), plot_scaling(M, tag), plot_bfx(M, tag)):
         if fb:
             M["figures"].append(fb)
     if "--prev" in argv and M.get("budget_eval"):
