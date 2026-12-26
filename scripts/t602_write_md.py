@@ -154,6 +154,10 @@ def place_bfx_conclusion(M: dict) -> str | None:
     lo, hi = [r for r in N["rows"] if pre(r) < 0.5], [r for r in N["rows"] if pre(r) >= 0.5]
     if not lo or not hi:
         return None
+    pr = M["protocol"]["place"]
+    dts = [b - max(a for a, _ in pr["session_bounds"] if a < b) for b in pr["budget_points"]]
+    rec = [r["recover_dt"] for r in hi]
+    done = [x for x in rec if x is not None]
     fall = sum(r["d"] < 0 for r in hi)
     K = M.get("bfx_level") or {}
     k = K.get("place") or {}
@@ -164,6 +168,11 @@ def place_bfx_conclusion(M: dict) -> str | None:
             + (f"第 6 輪以前「place 沒有段邊界下降」只來自低水準的邊界；水準高時 {fall}／{len(hi)} 個邊界下降，方向與 randplace 相同，"
                "因此 place 的縮放也付出續訓代價（依續訓前水準分組是看到資料後才做的，邊界數少，只作描述）。"
                "F008 的受控試驗與協定建議只測了 randplace，place 是否改用 v3 沒有直接證據。"
+               f"這會影響縮放曲線的讀法：place 的預算點離段起點 {'／'.join(f'{d:,d}' for d in dts)} 步"
+               f"（{'／'.join(f'{m}×' for m in M['defaults']['mults'])}），而高水準邊界恢復到續訓前水準用了 "
+               + ("／".join("段內未恢復" if x is None else f"{x:,d}" for x in rec)) + " 步"
+               + (f"；8× 的 last@B 只在段起點後 {dts[-1]:,d} 步，{sum(x is None or x > dts[-1] for x in rec)}／{len(rec)} 個"
+                  "高水準邊界此時還沒恢復，v1 會低估這一點。" if done else "。")
                if fall * 2 > len(hi) else "水準高時沒有一致的下降。"))
 
 

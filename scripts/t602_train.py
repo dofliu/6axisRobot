@@ -10,7 +10,7 @@ PYTHONPATH=. python3 scripts/t602_train.py rand_s0 place_s1   # 指定鏈
 PYTHONPATH=. python3 scripts/t602_train.py --slots 3       # 只用 3 核
 PYTHONPATH=. python3 scripts/t602_train.py --save-tail 40000 --tail-task randplace
     # 段末另存最近 N 筆線上轉移到 models/t602/<鏈>_tail.xz（F008c 用；只讀緩衝，v1 的訓練結果逐位元不變）；
-    # --tail-task 限定任務（F008c 只比較 randplace；place 的段邊界沒有下降，不存），省略＝全部鏈
+    # --tail-task 限定任務（第 6 輪只存 randplace：F008c 的起點；第 8 輪存 place：續訓前成功率高時 place 也有段邊界下降），省略＝全部鏈
 PYTHONPATH=. python3 scripts/t602_train.py --snap-dir <目錄>   # 段內每次評估與段末的 actor 另存（不入庫；F008c2 的驗證集評估用）
 """
 
