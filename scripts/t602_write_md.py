@@ -134,6 +134,34 @@ def bfx_conclusion(BT: dict) -> str | None:
     return txt
 
 
+def place_bfx_conclusion(M: dict) -> str | None:
+    """place 的段邊界效應（第 8 輪起）：依續訓前水準分組——第 6 輪以前只有低水準（< 0.5）的邊界。"""
+    N = ((M.get("boundary_track") or {}).get("dt0", {}).get("place") or {}).get("new")
+    if not N or not N["rows"]:
+        return None
+
+    def pre(r):
+        return sum(r["before"]) / len(r["before"])
+
+    def desc(rows):
+        ds = [r["d"] for r in rows]
+        lv = [pre(r) for r in rows]
+        each = "、".join(f"{r['chain']}@{r['t0'] // 1000}k {r['d']:+.2f}" for r in rows)
+        return (f"{len(rows)} 個（續訓前平均 {min(lv):.2f}–{max(lv):.2f}）的 d 平均 {sum(ds) / len(ds):+.3f}"
+                f"（{each}），低於段內對照 5 百分位 "
+                f"{sum(r['pct_pooled'] <= 0.05 for r in rows)}／{len(rows)}")
+
+    lo, hi = [r for r in N["rows"] if pre(r) < 0.5], [r for r in N["rows"] if pre(r) >= 0.5]
+    if not lo or not hi:
+        return None
+    fall = sum(r["d"] < 0 for r in hi)
+    return (f"* **place 的段邊界效應（§5.3.1）**：續訓前水準低的邊界 {desc(lo)}；水準高的邊界 {desc(hi)}。"
+            + (f"第 6 輪以前「place 沒有段邊界下降」只來自低水準的邊界；水準高時 {fall}／{len(hi)} 個邊界下降，方向與 randplace 相同，"
+               "因此 place 的縮放也付出續訓代價（依續訓前水準分組是看到資料後才做的，邊界數少，只作描述）。"
+               "F008 的受控試驗與協定建議只測了 randplace，place 是否改用 v3 沒有直接證據。"
+               if fall * 2 > len(hi) else "水準高時沒有一致的下降。"))
+
+
 def old_comparable(N: dict, O: dict | None) -> str:
     """舊協定的邊界能否當對照：兩協定的前窗平均（續訓前水準）要重疊；且兩者續訓時都清空回放緩衝（QA 2026-12-23）。"""
     if not O or not O["rows"]:
@@ -192,8 +220,8 @@ def f008c_text() -> str:
     return (f"F008 已完成：由 {D['t0']:,d} 步起的整段比較（[F008c2](2026-12-26_F008c2.md)，3 條鏈、驗證集 200 情境），"
             f"v3（跨段另存最近 40 000 筆線上轉移）− v1 的段內平均差 {_dci(c)}、段末差 {_dci(e)}，續訓後的下降 v3 "
             f"{d['v3']['pooled']['diff']:+.3f}、v1 {d['v1']['pooled']['diff']:+.3f}；依訓練前訂定的門檻**建議 randplace 改用 v3，"
-            f"由 Dof 決定**（剩 {D['remaining_rand']} 個 rand 段）。未收到指示，本輪維持 v1，先推進不受此決定影響的 place 三條鏈"
-            "（place 的段邊界沒有下降）；改用 v3 時 randplace 由 `models/f008c/` 的 966 000 步接續，本輪 v1 的 rand 段不列入 v3 的曲線，"
+            f"由 Dof 決定**（剩 {D['remaining_rand']} 個 rand 段）。未收到指示，本輪維持 v1，先推進 place 三條鏈"
+            "（F008 只比較了 randplace）；改用 v3 時 randplace 由 `models/f008c/` 的 966 000 步接續，本輪 v1 的 rand 段不列入 v3 的曲線，"
             "只作為 v1 的 4× 紀錄。")
 
 
@@ -235,8 +263,9 @@ def protocol_decision(M: dict) -> str | None:
               f"（McNemar p = {pl['p']:.3g}）。")
     mb = 1e6
     if f008_text(M["tag"]):
+        ts = sorted({c["timesteps"] for c in last})
         return (f"* **協定**：本輪維持 v1（清空緩衝）。本協定 {N['n_below_p05']}／{N['n_boundaries']} 個邊界低於段內對照 5 百分位；"
-                f"各邊界 {per}。rand 三鏈最後一次評估（{last[0]['timesteps']:,d} 步）平均 "
+                f"各邊界 {per}。rand 三鏈最後一次評估（{'／'.join(f'{t:,d}' for t in ts)} 步）平均 "
                 f"{sum(c['success_rate'] for c in last) / len(last):.3f}、1×（{b1:,d} 步）{sum(at_b1) / len(at_b1):.3f}"
                 "（評估集單次標準誤約 ±0.07，未檢定）。" + f008_text(M["tag"]))
     return (f"* **協定決策（第 3 輪提出，待 Dof；未收到指示，本輪依預設 A）**：本協定 {N['n_below_p05']}／{N['n_boundaries']} "
@@ -942,7 +971,9 @@ def main(tag: str, rnd: int) -> str:
       "外推到傳統方法 99 % 所需預算，並檢查 T207「傳統全面勝出」在哪個預算點改變或維持（ROADMAP T602）。"
       "8× 需要每條鏈 12–16 段 ≈ 40 分鐘的訓練，必須跨多次執行接續；"
       + ("本輪建立可重現的分段協定並完成第一批訓練段。\n" if rnd == 1 else
-         f"本輪為第 {rnd} 次訓練執行（各鏈接續 1 段），並對已到達的預算點做 T207 的 200 情境測試評估。\n"))
+         f"本輪為第 {rnd} 次訓練執行（"
+         + (f"{'、'.join(n for n, _ in this_round(C)[0])} 各接續 1 段；第 {rnd - 1} 輪沒有單獨的階段報告，結果併入本報告"
+            if tag[:10] >= R8 else "各鏈接續 1 段") + "），並對已到達的預算點做 T207 的 200 情境測試評估。\n"))
     w("## 2. 模型與參數（分段協定，`sixaxis/budget.py`）\n")
     w("| 任務 | 1× B₁（步／種子） | T207 模型平均（ledger） | 段長 R | 段數（到 8×） | 預算點（步） |")
     w("|---|---:|---:|---:|---:|---|")
@@ -966,7 +997,9 @@ def main(tag: str, rnd: int) -> str:
     tl = tails(M)
     if tag[:10] >= R8:
         now, _ = this_round(C)
-        w(f"PYTHONPATH=. python3 scripts/t602_train.py {' '.join(n for n, _ in now)}   # 平行推進指定的 4 條鏈各 1 段")
+        w(f"PYTHONPATH=. python3 scripts/t602_train.py {' '.join(n for n, _ in now)}"
+          + (f" --save-tail {max(tl.values()):d} --tail-task {'／'.join(sorted({C[n]['cfg']['task'] for n in tl}))}" if tl else "")
+          + "   # 平行推進指定的 4 條鏈各 1 段")
     else:
         w("PYTHONPATH=. python3 scripts/t602_train.py" + (f" --save-tail {max(tl.values()):d} --tail-task randplace" if tl
                                                           else "              ")
@@ -1067,7 +1100,8 @@ def main(tag: str, rnd: int) -> str:
       f"{max(v for k, v in fb.items() if k.endswith('_ckpt.pt')) / 1e6:.2f} MB、best actor 每個 "
       f"{max(v for k, v in fb.items() if k.endswith('_best.pt')) / 1e6:.2f} MB"
       + (f"；另存轉移 {len(tl)} 個（{'、'.join(tl)}，各 {max(tl.values()):,d} 筆，"
-         f"{min(fb[f'{n}_tail.xz'] for n in tl) / 1e6:.2f}–{max(fb[f'{n}_tail.xz'] for n in tl) / 1e6:.2f} MB，F008c 的起點，"
+         f"{min(fb[f'{n}_tail.xz'] for n in tl) / 1e6:.2f}–{max(fb[f'{n}_tail.xz'] for n in tl) / 1e6:.2f} MB，"
+         + ("place 改用 v3 或做 v3 對照時可由本輪段末接續，" if tag[:10] >= R8 else "F008c 的起點，") +
          "只讀緩衝、在訓練之後寫出，不影響 v1 的結果）" if tl else "") + "。\n")
     w("## 6. 圖表與動畫\n")
     for fig in M["figures"]:
@@ -1107,6 +1141,8 @@ def main(tag: str, rnd: int) -> str:
         w(line)
     if bt and bfx_conclusion(bt):
         w(bfx_conclusion(bt))
+    if tag[:10] >= R8 and place_bfx_conclusion(M):
+        w(place_bfx_conclusion(M))
     pd = protocol_decision(M)
     if pd:
         w(pd)

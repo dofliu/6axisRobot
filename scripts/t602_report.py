@@ -307,9 +307,8 @@ def _strip(rows: list[dict]) -> list[dict]:
 old_steps = B.old_steps  # 舊模型實際訓練步數與 best 步數（第 4 輪起；第 5 輪移到 budget 供訓練腳本使用）
 
 
-def budget_eval(M: dict) -> dict | None:
-    """已到達預算點的快照在 T207 的 200 個測試情境上評估，與 T207a 的舊 1× 模型及腳本基準配對比較。"""
-    R207 = json.loads(T207A.read_text())["results"]
+def eval_jobs(M: dict, R207: dict) -> list[tuple]:
+    """本輪要評估的策略（`eval_job` 的參數）：預算點快照、舊 1× 模型（管線檢查）、等步數對照、段末 checkpoint。"""
     jobs = []
     for name, ch in M["chains"].items():
         c = B.Chain.parse(name)
@@ -324,6 +323,13 @@ def budget_eval(M: dict) -> dict | None:
                 jobs.append((f"{name}_eqold_{kind}", c.task, ("eqold", name, kind, str(DIR))))
     for x in seg_points(M):  # 段末評估（第 6 輪起）：checkpoint 超過最高預算點
         jobs.append((f"{x['chain']}_t{x['t']}_last", B.Chain.parse(x["chain"]).task, ("ckpt", x["chain"], x["dir"])))
+    return jobs
+
+
+def budget_eval(M: dict) -> dict | None:
+    """已到達預算點的快照在 T207 的 200 個測試情境上評估，與 T207a 的舊 1× 模型及腳本基準配對比較。"""
+    R207 = json.loads(T207A.read_text())["results"]
+    jobs = eval_jobs(M, R207)
     if not jobs:
         return None
     t0 = time.perf_counter()
@@ -893,7 +899,7 @@ if __name__ == "__main__":
         M["budget_eval"] = budget_eval(M)
         if tag >= "2026-12-27":  # 第 8 輪起
             M["scaling"] = scaling_curve(M, tag)
-    if QA_V1.exists():
+    if QA_V1.exists() and tag < "2026-12-27":  # 第 6 輪已檢查（6/6 相同），之後不再重複
         M["prediction_check"] = prediction_check(M["chains"], json.loads(QA_V1.read_text()))
     M["figures"] = plots(M, tag)
     for fb in (plot_budget(M, tag), plot_scaling(M, tag), plot_bfx(M, tag)):
