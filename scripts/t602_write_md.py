@@ -182,8 +182,25 @@ def option_d_text() -> str:
                        for k, n in Q["keep_last"].items()) + "，實作與採用見 ROADMAP F008）")
 
 
+R8 = "2026-12-27"  # 第 8 輪起的報告文字（之前各輪的報告重新產生時逐字不變）
+
+
+def f008c_text() -> str:
+    """F008c 完成後的協定狀態（第 8 輪起）：v3 vs v1 整段比較的結果與待決事項。數字取自 F008c2 的 JSON。"""
+    D = json.loads((DATA / "2026-12-26_F008c2.json").read_text())
+    c, e, d = D["compare"]["segment"]["pooled"], D["compare"]["end"]["pooled"], D["compare"]["dip"]
+    return (f"F008 已完成：由 {D['t0']:,d} 步起的整段比較（[F008c2](2026-12-26_F008c2.md)，3 條鏈、驗證集 200 情境），"
+            f"v3（跨段另存最近 40 000 筆線上轉移）− v1 的段內平均差 {_dci(c)}、段末差 {_dci(e)}，續訓後的下降 v3 "
+            f"{d['v3']['pooled']['diff']:+.3f}、v1 {d['v1']['pooled']['diff']:+.3f}；依訓練前訂定的門檻**建議 randplace 改用 v3，"
+            f"由 Dof 決定**（剩 {D['remaining_rand']} 個 rand 段）。未收到指示，本輪維持 v1，先推進不受此決定影響的 place 三條鏈"
+            "（place 的段邊界沒有下降）；改用 v3 時 randplace 由 `models/f008c/` 的 966 000 步接續，本輪 v1 的 rand 段不列入 v3 的曲線，"
+            "只作為 v1 的 4× 紀錄。")
+
+
 def f008_text(tag: str) -> str:
     """F008a／F008b 之後的協定狀態（2026-12-25 起的報告；之前的報告重新產生時不變）。數字取自 F008b 的 JSON。"""
+    if tag[:10] >= R8:
+        return f008c_text()
     p = DATA / "2026-12-25_F008b.json"
     if tag[:10] < "2026-12-25" or not p.exists():
         return ""
@@ -364,6 +381,7 @@ def budget_section(M: dict, w) -> None:
                 w("")
     eq_section(E, M, w)
     seg_section(E, M, w)
+    scaling_section(M, w)
 
 
 def eq_section(E: dict, M: dict, w) -> None:
@@ -400,6 +418,9 @@ def eq_section(E: dict, M: dict, w) -> None:
     w("")
 
 
+NEAR = 30_000  # 段末點與前一預算點相差 ≤ NEAR 步：短距離波動，不當成縮放點
+
+
 def seg_groups(E: dict, task: str | None = None, t: int | None = None) -> list[dict]:
     """≥ 2 條鏈的段末評估組（`t602_report.seg_end`）；可限定任務與步數。"""
     return [g for g in (E.get("seg_end") or {}).values() if len(g["chains"]) > 1
@@ -409,13 +430,17 @@ def seg_groups(E: dict, task: str | None = None, t: int | None = None) -> list[d
 def seg_section(E: dict, M: dict, w) -> None:
     """段末評估（第 6 輪起）：checkpoint 的 last@t 對同鏈最高預算點 last@B。"""
     S = E.get("seg_end") or {}
+    pc = M.get("prev_ckpt")
     if not S:
         return
     w("#### 段末評估：checkpoint 對同鏈最高預算點（同情境配對）\n")
     w("預算點之間相隔數段，段末的 checkpoint（last@t）可先在同一批 200 情境評估，並與同鏈最高預算點的 last@B 逐回合配對"
       "（`t602_report.seg_end`）。比較方式在看到本輪結果前訂定：主要量＝各任務合併的 McNemar 與配對差 95 % 區間，"
       f"{len(S)} 個比較做 Holm 校正；只看 last，不看 best（best 是 50 回合評估集的挑選結果）。"
-      "checkpoint 會被下一段覆寫，資料檔記錄其 SHA-256，可由本報告的 commit 取回。\n")
+      "checkpoint 會被下一段覆寫，資料檔記錄其 SHA-256，可由本報告的 commit 取回。"
+      + ("本輪的主要比較只有 1 個（place 1× → 2× 的 last@B，見上），段末評估是次要比較；"
+         + "、".join(f"{n}（{x['timesteps']:,d} 步）" for n, x in pc["chains"].items()) + " 的 checkpoint 已被本輪覆寫，"
+         + f"由 commit `{pc['rev']}` 取回（`t602_report.prev_ckpts`）。" if pc else "") + "\n")
     adj = holm([g["vs_prev"]["pooled"]["p"] for g in S.values()])
     for g, pa in zip(S.values(), adj):
         b1 = M["protocol"][g["task"]]["B1"]
@@ -439,10 +464,40 @@ def seg_section(E: dict, M: dict, w) -> None:
         w(f"* 兩點離各自最近的段邊界 {da:,d} 與 {db:,d} 步"
           + ("（同為段末，邊界效應的位置相同）。" if da == db else
              "（位置不同；v1 每段開始清空緩衝，差異含段內位置的影響，不全是總步數的作用）。"))
+        if g["t"] - g["prev_t"] <= NEAR:
+            w(f"* 兩點只差 {g['t'] - g['prev_t']:,d} 步、在同一段內：這一組量的是短距離的波動，不當成新的縮放點。")
         vs = [r["vs_scripted"] for r in g["chains"].values()]
         w("* vs 腳本：McNemar p " + "／".join(f"{v['mcnemar']['p']:.2g}" for v in vs)
           + "；兩者皆成功情境的週期比（RL／腳本）" + "／".join(f(v["t_cycle"]["ratio_of_means"], 2) for v in vs)
           + "、放置誤差比 " + "／".join(f(v["acc_mm"]["ratio_of_means"], 1) for v in vs) + "。")
+        w("")
+
+
+def scaling_section(M: dict, w) -> None:
+    """縮放曲線（第 8 輪起）：各輪量過的 last 策略依步數彙整（`t602_report.scaling_curve`）。"""
+    S = M.get("scaling")
+    if not S:
+        return
+    w("#### 縮放曲線（累計：預算點 last@B＋段末 last@t）\n")
+    w("同一批 200 情境、同一評估管線；段末 checkpoint 已被覆寫的較早點取自當輪 JSON。成功率與其他指標為各鏈平均 ± 標準差；"
+      "「離段邊界」＝距該段開始的步數（v1 每段開始清空緩衝，段內位置影響成功率，不同位置的點不能只用總步數解釋）。"
+      "鏈數 < 3 的點只供參考，圖中粗線只連 3 條鏈齊全的點。\n")
+    for task in ("randplace", "place"):
+        if task not in S:
+            continue
+        sc = M["budget_eval"]["tasks"][task]["scripted"]
+        w(f"**{TASK_LAB[task]}**（腳本：成功率 {sc['success_rate']:.3f}、放置誤差 {sc['acc_mm_mean']:.2f} mm、"
+          f"週期 {sc['t_cycle_mean']:.3f} s、能耗 {sc['E_cycle_mean']:.2f} J）\n")
+        w("| 步數 | B₁ 倍數 | 點 | 離段邊界 | 鏈數 | 核·時／鏈 | 成功率 | t 95 % 區間 | 放置誤差（mm） | 週期（s） | 能耗（J） |")
+        w("|---:|---:|---|---:|---:|---:|---|---|---:|---:|---:|")
+        for r in S[task]:
+            g = r["group"]
+            ci = g["success_rate"]["ci"]
+            w(f"| {r['t']:,d} | {r['mult']:.2f} | {r['kind']}"
+              + (f"（[{r['src']}]({r['src']}.md)）" if r["src"] != M["tag"] else "")
+              + f" | {r['dt']:,d} | {len(r['chains'])} | {g['core_h']['mean']:.2f} | {_pm(g['success_rate'])} | "
+              + ("—" if ci is None else f"[{ci[0]:.3f}, {ci[1]:.3f}]")
+              + f" | {_pm(g['acc_mm_mean'], 2)} | {_pm(g['t_cycle_mean'])} | {_pm(g['E_cycle_mean'], 2)} |")
         w("")
 
 
@@ -480,7 +535,10 @@ def seg_conclusion(E: dict, M: dict) -> list[str]:
             + (f"仍皆顯著較低（{min(rates):.3f}–{max(rates):.3f}，McNemar p ≤ {pmax:.2g}）"
                if pmax < 0.05 and max(rates) < sc["success_rate"] else
                f"並非皆顯著較低（{min(rates):.3f}–{max(rates):.3f}，McNemar p 最大 {pmax:.2g}）")
-            + f"，兩者皆成功情境的放置誤差為腳本的 {min(acc):.1f}–{max(acc):.1f} 倍。")
+            + f"，兩者皆成功情境的放置誤差為腳本的 {min(acc):.1f}–{max(acc):.1f} 倍。"
+            + (f"兩點在同一段內、只差 {g['t'] - g['prev_t']:,d} 步，是短距離波動的參考，不是縮放點。"
+               if g["t"] - g["prev_t"] <= NEAR else "")
+            + (f"只有 {len(g['chains'])} 條鏈，暫定。" if len(g["chains"]) < 3 else ""))
     return out
 
 
@@ -642,8 +700,8 @@ def same_best(P: dict, T: dict) -> list[tuple[str, int]]:
             if n in Q["chains"] and Q["chains"][n]["best"]["timesteps"] == c["best"]["timesteps"]]
 
 
-def scaling_conclusion(task: str, m: str, P: dict, T: dict) -> str | None:
-    """m×（m > 1）：與同鏈前一個預算點的同情境配對（縮放的主要檢定）＋與 T207 舊 1× 的比較。"""
+def scaling_conclusion(task: str, m: str, P: dict, T: dict, ci: bool = False) -> str | None:
+    """m×（m > 1）：與同鏈前一個預算點的同情境配對（縮放的主要檢定）＋與 T207 舊 1× 的比較。ci：另列種子間 t 區間（第 8 輪起）。"""
     vp = P.get("vs_prev")
     if not vp:
         return None
@@ -654,7 +712,8 @@ def scaling_conclusion(task: str, m: str, P: dict, T: dict) -> str | None:
         pl = sp["pooled"]
         parts.append(f"{lab} {pl['rate_prev']:.3f} → {pl['rate_now']:.3f}（前成後敗 {pl['n10']}、前敗後成 {pl['n01']}，"
                      f"McNemar p = {pl['p']:.3g}，{_sig(pl['p'], pl['rate_now'] > pl['rate_prev'])}；配對差 "
-                     f"{_dci(paired_diff_ci(pl['n10'], pl['n01'], pl['n']))}；逐種子差 {_pm(sp['diff'])}）")
+                     f"{_dci(paired_diff_ci(pl['n10'], pl['n01'], pl['n']))}；逐種子差 {_pm(sp['diff'])}"
+                     + (seed_ci_text(sp["diff"]) if ci else "") + "）")
     per = "、".join(f"{n} {v['rate_prev']:.3f} → {v['rate_now']:.3f}（p = {v['p']:.2g}）"
                     for n, v in vp["last"]["per_chain"].items())
     txt = (f"* **{TASK_LAB[task]} {m}×（T207 的 200 情境，縮放的配對檢定）**：best≤B {len(P['chains'])} 種子 "
@@ -749,6 +808,7 @@ def eq_scaling_conclusion(M: dict) -> list[str]:
         acc1 = [c1[k]["vs_scripted"]["acc_mm"]["ratio_of_means"] for k in ("best", "last")]
         rp = (((E["tasks"].get("randplace") or {}).get("points", {}).get("2") or {}).get("vs_prev") or {}) \
             .get("last", {}).get("pooled")
+        p2 = E["tasks"][r["task"]]["points"].get("2")  # 2× 預算點已評估（第 8 輪起）
         out.append(
             f"* **{TASK_LAB[r['task']]}：{n} 由 1×（{b1:,d}）續訓到 {t:,d} 步（{t / b1:.2f}×）**，同情境配對："
             + "；".join(f"{lab} {vb[k]['rate_b1']:.3f} → {r[k]['success_rate']:.3f}（前成後敗 {vb[k]['n10']}、前敗後成 "
@@ -758,14 +818,15 @@ def eq_scaling_conclusion(M: dict) -> list[str]:
                f"——randplace 的 1× → 2× last@B 合併 {rp['rate_prev']:.3f} → {rp['rate_now']:.3f}（McNemar p = "
                f"{rp['p']:.2g}），")
             + "place 在 1× 仍在學習曲線的上升段（單一種子，"
-            + ("三個種子的配對見段末評估" if seg_groups(E, r["task"], t) else "其餘 place 鏈到 2× 時以預算點配對確認")
+            + ("三個種子的配對見 2× 預算點" if p2 and len(p2["chains"]) == 3 else
+               "三個種子的配對見段末評估" if seg_groups(E, r["task"], t) else "其餘 place 鏈到 2× 時以預算點配對確認")
             + "）。對腳本仍顯著較低（McNemar p = "
             + "／".join(f"{v['mcnemar']['p']:.2g}" for v in vs)
             + f"，腳本 200/200），兩者皆成功情境的放置誤差為腳本的 {min(acc):.1f}–{max(acc):.1f} 倍、週期 "
             + f"{min(cyc):.2f}–{max(cyc):.2f} 倍"
             + (f"（同鏈 1× 放置誤差 {min(acc1):.1f}–{max(acc1):.1f} 倍）" if acc1 else "")
-            + "：成功率的差距在縮小，精度仍差一個數量級以上；place 的 2×（"
-            + f"{2 * b1:,d} 步）是 T207 結論在成功率維度的下一個檢驗點。")
+            + "：成功率的差距在縮小，精度仍差一個數量級以上"
+            + ("。" if p2 else f"；place 的 2×（{2 * b1:,d} 步）是 T207 結論在成功率維度的下一個檢驗點。"))
     return out
 
 
@@ -800,9 +861,10 @@ def budget_conclusions(M: dict) -> list[str]:
                            + ("，可作為縮放曲線的 1× 錨點。" if len(b["chains"]) > 1 else
                               f"（目前只有 {len(b['chains'])} 個種子到達 1×，其餘種子到達後再判定）。")
                            if same else "本協定的 1× 與 T207 的 1× 有顯著差異（見 §5.4），縮放曲線的錨點須註明。"))
-            sc_txt = scaling_conclusion(task, m, P, T)
+            sc_txt = scaling_conclusion(task, m, P, T, ci=M["tag"][:10] >= R8)
+            few = len(P["chains"]) if int(m) > 1 and len(P["chains"]) < 3 else 0
             if sc_txt:
-                out.append(sc_txt)
+                out.append(sc_txt + (f"**只有 {few} 條鏈，不下縮放結論。**" if few else ""))
             sc = T["scripted"]
             vs = [P["chains"][n][k]["vs_scripted"] for n in P["chains"] for k in ("best", "last")]
             rates = [P["chains"][n][k]["success_rate"] for n in P["chains"] for k in ("best", "last")]
@@ -811,7 +873,8 @@ def budget_conclusions(M: dict) -> list[str]:
             pmax = max(v["mcnemar"]["p"] for v in vs)
             keep = pmax < 0.05 and max(rates) < sc["success_rate"]
             out.append(
-                (f"* **T207 結論在 {m}× 維持**：" if keep else f"* **T207 結論在 {m}× 需重新檢視**：")
+                (f"* **T207 結論在 {m}× 維持{f'（暫定，只有 {few} 條鏈）' if few else ''}**：" if keep else
+                 f"* **T207 結論在 {m}× 需重新檢視{f'（暫定，只有 {few} 條鏈）' if few else ''}**：")
                 + f"腳本 {sc['k']}/{sc['n']} 成功；RL {len(vs)} 個快照（{len(P['chains'])} 種子 × best≤B／last@B）成功率 "
                 f"{min(rates):.3f}–{max(rates):.3f}"
                 + ("，皆顯著較低" if keep else "，並非皆顯著低於腳本")
@@ -829,10 +892,12 @@ def budget_conclusions(M: dict) -> list[str]:
 def pair_anim_section(a: dict, tag: str, w) -> None:
     """段末對照動畫（scripts/t602_pair_anim.py）。"""
     lab = {True: "成功", False: "失敗"}
+    right = (f"{a['mult']}× 的 last@B 快照 {a['t']:,d} 步（{a['rates'][1]:.3f}）" if a.get("mult") else
+             f"段末 checkpoint {a['t']:,d} 步（{a['rates'][1]:.3f}；"
+             f"SHA-256 {a['ckpt_sha256'][:12]}…，下一段會覆寫，由本報告的 commit 取回）")
     w(f"動畫：[{tag}.mp4](../media/{tag}.mp4)（預覽 [{tag}.gif](../media/{tag}.gif)、關鍵畫面 "
       f"[{tag}_key.png](../media/{tag}_key.png)）——`{a['chain']}`，左：{a['prev_mult']}× 的 last@B 快照"
-      f"（200 情境成功率 {a['rates'][0]:.3f}），右：段末 checkpoint {a['t']:,d} 步（{a['rates'][1]:.3f}；"
-      f"SHA-256 {a['ckpt_sha256'][:12]}…，下一段會覆寫，由本報告的 commit 取回）；上：45° 視角、下：俯視。\n")
+      f"（200 情境成功率 {a['rates'][0]:.3f}），右：{right}；上：45° 視角、下：俯視。\n")
     w(f"![{tag}.gif](../media/{tag}.gif)\n")
     w("選法：該任務中成功率變化絕對值最大的鏈；情境為第一個「左敗、右成」與第一個「左成、右敗」（沒有則省略），"
       "用來展示兩種不一致，不代表比例。"
@@ -840,6 +905,23 @@ def pair_anim_section(a: dict, tag: str, w) -> None:
                  f"（終點水平誤差 {e['e_xy_mm']:.1f} mm、{e['steps']} 步、最大力矩使用率 {e['tau_ratio']:.2f}）"
                  for e in a["episodes"]) + "。\n")
     w(f"![關節角、速度、力矩與物件誤差（情境 {a['seeds'][0]}）](../media/{tag}_joint_curves.png)\n")
+
+
+def this_round(C: dict) -> tuple[list[tuple[str, dict]], list[str]]:
+    """本輪的訓練段（最近一次執行＝與最後一段同一小時開始者）與全部段的開始時刻。"""
+    starts = sorted({s["started_utc"] for ch in C.values() for s in ch.get("sessions", [])})
+    lim = starts[-1][:13] if starts else ""
+    return [(n, s) for n, ch in C.items() for s in ch.get("sessions", []) if s["started_utc"][:13] >= lim], starts
+
+
+def unreported(M: dict, this: set[str]) -> set[tuple[str, int]]:
+    """前一份階段報告（prev_check 的 prev_tag）沒有、也不是本輪的訓練段（鏈, k）。"""
+    pv = (M.get("budget_eval") or {}).get("prev_check")
+    if not pv:
+        return set()
+    old = json.loads((DATA / f"{pv['prev_tag']}.json").read_text())["chains"]
+    return {(n, s["k"]) for n, ch in M["chains"].items() for s in ch.get("sessions", [])
+            if s["k"] >= len(old.get(n, {}).get("sessions", [])) and s["started_utc"] not in this}
 
 
 def tails(M: dict) -> dict[str, int]:
@@ -882,35 +964,46 @@ def main(tag: str, rnd: int) -> str:
     w("```bash")
     w("PYTHONPATH=. python3 scripts/t602_train.py --status      # 進度與排程")
     tl = tails(M)
-    w("PYTHONPATH=. python3 scripts/t602_train.py" + (f" --save-tail {max(tl.values()):d} --tail-task randplace" if tl
-                                                      else "              ")
-      + " # 依排程平行推進 4 條鏈各 1 段")
+    if tag[:10] >= R8:
+        now, _ = this_round(C)
+        w(f"PYTHONPATH=. python3 scripts/t602_train.py {' '.join(n for n, _ in now)}   # 平行推進指定的 4 條鏈各 1 段")
+    else:
+        w("PYTHONPATH=. python3 scripts/t602_train.py" + (f" --save-tail {max(tl.values()):d} --tail-task randplace" if tl
+                                                          else "              ")
+          + " # 依排程平行推進 4 條鏈各 1 段")
     pv = (M.get("budget_eval") or {}).get("prev_check")
     an = M.get("anim") or {}
     pa = M.get("pair_anim")
     flags = (f" --prev {pv['prev_tag']}" if pv else "") + ("" if pa else " --anim") + \
         (" --anim-ckpt" if an.get("ckpt_sha256") else "") + \
         (f" --anim-chain {an['chain']}" if an.get("chain", "rand_s0") != "rand_s0" else "")
+    if M.get("prev_ckpt"):
+        flags += f" --prev-ckpt {M['prev_ckpt']['rev']}"
     w(f"PYTHONPATH=.:scripts python3 scripts/t602_report.py --interim {tag}{flags}")
     if pa:
-        w(f"PYTHONPATH=.:scripts python3 scripts/t602_pair_anim.py {tag} --task {pa['task']}   # 段末對照動畫與關節曲線")
+        w(f"PYTHONPATH=.:scripts python3 scripts/t602_pair_anim.py {tag} --task {pa['task']}"
+          + (f" --mult {pa['mult']}   # 預算點對照動畫與關節曲線" if pa.get("mult") else "   # 段末對照動畫與關節曲線"))
     w(f"PYTHONPATH=.:scripts python3 scripts/t602_write_md.py {tag} {rnd}")
     w("```\n")
     v = M["versions"]
     w(f"環境：{M['cpu']}；Python {v['python']}、numpy {v['numpy']}、torch {v['torch']}、SB3 {v['sb3']}、"
       f"gymnasium {v['gymnasium']}；每段 1 核（`torch.set_num_threads(1)`），4 段平行。\n")
     w("## 4. 已執行的訓練段（累計；★＝本輪）\n")
-    starts = sorted({s["started_utc"] for ch in C.values() for s in ch.get("sessions", [])})
-    this = {x for x in starts if x[:13] >= starts[-1][:13]} if starts else set()  # 本輪＝最近一次執行同一小時開始者
+    now, starts = this_round(C)
+    this = {s["started_utc"] for _, s in now}
+    late = unreported(M, this)
     w("| 鏈 | 段 k | σ | 開始（UTC） | 步數區間 | wall（s） | 每步（ms，不含評估） | 評估次數／耗時（s） | 示範轉移 | 段末 α |")
     w("|---|---:|---:|---|---|---:|---:|---|---:|---:|")
     for n, ch in C.items():
         for s in ch.get("sessions", []):
-            star = "★ " if s["started_utc"] in this else ""
+            star = "★ " if s["started_utc"] in this else "☆ " if (n, s["k"]) in late else ""
             w(f"| {n} | {s['k']} | {s['sigma']} | {star}{s['started_utc'][:16]} | ({s['t0']:,d}, {s['t1']:,d}] | {f(s['wall_s'], 0)} | "
               f"{f(s['step_ms'], 2)} | {s['evals']}／{f(s['eval_s'], 0)} | {s['demo_transitions']:,d} | "
               f"{s['ent_coef']:.4f} |")
     w("")
+    if late:
+        w(f"☆＝前一份階段報告（{pv['prev_tag']}）之後、本輪之前訓練的 {len(late)} 段（第 7 輪與 F008c1 的 v1 對照鏈），"
+          "沒有單獨的階段報告，其預算點與段末 checkpoint 首次在本報告評估。\n")
     w("## 5. 量化結果\n")
     w("### 5.1 舊協定第一段的逐點重現\n")
     w("第 0 段與舊 `rltrain.train` 第一段同種子、同超參數、同示範，因此在兩者共同的評估步數上應完全相同。"
@@ -1019,7 +1112,8 @@ def main(tag: str, rnd: int) -> str:
         w(pd)
     E = M.get("budget_eval") or {"tasks": {}}
     todo = [TASK_LAB[t] for t in ("randplace", "place") if t not in E["tasks"]]
-    w(("* 下一步：先做 F008c（由本輪結束的 828 000 步以 v3 訓練同一段），再以" if f008_text(tag) else "* 下一步：")
+    w(("* 下一步：Dof 決定 randplace 協定前先排 place 三條鏈；" if tag[:10] >= R8 else
+       "* 下一步：先做 F008c（由本輪結束的 828 000 步以 v3 訓練同一段），再以" if f008_text(tag) else "* 下一步：")
       + f"`PYTHONPATH=. python3 scripts/t602_train.py` 依排程繼續（還需 {pr['runs_4core']} 次執行）；"
       + (f"{'、'.join(todo)} 的鏈到達 1× 後做同樣的 1× 200 情境比較（T207a 的舊模型為同任務 s0/s1）；" if todo else "")
       + "每個新預算點以同一管線評估（快取），全部到 8× 後做縮放曲線、外推到腳本 99 % 所需預算與最終報告。")

@@ -614,6 +614,43 @@ def test_seg_end_groups_and_pairs():
     assert g["vs_prev"]["pooled"]["n"] == 400 and g["metric_diff"]["success_rate"]["n_seeds"] == 2
 
 
+def test_seg_points_with_previous_round_checkpoints():
+    """前一輪的 checkpoint 併入同步數的段末組：m 取該步數以前的最高預算點（目前可能已過更高的預算點）；
+    剛好在預算點上者不列；縮放曲線依步數合併預算點與段末點，離段邊界步數由段界計算。"""
+    _scripts()
+    import t602_report as R
+
+    from sixaxis.compare import summarize
+
+    R207 = json.loads(R.T207A.read_text())["results"]
+    bud = {"1": {"timesteps": 158_000}, "2": {"timesteps": 316_000}}
+    M = {"chains": {"place_s0": {"status": {"timesteps": 448_000, "core_h": 2.0}, "budgets": bud},
+                    "place_s2": {"status": {"timesteps": 336_000, "core_h": 1.0}, "budgets": bud},
+                    "rand_s0": {"status": {"timesteps": 1_104_000, "core_h": 6.0},
+                                "budgets": {"2": {"timesteps": 552_000}, "4": {"timesteps": 1_104_000}}}},
+         "prev_ckpt": {"rev": "abc", "chains": {"place_s0": {"timesteps": 336_000, "core_h": 1.5},
+                                                "rand_s0": {"timesteps": 966_000, "core_h": 5.0}}}}
+    # rand_s0 的 1 104 000 步＝4× 預算點，不列
+    got = [(x["chain"], x["t"], x["m"], x["rev"]) for x in R.seg_points(M)]
+    assert got == [("place_s0", 336_000, 2, "abc"), ("place_s0", 448_000, 2, None),
+                   ("place_s2", 336_000, 2, None), ("rand_s0", 966_000, 2, "abc")]
+    assert R.prev_ckpt_dir("abc").parent == R.EVAL_DIR  # data/t602_eval/ 不入庫
+
+    a = {**summarize(R207["place"]["scripted"]), "succ": "1" * 200}
+    seg = {"task": "place", "t": 336_000, "chains": {"place_s2": {**a, "core_h": 1.0}}}
+    sb = [[0, 112_000], [112_000, 224_000], [224_000, 336_000]]
+    M2 = {"protocol": {"place": {"B1": 158_000, "session_bounds": sb}},
+          "budget_eval": {"seg_end": {"place@336000": seg}, "tasks": {"place": {"points": {
+              "1": {"chains": {"place_s0": {"core_h": 0.9, "last": {**a, "timesteps": 158_000}}}}}}}}}
+    c = R.scaling_curve(M2, "2026-12-27_T602_r8")["place"]
+    assert [(r["t"], r["dt"], r["src"]) for r in c] == [
+        (158_000, 46_000, "2026-12-27_T602_r8"), (224_000, 112_000, "2026-12-25_T602_r6"),
+        (336_000, 112_000, "2026-12-27_T602_r8")]
+    r6 = json.loads((R.DATA / "2026-12-25_T602_r6.json").read_text())["budget_eval"]["seg_end"]
+    r6 = r6["place@224000"]
+    assert c[1]["group"]["success_rate"]["mean"] == pytest.approx(r6["group"]["success_rate"]["mean"])
+
+
 def test_report_text_seed_names_and_f008_gate():
     """報告文字：F008 的協定說明只出現在 2026-12-25 起的報告（舊報告重新產生不變）；第 5 輪報告逐字可重現。"""
     _scripts()
@@ -622,6 +659,8 @@ def test_report_text_seed_names_and_f008_gate():
     import t602_write_md as W
 
     assert W.f008_text("2026-12-23_T602_r5") == "" and "F008c" in W.f008_text("2026-12-25_T602_r6")
+    assert "由 Dof 決定" in W.f008_text("2026-12-27_T602_r8")
+    assert "由 Dof 決定" not in W.f008_text("2026-12-25_T602_r6")
     rep = Path(__file__).resolve().parents[1] / "docs" / "test-reports" / "2026-12-23_T602_r5.md"
     assert W.main("2026-12-23_T602_r5", 5) == rep.read_text()
 
