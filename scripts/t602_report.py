@@ -160,6 +160,22 @@ def boundary_track(chains: dict, key: str = "bfx", old_key: str = "old_bfx") -> 
     return out
 
 
+LEVEL = 0.8  # 續訓前水準相同的段內對照（前窗平均 ≥ LEVEL）
+
+
+def level_control(chains: dict) -> dict:
+    """水準相同的段內對照（第 8 輪起）：前窗平均 ≥ LEVEL 的位置的 d（`boundary_effects(floor=LEVEL)`）。成功率高時
+    向平均回歸與上限會使 d 偏負，用全部位置的對照（含上升段）會高估邊界的異常程度。"""
+    out = {"level": LEVEL}
+    for task in B.TASKS:
+        c = [d for n, ch in chains.items() if B.Chain.parse(n).task == task and "curve" in ch
+             for d in B.boundary_effects(ch["curve"], [s["t0"] for s in ch["sessions"] if s["k"] > 0],
+                                         floor=LEVEL)["control"]]
+        out[task] = {"n": len(c), "mean": float(np.mean(c)) if c else None, "min": min(c) if c else None,
+                     "p05": float(np.quantile(c, 0.05)) if c else None}
+    return out
+
+
 def ckpt_options(remaining: int) -> dict:
     """跨段 checkpoint 的大小選項（供協定決策）：v1＝目前（actor＋critic＋log α）；v2＝另存 critic_target 與
     Adam 動差（exp_avg、exp_avg_sq，actor 與 critic 各一份）＝參數位元組 × (1 + 1 + 2)。以 rand_s0 的 checkpoint 量測。"""
@@ -241,6 +257,7 @@ def collect(tag: str) -> dict:
                        "core_h_remaining_est": proj_core_h},
         "files_bytes": git_bytes(),
         "ckpt_options": ckpt_options(sum(rem.values())),
+        "bfx_level": level_control(chains),
         "boundary_track": {"dt0": boundary_track(chains, "bfx", "old_bfx"),
                            "dt10": boundary_track(chains, "bfx10", "old_bfx10")},
     }

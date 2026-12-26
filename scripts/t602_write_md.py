@@ -155,7 +155,12 @@ def place_bfx_conclusion(M: dict) -> str | None:
     if not lo or not hi:
         return None
     fall = sum(r["d"] < 0 for r in hi)
-    return (f"* **place 的段邊界效應（§5.3.1）**：續訓前水準低的邊界 {desc(lo)}；水準高的邊界 {desc(hi)}。"
+    K = M.get("bfx_level") or {}
+    k = K.get("place") or {}
+    match = "" if not k.get("n") else (
+        f"續訓前水準相同（前窗 ≥ {K['level']:.1f}）的段內對照 {k['n']} 個位置：平均 {k['mean']:+.3f}、5 百分位 {k['p05']:+.3f}、"
+        f"最小 {k['min']:+.3f}，{sum(r['d'] < k['min'] for r in hi)}／{len(hi)} 個邊界比對照的最小值還低。")
+    return (f"* **place 的段邊界效應（§5.3.1）**：續訓前水準低的邊界 {desc(lo)}；水準高的邊界 {desc(hi)}。{match}"
             + (f"第 6 輪以前「place 沒有段邊界下降」只來自低水準的邊界；水準高時 {fall}／{len(hi)} 個邊界下降，方向與 randplace 相同，"
                "因此 place 的縮放也付出續訓代價（依續訓前水準分組是看到資料後才做的，邊界數少，只作描述）。"
                "F008 的受控試驗與協定建議只測了 randplace，place 是否改用 v3 沒有直接證據。"
