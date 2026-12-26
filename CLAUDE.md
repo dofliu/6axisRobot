@@ -167,6 +167,9 @@ RL 取放回合也敏感：T205/T207a/T302b 報告為 2.4.6（T401 實測 400/40
   段內 actor 快照 `run_session(snap_dir=)`／`t602_train.py --snap-dir <目錄>`（只讀、不入庫，v1 逐位元不變；段末快照＝checkpoint，段內快照＝該次評估的策略）；v3 鏈在獨立目錄 `models/f008c/`（966 000 步的 ckpt＋tail，採用 v3 時可直接接續）；
   主要量＝段內 7 個等距時間點的驗證集成功率平均，區間用 `stats.cluster_diff_ci`（同一情境重複評估彼此相關，先對情境取平均差）；F008c2 以 `--merge 2026-12-26_F008c1` 併入本次的逐情境成敗（快照不入庫，起點策略重評須逐情境相同）。T602 的 rand_s0 第 6 段（v1）已在 F008c1 訓練，rand_s1／s2 在第七輪訓練。
   F008c2（2026-12-26 完成，`f008c2_write_md.py`；`f008c_segment.py --eval` 可先以快取分批評估快照，JSON 記 `eval_cached`）：3 鏈段內平均 v3 − v1 +0.165 [+0.145, +0.184]、段末 +0.088 [+0.040, +0.136] → 事先門檻成立，**建議 randplace 改用 v3，待 Dof 決定**；未收到指示前維持 v1，且 T602 先排 place 三鏈＋1 條 rand（v1 的 rand 段在改用 v3 後會作廢）。採用時由 `models/f008c/` 的 966 000 步以 `carry="tail"` 接續；`models/f008c/` 在決定前不可刪除或覆寫。
+  第 8 輪起（2026-12-27）：`t602_report.py --prev-ckpt <rev>`（`prev_ckpts`：已被本輪覆寫、先前報告沒評估過的段末 checkpoint 由 git 取回，`seg_points` 併入同步數的段末組）、`scaling_curve`（預算點 last@B＋各輪段末 last@t 的累計縮放曲線，段末取自各輪 JSON）、`t602_pair_anim.py <TAG> --task place --mult 2`（兩個預算點快照的對照動畫）；
+  新輪的文字以日期條件 `t602_write_md.R8` 加入，舊報告須逐字可重建（`test_round6_*`、`test_round8_*`）。place 的段邊界在續訓前成功率高（≥ 0.8）時也下降（5/5，d −0.08 到 −0.32；`bfx_level` 為同水準的段內對照），「place 沒有段邊界下降」只適用 112 000 步的低水準邊界；place 的 8× 預算點在段起點後 32 000 步，v1 會低估 → ROADMAP F009。
+  `models/t602/place_s{0,1,2}_tail.xz`＝第八輪段末（448 000／448 000／336 000 步）的 40 000 筆轉移，F009 的起點，F009 完成前不可覆寫（`t602_train.py --save-tail` 會覆寫同名檔）。
   成功率比較一律附 `stats.paired_diff_ci`（配對差區間），不得由 p ≥ 0.05 推得「不劣於／等價」。不改寫 robots/，可平行；勿與訓練同時跑全套 pytest（搶核使段超過 40 分鐘）
 * `tests/`、`scripts/`（報告/動畫產生）、`docs/`（ROADMAP、PROGRESS、test-reports、media、site）
 * T401 測試分層（`tests/conftest.py`、README）：`-m fast`（≈ 3.6 分）／`-m slow`（≈ 20 分）／`-m model`（≈ 3.4 分）互斥；未標記者自動 fast；

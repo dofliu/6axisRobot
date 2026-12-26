@@ -1,7 +1,7 @@
 {
  "audit": {
-  "lines": 927,
-  "chars": 83427,
+  "lines": 928,
+  "chars": 83937,
   "claims": 762,
   "claims_by_class": {
    "significant": 456,
@@ -18,7 +18,7 @@
   "trace_errors": [],
   "link_errors": [],
   "links": {
-   "relative": 1089,
+   "relative": 1099,
    "external": 0,
    "images": 11
   },
@@ -26,7 +26,7 @@
   "coverage": {
    "done_leaves": 65,
    "reports_linked": 67,
-   "reports_total": 78
+   "reports_total": 79
   },
   "caption_errors": [],
   "figures": 11,
