@@ -665,8 +665,26 @@ def test_report_text_seed_names_and_f008_gate():
     assert W.main("2026-12-23_T602_r5", 5) == rep.read_text()
 
 
-def test_round6_report_data_consistent():
-    """第 6 輪 JSON：段末評估的配對與合併可由逐情境成敗重算；預測檢查全部相同；報告可由 JSON 逐字重建。"""
+def _check_seg_end(E: dict, n_chains: dict[str, int]) -> None:
+    """段末評估各組：鏈數、逐鏈成功數、合併 McNemar 與合併差可由逐情境成敗重算。"""
+    from sixaxis.compare import mcnemar_exact
+
+    assert {k: len(g["chains"]) for k, g in E["seg_end"].items()} == n_chains
+    for g in E["seg_end"].values():
+        prev = E["tasks"][g["task"]]["points"][str(g["prev_mult"])]["chains"]
+        a = "".join(prev[n]["last"]["succ"] for n in g["chains"])
+        b = "".join(r["succ"] for r in g["chains"].values())
+        assert len(a) == len(b) == 200 * len(g["chains"])
+        assert all(r["k"] == r["succ"].count("1") for r in g["chains"].values())
+        m = mcnemar_exact([x == "1" for x in a], [x == "1" for x in b])
+        pl = g["vs_prev"]["pooled"]
+        assert (pl["n10"], pl["n01"], pl["p"]) == (m["n10"], m["n01"], m["p"])
+        assert pl["rate_now"] - pl["rate_prev"] == pytest.approx((m["n01"] - m["n10"]) / len(a))
+
+
+def test_round8_report_data_consistent():
+    """第 8 輪 JSON：主要比較（place 1× → 2× 的 last@B）與段末評估可由逐情境成敗重算；前一輪 checkpoint
+    取自 git；縮放曲線的點與來源相同、第 6 輪的段末點與當輪 JSON 相同；報告可由 JSON 逐字重建。"""
     _scripts()
     from pathlib import Path
 
@@ -674,19 +692,41 @@ def test_round6_report_data_consistent():
 
     from sixaxis.compare import mcnemar_exact
 
+    tag = "2026-12-27_T602_r8"
+    M = json.loads((W.DATA / f"{tag}.json").read_text())
+    E = M["budget_eval"]
+    _check_seg_end(E, {"randplace@966000": 3, "place@336000": 3, "place@448000": 2})
+    P = E["tasks"]["place"]["points"]
+    assert list(P["2"]["chains"]) == list(P["1"]["chains"]) == ["place_s0", "place_s1", "place_s2"]
+    a, b = ("".join(P[m]["chains"][n]["last"]["succ"] for n in P[m]["chains"]) for m in ("1", "2"))
+    m = mcnemar_exact([x == "1" for x in a], [x == "1" for x in b])
+    pl = P["2"]["vs_prev"]["last"]["pooled"]
+    assert (pl["n"], pl["n10"], pl["n01"], pl["p"]) == (600, m["n10"], m["n01"], m["p"])
+    back = {n: g["chains"][n]["ckpt_rev"] for g in E["seg_end"].values() for n in g["chains"]
+            if "ckpt_rev" in g["chains"][n]}
+    assert set(back) == set(M["prev_ckpt"]["chains"]) == {"rand_s0", "place_s0", "place_s1"}
+    S = M["scaling"]
+    assert [r["t"] for r in S["place"]] == [158_000, 224_000, 316_000, 336_000, 448_000]
+    assert [r["t"] for r in S["randplace"]] == [276_000, 552_000, 828_000, 966_000, 1_104_000]
+    r6 = json.loads((W.DATA / "2026-12-25_T602_r6.json").read_text())["budget_eval"]["seg_end"]
+    for task, t in (("place", 224_000), ("randplace", 828_000)):
+        row = next(r for r in S[task] if r["t"] == t)
+        assert {n: c["k"] for n, c in row["chains"].items()} == {n: c["k"] for n, c in
+                                                                r6[f"{task}@{t}"]["chains"].items()}
+    assert W.main(tag, 8) == (Path(W.REP) / f"{tag}.md").read_text()
+
+
+def test_round6_report_data_consistent():
+    """第 6 輪 JSON：段末評估的配對與合併可由逐情境成敗重算；預測檢查全部相同；報告可由 JSON 逐字重建。"""
+    _scripts()
+    from pathlib import Path
+
+    import t602_write_md as W
+
     tag = "2026-12-25_T602_r6"
     M = json.loads((W.DATA / f"{tag}.json").read_text())
     E = M["budget_eval"]
-    assert set(E["seg_end"]) == {"randplace@828000", "place@224000"}
-    for g in E["seg_end"].values():
-        prev = E["tasks"][g["task"]]["points"][str(g["prev_mult"])]["chains"]
-        a = "".join(prev[n]["last"]["succ"] for n in g["chains"])
-        b = "".join(r["succ"] for r in g["chains"].values())
-        assert len(a) == len(b) == 600 and all(r["k"] == r["succ"].count("1") for r in g["chains"].values())
-        m = mcnemar_exact([x == "1" for x in a], [x == "1" for x in b])
-        pl = g["vs_prev"]["pooled"]
-        assert (pl["n10"], pl["n01"], pl["p"]) == (m["n10"], m["n01"], m["p"])
-        assert pl["rate_now"] - pl["rate_prev"] == pytest.approx((m["n01"] - m["n10"]) / 600)
+    _check_seg_end(E, {"randplace@828000": 3, "place@224000": 3})
     # place_s1 的段末 checkpoint 與等步數對照快照是同一個 actor
     seg = E["seg_end"]["place@224000"]["chains"]["place_s1"]["succ"]
     assert seg == E["equal_step"]["place_s1"]["last"]["succ"]
