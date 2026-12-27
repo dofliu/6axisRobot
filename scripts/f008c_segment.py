@@ -119,10 +119,21 @@ def eval_job(args: tuple[str, str, int]) -> tuple:
     return chain, run, json.loads(out.read_text())
 
 
-def evaluate(pairs: list[tuple[str, str]], n: int = 4) -> dict:
-    """pairs ＝ [(組, 鏈)]；回傳 {組或 "start": {鏈: {步數: 紀錄}}}（succ＝依情境順序的成敗字串）。"""
+def record(x: list[dict]) -> dict:
+    """一個策略在 200 個驗證情境的彙總（succ＝依情境順序的成敗字串）。"""
     from sixaxis.stats import wilson
 
+    x = sorted(x, key=lambda e: e["seed"])
+    assert [e["seed"] for e in x] == VAL_SEEDS
+    ok = [e for e in x if e["success"]]
+    return {"succ": "".join("01"[bool(e["success"])] for e in x), "rate": len(ok) / 200, "wilson": wilson(len(ok), 200),
+            "collisions": sum(bool(e["collision"]) for e in x),
+            "t_cycle": float(np.mean([e["t_cycle"] for e in ok])) if ok else None,
+            "acc_mm": float(np.mean([e["acc_mm"] for e in ok])) if ok else None}
+
+
+def evaluate(pairs: list[tuple[str, str]], n: int = 4) -> dict:
+    """pairs ＝ [(組, 鏈)]；回傳 {組或 "start": {鏈: {步數: 紀錄}}}。"""
     jobs = [(c, "start", i) for c in dict.fromkeys(c for _, c in pairs) for i in range(0, 200, CHUNK)]
     jobs += [(c, f"{g}_{t}", i) for t in (*POINTS, T1) for g, c in pairs for i in range(0, 200, CHUNK)]
     rows: dict = {}
@@ -131,15 +142,8 @@ def evaluate(pairs: list[tuple[str, str]], n: int = 4) -> dict:
             rows.setdefault((c, r), []).extend(x)
     out: dict = {}
     for (c, r), x in sorted(rows.items()):
-        x.sort(key=lambda e: e["seed"])
-        assert [e["seed"] for e in x] == VAL_SEEDS
-        ok = [e for e in x if e["success"]]
         g, t = ("start", str(T0)) if r == "start" else r.split("_")
-        out.setdefault(g, {}).setdefault(c, {})[t] = {
-            "succ": "".join("01"[bool(e["success"])] for e in x), "rate": len(ok) / 200, "wilson": wilson(len(ok), 200),
-            "collisions": sum(bool(e["collision"]) for e in x),
-            "t_cycle": float(np.mean([e["t_cycle"] for e in ok])) if ok else None,
-            "acc_mm": float(np.mean([e["acc_mm"] for e in ok])) if ok else None}
+        out.setdefault(g, {}).setdefault(c, {})[t] = record(x)
     return out
 
 
@@ -156,36 +160,37 @@ def null_margin(logs: dict[str, dict], ks=(2, 3, 4, 5)) -> dict:
     return {"segment_means": m, "sd_within": sd, "se_diff": sd * float(np.sqrt(2 / len(m)))}
 
 
-def segment_curve(log: dict) -> dict:
-    """第 6 段的評估集曲線、續訓前水準、下降與恢復步數（`budget.boundary_effects`）。"""
+def segment_curve(log: dict, t0: int = T0, k: int = SESSION_K) -> dict:
+    """第 k 段（預設第 6 段）的評估集曲線、續訓前水準、下降與恢復步數（`budget.boundary_effects`）。"""
     b = B.boundary_effects(log["curve"], [s["t0"] for s in log["sessions"][1:]])
-    e = next(x for x in b["boundaries"] if x["t0"] == T0)
-    cv = [c for c in log["curve"] if c["session"] == SESSION_K]
+    e = next(x for x in b["boundaries"] if x["t0"] == t0)
+    cv = [c for c in log["curve"] if c["session"] == k]
     keep = ("timesteps", "success_rate", "return_mean")
-    s = log["sessions"][SESSION_K]
-    return {"boundary": {k: e[k] for k in ("before", "after", "d", "pct", "recover_dt")},
-            "mean": float(np.mean([c["success_rate"] for c in cv])), "curve": [{k: c[k] for k in keep} for c in cv],
-            "session": {k: s.get(k) for k in ("k", "sigma", "t0", "t1", "wall_s", "step_ms", "protocol", "carry", "tail_saved",
+    s = log["sessions"][k]
+    return {"boundary": {x: e[x] for x in ("before", "after", "d", "pct", "recover_dt")},
+            "mean": float(np.mean([c["success_rate"] for c in cv])), "curve": [{x: c[x] for x in keep} for c in cv],
+            "session": {x: s.get(x) for x in ("k", "sigma", "t0", "t1", "wall_s", "step_ms", "protocol", "carry", "tail_saved",
                                               "numpy", "torch", "sb3", "cpu", "started_utc", "ent_coef")}}
 
 
-def compare(val: dict) -> dict:
-    """段內平均 A、對起點的下降、與（兩組都有的鏈）v3 − v1 的配對比較。"""
+def compare(val: dict, chains=CHAINS, points=POINTS, dip=DIP, start=T0, end=T1) -> dict:
+    """段內平均 A、對起點的下降、與（兩組都有的鏈）v3 − v1 的配對比較。
+    points／dip／start／end＝時間點的鍵（F008c 為步數；F009 各鏈起點不同，用相對位置）。"""
     from sixaxis.compare import mcnemar_exact
     from sixaxis.stats import cluster_diff_ci, paired_diff_ci, seed_summary
 
     groups = [g for g in ("v3", "v1") if g in val]
-    out: dict = {"A": {g: {c: float(matrix(val, g, c).mean()) for c in val[g]} for g in groups}, "dip": {}}
+    out: dict = {"A": {g: {c: float(matrix(val, g, c, points).mean()) for c in val[g]} for g in groups}, "dip": {}}
     for g in groups:
-        S = {c: np.repeat(matrix(val, "start", c, (T0,)), len(DIP), axis=1) for c in val[g]}
-        D = {c: matrix(val, g, c, DIP) for c in val[g]}
+        S = {c: np.repeat(matrix(val, "start", c, (start,)), len(dip), axis=1) for c in val[g]}
+        D = {c: matrix(val, g, c, dip) for c in val[g]}
         out["dip"][g] = {"per_chain": {c: cluster_diff_ci(S[c], D[c]) for c in D},
                          "pooled": cluster_diff_ci(np.hstack(list(S.values())), np.hstack(list(D.values())))}
-    both = [c for c in CHAINS if all(c in val.get(g, {}) for g in ("v3", "v1"))]
+    both = [c for c in chains if all(c in val.get(g, {}) for g in ("v3", "v1"))]
     out["chains_both"] = both
     if both:
-        X = {g: [matrix(val, g, c) for c in both] for g in ("v1", "v3")}
-        E = {g: [matrix(val, g, c, (T1,))[:, 0] > 0.5 for c in both] for g in ("v1", "v3")}
+        X = {g: [matrix(val, g, c, points) for c in both] for g in ("v1", "v3")}
+        E = {g: [matrix(val, g, c, (end,))[:, 0] > 0.5 for c in both] for g in ("v1", "v3")}
         m = mcnemar_exact(np.concatenate(E["v1"]), np.concatenate(E["v3"]))
         out["segment"] = {
             "per_chain": {c: cluster_diff_ci(a, b) for c, a, b in zip(both, X["v1"], X["v3"], strict=True)},
@@ -196,14 +201,14 @@ def compare(val: dict) -> dict:
     return out
 
 
-def decide(C: dict) -> dict:
+def decide(C: dict, chains=CHAINS, gate=GATE) -> dict:
     """事先訂定的判定（檔頭）；兩組的 3 條鏈未齊全時只回傳 pending。"""
-    if len(C["chains_both"]) < len(CHAINS):
-        return {"pending": True, "missing_v1": [c for c in CHAINS if c not in C["chains_both"]]}
+    if len(C["chains_both"]) < len(chains):
+        return {"pending": True, "missing_v1": [c for c in chains if c not in C["chains_both"]]}
     s, eps = C["segment"], 1e-9
-    w1 = {"mean": s["seed_diff"]["mean"] >= GATE["W1_mean"] - eps,
+    w1 = {"mean": s["seed_diff"]["mean"] >= gate["W1_mean"] - eps,
           "all_chains": all(v["diff"] > 0 for v in s["per_chain"].values()), "ci": s["pooled"]["lo"] > 0}
-    w3 = C["end"]["pooled"]["lo"] >= GATE["W3_lo"] - eps
+    w3 = C["end"]["pooled"]["lo"] >= gate["W3_lo"] - eps
     return {"pending": False, "W1": all(w1.values()), "W1_parts": w1, "W3": bool(w3),
             "recommend": "v3" if all(w1.values()) and w3 else "v1"}
 
