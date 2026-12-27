@@ -915,3 +915,58 @@ def test_f009a_report_data_consistent():
     md = (S.DATA.parent / f"{S.TAG}.md").read_text()
     tests = md.split("全套：")[1].split("，`ruff check .`")[0]
     assert W.main(S.TAG, tests) == md
+
+
+def test_f009b_advice_covers_both_outcomes():
+    """判定報告的文字分支在評估前寫好：以合成的成敗檢查 v3 較高／幅度不足兩種結果的建議與 8× 位置的敘述。"""
+    S = _f009()
+    import f009b_write_md as W
+
+    M = json.loads((S.DATA / f"{S.TAG}.json").read_text())
+
+    def made(a: float, p2: float) -> dict:
+        def s(p):
+            succ = "".join("01"[i < round(200 * p)] for i in range(200))
+            return {**M["val"]["v1"]["place_s2"][S.END], "succ": succ, "rate": p}
+
+        v1 = {c: {**dict.fromkeys(S.POINTS, s(a)), S.P8X: s(p2), S.END: s(0.9)} for c in S.CHAINS}
+        v3 = {c: {**dict.fromkeys(S.POINTS, s(0.85)), S.END: s(0.9)} for c in S.CHAINS}
+        C = S.compare({"start": {c: {S.START: s(0.9)} for c in S.CHAINS}, "v1": v1, "v3": v3})
+        return {**M, "compare": C, "decision": S.decide(C)}
+
+    up = made(0.70, 0.70)
+    assert "建議 T602 的 place 改用 v3" in W.advice(up)[0] and "需要 Dof 決定" in W.advice(up)[1]
+    assert "與「v1 會低估 8×」的動機一致" in W.p2_text(up) and "都沒有重複" in W.p2_text(up)
+    flat = made(0.84, 0.95)
+    assert not flat["decision"]["W1"] and "W1 不成立" in W.advice(flat)[0] and "維持 v1" in W.advice(flat)[0]
+    assert "兩條新鏈都重複這個方向" in W.p2_text(flat) and "動機相反" in W.p2_text(flat)
+
+
+def test_f009b_report_data_consistent():
+    """F009b JSON：三條鏈齊全；比較與判定可由逐情境成敗重算、門檻未改；與 F009a 重疊的資料相同；
+    每條鏈的 v3 與 v1 起訖、續訓種子、套件版本相同，只差接回的轉移；報告可由 JSON 逐字重建。"""
+    S = _f009()
+    import f009b_write_md as W
+
+    tag = "2026-12-28_F009b"
+    M, M1 = (json.loads((S.DATA / f"{t}.json").read_text()) for t in (tag, S.TAG))
+    C = S.compare(M["val"])
+    assert C["chains_both"] == list(S.CHAINS)
+    assert json.loads(json.dumps(C)) == M["compare"] and S.decide(C) == M["decision"]
+    assert not M["decision"]["pending"]
+    assert M["gate"] == M1["gate"] == S.GATE == {"W1_mean": 0.05, "W3_lo": -0.10}
+    assert M["at"] == M1["at"] == S.AT
+    for g, x in M["val"].items():
+        for c, r in x.items():
+            assert all(len(e["succ"]) == 200 and e["succ"].count("1") / 200 == e["rate"] for e in r.values())
+            assert tuple(r) == ((S.START,) if g == "start" else (*S.POINTS, S.END))
+            if c in M1["val"].get(g, {}):
+                assert {p: e["succ"] for p, e in r.items()} == {p: M1["val"][g][c][p]["succ"] for p in r}
+    for c in S.CHAINS:
+        a, b = (M["train"][g][c]["session"] for g in ("v3", "v1"))
+        assert all(a[k] == b[k] for k in ("k", "sigma", "t0", "t1", "numpy", "torch", "sb3"))
+        assert (a["t0"], a["t1"]) == S.BOUNDS[c] and b["carry"] is b["protocol"] is None
+        assert a["carry"]["transitions"] == B.TAIL_N
+    md = (S.DATA.parent / f"{tag}.md").read_text()
+    tests = md.split("全套：")[1].split("，`ruff check .`")[0]
+    assert W.main(tag, tests) == md
