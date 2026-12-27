@@ -1,6 +1,7 @@
 """F009b 測試報告（JSON → Markdown）：place 的協定 v3 與 v1 三條鏈整段配對比較、W1／W3 判定與給 Dof 的建議。
 
-表格沿用 f009_write_md（同一份 JSON 結構）；判定句與建議由 `f009_segment.decide` 的結果產生，兩種結果的文字都在看到資料前寫好。
+表格沿用 f009_write_md（同一份 JSON 結構）；判定句與建議由 `f009_segment.decide` 的結果產生，兩種結果的文字都在看到資料前寫好
+（`635dd76`）。`margin`／`p2_vs_start`（§5.3、§5.4 後段）是看到結果後加做的敏感度分析，只描述判定的餘裕，不改變判定。
 PYTHONPATH=.:scripts python3 scripts/f009b_write_md.py <日期>_F009b "<pytest 結果>"
 """
 
@@ -13,6 +14,8 @@ import f009_write_md as W
 import numpy as np
 from f008c2_write_md import YN
 from f008c_write_md import ci, sg
+
+from sixaxis.stats import paired_diff_ci
 
 CH, NL = list(S.CHAINS), "\n"
 
@@ -65,11 +68,14 @@ def advice(M: dict) -> tuple[str, str]:
     mb = np.mean([M["train"]["v3"][c]["session"]["tail_saved"]["bytes"] for c in CH]) * rem / 1e6
     t = "／".join(f"{S.BOUNDS[c][1]:,d}" for c in CH)
     if D["recommend"] == "v3":
+        thin = f"""
+  * 規則之外的看法（看到結果後）：place 的證據明顯弱於 randplace（段內平均差 {ci(C['segment']['pooled'])}，randplace 為 +0.165 [+0.145, +0.184]）。
+    若 randplace 改用 v3，建議 place 一起改，兩個任務維持同一協定；若 randplace 不改，只為 place 改用的理由不強。""" if is_thin(M) else ""
         return ("**W1 與 W3 都成立 → 依事先規則，建議 T602 的 place 改用 v3。**",
                 f"""* **需要 Dof 決定：place 剩餘的 {rem} 段是否改用協定 v3？** 建議改用。收到指示前 T602 維持 v1。
   * 改用：由 `models/f009/` 的 {t} 步接續（不必重訓），repo 約多 {mb:.0f} MB。
     縮放曲線須註明 {S.BOUNDS['place_s0'][0]:,d}／{S.BOUNDS['place_s1'][0]:,d}／{S.BOUNDS['place_s2'][0]:,d} 步以前為 v1。
-  * 不改用：整條曲線同一協定，但結果包含每段重新補回緩衝的損失。
+  * 不改用：整條曲線同一協定，但結果包含每段重新補回緩衝的損失。{thin}
 * randplace 是同一個問題（[F008c2](2026-12-26_F008c2.md) 建議改用 v3，仍待決定），兩個任務可一起決定。""")
     return (f"**{failed(D)} 不成立 → 依事先規則，建議 T602 的 place 維持 v1，F009 結案。**",
             f"""* **place 不需要 Dof 決定**：T602 的 place 維持 v1，`models/f009/` 不再使用。
@@ -93,6 +99,50 @@ def p2_text(M: dict) -> str:
             f"3 鏈合併 {ci(p)}（v1 成 v3 敗 {p['n10']}、v1 敗 v3 成 {p['n01']}，McNemar p = {p['p']:.3g}），{pool}。")
 
 
+def margin(M: dict) -> dict:
+    """判定的餘裕（看到結果後加做）：最接近門檻的鏈差多少回合、去掉一條鏈、以及把段末併入平均時的結果。"""
+    per = {c: M["compare"]["segment"]["per_chain"][c]["diff"] for c in CH}
+    six = {c: float(np.mean([x[i] for x in point_diffs(M).values()])) for i, c in enumerate(CH)}
+    n = 200 * len(S.POINTS)
+    weak = min(per, key=per.get)
+    return {"n": n, "weak": weak, "weak_eps": round(per[weak] * n), "weak_diff": per[weak],
+            "mean_eps": round((np.mean(list(per.values())) - S.GATE["W1_mean"]) * n * len(CH)),
+            "loo": {c: float(np.mean([v for k, v in per.items() if k != c])) for c in CH},
+            "six": six, "six_mean": float(np.mean(list(six.values())))}
+
+
+def is_thin(M: dict) -> bool:
+    """W1 成立，但去掉任一條鏈、或把段末併入平均，就會低於門檻。"""
+    m, g = margin(M), S.GATE["W1_mean"]
+    return M["decision"]["W1"] and (min(m["loo"].values()) < g or m["six_mean"] < g or min(m["six"].values()) <= 0)
+
+
+def p2_vs_start(M: dict) -> dict:
+    """P2 對起點的配對差（3 鏈合併，600 對）：8× 預算點的量測位置本身比續訓前低多少，兩種協定各一。"""
+    out = {}
+    for g in ("v3", "v1"):
+        a, b = ("".join(M["val"][x][c][t]["succ"] for c in CH) for x, t in ((S.START, S.START), (g, S.P8X)))
+        n10, n01 = (sum(x + y == p for x, y in zip(a, b, strict=True)) for p in ("10", "01"))
+        out[g] = paired_diff_ci(n10, n01, len(a))
+    return out
+
+
+def margin_rows(M: dict) -> str:
+    m = margin(M)
+    g = S.GATE["W1_mean"]
+    ok = {True: "仍達門檻", False: "**低於門檻**"}
+    lo, hi = M["compare"]["segment"]["seed_diff"]["ci"]
+    rows = [f"| W1b 最弱的鏈（{m['weak']}） | {sg(m['weak_diff'])} | {m['n']:,d} 次評估中只差 {m['weak_eps']} 次成功 |",
+            f"| W1a 高出門檻的量 | {sg(np.mean(list(M['compare']['A']['v3'].values())) - np.mean(list(M['compare']['A']['v1'].values())) - g)} | "
+            f"{m['n'] * len(CH):,d} 次評估中約 {m['mean_eps']} 次成功 |"]
+    rows += [f"| 去掉 {c} 的 2 鏈平均差 | {sg(v)} | {ok[v >= g]} |" for c, v in m["loo"].items()]
+    rows += [f"| 段末併入平均（6 點）的 3 鏈平均差 | {sg(m['six_mean'])} | {ok[m['six_mean'] >= g]} |",
+             f"| 段末併入平均（6 點）的逐鏈差 | {'／'.join(sg(m['six'][c]) for c in CH)} | "
+             f"{'3 條鏈都 > 0' if min(m['six'].values()) > 0 else '**不是 3 條鏈都 > 0**'} |",
+             f"| 以鏈為單位的 t 區間 | [{sg(lo)}, {sg(hi)}] | {'不含 0' if lo > 0 or hi < 0 else '**含 0**'} |"]
+    return NL.join(rows)
+
+
 def main(tag: str, tests: str) -> str:
     M = W.load(tag)
     C, V, T, v = M["compare"], M["val"], M["train"], M["versions"]
@@ -101,6 +151,7 @@ def main(tag: str, tests: str) -> str:
     s, end, dip, base = C["segment"], C["end"]["pooled"], C["dip"], M["merged"]
     sd, n5 = s["seed_diff"], M["null"]["5pt"]
     lo, hi = sd["ci"]
+    t8, b8 = S.B.session_bounds(S.B.config("place"))[-1]
     verdict, todo = advice(M)
     new = [T["v1"][c]["session"] for c in ("place_s0", "place_s1")]
     ev = {c: T["v3"][c]["mean"] - T["v1"][c]["mean"] for c in CH}
@@ -111,12 +162,16 @@ def main(tag: str, tests: str) -> str:
     pt = {p: float(np.mean(x)) for p, x in point_diffs(M).items()}
     sw, sw_at = W.swing(M)
     logs = S.start_logs()
+    thin, m, ps = is_thin(M), margin(M), p2_vs_start(M)
+    note = (f"{NL}>{NL}> **餘裕很小**（§5.3）：{m['weak']} 的差只有 {sg(m['weak_diff'])}，去掉 {max(CH, key=lambda c: s['per_chain'][c]['diff'])} 後"
+            f"平均差剩 {sg(min(m['loo'].values()))}；段末與 8× 預算點的位置都分不出高低。這是「依規則成立」，不是「效果明確」。") if thin else ""
+    both_low = all(e["hi"] < 0 for e in ps.values())
     cached = "（含事先以快取分批評估的區塊，不是整批評估的時間）" if M["eval_cached"] else ""
     return f"""# F009b 修正：place 協定 v3 與 v1 的整段比較與協定建議
 
 日期：{tag[:10]}（台北 02:37 排程，開發執行）｜相依：[F009a](2026-12-27_F009a.md)、T602 第九輪的 v1 訓練段｜資料：[data/{tag}.json](data/{tag}.json)
 
-> {verdict}
+> {verdict}{note}
 
 ## 1. 目的
 
@@ -183,24 +238,36 @@ python3 -m pytest tests/test_budget.py -k "f009"
 
 {point_rows(M)}
 
-### 5.3 8× 預算點的段內位置（P2）
+### 5.3 判定的餘裕
+
+本節在看到結果後加做，只說明判定有多接近門檻，不改變 §5.1 的判定。
+
+| 檢查 | 數值 | 說明 |
+|---|---:|---|
+{margin_rows(M)}
+
+### 5.4 8× 預算點的段內位置（P2）
 
 {p2_text(M)}
 同一次執行內，相鄰時間點的成功率最多變動 {sw:.3f}（{sw_at}），單一時間點的差要保守解讀。
 
-### 5.4 驗證集成功率（200 情境）
+看到結果後加做：P2 與起點相比，v3 為 {ci(ps['v3'])}、v1 為 {ci(ps['v1'])}（3 鏈合併）。
+place 的最後一段只有 {b8 - t8:,d} 步（{t8:,d} → {b8:,d}），8× 預算點不論用哪個協定都在段邊界後 {b8 - t8:,d} 步量測。
+{'兩種協定在這個位置都低於續訓前，所以改用 v3 不能排除 8× 被低估的疑慮，需要另外處理量測位置。' if both_low else '至少一種協定在這個位置與續訓前分不出高低。'}
+
+### 5.5 驗證集成功率（200 情境）
 
 | 組別 | 鏈 | 起點 | {' | '.join(S.POINTS)} | A（5 點平均） | 段末（Wilson 95 %） |
 |---|---|---:|{'---:|' * 5}---:|---:|
 {W.val_rows(M)}
 
-### 5.5 續訓後變化（P1、P2 平均 − 起點）
+### 5.6 續訓後變化（P1、P2 平均 − 起點）
 
 | 組別 | 鏈 | 差 [95 %，情境群集] |
 |---|---|---|
 {W.dip_rows(M)}
 
-### 5.6 訓練紀錄與評估集（50 情境，每 10 000 步）
+### 5.7 訓練紀錄與評估集（50 情境，每 10 000 步）
 
 | 組別 | 鏈 | 步數 | wall [分] | ms／步 | 續訓前 2 次 | 續訓後 2 次 | 差 | 恢復步數 | 段內平均 |
 |---|---|---|---:|---:|---|---|---:|---:|---:|
@@ -212,7 +279,7 @@ python3 -m pytest tests/test_budget.py -k "f009"
 
 {W.curve_rows(M)}
 
-### 5.7 段末策略（驗證集）
+### 5.8 段末策略（驗證集）
 
 | 組別 | 鏈 | 成功率 | 碰撞回合 | 成功者週期 [s] | 成功者放置誤差 [mm] |
 |---|---|---|---:|---:|---:|
@@ -234,8 +301,8 @@ python3 -m pytest tests/test_budget.py -k "f009"
 
 ## 7. 測試
 
-`tests/test_budget.py` 新增 1 項：比較與判定可由逐情境成敗重算、門檻與 F009a 相同、與 F009a 重疊的資料逐字相同、
-每條鏈兩組的續訓種子與起訖相同、報告可由 JSON 逐字重建。判定規則的分支已由 F009a 的測試涵蓋。全套：{tests}，`ruff check .` 通過。
+`tests/test_budget.py` 新增 2 項：判定兩種結果的建議文字、8× 位置敘述與餘裕檢查（合成資料）；
+比較與判定可由逐情境成敗重算、門檻與 F009a 相同、與 F009a 重疊的資料逐字相同、每條鏈兩組的續訓種子與起訖相同、報告可由 JSON 逐字重建。全套：{tests}，`ruff check .` 通過。
 
 ## 8. 問題與限制
 
@@ -253,11 +320,13 @@ python3 -m pytest tests/test_budget.py -k "f009"
 3. **段末**：v3 − v1 為 {ci(end)}（McNemar p = {end['p']:.3g}），{W.verb(end)}。與起點相比，v3 {ci(e0['v3'])}、v1 {ci(e0['v1'])}。
 4. **續訓後變化**：v3 {ci(dip['v3']['pooled'])}、v1 {ci(dip['v1']['pooled'])}（3 鏈合併）。評估集的恢復步數 v3 {rec['v3']}、v1 {rec['v1']}。
 5. **8× 預算點的段內位置**：v3 − v1 為 {ci(C['at_8x']['pooled'])}，{W.verb(C['at_8x']['pooled'])}；逐時間點的 3 鏈平均差介於 {sg(min(pt.values()))} 與 {sg(max(pt.values()))}。
+   與起點相比，v3 {ci(ps['v3'])}、v1 {ci(ps['v1'])}{'：兩種協定都低於續訓前，F009 的動機（v1 特別低估 8×）沒有得到支持，低估與否取決於量測位置' if both_low else ''}。
 6. **段末品質**：成功者放置誤差 v3 {acc['v3']:.1f} mm、v1 {acc['v1']:.1f} mm，週期 {cyc['v3']:.2f} s、{cyc['v1']:.2f} s（3 鏈平均，只描述）。
 
 ### 後續
 
 {todo}
+* **8× 量測位置**：T602 訓練 place 最後一段前，先決定 8× 點的處理方式（例如同時報告 {t8:,d} 步的段末，或把最後 {b8 - t8:,d} 步併入前一段）。
 * **T602**：place_s0、place_s1 已到 560 000 步（v1），這兩段與 place_s2 的第 3 段在 T207 情境上的評估留待下一份 T602 階段報告。
 * **F010**：RL 回合關節速度超限的稽核。
 """

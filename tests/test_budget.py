@@ -931,12 +931,16 @@ def test_f009b_advice_covers_both_outcomes():
 
         v1 = {c: {**dict.fromkeys(S.POINTS, s(a)), S.P8X: s(p2), S.END: s(0.9)} for c in S.CHAINS}
         v3 = {c: {**dict.fromkeys(S.POINTS, s(0.85)), S.END: s(0.9)} for c in S.CHAINS}
-        C = S.compare({"start": {c: {S.START: s(0.9)} for c in S.CHAINS}, "v1": v1, "v3": v3})
-        return {**M, "compare": C, "decision": S.decide(C)}
+        val = {"start": {c: {S.START: s(0.9)} for c in S.CHAINS}, "v1": v1, "v3": v3}
+        C = S.compare(val)
+        return {**M, "val": val, "compare": C, "decision": S.decide(C)}
 
     up = made(0.70, 0.70)
     assert "建議 T602 的 place 改用 v3" in W.advice(up)[0] and "需要 Dof 決定" in W.advice(up)[1]
     assert "與「v1 會低估 8×」的動機一致" in W.p2_text(up) and "都沒有重複" in W.p2_text(up)
+    m = W.margin(up)  # 每鏈 5 × 0.15 → 平均 +0.15；段末併入 6 點平均為 +0.125
+    assert (m["weak_eps"], m["mean_eps"]) == (150, 300) and np.isclose(m["six_mean"], 0.125)
+    assert not W.is_thin(up) and np.isclose(W.p2_vs_start(up)["v1"]["diff"], -0.20)
     flat = made(0.84, 0.95)
     assert not flat["decision"]["W1"] and "W1 不成立" in W.advice(flat)[0] and "維持 v1" in W.advice(flat)[0]
     assert "兩條新鏈都重複這個方向" in W.p2_text(flat) and "動機相反" in W.p2_text(flat)
@@ -970,3 +974,6 @@ def test_f009b_report_data_consistent():
     md = (S.DATA.parent / f"{tag}.md").read_text()
     tests = md.split("全套：")[1].split("，`ruff check .`")[0]
     assert W.main(tag, tests) == md
+    m = W.margin(M)  # 判定的餘裕（報告 §5.3）：place_s0 只差 1 次成功；去掉 place_s2 或併入段末即低於門檻
+    assert (m["weak"], m["weak_eps"], m["mean_eps"]) == ("place_s0", 1, 26) and W.is_thin(M)
+    assert m["loo"]["place_s2"] < 0.05 and m["six_mean"] < 0.05 and m["six"]["place_s0"] < 0

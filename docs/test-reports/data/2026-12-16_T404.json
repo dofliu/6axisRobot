@@ -1,32 +1,32 @@
 {
  "audit": {
-  "lines": 934,
-  "chars": 84704,
-  "claims": 780,
+  "lines": 941,
+  "chars": 85535,
+  "claims": 801,
   "claims_by_class": {
-   "significant": 470,
-   "small": 310
+   "significant": 486,
+   "small": 315
   },
-  "blocks_with_numbers": 155,
-  "sources": 75,
+  "blocks_with_numbers": 156,
+  "sources": 76,
   "sources_by_kind": {
    "other": 4,
    "qa": 1,
-   "report": 69,
+   "report": 70,
    "code": 1
   },
   "trace_errors": [],
   "link_errors": [],
   "links": {
-   "relative": 1108,
+   "relative": 1118,
    "external": 0,
    "images": 11
   },
   "coverage_errors": [],
   "coverage": {
-   "done_leaves": 66,
-   "reports_linked": 68,
-   "reports_total": 80
+   "done_leaves": 67,
+   "reports_linked": 69,
+   "reports_total": 81
   },
   "caption_errors": [],
   "figures": 11,
@@ -39,16 +39,16 @@
   "up_to_date": true
  },
  "perturbation": {
-  "total": 780,
-  "caught": 437,
+  "total": 801,
+  "caught": 450,
   "by_class": {
    "significant": {
-    "total": 470,
-    "caught": 347
+    "total": 486,
+    "caught": 359
    },
    "small": {
-    "total": 310,
-    "caught": 90
+    "total": 315,
+    "caught": 91
    }
   },
   "missed_significant": [
@@ -174,15 +174,19 @@
    "第 672 行 0.208 → 0.209",
    "第 682 行 0.160 → 0.161",
    "第 682 行 0.033 → 0.034",
-   "第 687 行 0.004 → 0.005"
+   "第 687 行 0.004 → 0.005",
+   "第 692 行 0.059 → 0.050",
+   "第 692 行 0.037 → 0.038",
+   "第 692 行 0.080 → 0.081",
+   "第 692 行 0.088 → 0.089"
   ]
  },
  "cooccurrence": {
-  "significant": 470,
-  "cooccur": 415,
+  "significant": 486,
+  "cooccur": 431,
   "alone": 15,
-  "perturbed": 415,
-  "caught": 365
+  "perturbed": 431,
+  "caught": 380
  },
  "sections": [
   {
@@ -241,9 +245,9 @@
   },
   {
    "section": "10. 第二期延伸工作",
-   "claims": 135,
-   "significant": 90,
-   "sources": 16
+   "claims": 156,
+   "significant": 106,
+   "sources": 17
   }
  ],
  "top_sources": [
@@ -268,6 +272,10 @@
    26
   ],
   [
+   "2026-12-28_F009b.md",
+   21
+  ],
+  [
    "2026-12-27_F009a.md",
    18
   ],
@@ -281,10 +289,6 @@
   ],
   [
    "2026-12-03_T207b.md",
-   16
-  ],
-  [
-   "2026-12-26_F008c1.md",
    16
   ]
  ],
