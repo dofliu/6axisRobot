@@ -840,3 +840,78 @@ def test_f008c2_report_data_consistent():
     md = (F.DATA.parent / f"{tag}.md").read_text()
     tests = md.split("全套：")[1].split("，`ruff check .`")[0]
     assert W2.main(tag, tests) == md
+
+
+# ---- F009：place 段邊界的協定比較（v3 vs v1） ----
+def _f009():
+    _scripts()
+    import f009_segment
+
+    return f009_segment
+
+
+def test_f009_design_and_decision():
+    """時間點以離段起點的步數對齊（各鏈起點不同）；雜訊依據（檔頭 0.038／0.031、0.056／0.046）可由紀錄重算；
+    兩組齊全才判定，P2 為 8× 預算點的段內位置。"""
+    S = _f009()
+    dt = {c: [S.AT[c][p] - S.BOUNDS[c][0] for p in S.POINTS] for c in S.CHAINS}
+    assert dt == {c: [a + 20_000 * i for i in range(5)]
+                  for c, a in zip(S.CHAINS, (12_000, 12_000, 14_000), strict=True)}
+    for c in S.CHAINS:  # 每個時間點都是段內評估點（有快照）
+        assert all(S.AT[c][p] % 10_000 == 0 and S.AT[c][p] < S.BOUNDS[c][1] for p in S.POINTS)
+    cfg = B.config("place")
+    b8 = B.budget_points(cfg)[-1]
+    t0 = next(a for a, b in B.session_bounds(cfg) if a < b8 <= b)
+    assert b8 - t0 == 32_000 == S.AT["place_s0"][S.P8X] - S.BOUNDS["place_s0"][0]
+
+    logs = {c: json.loads((B.T602_DIR / f"{c}_log.json").read_text()) for c in ("place_s0", "place_s1")}
+    n = S.null_margin(logs)  # 只用第 2、3 段，之後新增的段不影響
+    r = {k: (round(e["sd_within"], 3), round(e["se_diff"], 3)) for k, e in n.items()}
+    assert r == {"5pt": (0.038, 0.031), "10pt": (0.056, 0.046)}
+
+    def val(v1: dict, v3: dict) -> dict:
+        def s(p):
+            return {"succ": "".join("01"[i < round(200 * p)] for i in range(200)), "rate": p}
+
+        def grp(d):
+            return {c: {**dict.fromkeys(S.POINTS, s(p)), S.END: s(0.9)} for c, p in d.items()}
+
+        return {"start": {c: {S.START: s(0.9)} for c in v3}, "v1": grp(v1), "v3": grp(v3)}
+
+    v3 = dict.fromkeys(S.CHAINS, 0.85)
+    C = S.compare(val({"place_s2": 0.70}, v3))
+    assert S.decide(C) == {"pending": True, "missing_v1": ["place_s0", "place_s1"]}
+    assert np.isclose(C["at_8x"]["per_chain"]["place_s2"], 0.15) and C["at_8x"]["pooled"]["n01"] == 30
+    assert np.isclose(C["dip"]["v3"]["pooled"]["diff"], -0.05)
+    assert np.isclose(C["dip"]["v1"]["pooled"]["diff"], -0.20)
+    d = S.decide(S.compare(val(dict.fromkeys(S.CHAINS, 0.75), v3)))
+    assert d["W1"] and d["W3"] and d["recommend"] == "v3"
+    d = S.decide(S.compare(val(dict.fromkeys(S.CHAINS, 0.82), v3)))  # 一致但幅度不足
+    assert not d["W1"] and d["recommend"] == "v1"
+
+
+def test_f009a_report_data_consistent():
+    """F009a JSON：比較與判定可由逐情境成敗重算；v3 與 v1 的起訖、續訓種子、套件版本相同，只差接回的轉移；
+    v1 未齊全 → 不判定；報告可由 JSON 逐字重建。"""
+    S = _f009()
+    import f009_write_md as W
+
+    M = json.loads((S.DATA / f"{S.TAG}.json").read_text())
+    C = S.compare(M["val"])
+    assert json.loads(json.dumps(C)) == M["compare"] and S.decide(C) == M["decision"]
+    assert M["decision"] == {"pending": True, "missing_v1": ["place_s0", "place_s1"]}
+    assert M["gate"] == S.GATE == {"W1_mean": 0.05, "W3_lo": -0.10} and M["at"] == S.AT
+    for g, x in M["val"].items():
+        for r in x.values():
+            assert all(len(e["succ"]) == 200 and e["succ"].count("1") / 200 == e["rate"] for e in r.values())
+            assert tuple(r) == ((S.START,) if g == "start" else (*S.POINTS, S.END))
+    for c, r in M["train"]["v3"].items():
+        s = r["session"]
+        assert (s["t0"], s["t1"]) == S.BOUNDS[c] and s["sigma"] == int(c[-1]) + 100 * S.SESSION[c]
+        assert s["carry"]["transitions"] == B.TAIL_N and s["protocol"] == "v3"
+    a, b = (M["train"][g]["place_s2"]["session"] for g in ("v3", "v1"))
+    assert all(a[k] == b[k] for k in ("k", "sigma", "t0", "t1", "numpy", "torch", "sb3"))
+    assert b["carry"] is b["protocol"] is None
+    md = (S.DATA.parent / f"{S.TAG}.md").read_text()
+    tests = md.split("全套：")[1].split("，`ruff check .`")[0]
+    assert W.main(S.TAG, tests) == md
