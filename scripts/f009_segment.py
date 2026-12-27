@@ -26,6 +26,7 @@ randplace。place 的 8× 預算點在段起點後 32 000 步，若 v1 在該處
 
 F009_CACHE=<暫存目錄> PYTHONPATH=.:scripts python3 scripts/f009_segment.py --train   # 4 核；已完成的段會跳過
 F009_CACHE=<同上>    PYTHONPATH=.:scripts python3 scripts/f009_segment.py --eval    # 驗證集評估 → docs/test-reports/data/<TAG>.json
+F009_CACHE=<同上>    PYTHONPATH=.:scripts python3 scripts/f009_segment.py --speed   # 段末策略與腳本的關節速度峰值（前 20 個驗證情境，≈ 20 s）
 F009b（快照不入庫，F009a 的逐情境成敗由 JSON 併入；起點策略重評須逐情境相同）：
     PYTHONPATH=. python3 scripts/t602_train.py place_s0 place_s1 <另 2 鏈> --snap-dir $F009_CACHE/v1
     ... f009_segment.py --eval --tag <日期>_F009b --pairs v1:place_s0,v1:place_s1 --merge 2026-12-27_F009a
@@ -142,6 +143,34 @@ def evaluate(pairs: list[tuple[str, str]], n: int = 4) -> dict:
     return {g: {c: {p: r[p] for p in order if p in r} for c, r in sorted(x.items())} for g, x in out.items()}
 
 
+SPEED_SEEDS = VAL_SEEDS[:20]
+
+
+def speed_job(who: tuple[str, str] | None) -> dict:
+    """各回合的關節速度峰值（每控制步取樣，2 ms 子步間的峰值可能更高）對模型上限 `RobotParams.qd_max`（180 deg/s）。
+    who＝(組, 鏈) 的段末策略；None＝T204 腳本基準。RL 環境的動作界限只有 TCP 速度與力矩飽和，沒有關節速度上限。"""
+    import torch
+
+    from sixaxis.rlplace import ScriptedPlacePolicy, run_place_episode
+    from sixaxis.rltrain import SB3Policy
+
+    torch.set_num_threads(1)
+    env = B.make_env("place")
+    if who is None:
+        pol = ScriptedPlacePolicy(env)
+    else:
+        model = B._new_model("place", env, 0, {}, buffer_size=1)[0]
+        model.policy.actor.load_state_dict(actor_state(f"{who[0]}_{END}", who[1]))
+        pol = SB3Policy(model)
+    rows = [run_place_episode(env, pol, s, record=True) for s in SPEED_SEEDS]
+    peak = np.degrees(np.array([np.abs(e["log"]["qd"]).max(axis=0) for e in rows]))
+    lim = float(np.degrees(env.robot.qd_max[0]))
+    env.close()
+    return {"policy": "script" if who is None else f"{who[0]} {who[1]}", "n": len(rows), "limit_deg_s": lim,
+            "over": int((peak.max(axis=1) > lim).sum()), "median_peak": float(np.median(peak.max(axis=1))),
+            "max_per_joint": peak.max(axis=0).tolist(), "success": int(sum(e["success"] for e in rows))}
+
+
 def null_margin(logs: dict[str, dict], ks=(2, 3)) -> dict:
     """v1 第 2、3 段（place_s0／s1 才有兩段）段內評估平均 → 鏈內標準差與 3 鏈平均差的標準誤。
     取 P1…P5（間隔 20 000 步）與每 10 000 步的 10 點兩種。含殘餘的學習趨勢，自由度只有 2。"""
@@ -223,6 +252,13 @@ def main() -> None:
             for c, r in x.items():
                 print(g, c, {k: v["rate"] for k, v in r.items()})
         print(json.dumps(M["compare"], indent=1), M["decision"], M["eval_wall_s"])
+    if "--speed" in sys.argv:
+        tag = sys.argv[sys.argv.index("--tag") + 1] if "--tag" in sys.argv else TAG
+        with get_context("spawn").Pool(4) as pool:
+            rows = pool.map(speed_job, [None, *TRAIN], chunksize=1)
+        p = DATA / f"{tag}.json"
+        p.write_text(json.dumps({**json.loads(p.read_text()), "speed": rows}, indent=1, ensure_ascii=False))
+        print(json.dumps(rows, indent=1))
 
 
 if __name__ == "__main__":

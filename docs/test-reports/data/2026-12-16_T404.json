@@ -1,32 +1,32 @@
 {
  "audit": {
-  "lines": 928,
-  "chars": 83937,
-  "claims": 762,
+  "lines": 934,
+  "chars": 84704,
+  "claims": 780,
   "claims_by_class": {
-   "significant": 456,
-   "small": 306
+   "significant": 470,
+   "small": 310
   },
-  "blocks_with_numbers": 154,
-  "sources": 74,
+  "blocks_with_numbers": 155,
+  "sources": 75,
   "sources_by_kind": {
    "other": 4,
    "qa": 1,
-   "report": 68,
+   "report": 69,
    "code": 1
   },
   "trace_errors": [],
   "link_errors": [],
   "links": {
-   "relative": 1099,
+   "relative": 1108,
    "external": 0,
    "images": 11
   },
   "coverage_errors": [],
   "coverage": {
-   "done_leaves": 65,
-   "reports_linked": 67,
-   "reports_total": 79
+   "done_leaves": 66,
+   "reports_linked": 68,
+   "reports_total": 80
   },
   "caption_errors": [],
   "figures": 11,
@@ -39,16 +39,16 @@
   "up_to_date": true
  },
  "perturbation": {
-  "total": 762,
-  "caught": 423,
+  "total": 780,
+  "caught": 437,
   "by_class": {
    "significant": {
-    "total": 456,
-    "caught": 334
+    "total": 470,
+    "caught": 347
    },
    "small": {
-    "total": 306,
-    "caught": 89
+    "total": 310,
+    "caught": 90
    }
   },
   "missed_significant": [
@@ -173,15 +173,16 @@
    "第 666 行 0.133 → 0.134",
    "第 672 行 0.208 → 0.209",
    "第 682 行 0.160 → 0.161",
-   "第 682 行 0.033 → 0.034"
+   "第 682 行 0.033 → 0.034",
+   "第 687 行 0.004 → 0.005"
   ]
  },
  "cooccurrence": {
-  "significant": 456,
-  "cooccur": 402,
+  "significant": 470,
+  "cooccur": 415,
   "alone": 15,
-  "perturbed": 402,
-  "caught": 352
+  "perturbed": 415,
+  "caught": 365
  },
  "sections": [
   {
@@ -240,9 +241,9 @@
   },
   {
    "section": "10. 第二期延伸工作",
-   "claims": 117,
-   "significant": 76,
-   "sources": 15
+   "claims": 135,
+   "significant": 90,
+   "sources": 16
   }
  ],
  "top_sources": [
@@ -267,6 +268,10 @@
    26
   ],
   [
+   "2026-12-27_F009a.md",
+   18
+  ],
+  [
    "2026-12-26_F008c2.md",
    17
   ],
@@ -281,10 +286,6 @@
   [
    "2026-12-26_F008c1.md",
    16
-  ],
-  [
-   "2026-12-09_T305b.md",
-   15
   ]
  ],
  "errors": 0

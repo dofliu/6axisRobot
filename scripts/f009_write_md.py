@@ -84,6 +84,11 @@ def end_rows(M: dict) -> str:
                    for g in ("v3", "v1") for c, r in M["val"][g].items())
 
 
+def speed_rows(M: dict) -> str:
+    return NL.join(f"| {'T204 腳本' if r['policy'] == 'script' else r['policy']} | {r['over']}/{r['n']} | {r['median_peak']:.0f} | "
+                   f"{max(r['max_per_joint']):.0f}（q{int(np.argmax(r['max_per_joint'])) + 1}） |" for r in M["speed"])
+
+
 def anim_text(M: dict) -> str:
     return "；".join(f"情境 {e['seed']} {e['model'][:2]} {'成功' if e['success'] else '失敗'}"
                     f"（終點誤差 {e['e_xy_mm']:.1f} mm、{e['steps']} 步、力矩使用率 {e['tau_ratio']:.2f}）" for e in M["anim"]["episodes"])
@@ -91,6 +96,13 @@ def anim_text(M: dict) -> str:
 
 def verb(e: dict) -> str:
     return "v3 較高" if e["lo"] > 0 else "v3 較低" if e["hi"] < 0 else "區間含 0，分不出高低"
+
+
+def swing(M: dict) -> tuple[float, str]:
+    """同一次執行內，相鄰時間點（P1…P5，間隔 20 000 步）驗證集成功率的最大變化。"""
+    x = [(abs(r[b]["rate"] - r[a]["rate"]), f"{g} {c} {a} → {b}") for g in ("v3", "v1") for c, r in M["val"][g].items()
+         for a, b in zip(S.POINTS, S.POINTS[1:])]
+    return max(x)
 
 
 def dropped(e: dict) -> str:
@@ -114,6 +126,10 @@ def main(tag: str, tests: str) -> str:
     n5 = M["null"]["5pt"]
     rec = "／".join(f"{T['v3'][c]['boundary']['recover_dt']:,d}" if T["v3"][c]["boundary"]["recover_dt"] is not None else "未恢復" for c in ch)
     rec1 = T["v1"][both]["boundary"]["recover_dt"]
+    sw, sw_at = swing(M)
+    opposite = seg["diff"] * p8["diff"] < 0
+    p2_note = (f"{NL}P2 的差與段內平均**方向相反**。同一次執行內，相鄰時間點的成功率最多變動 {sw:.3f}（{sw_at}），{NL}"
+               "所以單一時間點的差不能解讀為協定在該位置的效果；8× 預算點是否會被 v1 低估，本次資料沒有回答。") if opposite else ""
     logs = S.start_logs()
     prev = {c: past(c, logs) for c in ch}
     miss = "、".join(M["decision"]["missing_v1"])
@@ -171,6 +187,7 @@ A(組, 鏈) ＝ 段內 5 個等距時間點的策略，在驗證集 7000–7199�
 export F009_CACHE=/tmp/f009_cache
 PYTHONPATH=.:scripts python3 scripts/f009_segment.py --train     # 4 段平行（已完成的段會跳過；重跑須先還原起點的檔案）
 PYTHONPATH=.:scripts python3 scripts/f009_segment.py --eval      # 驗證集評估與彙總
+PYTHONPATH=.:scripts python3 scripts/f009_segment.py --speed     # 關節速度峰值（併入同一份 JSON）
 PYTHONPATH=.:scripts python3 scripts/f009_media.py               # 圖與動畫
 PYTHONPATH=.:scripts python3 scripts/f009_write_md.py {tag}
 python3 -m pytest tests/test_budget.py -k "f009"
@@ -203,10 +220,10 @@ python3 -m pytest tests/test_budget.py -k "f009"
 | 量 | v3 − v1 [95 %] |
 |---|---|
 | 段內平均 A | {ci(seg)} |
-| P2（8× 預算點的段內位置；v1 成 v3 敗 {p8['n10']}／v1 敗 v3 成 {p8['n01']}） | {ci(p8)} |
+| P2（8× 預算點的段內位置；v1 成 v3 敗 {p8['n10']}／v1 敗 v3 成 {p8['n01']}，McNemar p = {p8['p']:.3g}） | {ci(p8)} |
 | 段末（v1 成 v3 敗 {end['n10']}／v1 敗 v3 成 {end['n01']}，McNemar p = {end['p']:.3g}） | {ci(end)} |
 
-只有 1 條鏈，不作判定。
+只有 1 條鏈，不作判定。{p2_note}
 
 ### 5.4 訓練紀錄與評估集（50 情境，每 10 000 步）
 
@@ -226,6 +243,14 @@ python3 -m pytest tests/test_budget.py -k "f009"
 | 組別 | 鏈 | 成功率 | 碰撞回合 | 成功者週期 [s] | 成功者放置誤差 [mm] |
 |---|---|---|---:|---:|---:|
 {end_rows(M)}
+
+關節曲線（§6）出現超過模型速度上限 {M['speed'][0]['limit_deg_s']:.0f} deg/s 的峰值，故另查前 {M['speed'][0]['n']} 個驗證情境（每控制步取樣）：
+
+| 策略 | 有關節超過上限的回合 | 各回合峰值的中位數 [deg/s] | 最大峰值 [deg/s] |
+|---|---:|---:|---:|
+{speed_rows(M)}
+
+RL 環境的限制只有 TCP 速度與力矩飽和，沒有關節速度上限。上列成功率沒有排除這些回合。
 
 ### 5.6 v3 的成本
 
@@ -258,8 +283,10 @@ python3 -m pytest tests/test_budget.py -k "f009"
 
 * v1 只有 1 條鏈，本報告不能回答 place 是否該改用 v3。
 * 每格 1 次執行。F008b 中只換續訓種子就使續訓後 20 000 步的下降量相差最多 0.227，整段平均的變異較小，但仍是主要的不確定來源。
+* P2 與段末都是單一時間點，受同一次執行內的擺動影響（相鄰時間點最多變動 {sw:.3f}）；評估情境的區間不含這項變異。
 * 三條鏈的起點步數不同（s2 少 112 000 步），合併時視為同一種邊界。
 * 起點的驗證集成功率已高，v3 能提高的空間有上限；A 差距的大小不可直接與 randplace 比較。
+* 部分 RL 回合的關節速度超過模型上限（§5.5），先前的 T207 比較只列力矩使用率；完整稽核列為 F010。
 * 驗證集只用來選協定，成功率不可與 T207 測試情境上的數字直接比較。都是模擬結果。
 
 ## 9. 結論
@@ -267,7 +294,8 @@ python3 -m pytest tests/test_budget.py -k "f009"
 1. **v3 整段訓練完成**：3 條鏈的段內平均 A 為 {'／'.join(f"{C['A']['v3'][c]:.3f}" for c in ch)}，段末 {'／'.join(f"{V['v3'][c][S.END]['rate']:.3f}" for c in ch)}，起點 {'／'.join(f"{V['start'][c][S.START]['rate']:.3f}" for c in ch)}。
 2. **v3 續訓後**：P1、P2 平均與起點相差 {ci(d3)}（3 鏈合併），{dropped(d3)}。段末與起點相差 {ci(e3)}。評估集恢復步數 {rec}。
 3. **同鏈對照只有 {both}**：段內平均 v3 − v1 為 {ci(seg)}，{verb(seg)}；續訓後變化 v3 {ci(dd3[both])}、v1 {ci(dd1[both])}；
-   v1 的評估集恢復步數 {f'{rec1:,d}' if rec1 is not None else '段內未恢復'}。P2（8× 預算點的段內位置）v3 − v1 為 {ci(p8)}，{verb(p8)}。單一鏈不作判定。
+   v1 的評估集恢復步數 {f'{rec1:,d}' if rec1 is not None else '段內未恢復'}。P2（8× 預算點的段內位置）v3 − v1 為 {ci(p8)}（McNemar p = {p8['p']:.3g}）{"，與段內平均方向相反" if opposite else ""}。
+   段末差 {ci(end)}，{verb(end)}。單一鏈不作判定。
 4. **T602 的 place 維持 v1**，協定建議待 F009b。
 
 ### 後續

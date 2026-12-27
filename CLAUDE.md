@@ -172,6 +172,8 @@ RL 取放回合也敏感：T205/T207a/T302b 報告為 2.4.6（T401 實測 400/40
   `models/t602/place_s{0,1,2}_tail.xz`＝第八輪段末（448 000／448 000／336 000 步）的 40 000 筆轉移，F009 的起點，F009 完成前不可覆寫（`t602_train.py --save-tail` 會覆寫同名檔）。
   F009（2026-12-27 起，place 的 v3 vs v1 整段比較；拆為 F009a／F009b）：`scripts/f009_segment.py`（設計與 W1／W3 門檻在檔頭，訓練前提交；比較／判定／併入共用 `f008c_segment` 的函式，`compare(val, chains=, points=, dip=, start=, end=)` 預設值為 F008c）、`f009_media.py`、`f009_write_md.py`（未齊全時的報告；判定報告由 F009b 另寫）；
   三條鏈起點不同（s0／s1 448 000、s2 336 000 步），時間點用相對位置 P1…P5（段起點後 12 000／14 000 步起、間隔 20 000 步），P2＝place 的 8× 預算點在段內的位置；v3 鏈在 `models/f009/`（採用 v3 時可直接接續，F009b 判定並由 Dof 決定前不可刪除或覆寫）；段內快照不入庫（`F009_CACHE`）。
+  F009a（2026-12-27）：v1 只有 place_s2，不判定；段內平均 v3 較高（+0.134），但 P2 方向相反（−0.075）。同一次執行內相鄰時間點的成功率可差 0.225，單一時間點（P2、段末）的差不可解讀為協定效果。
+  `f009_segment.py --speed`（`--eval` 會覆寫 JSON，須在其後執行）：RL 環境沒有關節速度上限，部分 RL 回合 q6 瞬間達 544–762 deg/s（模型上限 180），腳本 0/20 → ROADMAP F010；引用 RL 成功率時注意。
   成功率比較一律附 `stats.paired_diff_ci`（配對差區間），不得由 p ≥ 0.05 推得「不劣於／等價」。不改寫 robots/，可平行；勿與訓練同時跑全套 pytest（搶核使段超過 40 分鐘）
 * `tests/`、`scripts/`（報告/動畫產生）、`docs/`（ROADMAP、PROGRESS、test-reports、media、site）
 * T401 測試分層（`tests/conftest.py`、README）：`-m fast`（≈ 3.6 分）／`-m slow`（≈ 20 分）／`-m model`（≈ 3.4 分）互斥；未標記者自動 fast；

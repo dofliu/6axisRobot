@@ -64,13 +64,13 @@ RL 共花 24.5 CPU 核·時仍落後傳統（[T207c](test-reports/2026-12-03_T20
 | 項目 | 數量 |
 |---|---:|
 | Roadmap 階段 | 9 |
-| 已完成葉項目（含 F 修正 11 項） | 65 / 88 |
-| 測試報告 | 79 份（2026-11-01 至 2026-12-27） |
+| 已完成葉項目（含 F 修正 12 項） | 66 / 90 |
+| 測試報告 | 80 份（2026-11-01 至 2026-12-27） |
 | 驗證與整備（QA）報告 | 13 份 |
-| 動畫 MP4／GIF | 76／76 |
-| 圖檔 PNG | 522 |
+| 動畫 MP4／GIF | 77／77 |
+| 圖檔 PNG | 526 |
 | `sixaxis/` 模組／非空白行數 | 64／25676 |
-| 測試檔／最近一次全套通過數 | 65／832 passed |
+| 測試檔／最近一次全套通過數 | 65／834 passed |
 <!-- /auto:stats -->
 <!-- /nocheck -->
 
@@ -684,6 +684,11 @@ T108 觸地超越量在同一 Winkler 外力下，PyBullet 與 MuJoCo 最大差 
 續訓後的下降由 −0.324 減為 −0.103，但沒有消除；差距集中在每段的前中段，到 960 000 步只剩 +0.033。因此建議隨機化取放改用接回轉移的協定，
 是否採用由專案負責人決定；每條鏈每種協定只訓練一次，且只比較一段（[F008c2](test-reports/2026-12-26_F008c2.md)）。
 
+**F009a 固定方塊取放的協定比較（第 1 部分）**：T602 之後發現，續訓前成功率高時，固定方塊取放在段邊界也會下降，因此對它重做同樣的整段比較，門檻在訓練前提交。
+接回轉移的三條鏈段內平均成功率為 0.765／0.830／0.885，續訓後仍下降 −0.063（95 % 區間 [−0.096, −0.031]）（[F009a](test-reports/2026-12-27_F009a.md)）。
+目前唯一的同鏈對照中，段內平均比清空緩衝高 +0.134（[+0.098, +0.170]），但在 8× 預算點的段內位置低 0.075（[−0.145, −0.004]，McNemar p = 0.0534），方向相反；
+同一次執行內相鄰時間點的成功率最多變動 0.225，單一時間點的差不足以解讀。只有 1 條對照鏈，不作協定判定（[F009a](test-reports/2026-12-27_F009a.md)）。
+
 ---
 
 ## 附錄 A：圖表索引
@@ -809,6 +814,7 @@ T108 觸地超越量在同一 Winkler 外力下，PyBullet 與 MuJoCo 最大差 
 | 2026-12-26 | F008c1 協定 v3 的整段訓練與第一條對照鏈 | [2026-12-26_F008c1](test-reports/2026-12-26_F008c1.md) | [GIF](media/2026-12-26_F008c1.gif)、[MP4](media/2026-12-26_F008c1.mp4) | [curves](media/2026-12-26_F008c1_curves.png)、[effect](media/2026-12-26_F008c1_effect.png)、[joint_curves](media/2026-12-26_F008c1_joint_curves.png)、[key](media/2026-12-26_F008c1_key.png) |
 | 2026-12-26 | F008c2 三條鏈的配對比較與協定建議 | [2026-12-26_F008c2](test-reports/2026-12-26_F008c2.md) | [GIF](media/2026-12-26_F008c2.gif)、[MP4](media/2026-12-26_F008c2.mp4) | [curves](media/2026-12-26_F008c2_curves.png)、[effect](media/2026-12-26_F008c2_effect.png)、[joint_curves](media/2026-12-26_F008c2_joint_curves.png)、[key](media/2026-12-26_F008c2_key.png) |
 | 2026-12-27 | T602 RL 運算預算縮放 | [2026-12-27_T602_r8](test-reports/2026-12-27_T602_r8.md) | [GIF](media/2026-12-27_T602_r8.gif)、[MP4](media/2026-12-27_T602_r8.mp4) | [r8_scaling](media/2026-12-27_T602_r8_scaling.png)、[r8_budget](media/2026-12-27_T602_r8_budget.png)、[r8_curves](media/2026-12-27_T602_r8_curves.png)、[r8_bfx](media/2026-12-27_T602_r8_bfx.png)、[r8_joint_curves](media/2026-12-27_T602_r8_joint_curves.png)、[r8_key](media/2026-12-27_T602_r8_key.png)、[r8_repro](media/2026-12-27_T602_r8_repro.png) |
+| 2026-12-27 | F009a v3 整段訓練與第一條對照鏈 | [2026-12-27_F009a](test-reports/2026-12-27_F009a.md) | [GIF](media/2026-12-27_F009a.gif)、[MP4](media/2026-12-27_F009a.mp4) | [curves](media/2026-12-27_F009a_curves.png)、[effect](media/2026-12-27_F009a_effect.png)、[joint_curves](media/2026-12-27_F009a_joint_curves.png)、[key](media/2026-12-27_F009a_key.png) |
 <!-- /auto:index -->
 <!-- /nocheck -->
 
