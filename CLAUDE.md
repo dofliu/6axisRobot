@@ -180,7 +180,9 @@ RL 取放回合也敏感：T205/T207a/T302b 報告為 2.4.6（T401 實測 400/40
 * `sixaxis/speedaudit.py`：F010 關節速度稽核——`SpeedMeter(env)`（掛 `substep_cb`，逐 2 ms 子步只讀 q̇、接觸、手指速度；事件＝超過 `RobotParams.qd_max` 180 deg/s 的連續區間，
   歸因看起點前 1/ω_n 內的接觸與夾爪指令）、`run_audit_episode`（T207 `run_compare_episode`＋欄位 `speed`，與 T207a 逐回合相同）、`strict`（超限即視為失敗）、`limit_finger_speed(env, 0.15)`（反事實：手指限速）、
   受控試驗台 `close_bench(y_mm, v_max)`、`impulse_response`（Δq̇ = M⁻¹Jᵀŷ）；評估 `scripts/f010_report.py`（`--eval`／`--bench`／無參數＝重算）、`f010_media.py`、`f010_write_md.py`（文字在 `f010_text.py`）。
-  結論與限制：**夾爪手指沒有速度上限**（實際約 3–4 m/s，URDF 的 0.15 m/s 沒有被 PyBullet 強制），物件偏離兩指中線約 1–2 mm 以上時單側撞擊會使腕部關節瞬間超過 180 deg/s；RL 環境與工作站共用的 `Gripper` 都有 → ROADMAP F011。
+  F010（2026-12-28）：取放任務的 RL 回合 1 309/1 400 超限（reach 0/800、randplace 腳本 38/200），超限視為失敗時 T207c 的「最佳 RL 有效產能高於傳統」（pick／place／randplace）不成立，J1 成功率排序與 reach 結論不變；參考速度沒有超限，是接觸反應。
+  兩個模型缺項：**手指沒有速度上限**（實際約 3.2 m/s，URDF 的 0.15 m/s 沒有被 PyBullet 強制；事先假說它是主因，未達門檻，只減少 32 %）、**關節沒有馬達轉子的反射慣量**（M₆₆ ≈ 4.7e-4 kg·m²；`add_wrist_inertia(env, 0.1)` 探索試驗減少 82 %，但慣量值取自第三方模型）→ ROADMAP F011。
+  在 F011 完成前，RL 取放的產能優勢不可引用，也不可說已被推翻。工作站共用的 `Gripper` 有同樣的閉合撞擊（偏心 2 mm → 416 deg/s），實際任務是否超限尚未量測。PyBullet 沒有 armature；改連桿慣量須滿足三角不等式，且要在第一次 step 之前。
   關節速度要用子步取樣：事件通常只有數到數十 ms，每 50 ms 控制步取樣會漏掉大部分（F009a 即低估）。不改寫 robots/（`bench_cell` 例外，會重寫 `robots/ur5_gripper.urdf`），可平行
 * `tests/`、`scripts/`（報告/動畫產生）、`docs/`（ROADMAP、PROGRESS、test-reports、media、site）
 * T401 測試分層（`tests/conftest.py`、README）：`-m fast`（≈ 3.6 分）／`-m slow`（≈ 20 分）／`-m model`（≈ 3.4 分）互斥；未標記者自動 fast；

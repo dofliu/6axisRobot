@@ -21,6 +21,8 @@ T207 結論是否改變——下列任一項翻轉即為「改變」：
   反事實條件下另算嚴格成功率，J1／J4 以同樣方式重算一次（標明為反事實，不取代主要判定）。
 
 PYTHONPATH=. python3 scripts/f010_report.py --eval      # 4 行程，約 20 分鐘；寫 data/<TAG>.json
+PYTHONPATH=. python3 scripts/f010_report.py --repro     # 與 T207a 不同的回合：掛／不掛量測器各跑一次
+PYTHONPATH=. python3 scripts/f010_report.py --explore   # 看到結果後加做：腕部慣量 × 手指限速（約 6 分鐘）
 PYTHONPATH=. python3 scripts/f010_report.py --bench     # 受控試驗台：偏心量 × 手指速度（約 10 秒），併入 JSON
 PYTHONPATH=. python3 scripts/f010_report.py --analyse   # 由逐回合資料重算彙總與判定
 """
@@ -72,13 +74,48 @@ def _job(a):
 
     torch.set_num_threads(1)
     env, pol = make(task, name, **kw)
-    if group == "slow":
+    if group in ("slow", "both"):
         A.limit_finger_speed(env)
+    if group in ("inertia", "both"):
+        A.add_wrist_inertia(env)
     out = [A.run_audit_episode(task, env, pol, s) for s in seeds]
     if hasattr(pol, "close"):
         pol.close()
     env.close()
     return group, task, name, out
+
+
+def run_jobs(jobs: list) -> dict:
+    t0 = time.time()
+    res: dict = {}
+    with get_context("spawn").Pool(4) as pool:
+        for i, (g, task, name, out) in enumerate(pool.imap_unordered(_job, jobs)):
+            res.setdefault(g, {}).setdefault(task, {}).setdefault(name, []).extend(out)
+            if i % 20 == 0:
+                print(f"{time.time() - t0:7.1f}s {i + 1}/{len(jobs)} {g} {task} {name}", flush=True)
+    for g in res.values():
+        for t in g.values():
+            for v in t.values():
+                v.sort(key=lambda r: r["seed"])
+    return res
+
+
+def slim(res: dict) -> dict:
+    """縮小 JSON：去掉與本報告無關的欄位（牆鐘、關節分項能耗），每回合只留前 3 個（反事實等組別 1 個）事件與第一次閉合，數值取 6 位有效數字。"""
+    for g, by in res.items():
+        keep = 3 if g in ("t207", "t602") else 1
+        for t in by.values():
+            for v in t.values():
+                for r in v:
+                    for k in DROP:
+                        r.pop(k, None)
+                    for k, x in r.items():
+                        if isinstance(x, float):
+                            r[k] = float(f"{x:.6g}")
+                    sp = r["speed"]
+                    sp["closes"] = sp["closes"][:1]
+                    sp["events"] = [{k: x for k, x in e.items() if k not in ("joint_peak", "mask_now")} for e in sp["events"][:keep]]
+    return res
 
 
 def evaluate() -> dict:
@@ -94,28 +131,62 @@ def evaluate() -> dict:
     for task, names in FINE.items():
         jobs += [("fine", task, n, C.SEEDS[i:i + CHUNK], {"sim_hz": 1000.0}) for n in names for i in range(0, 200, CHUNK)]
     jobs.sort(key=lambda j: j[2] != "planned")  # 規劃器最慢，先排
-    res: dict = {}
-    with get_context("spawn").Pool(4) as pool:
-        for i, (g, task, name, out) in enumerate(pool.imap_unordered(_job, jobs)):
-            res.setdefault(g, {}).setdefault(task, {}).setdefault(name, []).extend(out)
-            if i % 20 == 0:
-                print(f"{time.time() - t0:7.1f}s {i + 1}/{len(jobs)} {g} {task} {name}", flush=True)
-    for g in res.values():
-        for t in g.values():
-            for v in t.values():
-                v.sort(key=lambda r: r["seed"])
+    res = run_jobs(jobs)
     import torch
 
     M = {"tag": TAG, "numpy": np.__version__, "torch": torch.__version__, "limit_deg_s": 180.0,
          "eval_wall_s": time.time() - t0, "repro": repro(res["t207"])}
-    for g in res.values():
-        for t in g.values():
-            for v in t.values():
-                for r in v:
-                    for k in DROP:
-                        r.pop(k, None)
-    M["results"] = res
+    M["results"] = slim(res)
     return M
+
+
+EXPLORE = {t: [C.TRAD[t], *C.RL_MODELS[t]] for t in ("pick", "place", "randplace")}
+
+
+def explore() -> dict:
+    """看到主要結果後加做的 2×2 分解：腕部慣量（連桿 6 加薄圓盤 0.1 kg·m²）× 手指限速。"inertia" 只加慣量、"both" 兩者。"""
+    return slim(run_jobs([(g, t, n, C.SEEDS[i:i + CHUNK], {}) for g in ("inertia", "both") for t, names in EXPLORE.items()
+                          for n in names for i in range(0, 200, CHUNK)]))
+
+
+def _repro_job(a) -> dict:
+    """同一情境在全新環境各跑一次：不掛量測器、掛量測器。"""
+    task, name, seed = a
+    import torch
+
+    torch.set_num_threads(1)
+    out = []
+    for f in (C.run_compare_episode, A.run_audit_episode):
+        env, pol = make(task, name)
+        out.append(f(task, env, pol, seed))
+        if hasattr(pol, "close"):
+            pol.close()
+        env.close()
+    a, b = out
+    return {"task": task, "name": name, "seed": seed, "meter_identical": all(a[k] == b[k] for k in REPRO),
+            "row": {k: a[k] for k in REPRO}}
+
+
+def repro_check(M: dict) -> list[dict]:
+    """與 T207a 不同的回合：差異是否由量測器造成，以及差異大小。"""
+    old = json.loads((DATA / f"{T207A}.json").read_text())["results"]
+    keep = [k for k in REPRO if k not in DROP]
+
+    def same(a, b):  # JSON 內為 6 位有效數字
+        return all(a[k] == b[k] or (isinstance(b[k], float) and a[k] is not None and float(f"{a[k]:.6g}") == b[k]) for k in keep)
+
+    jobs = [(t, n, b["seed"]) for t, by in M["results"]["t207"].items() for n, v in by.items()
+            for a, b in zip(old[t][n], v, strict=True) if not same(a, b)]
+    with get_context("spawn").Pool(4) as pool:
+        out = pool.map(_repro_job, jobs, chunksize=1)
+    for r in out:
+        a = old[r["task"]][r["name"]][r["seed"] - C.SEEDS[0]]
+        b = M["results"]["t207"][r["task"]][r["name"]][r["seed"] - C.SEEDS[0]]
+        r["same_as_audit"] = same(r["row"], b)
+        r["success"] = [a["success"], b["success"]]
+        r["rel_E"] = abs(a["E_ep"] - b["E_ep"]) / a["E_ep"]
+        r.pop("row")
+    return out
 
 
 def repro(res: dict) -> dict:
@@ -164,11 +235,25 @@ def analyse(M: dict) -> dict:
     M["summary"] = {g: {t: {n: A.summarize_speed(v) for n, v in by.items()} for t, by in R[g].items()} for g in R}
     M["sensitivity"] = {g: {t: {n: sensitivity(v) for n, v in by.items()} for t, by in R[g].items()} for g in R}
     M["paired"], M["throughput"], M["judge"] = {}, {}, {}
-    for g in ("t207", "slow"):
+    for g in ("t207", "slow", "inertia", "both"):
         M["paired"][g], M["throughput"][g] = paired_and_rate(R, g)
         M["judge"][g] = judge(M, g)
     M["mechanism"] = mechanism(R)
+    M["j4_sensitivity"] = j4_sensitivity(R)
     return M
+
+
+CRITERIA = {"any": {}, "4": {"min_ms": 4.0}, "10": {"min_ms": 10.0}, "20": {"min_ms": 20.0}}
+
+
+def j4_sensitivity(R: dict) -> dict:
+    """J4 對持續時間門檻的敏感度：最佳 RL／傳統 的有效產能比（連續超限 > min_ms 才算失敗）。"""
+    out: dict = {}
+    for t in ("pick", "place", "randplace"):
+        by = R["t207"][t]
+        T = {k: {n: cost.effective_throughput(A.strict(v, **kw)) for n, v in by.items()} for k, kw in CRITERIA.items()}
+        out[t] = {k: max(x[n] for n in C.RL_MODELS[t]) / x[C.TRAD[t]] for k, x in T.items()}
+    return out
 
 
 def judge(M: dict, g: str) -> dict:
@@ -207,10 +292,16 @@ def judge(M: dict, g: str) -> dict:
 def mechanism(R: dict) -> dict:
     """反事實（手指 ≤ 0.15 m/s）：pick／place／randplace 的 RL 模型合併，超限回合比例的相對變化。"""
     keys = [(t, n) for t in ("pick", "place", "randplace") for n in C.RL_MODELS[t]]
-    over = {g: np.concatenate([[r["speed"]["over"] for r in R[g][t][n]] for t, n in keys]) for g in ("t207", "slow")}
-    k = {g: A.rate(int(v.sum()), len(v)) for g, v in over.items()}
-    red = 1.0 - k["slow"]["rate"] / k["t207"]["rate"]
-    return {"n_models": len(keys), "nominal": k["t207"], "slow": k["slow"], "reduction": red, "hold": bool(red >= 0.5)}
+    gs = [g for g in ("t207", "slow", "inertia", "both") if g in R]
+    rows = {g: [r for t, n in keys for r in R[g][t][n]] for g in gs}
+    out = {}
+    for g, v in rows.items():
+        first = [r["speed"]["events"][0]["joint"] for r in v if r["speed"]["over"]]
+        out[g] = {"over": A.rate(len(first), len(v)), "success": A.rate(sum(r["success"] for r in v), len(v)),
+                  "strict": A.rate(sum(r["success"] for r in A.strict(v)), len(v)),
+                  "first_joint": {str(j): first.count(j) for j in range(1, 7)}, "peak_median": float(np.median([r["speed"]["peak"] for r in v]))}
+    red = {g: 1.0 - out[g]["over"]["rate"] / out["t207"]["over"]["rate"] for g in gs[1:]}
+    return {"n_models": len(keys), "groups": out, "reduction": red, "hold": bool(red["slow"] >= 0.5)}
 
 
 BENCH_Y = (0.0, 0.5, 1.0, 2.0, 4.0, 6.0, 8.0, 10.0, 12.0, 14.0)  # 偏心量 [mm]（開口餘隙單側 15 mm）
@@ -282,13 +373,20 @@ def main() -> None:
     p = DATA / f"{TAG}.json"
     if "--eval" in sys.argv:
         M = evaluate()
-        p.write_text(json.dumps(M, ensure_ascii=False))
+        p.write_text(json.dumps(M, ensure_ascii=False, separators=(",", ":")))
     else:
         M = json.loads(p.read_text())
+    if "--repro" in sys.argv:
+        M["repro_check"] = repro_check(M)
+        print(json.dumps(M["repro_check"]))
+    if "--explore" in sys.argv:
+        M["results"].update(explore())
     if "--bench" in sys.argv:
         M["bench"], M["bench_cell"] = bench(), bench_cell()
+    slim(M["results"])
     analyse(M)
-    p.write_text(json.dumps(M, ensure_ascii=False))
+    M.setdefault("pytest", "")
+    p.write_text(json.dumps(M, ensure_ascii=False, separators=(",", ":")))
     show(M)
 
 

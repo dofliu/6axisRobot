@@ -112,6 +112,24 @@ def test_off_centre_close_is_the_cause():
     assert np.mean(fc) == pytest.approx(40.0, rel=0.05)
 
 
+def test_added_wrist_inertia_reaches_physics_and_controller():
+    """加上的慣量同時進入逆動力學（M₆₆ ＋0.1）與物理（q6 的實測角加速度 ＝ M⁻¹τ）。"""
+    env = PickEnv(q0_noise=0.0)
+    A.add_wrist_inertia(env, 0.1)
+    env.reset(seed=0)
+    q, z = env.q_home, [0.0] * 8
+    kw = {"physicsClientId": env.cid}
+    M = np.array(pb.calculateMassMatrix(env.body, [*q, 0.0, 0.0], **kw))[:6, :6]
+    assert M[5, 5] == pytest.approx(0.1, abs=1e-3)
+    tau = np.array(pb.calculateInverseDynamics(env.body, [*q, 0.0, 0.0], z, z, **kw))[:6]
+    tau[5] += 0.5
+    env.pbr.apply_torques(tau)
+    pb.stepSimulation(**kw)
+    acc = env.pbr.get_state()[1] / env.dt
+    assert acc == pytest.approx(np.linalg.solve(M, 0.5 * np.eye(6)[5]), rel=0.05, abs=0.05)
+    env.close()
+
+
 def test_impulse_response_matches_resolved_velocity():
     """Δq̇ = M⁻¹JᵀP：由 Δq̇ 還原的動量 M Δq̇ 應為 Jᵀŷ，且腕部關節 5 的響應最大（與試驗台的超限關節一致）。"""
     env = PickEnv(q0_noise=0.0)

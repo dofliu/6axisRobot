@@ -21,7 +21,8 @@
 接觸分類（法向力 > 0 的接觸點）：LINK_ENV 手臂連桿 1–6 對環境（地面／工作台／障礙物）、
 TOOL_ENV 夾爪（掌體、指）對環境、TOOL_OBJ 夾爪對物件、OBJ_ENV 夾爪接觸物件的同時物件也接觸環境。
 
-機制假說（評估前寫下）：手指馬達只有力上限、沒有速度上限，實際以約 4 m/s 撞上物件（T601b1；URDF 標稱 0.15 m/s
+機制假說（評估前寫下；F010 的結果：只解釋關節 4、5 的超限，不是主因）：
+手指馬達只有力上限、沒有速度上限，實際以約 4 m/s 撞上物件（T601b1；URDF 標稱 0.15 m/s
 未被 PyBullet 強制）。物件偏離兩指中線 y_off 時只有一指先接觸，衝量 J 經力臂 r（TCP 到腕軸）使腕部關節得到
 Δq̇ ≈ J r / I；對中時兩指同時接觸、淨衝量 ≈ 0。`limit_finger_speed` 只改手指速度上限，作為反事實檢驗。
 """
@@ -65,6 +66,19 @@ def limit_finger_speed(env, v_max: float = V_FINGER):
         del g.command
 
     return undo
+
+
+def add_wrist_inertia(env, inertia: float = 0.1) -> None:
+    """探索試驗：連桿 6 加一片薄圓盤（繞工具軸 inertia、橫向各 inertia/2 [kg·m²]，不加質量）。
+
+    原模型只有連桿慣量，關節 6 約 5e-4 kg·m²；實機還有馬達轉子經減速比 N 反射的 N²J_m。
+    參考值 0.1：MuJoCo Menagerie 的 UR5e 模型每軸 armature。橫向 inertia/2 是剛體三角不等式的
+    下限（PyBullet 逆動力學會檢查），因此關節 4、5 也會增加；是近似而非逐軸 armature。
+    內環的逆動力學用同一個模型；其樹在第一次使用時建立並快取，必須在環境第一次 step 之前呼叫。"""
+    lk = env.pbr.joints[5]
+    d = pb.getDynamicsInfo(env.body, lk, physicsClientId=env.cid)[2]  # 慣性主軸＝連桿座標軸，關節軸 z
+    diag = [d[0] + inertia / 2, d[1] + inertia / 2, d[2] + inertia]
+    pb.changeDynamics(env.body, lk, localInertiaDiagonal=diag, physicsClientId=env.cid)
 
 
 class SpeedMeter:
@@ -278,7 +292,6 @@ def summarize_speed(rows: list[dict]) -> dict:
     ng = [r for r in rows if not r["success"]]
     pk = np.array([r["speed"]["peak"] for r in rows])
     first = [r["speed"]["events"][0] for r in rows if r["speed"]["over"]]
-    ev = [e for r in rows for e in r["speed"]["events"]]
     return {
         "over": rate(sum(r["speed"]["over"] for r in rows), n),
         "over_cycle": rate(sum(r["speed"]["over_cycle"] for r in rows), n),
@@ -289,9 +302,9 @@ def summarize_speed(rows: list[dict]) -> dict:
         "peak_joint_max": np.max([r["speed"]["peak_joint"] for r in rows], axis=0).tolist(),
         "ref_peak_max": float(max(r["speed"]["ref_peak"] for r in rows)),
         "n_events": int(sum(r["speed"]["n_events"] for r in rows)),
-        "event_ms_median": float(np.median([e["ms"] for e in ev])) if ev else None,
-        "event_ms_max": float(max(e["ms"] for e in ev)) if ev else None,
-        "first": count_first(first), "all_causes": count_first(ev)["cause"],
+        "event_ms_median": float(np.median([e["ms"] for e in first])) if first else None,
+        "event_ms_max": float(max(r["speed"]["longest_ms"]["1.0"] for r in rows)) if first else None,
+        "first": count_first(first),
         "close": close_stats(rows),
         "success": rate(len(ok), n), "strict": rate(sum(r["success"] for r in strict(rows)), n),
         "strict_cycle": rate(sum(r["success"] for r in strict(rows, "cycle")), n),

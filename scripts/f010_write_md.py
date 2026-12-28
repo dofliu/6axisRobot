@@ -12,12 +12,11 @@ import f010_report as F
 import numpy as np
 
 from sixaxis import compare as C
-from sixaxis import speedaudit as A
 
 NL = "\n"
 MD = F.DATA.parent / f"{F.TAG}.md"
-CAUSE = {"close-impact": "閉合撞擊", "open": "張開", "tool-env": "夾爪–環境", "link-env": "連桿–環境", "obj-env": "夾持件–環境",
-         "tool-obj": "夾爪–物件", "free": "自由空間"}
+CAUSE = {"close-impact": "閉合撞擊", "open": "張開", "tool-env": "夾爪–台面／障礙物", "link-env": "連桿–環境", "obj-env": "夾爪–台面上的物件",
+         "tool-obj": "夾爪–離台的物件", "free": "自由空間"}
 PHASE = {"pre": "尚未抓住", "held": "持握中", "post": "抓過後鬆開／掉落", "done": "首次成功後"}
 JN = {"J1": "成功率排序（McNemar 方向與顯著性）", "J2": "reach 的 RL 可用（配對差下界 ≥ −0.05）",
       "J3": "RL 成功時週期較短", "J4": "最佳 RL 的有效產能高於傳統"}
@@ -57,7 +56,7 @@ def tag(t: str, n: str) -> str:
 
 
 def over_table(M: dict, g: str) -> str:
-    rows = ["| 任務 | 方法 | 超限回合 [Wilson 95 %] | 首次成功前即超限 | 峰值中位／p95／最大 [deg/s] | 事件數 | 事件長度中位／最長 [ms] | 參考速度最大 [deg/s] |",
+    rows = ["| 任務 | 方法 | 超限回合 [Wilson 95 %] | 首次成功前即超限 | 峰值中位／p95／最大 [deg/s] | 事件數 | 第一事件長度中位／最長連續 [ms] | 參考速度最大 [deg/s] |",
             "|---|---|---|---:|---|---:|---|---:|"]
     for t, n, s in iter_rows(M, g):
         ev = "—" if s["event_ms_median"] is None else f"{s['event_ms_median']:.0f}／{s['event_ms_max']:.0f}"
@@ -199,16 +198,17 @@ def fine_table(M: dict) -> str:
     return NL.join(rows)
 
 
-def coarse(M: dict) -> tuple[int, int]:
-    """（超限的 RL 取放回合數, 其中最長連續超限 < 50 ms 者）——F009a 每 50 ms 取樣一次會漏掉的程度。"""
-    rows = [r for t, n in TESTED for r in M["results"]["t207"][t][n] if r["speed"]["over"]]
-    return len(rows), sum(r["speed"]["longest_ms"]["1.0"] < 50.0 for r in rows)
+def control_step_view(M: dict) -> tuple[int, int, int]:
+    """place 的 4 個 RL 策略（T207 最佳、T602 2× 三條鏈）：（超限回合數、第一事件長度中位 [ms]、
+    若只在每個 50 ms 控制步結束時取樣，前 3 個事件中至少一個會被看到的回合數）。"""
+    rows = [*M["results"]["t207"]["place"]["sac_place_demo_s1"], *(r for v in M["results"]["t602"]["place"].values() for r in v)]
+    rows = [r["speed"]["events"] for r in rows if r["speed"]["over"]]
 
+    def hit(e) -> bool:  # 事件涵蓋的取樣時刻 t … t + ms − 2 ms 內是否有 50 ms 的整數倍
+        a = int(round(1e3 * e["t"]))
+        return (a + int(round(e["ms"])) - 2) // 50 * 50 >= a
 
-def sampled_over(M: dict) -> float:
-    """每 50 ms 取樣一次時，一個超限回合被看到的期望比例上限：Σ事件長度／50 ms（截到 1）的平均。"""
-    rows = [r["speed"] for t, n in TESTED for r in M["results"]["t207"][t][n] if r["speed"]["over"]]
-    return float(np.mean([min(1.0, s["over_ms"] / 50.0) for s in rows]))
+    return len(rows), int(np.median([ev[0]["ms"] for ev in rows])), sum(any(hit(e) for e in ev) for ev in rows)
 
 
 if __name__ == "__main__":
@@ -217,4 +217,3 @@ if __name__ == "__main__":
     M = json.loads((F.DATA / f"{F.TAG}.json").read_text())
     MD.write_text(f010_text.render(M, sys.argv[1] if len(sys.argv) > 1 else M.get("pytest", "")), encoding="utf-8")
     print(MD, len(MD.read_text()))
-    _ = A
