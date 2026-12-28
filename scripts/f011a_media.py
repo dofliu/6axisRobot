@@ -58,23 +58,32 @@ def sensitivity(M: dict) -> str:
     for a, b in zip(x, y, strict=True):
         ax[0].text(a, b + 3 if b < 90 else b - 7, f"{b:.1f}", ha="center", fontsize=9.5, color=INK)
     ax[0].set_ylabel("7 個 RL 模型 × 200 情境 [%]")
-    ax[0].set_title("超限消失的同時，力矩飽和變多", fontsize=11)
+    ax[0].set_title("超限減少的同時，力矩飽和變多", fontsize=11)
     ax[0].legend(frameon=False, fontsize=9.5, loc="center right")
     ax[0].set_ylim(-3, 108)
+    ends: list = []  # [標籤 y, 任務, 數值]
     for t in F.GRASP:
         r = [M["judge"][g]["J4"][t]["ratio_strict"] for g in gs]
         ax[1].plot(x, r, color=TCOL[t], marker="o", ms=7, lw=2, label=t)
-        ax[1].text(4.08, r[-1], f"{t} {r[-1]:.2f}", color=TCOL[t], fontsize=10, va="center")
+        ends.append([r[-1], t, r[-1]])
+        ax[1].plot(4, M["judge"]["rotor"]["J4"][t]["ratio_strict"], color=TCOL[t], marker="D", ms=8, mfc="white", mew=2, lw=0)
+        ends.append([M["judge"]["rotor"]["J4"][t]["ratio_strict"], t, M["judge"]["rotor"]["J4"][t]["ratio_strict"]])
         ax[1].plot(-0.55, M["judge"]["t207"]["J4"][t]["ratio_orig"], color=TCOL[t], marker="_", ms=16, mew=2.5)
+    ends.sort()
+    for a, b in zip(ends[:-1], ends[1:], strict=True):  # 標籤間距至少 0.075
+        b[0] = max(b[0], a[0] + 0.075)
+    for y1, t, v in ends:
+        ax[1].text(4.12, y1, f"{t} {v:.2f}", color=TCOL[t], fontsize=9.5, va="center")
+    ax[1].text(3.88, 1.56, "空心＝只加轉子，\n手指不限速", fontsize=9, color=MUTED, ha="right", va="center")
     ax[1].text(-0.55, 0.06, "短橫線＝\nT207 原判定", fontsize=8.5, color=MUTED, ha="center")
     ax[1].axhline(1.0, color=MUTED, lw=1.2, ls="--")
-    ax[1].set_xlim(-0.9, 4.9)
+    ax[1].set_xlim(-0.9, 5.1)
     ax[1].set_ylim(0, None)
     ax[1].set_ylabel("最佳 RL／傳統 的有效產能比（超限即失敗）")
     ax[1].set_title("高於 1（虛線）＝ RL 的有效產能較高", fontsize=11)
     for a in ax:
         a.set_xticks(x, lab, fontsize=9.5)
-        a.set_xlabel("轉子慣量倍率（1 ＝ UR5 文獻值；單位 kg·m²），手指皆限速 0.15 m/s")
+        a.set_xlabel("轉子慣量倍率（1 ＝ UR5 文獻值；括號內 kg·m²），連線的條件手指皆限速 0.15 m/s")
         style(a)
     fig.tight_layout()
     return save(fig, "sensitivity")
@@ -163,7 +172,7 @@ def cells(M: dict) -> str:
     ax[0].set_ylabel("整回合關節速度峰值 [deg/s]")
     ax[1].set_ylabel("馬達力矩需求 τ/τ_max 的最大值")
     ax[0].set_ylim(0, None)
-    ax[1].set_ylim(0, 1.12)
+    ax[1].set_ylim(0, 1.08 * max(max(x["tau"]) for by in S.values() for x in by.values()))
     for a in ax:
         a.set_xticks(range(3), list(names.values()))
         a.set_xlim(-0.5, 2.5)

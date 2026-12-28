@@ -60,6 +60,30 @@ def saturation(base207a: dict, R: dict) -> dict:
     return out
 
 
+def saturation_limits() -> dict:
+    """計算力矩內環 τ ≈ (M_jj + D_j)(ω_n² e + 2ω_n ė)（忽略重力與耦合）達到 τ_max 的位置誤差與速度指令階躍。"""
+    import pybullet as pb
+
+    from sixaxis.rlpick import PickEnv
+
+    env = PickEnv()
+    M = np.diag(np.array(pb.calculateMassMatrix(env.body, [*env.q_home.tolist(), 0.0, 0.0], physicsClientId=env.cid)))[:6]
+    wn, tm = float(np.sqrt(env.kp)), env.robot.tau_max
+    out = {"M_jj": M.tolist(), "wn": wn, "e_max": env.e_max, "omega_max": env.omega_max}
+    for g, D in (("base", np.zeros(6)), ("full", DT.ROTOR_UR5)):
+        out[g] = {"e_sat": (tm / ((M + D) * wn**2)).tolist(), "du_sat": (tm / ((M + D) * 2 * wn)).tolist()}
+    env.close()
+    return out
+
+
+def residual(rows: list[dict]) -> dict:
+    """新條件下仍超限的回合：第一個事件的原因、力矩是否飽和、是否為參考速度造成。"""
+    ov = [r for r in rows if r["speed"]["over"]]
+    f = [r["speed"]["events"][0] for r in ov]
+    return {**A.count_first(f), "ms_median": float(np.median([e["ms"] for e in f])) if f else None,
+            "in_success": sum(r["success"] for r in ov)}
+
+
 # ---------------------------------------------------------------- 工作站
 def cells() -> dict:
     rows = [json.loads((F.CACHE / f"cell_{k}_{c}_{s}.json").read_text()) for k, c, s in F.CELL_JOBS]
@@ -71,6 +95,7 @@ def cells() -> dict:
         x["seeds"].append(r["seed"])
         x["peak"].append(sp["peak"])
         x["events"] += [{**e, "seed": r["seed"]} for e in sp["events"]]
+        x.setdefault("tau_events", []).extend({**e, "seed": r["seed"]} for e in sp.get("tau_events", []))
         x["tau"].append(sp["tau_max"])
         x["v_finger"] = max(x["v_finger"], sp["v_finger"])
         x["tau_over_ms"] += sp["tau_over_ms"]
@@ -119,8 +144,12 @@ def analyse() -> dict:
     M["change"] = {g: {f"{t}/{n}": paired_change(R["t207"][t][n], v) for t, by in R[g].items() for n, v in by.items()}
                    for g in ("slow", *NEW)}
     M["saturation"] = saturation(t207a, R)
+    M["sat_limits"] = saturation_limits()
+    M["residual"] = {g: {**residual([r for t, n in POOL for r in R[g][t][n]]), "by_model": {f"{t}/{n}": sum(r["speed"]["over"] for r in R[g][t][n]) for t, n in POOL}}
+                     for g in NEW}
     M["cells"] = cells()
     M["bench"] = json.loads((F.CACHE / "bench.json").read_text())
+    M["f003_check"] = json.loads((F.CACHE / "f003.json").read_text())
     k1 = M["pooled"]["full"]["over"]["rate"]
     trad = {f"{t}/{C.TRAD[t]}": M["change"]["full"][f"{t}/{C.TRAD[t]}"] for t in C.TASKS}
     hold = {"K1": bool(k1 <= 0.10), "trad": bool(all(v["lo"] >= -0.05 for v in trad.values()))}

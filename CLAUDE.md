@@ -182,8 +182,15 @@ RL 取放回合也敏感：T205/T207a/T302b 報告為 2.4.6（T401 實測 400/40
   受控試驗台 `close_bench(y_mm, v_max)`、`impulse_response`（Δq̇ = M⁻¹Jᵀŷ）；評估 `scripts/f010_report.py`（`--eval`／`--bench`／無參數＝重算）、`f010_media.py`、`f010_write_md.py`（文字在 `f010_text.py`）。
   F010（2026-12-28）：取放任務的 RL 回合 1 309/1 400 超限（reach 0/800、randplace 腳本 38/200），超限視為失敗時 T207c 的「最佳 RL 有效產能高於傳統」（pick／place／randplace）不成立，J1 成功率排序與 reach 結論不變；參考速度沒有超限，是接觸反應。
   兩個模型缺項：**手指沒有速度上限**（實際約 3.2 m/s，URDF 的 0.15 m/s 沒有被 PyBullet 強制；事先假說它是主因，未達門檻，只減少 32 %）、**關節沒有馬達轉子的反射慣量**（M₆₆ ≈ 4.7e-4 kg·m²；`add_wrist_inertia(env, 0.1)` 探索試驗減少 82 %，但慣量值取自第三方模型）→ ROADMAP F011。
-  在 F011 完成前，RL 取放的產能優勢不可引用，也不可說已被推翻。工作站共用的 `Gripper` 有同樣的閉合撞擊（偏心 2 mm → 416 deg/s），實際任務是否超限尚未量測。PyBullet 沒有 armature；改連桿慣量須滿足三角不等式，且要在第一次 step 之前。
+  F010 當時的結論由 F011a 更新（見 `drivetrain.py` 條目）。工作站共用的 `Gripper` 有同樣的閉合撞擊（偏心 2 mm → 416 deg/s），但 T111／T208a／T305b 的實際任務沒有超限（F011a）。PyBullet 沒有 armature；改連桿慣量須滿足三角不等式，且要在第一次 step 之前。
   關節速度要用子步取樣：事件通常只有數到數十 ms，每 50 ms 控制步取樣會漏掉大部分（F009a 即低估）。不改寫 robots/（`bench_cell` 例外，會重寫 `robots/ur5_gripper.urdf`），可平行
+* `sixaxis/drivetrain.py`：F011a 驅動系統選項（預設關閉、逐位元不變）——`rotor`（None／倍率 × `ROTOR_UR5`／6 個值；Raviola 2023 UR5：N = 101，D = N²(J_M + J_WG) ＝ 基座三軸 2.18、腕部 0.234 kg·m²，Clochiatti 2024 UR5e 交叉核對）、
+  `finger_vmax`（單指速度上限 [m/s]，用 0.15）。入口：`PickEnv`/`PlaceEnv`/`RandPlaceEnv`/`ObstPlaceEnv(rotor=, finger_vmax=)`、`ReachEnv(rotor=)`、`GraspScene(...)`、`SortConfig`/`TendConfig`/`CellConfig`/`ShiftConfig` 同名欄位。
+  PyBullet 沒有 armature：連桿慣性張量加軸向分量（`changeDynamics`）近似接觸響應（水平差 ≈ 3 %、垂直偏低 ≈ 31 %），`PBRobot.apply_torques(τ)` 的 τ 是**馬達力矩**，內部換算使自由運動與精確模型 (M + diag D) 完全相同；
+  `calculateInverseDynamics`/`calculateMassMatrix` 因快取仍回傳**不含轉子**的標稱模型，控制器另加 D∘q̈（自寫控制器時別漏）。`DynMismatch`（T303）與 rotor 同時使用會拋例外；`MomentumObserver` 已含 D。
+  F011a（2026-12-29，`scripts/f011a_report.py --rl/--cells/--bench/--extra/--analyse`、`f011a_media.py`、`f011a_write_md.py`；快取 `F011_CACHE`）：兩者都開時取放 RL 超限 1 309 → 134/1 400、傳統基準成功率不變；J4 產能比只加轉子 1.54／1.46／1.09、再限手指 0.69／0.86／0.86（未重新訓練）→ **現有 RL 模型的取放產能優勢不可引用**，待 F011b。
+  從頭訓練的項目（F011b、T603、T604）用 `rotor=1.0, finger_vmax=0.15`；訓練前先限制速度指令加速度或縮小 `e_max`（基座三軸位置誤差 0.06–0.09 rad、速度階躍 0.7–1.1 rad/s 即飽和）。工作站量測器 `speedaudit.CellSpeedMeter(scene)`（逐 1 ms 關節速度、力矩需求與事件，只讀）。
+  T110 `RRTStar` 修正：解的成本已等於最近目標的直線距離時停止迭代（原本 Informed 取樣從空清單取亂數而拋 ValueError；其他情況逐位元不變）。等待行程結束的迴圈勿用 `pgrep -f <腳本名>`（會比對到迴圈自己）。
 * `tests/`、`scripts/`（報告/動畫產生）、`docs/`（ROADMAP、PROGRESS、test-reports、media、site）
 * T401 測試分層（`tests/conftest.py`、README）：`-m fast`（≈ 3.6 分）／`-m slow`（≈ 20 分）／`-m model`（≈ 3.4 分）互斥；未標記者自動 fast；
   新測試在參考執行中 ≥ 3 s 標 `@pytest.mark.slow`，讀 `models/*.zip` 必須標 `@pytest.mark.model`（稽核 hook 會讓非 model 層讀模型檔在 teardown 報錯）；

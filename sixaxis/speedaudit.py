@@ -276,7 +276,8 @@ class CellSpeedMeter:
         self.peak, self.tau, self.v_finger = np.zeros(6), np.zeros(6), 0.0
         self.n = self.n_tau = self.n_close = 0
         self.events: list[dict] = []
-        self._cur, self._cmd = None, None  # 進行中的事件、上一個夾爪指令 (t, 目標)
+        self.tau_events: list[dict] = []  # 力矩需求超過額定的連續區間
+        self._cur, self._cur_tau, self._cmd = None, None, None  # 進行中的事件、上一個夾爪指令 (t, 目標)
         self._apply, self._command = self.sim.apply_torques, self.g.command
         self.sim.apply_torques, self.g.command = self._on_torque, self._on_command
 
@@ -295,6 +296,15 @@ class CellSpeedMeter:
         np.maximum(self.tau, t, out=self.tau)
         self.n += 1
         self.n_tau += int(t.max() > 1.0)
+        if t.max() > 1.0:
+            if self._cur_tau is None:
+                self._cur_tau = {"t": round(self.s.t, 3), "joint": int(np.argmax(t)) + 1, "ratio": 0.0,
+                                 "ms": 0.0}
+                self.tau_events.append(self._cur_tau)
+            self._cur_tau["ratio"] = max(self._cur_tau["ratio"], round(float(t.max()), 3))
+            self._cur_tau["ms"] += 1e3 * self.s.dt
+        else:
+            self._cur_tau = None
         if r > 1.0:
             if self._cur is None:
                 cs = pb.getContactPoints(self.sim.id, physicsClientId=self.sim.cid)
@@ -319,7 +329,7 @@ class CellSpeedMeter:
                 "tau_max": round(float(self.tau.max()), 3), "tau_joint": np.round(self.tau, 3).tolist(),
                 "tau_over_ms": round(1e3 * self.s.dt * self.n_tau, 1), "v_finger": round(self.v_finger, 3),
                 "n_close": self.n_close, "sim_s": round(self.n * self.s.dt, 1),
-                "n_events": len(self.events), "events": self.events[:50]}
+                "n_events": len(self.events), "events": self.events[:50], "tau_events": self.tau_events[:50]}
 
 
 # -------------------------------------------------------------------- 判定

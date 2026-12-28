@@ -293,3 +293,20 @@ def test_cell_speed_meter_is_read_only():
     assert base["n_events"] >= 1 and base["events"][0]["contact"] == "tool" and base["peak"] > 180.0
     assert full["n_events"] == 0 and full["peak"] < 60.0 and full["v_finger"] < 0.16
     assert base["n_close"] == 1 and base["sim_s"] == 0.3
+    assert full["tau_events"] == [] and full["tau_max"] < 1.0
+
+
+def test_cell_speed_meter_logs_torque_demand():
+    """工作站控制器沒有力矩夾限：設定點突然後退時，需求超過額定的區間要被記錄，總長與 tau_over_ms 一致。"""
+    with tempfile.TemporaryDirectory() as td:
+        s = GraspScene(urdf_path=Path(td) / "a.urdf", rotor=1.0)
+        m = A.CellSpeedMeter(s)
+        s.wait(0.05)
+        t0 = s.t
+        s._hold(s.q_grasp + np.array([0.0, 0.05, 0.0, 0.0, 0.0, 0.0]))
+        s.wait(0.2)
+        r = m.detach()
+        s.close()
+    assert r["tau_max"] > 1.0 and r["tau_events"][0]["joint"] == 2
+    assert r["tau_events"][0]["t"] == pytest.approx(t0, abs=2e-3)
+    assert sum(e["ms"] for e in r["tau_events"]) == pytest.approx(r["tau_over_ms"])

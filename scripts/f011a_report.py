@@ -30,6 +30,7 @@ RL：T207 的 200 情境（種子 1000–1199）、同一個 `run_audit_episode`
 PYTHONPATH=. python3 scripts/f011a_report.py --rl full rotor s0.05 s0.2 s0.5   # 每組完成即存快取，可中斷續跑
 PYTHONPATH=. python3 scripts/f011a_report.py --cells                          # 工作站
 PYTHONPATH=. python3 scripts/f011a_report.py --bench                          # 受控試驗與近似誤差（< 1 分鐘）
+PYTHONPATH=. python3 scripts/f011a_report.py --extra                          # 看到結果後加做：T111 失敗回合的原因
 PYTHONPATH=.:scripts python3 scripts/f011a_report.py --analyse                # 併入 F010 JSON → data/<TAG>.json
 """
 
@@ -122,6 +123,7 @@ def _cell_job(a) -> str:
     row = {"kind": kind, "cond": cond, "seed": seed, "wall": time.time() - w, "speed": sp, **{k: r.get(k) for k in keep}}
     if kind == "t305b":
         row["alarms"] = [x.get("kind") for x in r.get("alarms", [])]
+        row["alarm_t"] = [round(x["t"], 3) for x in r.get("alarms", [])]
     out.write_text(json.dumps(row, default=float))
     return out.stem
 
@@ -218,14 +220,76 @@ def approx_error(n: int = 200) -> dict:
             for s, by in rows.items()}
 
 
+def _stop_job(a) -> dict:
+    """看到班次結果後加做：F002 預觸停止（設定點＝前方 q̇/ω_n、零速度）的力矩需求，以及夾限在額定時的停止行程。
+
+    TCP 以等速 v 鉛直下降，在離起點 130 mm 處下達停止；clip＝把馬達力矩夾限在 τ_max（工作站控制器目前沒有夾限）。"""
+    v, rotor, clip = a
+    from sixaxis.graspsim import PED_X, WN, GraspScene, tool_pose
+
+    with tempfile.TemporaryDirectory() as td:
+        s = GraspScene(urdf_path=Path(td) / "a.urdf", rotor=rotor)
+        tm, need, arm = s.r.tau_max, [], s._arm_torque
+
+        def torque():
+            t = arm()
+            need.append(np.abs(t) / tm)
+            return np.clip(t, -tm, tm) if clip else t
+
+        s._arm_torque = torque
+        z = z0 = 0.36
+        q, qd0, vz = s.r.ik(tool_pose([PED_X, 0.12, z]), s.q_grasp)[0], np.zeros(6), 0.0
+        s.sim.set_state(q)
+        s._hold(q)
+        s.wait(0.05)
+        while z > z0 - 0.13:
+            vz = min(v, vz + 3.0 * s.dt)
+            z -= vz * s.dt
+            q1 = s.r.ik(tool_pose([PED_X, 0.12, z]), q)[0]
+            qd = (q1 - q) / s.dt
+            s._hold(q1, qd, (qd - qd0) / s.dt)
+            q, qd0 = q1, qd
+            s.step()
+        n0, z1 = len(need), s.g.tcp_pos()[2]
+        qa, qda = s.sim.get_state()
+        s._hold(qa + qda / WN)
+        zs = []
+        for _ in range(150):
+            s.step()
+            zs.append(s.g.tcp_pos()[2])
+        r = np.array(need[n0:])
+        s.close()
+    return {"v": v, "rotor": rotor, "clip": clip, "travel_mm": round(1e3 * float(z1 - min(zs)), 3), "pred_mm": 1e3 * v / WN,
+            "need": round(float(r.max()), 3), "joint": int(np.unravel_index(r.argmax(), r.shape)[1]) + 1,
+            "over_ms": round(1e3 * s.dt * int((r.max(axis=1) > 1.0).sum()), 1)}
+
+
 def bench() -> dict:
     jobs = [(e, s, y) for e in ("pb", "mj:pyr", "mj:ell") for s in BENCH_S for y in BENCH_Y]
     with get_context("spawn").Pool(PROCS) as p:
         rows = p.map(_bench_close, jobs, chunksize=4)
+        stop = p.map(_stop_job, [(v, r, c) for v in (0.25, 0.5, 0.75) for r in (None, 1.0) for c in (False, True)])
     v = np.concatenate([[s] for s in (0.02, 0.05, 0.1, 0.2)])
     rl = [{"scale": s, "v_max": vm, "y_mm": y, "peak": A.close_bench(y, vm, rotor=s)[0]["peak"]}
           for s in (None, *v.tolist(), 1.0) for vm in (None, DT.V_FINGER) for y in (2.0, 5.0, 8.0)]
-    return {"close": rows, "rl_env_close": rl, "approx": approx_error()}
+    return {"close": rows, "rl_env_close": rl, "approx": approx_error(), "stop": stop}
+
+
+def _f003_job(fix: bool) -> dict:
+    """看到結果後加做：T111「只加轉子」seed 5 失敗的原因——`SortCell` 沒有 F003 鬆爪接觸修正；套用後同一情境重跑。"""
+    from sixaxis import scene as S
+    from sixaxis import sorting as SO
+    from sixaxis.contactfix import ReleaseFix
+
+    c = SO.SortCell(SO.scatter(5), SO.SortConfig(rotor=1.0))
+    rf = ReleaseFix(S.GROUPS["arm"], S.MASKS["arm"], clock=lambda: c.s.t)
+    if fix:
+        c.s.g.release_fix = rf
+    r = c.run()
+    c.close()
+    return {"fix": fix, "success": r["success"], "n_correct": r["n_correct"],
+            "lost": [(f["cls"], f["where"]) for f in r["final"] if not f["correct"]],
+            "purges": [{k: p[k] for k in ("t", "n_stale", "max_angle_deg")} for p in rf.log]}
 
 
 def main() -> None:
@@ -236,11 +300,16 @@ def main() -> None:
     if "--bench" in sys.argv:
         CACHE.mkdir(parents=True, exist_ok=True)
         (CACHE / "bench.json").write_text(json.dumps(bench()))
+    if "--extra" in sys.argv:
+        with get_context("spawn").Pool(2) as p:
+            (CACHE / "f003.json").write_text(json.dumps(p.map(_f003_job, [False, True]), default=float))
     if "--analyse" in sys.argv:
         from f011a_analyse import analyse, show
 
-        M = analyse()
-        (DATA / f"{TAG}.json").write_text(json.dumps(M, ensure_ascii=False, separators=(",", ":"), default=float))
+        M, old = analyse(), DATA / f"{TAG}.json"
+        if old.exists():  # 保留圖、動畫與測試紀錄
+            M |= {k: v for k, v in json.loads(old.read_text()).items() if k in ("anim", "figures", "pytest")}
+        old.write_text(json.dumps(M, ensure_ascii=False, separators=(",", ":"), default=float))
         show(M)
 
 
