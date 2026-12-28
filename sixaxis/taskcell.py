@@ -236,6 +236,10 @@ class CellConfig:
     # 頂面大於單一零件／有輪廓外的未解釋區域時，分割成各零件偵測或標為「含未知零件」的障礙（不一致偵測）。
     # 未觸發合併判別的影像偵測結果逐位元相同；False＝F005 以前各報告的偵測
     seg_fix: bool = True
+    # F011：驅動系統選項（`sixaxis/drivetrain.py`）——關節轉子反射慣量、單指速度上限 [m/s]。
+    # None＝原模型（所有既有報告）
+    rotor: object = None
+    finger_vmax: float | None = None
 
 
 @dataclass
@@ -259,7 +263,7 @@ class TaskCell(TendCell):
     def __post_init__(self):
         c = self.ccfg
         self.cfg = TendConfig(strategy="serial", T_m=c.T_m, n_parts=c.n_tray, force=c.force,
-                              rrt_time=c.rrt_time)
+                              rrt_time=c.rrt_time, rotor=c.rotor, finger_vmax=c.finger_vmax)
         super().__post_init__()
         s = self.s
         if c.release_fix:

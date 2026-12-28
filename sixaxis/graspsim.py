@@ -13,6 +13,7 @@ from __future__ import annotations
 import numpy as np
 import pybullet as pb
 
+from . import drivetrain
 from .gripper import CUBE, T_TCP, TCP_Z, Gripper, ObjectSpec, make_arm_with_gripper
 from .robot import SixAxisRobot
 from .scene import Workcell
@@ -34,7 +35,9 @@ def tool_pose(tcp_xyz) -> np.ndarray:
 
 class GraspScene:
     def __init__(self, spec: ObjectSpec = CUBE, dt: float = 1e-3, friction: float | None = None,
-                 render: bool = False, workcell: bool = False, urdf_path=None):
+                 render: bool = False, workcell: bool = False, urdf_path=None, rotor=None,
+                 finger_vmax: float | None = None):
+        # rotor／finger_vmax：F011 驅動系統選項（`drivetrain`；None＝原模型，逐位元不變）
         self.r = SixAxisRobot()
         self.sim = make_arm_with_gripper(self.r, plane=render, urdf_path=urdf_path)
         self.cid, self.dt, self.spec = self.sim.cid, dt, spec
@@ -42,6 +45,7 @@ class GraspScene:
         pb.setTimeStep(dt, physicsClientId=self.cid)
         pb.setPhysicsEngineParameter(numSolverIterations=100, physicsClientId=self.cid)
         self.g = Gripper(self.sim)
+        drivetrain.install(self.sim, rotor, self.g, finger_vmax)
         self.wc = None
         if workcell:  # T006 工作站（工作台頂面高度 = PED_TOP，取料點 = PED_X）
             self.wc = Workcell(self.cid, self.sim.id)
@@ -85,7 +89,8 @@ class GraspScene:
         tau = pb.calculateInverseDynamics(
             self.sim.id, list(map(float, [*q, *fp])), list(map(float, [*qd, *fv])),
             list(map(float, [*a, 0.0, 0.0])), physicsClientId=self.cid)
-        return np.asarray(tau[:6])
+        tau = np.asarray(tau[:6])
+        return tau if self.sim.rotor is None else tau + self.sim.rotor.D * a
 
     def step(self, n: int = 1):
         for _ in range(n):

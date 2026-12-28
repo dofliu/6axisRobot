@@ -158,6 +158,7 @@ class Gripper:
         self.obj_spec = None
         # F003：鬆爪前清除指墊上的過期反向接觸點（`contactfix.ReleaseFix`）；None＝不檢查（F003 之前的行為）
         self.release_fix = None
+        self.v_max = None  # F011：單指速度上限 [m/s]；None＝不限制（原模型，實測約 3–4 m/s）
 
     # --- 手指 ---
     def finger_pos(self) -> np.ndarray:
@@ -166,6 +167,12 @@ class Gripper:
 
     def command(self, target: float, force: float):
         """兩指位置控制，馬達力上限 = force（接觸後法向力 ≈ force）。"""
+        if self.v_max is not None:  # 陣列版 API 沒有 maxVelocity
+            for lk in self.fingers:
+                pb.setJointMotorControl2(self.id, lk, pb.POSITION_CONTROL, targetPosition=target,
+                                         targetVelocity=0.0, force=force, positionGain=0.2, velocityGain=1.0,
+                                         maxVelocity=self.v_max, physicsClientId=self.cid)
+            return
         pb.setJointMotorControlArray(
             self.id, self.fingers, pb.POSITION_CONTROL, targetPositions=[target, target],
             forces=[force, force], targetVelocities=[0.0, 0.0],

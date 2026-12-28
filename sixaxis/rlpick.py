@@ -36,6 +36,7 @@ import numpy as np
 import pybullet as pb
 from gymnasium import spaces
 
+from . import drivetrain
 from .gripper import CUBE, FINGER_LINKS, S_MAX, T_TCP, Gripper, ObjectSpec, make_arm_with_gripper
 from .pbsim import FLANGE
 from .rlenv import Q_SEED, R_DOWN, pose
@@ -83,6 +84,8 @@ class PickEnv(gym.Env):
         obj_high=OBJ_HIGH,
         render_mode: str | None = None,
         render_size=(400, 300),
+        rotor=None,  # F011：轉子反射慣量（`drivetrain.rotor_inertia`；None＝原模型）
+        finger_vmax: float | None = None,  # F011：單指速度上限 [m/s]（None＝不限制，原模型）
     ):
         self.dt_c, self.dt = 1.0 / control_hz, 1.0 / sim_hz
         self.n_sub = int(round(sim_hz / control_hz))
@@ -103,6 +106,7 @@ class PickEnv(gym.Env):
         pb.setTimeStep(self.dt, physicsClientId=self.cid)
         pb.setPhysicsEngineParameter(numSolverIterations=solver_iters, physicsClientId=self.cid)
         self.g = Gripper(self.pbr)
+        drivetrain.install(self.pbr, rotor, self.g, finger_vmax)
         he = [TABLE_HALF[0], TABLE_HALF[1], TABLE_TOP / 2]
         col = pb.createCollisionShape(pb.GEOM_BOX, halfExtents=he, physicsClientId=self.cid)
         vis = pb.createVisualShape(pb.GEOM_BOX, halfExtents=he, rgbaColor=[0.55, 0.57, 0.62, 1],
@@ -248,7 +252,10 @@ class PickEnv(gym.Env):
             tau = pb.calculateInverseDynamics(
                 self.id_body, [*q.tolist(), js[0][0], js[1][0]], [*qd.tolist(), js[0][1], js[1][1]],
                 [*acc.tolist(), 0.0, 0.0], physicsClientId=self.id_cid)
-            tau = np.clip(np.asarray(tau[:6]), -tmax, tmax)
+            tau = np.asarray(tau[:6])
+            if self.pbr.rotor is not None:
+                tau = tau + self.pbr.rotor.D * acc
+            tau = np.clip(tau, -tmax, tmax)
             tau_ratio = max(tau_ratio, float(np.max(np.abs(tau) / tmax)))
             self.pbr.apply_torques(tau)
             pb.stepSimulation(physicsClientId=self.cid)

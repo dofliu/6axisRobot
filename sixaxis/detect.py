@@ -196,6 +196,8 @@ class MomentumObserver:
     def update(self, q8, qd8, tau6) -> np.ndarray:
         e = self.env
         M = np.asarray(pb.calculateMassMatrix(e.body, list(q8), physicsClientId=e.cid))
+        if e.pbr.rotor is not None:  # F011：動量含轉子項 (M + diag D) q̇
+            M[:6, :6] += np.diag(e.pbr.rotor.D)
         n = np.asarray(pb.calculateInverseDynamics(e.body, list(q8), list(qd8), [0.0] * 8,
                                                    physicsClientId=e.cid))[:6]
         p = M[:6] @ qd8

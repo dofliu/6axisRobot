@@ -63,6 +63,8 @@ class DynMismatch:
         if kind not in DYN_KINDS:
             raise ValueError(f"unknown mismatch {kind}")
         self.env, self.kind, self.level = env, kind, float(level)
+        if env.pbr.rotor is not None:
+            raise NotImplementedError("DynMismatch 會把轉子慣量一起縮放，尚未支援 rotor 選項（F011）")
         self.active = force or self.level != NOMINAL[kind]
         self.factors: dict = {}
         self.mcid = None

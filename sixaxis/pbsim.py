@@ -38,6 +38,7 @@ class PBRobot:
             physicsClientId=self.cid,
         )
         self.joints = list(range(6))
+        self.rotor = None  # F011：轉子反射慣量（`drivetrain.RotorInertia`）；None＝只有連桿慣量（原模型）
 
     def close(self):
         if pb.isConnected(self.cid):
@@ -62,7 +63,7 @@ class PBRobot:
         return T
 
     def inverse_dynamics(self, q, qd, qdd):
-        return np.array(
+        tau = np.array(
             pb.calculateInverseDynamics(
                 self.id,
                 list(map(float, q)),
@@ -71,6 +72,7 @@ class PBRobot:
                 physicsClientId=self.cid,
             )
         )
+        return tau if self.rotor is None else tau + self.rotor.D * np.asarray(qdd, float)
 
     # --- 無摩擦自由擺動 / 力矩控制 ---
     def make_frictionless(self):
@@ -108,6 +110,8 @@ class PBRobot:
         return np.array(ts), np.array(qs), np.array(qds)
 
     def apply_torques(self, tau):
+        if self.rotor is not None:  # F011：馬達力矩 → 受控體力矩
+            tau = self.rotor.plant_torque(tau)
         pb.setJointMotorControlArray(
             self.id, self.joints, pb.TORQUE_CONTROL, forces=list(map(float, tau)), physicsClientId=self.cid
         )

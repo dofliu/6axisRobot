@@ -194,6 +194,9 @@ class ShiftConfig:
     # 上料選件排除無抓取候選者（與補料/分類的 first_fit 一致）；班末稽核另列死結件與相機看不見的滯留件。
     # 只讀（不推進模擬、不耗用亂數）：無死結、無「上料首選件無候選」的班次逐位元相同；False＝F006 以前
     deadlock_fix: bool = True
+    # F011：驅動系統選項（CellConfig.rotor／finger_vmax）；None＝原模型
+    rotor: object = None
+    finger_vmax: float | None = None
 
 
 @dataclass
@@ -206,7 +209,7 @@ class ShiftCell(GuardCell):
         self.ccfg = CellConfig(policy="bt", seed=sc.seed, T_m=sc.T_m, n_tray=sc.n_tray, mix=(),
                                t_limit=sc.T_shift + 300.0, rrt_time=sc.rrt_time, low_release=sc.low_release,
                                pretouch=sc.pretouch, release_fix=sc.release_fix, ban_fix=sc.ban_fix,
-                               seg_fix=sc.seg_fix)
+                               seg_fix=sc.seg_fix, rotor=sc.rotor, finger_vmax=sc.finger_vmax)
         self.gcfg.jam_detect = sc.jam_detect
         super().__post_init__()
         s = self.s

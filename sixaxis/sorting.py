@@ -703,6 +703,8 @@ class SortConfig:
     max_attempts: int = 3
     rrt_time: float = 30.0
     force: float = 40.0
+    rotor: object = None  # F011：轉子反射慣量（`drivetrain`；None＝原模型）
+    finger_vmax: float | None = None  # F011：單指速度上限 [m/s]
 
 
 @dataclass
@@ -717,7 +719,8 @@ class SortCell:
     def __post_init__(self):
         self._td = tempfile.TemporaryDirectory()
         self.s = GraspScene(CUBE, workcell=True, render=self.render,
-                            urdf_path=Path(self._td.name) / "arm_gripper.urdf")
+                            urdf_path=Path(self._td.name) / "arm_gripper.urdf",
+                            rotor=self.cfg.rotor, finger_vmax=self.cfg.finger_vmax)
         s = self.s
         pb.removeBody(s.obj, physicsClientId=s.cid)
         s.wc.parts.clear()

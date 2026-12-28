@@ -33,6 +33,7 @@ import numpy as np
 import pybullet as pb
 from gymnasium import spaces
 
+from . import drivetrain
 from .pbsim import FLANGE, PBRobot
 from .robot import SixAxisRobot, rot_log
 from .trajectory import joint_ptp, min_duration
@@ -75,6 +76,7 @@ class ReachEnv(gym.Env):
         goal_high=GOAL_HIGH,
         render_mode: str | None = None,
         render_size=(400, 300),
+        rotor=None,  # F011：轉子反射慣量（`drivetrain.rotor_inertia`；None＝原模型）
     ):
         assert action_mode in ("joint", "ee") and reward_type in ("dense", "sparse")
         self.action_mode, self.reward_type = action_mode, reward_type
@@ -95,6 +97,7 @@ class ReachEnv(gym.Env):
         self.cid, self.body = self.pbr.cid, self.pbr.id
         self.pbr.make_frictionless()
         pb.setTimeStep(self.dt, physicsClientId=self.cid)
+        drivetrain.install(self.pbr, rotor)
         self.goal_marker = None
         self.q_home = self.robot.ik(pose(R_DOWN, HOME_P), Q_SEED)[0]
         # 非相鄰連桿對（自碰檢查）；link 0..5 = link1..6
@@ -197,6 +200,8 @@ class ReachEnv(gym.Env):
             acc = self.kp * (q_d - q) + self.kd * (qd_ref - qd)
             tau = np.array(pb.calculateInverseDynamics(self.body, q.tolist(), qd.tolist(), acc.tolist(),
                                                        physicsClientId=self.cid))
+            if self.pbr.rotor is not None:
+                tau = tau + self.pbr.rotor.D * acc
             tau = np.clip(tau, -tmax, tmax)
             tau_ratio = max(tau_ratio, float(np.max(np.abs(tau) / tmax)))
             self.pbr.apply_torques(tau)

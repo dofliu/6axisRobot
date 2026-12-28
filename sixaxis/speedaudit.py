@@ -205,7 +205,7 @@ class SpeedMeter:
                 closes.append({"t": round(i * dt, 3), "x": round(x, 2), "y": round(y, 2),
                                "v": round(float(fin[i:i + nw].max()), 3),
                                "peak": round(float(np.degrees(qd[i:i + nw].max())), 1)})
-        return {"peak": round(float(np.degrees(qd.max())), 1),
+        return {"sat_steps": int(sum(self.sat)), "peak": round(float(np.degrees(qd.max())), 1),
                 "peak_joint": np.round(np.degrees(qd.max(axis=0)), 1).tolist(),
                 "over": bool(r.max() > 1.0), "over_cycle": bool(r[:k_s].max() > 1.0),
                 "n_close": len(closes), "closes": closes[:3],
@@ -213,12 +213,13 @@ class SpeedMeter:
                 "ref_peak": round(float(ref.max()), 1), "n_events": len(ev), "events": ev[:20]}
 
 
-def close_bench(y_mm: float, v_max: float | None = None, steps: int = 20) -> tuple[dict, list[float]]:
+def close_bench(y_mm: float, v_max: float | None = None, steps: int = 20,
+                rotor=None) -> tuple[dict, list[float]]:
     """受控試驗：手臂靜止於取物姿態、物件沿指閉合方向（工具 y）偏 y_mm，閉合並保持 steps 個控制步。
-    v_max＝手指速度上限（None＝原模型）。回傳 (稽核彙總, 最終兩指墊法向力 [N])。"""
+    v_max＝手指速度上限、rotor＝轉子反射慣量（F011；None＝原模型）。回傳 (稽核彙總, 最終兩指墊法向力 [N])。"""
     from .rlpick import PickEnv, tcp_pose
 
-    env = PickEnv(max_steps=steps + 1, q0_noise=0.0)
+    env = PickEnv(max_steps=steps + 1, q0_noise=0.0, rotor=rotor)
     if v_max is not None:
         limit_finger_speed(env, v_max)
     m = SpeedMeter(env).attach()
@@ -259,6 +260,66 @@ def run_audit_episode(task: str, env, policy, seed: int) -> dict:
         meter.detach()
     row["speed"] = meter.summary(row["t_cycle"])
     return row
+
+
+class CellSpeedMeter:
+    """F011a 工作站（`GraspScene`，1 ms 子步）的關節速度與馬達力矩稽核（只讀）。
+
+    包住 `scene.sim.apply_torques`：每個子步送出力矩時讀取當下 q̇（＝前一步的結果）與指速；
+    只留彙總與超限事件，長時程班次不累積逐步資料。事件的接觸分類看起點當下的夾爪接觸（工作站場景的
+    環境體很多，只分「夾爪有接觸／手臂連桿有接觸／無接觸」），並記距上一次夾爪指令的時間。
+    控制器沒有力矩夾限，因此 τ/τ_max > 1 代表需求超過額定。"""
+
+    def __init__(self, scene):
+        self.s, self.sim, self.g = scene, scene.sim, scene.g
+        self.lim, self.tmax = np.asarray(scene.r.qd_max, float), np.asarray(scene.r.tau_max, float)
+        self.peak, self.tau, self.v_finger = np.zeros(6), np.zeros(6), 0.0
+        self.n = self.n_tau = self.n_close = 0
+        self.events: list[dict] = []
+        self._cur, self._cmd = None, None  # 進行中的事件、上一個夾爪指令 (t, 目標)
+        self._apply, self._command = self.sim.apply_torques, self.g.command
+        self.sim.apply_torques, self.g.command = self._on_torque, self._on_command
+
+    def _on_command(self, target, force):
+        self._cmd = (self.s.t, "close" if target > 0.0 else "open")
+        self.n_close += int(target > 0.0)
+        return self._command(target, force)
+
+    def _on_torque(self, tau):
+        st = pb.getJointStates(self.sim.id, [*range(6), *self.g.fingers], physicsClientId=self.sim.cid)
+        qd = np.abs([x[1] for x in st])
+        self.v_finger = max(self.v_finger, float(qd[6:].max()))
+        qd, r = qd[:6], float((qd[:6] / self.lim).max())
+        t = np.abs(np.asarray(tau, float)) / self.tmax
+        np.maximum(self.peak, qd, out=self.peak)
+        np.maximum(self.tau, t, out=self.tau)
+        self.n += 1
+        self.n_tau += int(t.max() > 1.0)
+        if r > 1.0:
+            if self._cur is None:
+                cs = pb.getContactPoints(self.sim.id, physicsClientId=self.sim.cid)
+                lk = [c[3] for c in cs if c[9] > 0.0]
+                cmd, at = (None, None) if self._cmd is None else (self._cmd[1], self._cmd[0])
+                self._cur = {"t": round(self.s.t, 3), "joint": int(np.argmax(qd / self.lim)) + 1, "peak": 0.0,
+                             "ms": 0.0, "contact": "tool" if any(k > FLANGE for k in lk) else (
+                                 "link" if any(k >= 1 for k in lk) else "none"),
+                             "grip": cmd,
+                             "since_grip_ms": None if at is None else round(1e3 * (self.s.t - at), 1)}
+                self.events.append(self._cur)
+            self._cur["peak"] = max(self._cur["peak"], round(float(np.degrees(qd.max())), 1))
+            self._cur["ms"] += 1e3 * self.s.dt
+        else:
+            self._cur = None
+        return self._apply(tau)
+
+    def detach(self) -> dict:
+        self.sim.apply_torques, self.g.command = self._apply, self._command
+        return {"peak": round(float(np.degrees(self.peak.max())), 1),
+                "peak_joint": np.round(np.degrees(self.peak), 1).tolist(),
+                "tau_max": round(float(self.tau.max()), 3), "tau_joint": np.round(self.tau, 3).tolist(),
+                "tau_over_ms": round(1e3 * self.s.dt * self.n_tau, 1), "v_finger": round(self.v_finger, 3),
+                "n_close": self.n_close, "sim_s": round(self.n * self.s.dt, 1),
+                "n_events": len(self.events), "events": self.events[:50]}
 
 
 # -------------------------------------------------------------------- 判定
