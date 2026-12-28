@@ -405,6 +405,8 @@ class RRTStar:
                 q_rand = goals[self.rng.integers(len(goals))]
             elif self.star and self.informed and bi >= 0:
                 cand = [g for g in goals if np.linalg.norm(g - q_start) < bc]  # 仍可能改善的目標
+                if not cand:  # 成本已等於最近目標的直線距離（下界）：不可能再改善（F011a 發現，原本會拋例外）
+                    break
                 q_rand = self.sample_informed(q_start, cand[self.rng.integers(len(cand))], bc)
             else:
                 q_rand = self.rng.uniform(cc.lower, cc.upper)

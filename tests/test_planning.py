@@ -120,3 +120,32 @@ def test_time_path_rest_to_rest():
     assert np.max(np.abs(smp.qd) / r.qd_max) <= 0.5 + 1e-6
     k = int(round(segs[0].duration / 0.01))
     assert np.allclose(smp.qd[k], 0, atol=1e-9)  # 中間路徑點靜止
+
+
+def test_informed_sampling_stops_at_lower_bound():
+    """解的成本等於直線距離時（整段無法證明無碰撞、分兩段卻可以），Informed 取樣沒有可改善的目標
+    → 應停止並回傳最佳解。
+
+    F011a：obstplace 規劃器在新模型的一條軌跡上觸發，原本在空清單取亂數而拋出 ValueError。"""
+    from sixaxis.planning import RRTStar
+
+    class HalfEdges:
+        """只有長度 ≤ 1.1 的邊能通過檢查的假檢查器（無障礙物）。"""
+
+        lower, upper, n_queries = -np.full(6, 3.0), np.full(6, 3.0), 0
+
+        def clearance(self, q):
+            return 1.0
+
+        def in_bounds(self, q):
+            return bool(np.all(np.abs(q) <= 3.0))
+
+        def edge_free(self, a, b, fa=None, fb=None):
+            return float(np.linalg.norm(np.asarray(a) - np.asarray(b))) <= 1.1
+
+    q0, g = np.zeros(6), np.array([1.6, 0.0, 0.0, 0.0, 0.0, 0.0])
+    r = RRTStar(HalfEdges(), eta=0.8, goal_bias=1.0, seed=0).plan(q0, [g], max_iter=3)
+    assert r.success and r.cost == pytest.approx(1.6, abs=1e-12)
+    planner = RRTStar(HalfEdges(), eta=0.8, goal_bias=0.5, seed=0)  # 之後的迭代會進入 Informed 分支
+    r = planner.plan(q0, [g], max_iter=200)
+    assert r.success and r.cost == pytest.approx(1.6, abs=1e-12) and r.iters < 200
