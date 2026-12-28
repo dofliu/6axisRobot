@@ -21,6 +21,7 @@ T207 結論是否改變——下列任一項翻轉即為「改變」：
   反事實條件下另算嚴格成功率，J1／J4 以同樣方式重算一次（標明為反事實，不取代主要判定）。
 
 PYTHONPATH=. python3 scripts/f010_report.py --eval      # 4 行程，約 20 分鐘；寫 data/<TAG>.json
+PYTHONPATH=. python3 scripts/f010_report.py --bench     # 受控試驗台：偏心量 × 手指速度（約 10 秒），併入 JSON
 PYTHONPATH=. python3 scripts/f010_report.py --analyse   # 由逐回合資料重算彙總與判定
 """
 
@@ -212,6 +213,58 @@ def mechanism(R: dict) -> dict:
     return {"n_models": len(keys), "nominal": k["t207"], "slow": k["slow"], "reduction": red, "hold": bool(red >= 0.5)}
 
 
+BENCH_Y = (0.0, 0.5, 1.0, 2.0, 4.0, 6.0, 8.0, 10.0, 12.0, 14.0)  # 偏心量 [mm]（開口餘隙單側 15 mm）
+BENCH_V = (None, 1.0, 0.75, 0.5, 0.3, 0.15, 0.05)  # 手指速度上限 [m/s]；None＝原模型
+
+
+def bench() -> dict:
+    """受控試驗台與剛體衝量預測（手臂靜止、方塊 0.2 kg、夾持力 40 N）。"""
+    from sixaxis.gripper import FINGER_MASS
+    from sixaxis.rlpick import PickEnv, tcp_pose
+
+    rows = []
+    for v in BENCH_V:
+        for y in BENCH_Y:
+            s, fc = A.close_bench(y, v)
+            rows.append({"v_max": v, "y_mm": y, "peak": s["peak"], "peak_joint": s["peak_joint"], "over": s["over"],
+                         "v_finger": s["closes"][0]["v"], "ms": s["longest_ms"]["1.0"], "fc": [round(f, 2) for f in fc]})
+    env = PickEnv(q0_noise=0.0)
+    q = env.robot.ik(tcp_pose([0.45, 0.0, env.z_obj0]), env.q_home)[0]
+    h = A.impulse_response(env, q)
+    env.close()
+    v = max(r["v_finger"] for r in rows)
+    return {"rows": rows, "unit_impulse_deg_s": h.tolist(), "finger_mass": FINGER_MASS, "v_finger": v,
+            "impulse_Ns": 2 * FINGER_MASS * v, "predicted_peak": float(2 * FINGER_MASS * v * np.abs(h).max())}
+
+
+def bench_cell() -> list[dict]:
+    """同樣的偏心閉合，改用工作站共用的 `GraspScene`（T005–T305 的夾爪、1 ms 計算力矩控制器）：問題不限於 RL 環境。"""
+    from types import SimpleNamespace
+
+    import pybullet as pb
+
+    from sixaxis.graspsim import GraspScene
+
+    out = []
+    for v in (None, A.V_FINGER):
+        for y in (0.0, 0.5, 1.0, 2.0, 4.0, 8.0):
+            s = GraspScene()
+            if v is not None:
+                A.limit_finger_speed(SimpleNamespace(g=s.g), v)
+            p, q = pb.getBasePositionAndOrientation(s.g.obj, physicsClientId=s.cid)
+            pb.resetBasePositionAndOrientation(s.g.obj, [p[0], p[1] + y * 1e-3, p[2]], q, physicsClientId=s.cid)
+            s.g.open()
+            s.wait(0.1)
+            s.g.close(40.0)
+            pk = 0.0
+            for _ in range(int(round(0.3 / s.dt))):
+                s.step()
+                pk = max(pk, float(np.degrees(np.abs(s.sim.get_state()[1]).max())))
+            out.append({"v_max": v, "y_mm": y, "peak": round(pk, 1), "fc": [round(f, 2) for f in s.g.contact_forces()]})
+            s.close()
+    return out
+
+
 def show(M: dict) -> None:
     print("repro", {k: v["identical"] for k, v in M["repro"].items()})
     for g in M["summary"]:
@@ -232,6 +285,8 @@ def main() -> None:
         p.write_text(json.dumps(M, ensure_ascii=False))
     else:
         M = json.loads(p.read_text())
+    if "--bench" in sys.argv:
+        M["bench"], M["bench_cell"] = bench(), bench_cell()
     analyse(M)
     p.write_text(json.dumps(M, ensure_ascii=False))
     show(M)

@@ -6,7 +6,8 @@ import pytest
 
 from sixaxis import speedaudit as A
 from sixaxis.compare import run_compare_episode
-from sixaxis.rlpick import PickEnv, ScriptedPickPolicy
+from sixaxis.gripper import T_TCP
+from sixaxis.rlpick import PickEnv, ScriptedPickPolicy, tcp_pose
 
 
 class Replay:
@@ -111,6 +112,20 @@ def test_off_centre_close_is_the_cause():
     assert np.mean(fc) == pytest.approx(40.0, rel=0.05)
 
 
+def test_impulse_response_matches_resolved_velocity():
+    """Δq̇ = M⁻¹JᵀP：由 Δq̇ 還原的動量 M Δq̇ 應為 Jᵀŷ，且腕部關節 5 的響應最大（與試驗台的超限關節一致）。"""
+    env = PickEnv(q0_noise=0.0)
+    q = env.robot.ik(tcp_pose([0.45, 0.0, env.z_obj0]), env.q_home)[0]
+    dq = np.radians(A.impulse_response(env, q))
+    eps = 1e-6  # 數值 Jacobian：TCP 的世界 y 對各關節角的偏導數
+    fk = env.robot.fk
+    num = [(fk(q + eps * e) @ T_TCP)[1, 3] - (fk(q - eps * e) @ T_TCP)[1, 3] for e in np.eye(6)]
+    M = np.array(pb.calculateMassMatrix(env.body, [*q, 0.0, 0.0], physicsClientId=env.cid))[:6, :6]
+    assert M @ dq == pytest.approx(np.array(num) / (2 * eps), abs=1e-6)
+    assert int(np.argmax(np.abs(dq))) == 4
+    env.close()
+
+
 def _row(seed, ok, over, cyc=False, longest=0.0):
     sp = {"over": over, "over_cycle": cyc, "longest_ms": {str(a): longest for a in A.ALPHAS}}
     return {"seed": seed, "success": ok, "t_cycle": 1.0 if ok else None, "E_cycle": 1.0, "tau_max_cycle": 0.5,
@@ -128,3 +143,36 @@ def test_strict_definition():
     assert c["orig"]["mcnemar"]["n10"] == 1 and c["strict"]["mcnemar"]["n10"] == 3
     assert A.contact_class(A.TOOL_OBJ | A.OBJ_ENV) == "obj-env" and A.contact_class(A.TOOL_OBJ) == "tool-obj"
     assert A.contact_class(A.TOOL_ENV | A.TOOL_OBJ) == "tool-env" and A.contact_class(0) == "free"
+
+
+def test_report_json_recomputable():
+    """報告 JSON：管線檢查、彙總與 J1–J4 可由逐回合資料重算；報告可由 JSON 逐字重建。"""
+    import copy
+    import json
+    import sys
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(root / "scripts"))
+    import f010_report as F
+    import f010_write_md as W
+    from f010_text import render
+
+    M = json.loads((F.DATA / f"{F.TAG}.json").read_text())
+    again = F.analyse(copy.deepcopy(M))
+    for k in ("summary", "sensitivity", "paired", "throughput", "judge", "mechanism"):
+        assert json.loads(json.dumps(again[k])) == M[k], k
+    assert set(M["results"]["t207"]) == set(F.C.TASKS)
+    for t in F.C.TASKS:
+        for n in (F.C.TRAD[t], *F.C.RL_MODELS[t]):
+            rows = M["results"]["t207"][t][n]
+            assert [r["seed"] for r in rows] == F.C.SEEDS
+            for r in rows:
+                s = r["speed"]
+                assert s["over"] == (s["n_events"] > 0) == (s["longest_ms"]["1.0"] > 0)
+                assert s["over"] or not s["over_cycle"]
+    old = json.loads((F.DATA / f"{F.T207A}.json").read_text())["results"]
+    same = [a["success"] == b["success"] for t, by in M["results"]["t207"].items() for n, v in by.items()
+            for a, b in zip(old[t][n], v, strict=True)]
+    assert sum(same) == sum(v["same_success"] for v in M["repro"].values())
+    assert W.MD.read_text(encoding="utf-8") == render(M, M["pytest"])

@@ -221,6 +221,19 @@ def close_bench(y_mm: float, v_max: float | None = None, steps: int = 20) -> tup
     return out
 
 
+def impulse_response(env, q) -> np.ndarray:
+    """TCP 沿指閉合方向（世界 y）受單位衝量時的關節速度跳變 Δq̇ = M(q)⁻¹ J_vᵀ ŷ
+    [deg/s per N·s]（剛體衝量–動量關係）。"""
+    from .gripper import T_TCP
+
+    M = np.array(pb.calculateMassMatrix(env.body, [*map(float, q), 0.0, 0.0], physicsClientId=env.cid))
+    M = M[:6, :6]
+    J = env.robot.jacobian(q)
+    r = env.robot.fk(q)[:3, :3] @ T_TCP[:3, 3]
+    Jv = J[:3] + np.cross(J[3:].T, r).T
+    return np.degrees(np.linalg.solve(M, Jv[1]))
+
+
 def run_audit_episode(task: str, env, policy, seed: int) -> dict:
     """T207 的 `run_compare_episode`（指標不變）＋關節速度稽核（欄位 `speed`）。"""
     from .compare import run_compare_episode

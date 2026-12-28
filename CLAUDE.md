@@ -175,8 +175,13 @@ RL 取放回合也敏感：T205/T207a/T302b 報告為 2.4.6（T401 實測 400/40
   F009a（2026-12-27）：v1 只有 place_s2，不判定；段內平均 v3 較高（+0.134），但 P2 方向相反（−0.075）。同一次執行內相鄰時間點的成功率可差 0.225，單一時間點（P2、段末）的差不可解讀為協定效果。
   F009b（2026-12-28 完成，`scripts/f009b_write_md.py`）：3 鏈段內平均 v3 − v1 +0.059 [+0.037, +0.080]、段末 −0.017 [−0.051, +0.017] → 事先門檻成立，**依規則建議 place 改用 v3，待 Dof 決定**；餘裕很小（place_s0 只差 1/1000 次成功、去掉 place_s2 為 +0.021、t 區間含 0），引用時不可寫成「效果明確」。
   P2 兩種協定分不出高低且都低於續訓前（v3 −0.088、v1 −0.078）；place 最後一段只有 32 000 步（1 232 000 → 1 264 000），8× 點一定在段邊界後 32 000 步量測，訓練該段前須先決定量測方式。採用 v3 時由 `models/f009/`（560 000／560 000／448 000 步）以 `carry="tail"` 接續；決定前 `models/f009/` 與 `models/f008c/` 都不可刪除或覆寫。`models/t602/place_s*_tail.xz` 在 F009 完成後可覆寫。
-  `f009_segment.py --speed`（`--eval` 會覆寫 JSON，須在其後執行）：RL 環境沒有關節速度上限，部分 RL 回合 q6 瞬間達 544–762 deg/s（模型上限 180），腳本 0/20 → ROADMAP F010；引用 RL 成功率時注意。
+  `f009_segment.py --speed`（`--eval` 會覆寫 JSON，須在其後執行）：RL 環境沒有關節速度上限，部分 RL 回合 q6 瞬間達 544–762 deg/s（模型上限 180），腳本 0/20（每 50 ms 取樣，低估；F010 以 2 ms 重量測）；引用 RL 成功率時注意。
   成功率比較一律附 `stats.paired_diff_ci`（配對差區間），不得由 p ≥ 0.05 推得「不劣於／等價」。不改寫 robots/，可平行；勿與訓練同時跑全套 pytest（搶核使段超過 40 分鐘）
+* `sixaxis/speedaudit.py`：F010 關節速度稽核——`SpeedMeter(env)`（掛 `substep_cb`，逐 2 ms 子步只讀 q̇、接觸、手指速度；事件＝超過 `RobotParams.qd_max` 180 deg/s 的連續區間，
+  歸因看起點前 1/ω_n 內的接觸與夾爪指令）、`run_audit_episode`（T207 `run_compare_episode`＋欄位 `speed`，與 T207a 逐回合相同）、`strict`（超限即視為失敗）、`limit_finger_speed(env, 0.15)`（反事實：手指限速）、
+  受控試驗台 `close_bench(y_mm, v_max)`、`impulse_response`（Δq̇ = M⁻¹Jᵀŷ）；評估 `scripts/f010_report.py`（`--eval`／`--bench`／無參數＝重算）、`f010_media.py`、`f010_write_md.py`（文字在 `f010_text.py`）。
+  結論與限制：**夾爪手指沒有速度上限**（實際約 3–4 m/s，URDF 的 0.15 m/s 沒有被 PyBullet 強制），物件偏離兩指中線約 1–2 mm 以上時單側撞擊會使腕部關節瞬間超過 180 deg/s；RL 環境與工作站共用的 `Gripper` 都有 → ROADMAP F011。
+  關節速度要用子步取樣：事件通常只有數到數十 ms，每 50 ms 控制步取樣會漏掉大部分（F009a 即低估）。不改寫 robots/（`bench_cell` 例外，會重寫 `robots/ur5_gripper.urdf`），可平行
 * `tests/`、`scripts/`（報告/動畫產生）、`docs/`（ROADMAP、PROGRESS、test-reports、media、site）
 * T401 測試分層（`tests/conftest.py`、README）：`-m fast`（≈ 3.6 分）／`-m slow`（≈ 20 分）／`-m model`（≈ 3.4 分）互斥；未標記者自動 fast；
   新測試在參考執行中 ≥ 3 s 標 `@pytest.mark.slow`，讀 `models/*.zip` 必須標 `@pytest.mark.model`（稽核 hook 會讓非 model 層讀模型檔在 teardown 報錯）；
