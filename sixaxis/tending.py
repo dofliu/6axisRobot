@@ -634,6 +634,7 @@ class TendConfig:
     max_retry: int = 2
     rotor: object = None  # F011：轉子反射慣量（`drivetrain`；None＝原模型）
     finger_vmax: float | None = None  # F011：單指速度上限 [m/s]
+    tau_clip: float | None = None  # F012：馬達力矩夾限（× 額定；None＝不夾限）
 
 
 @dataclass
@@ -648,7 +649,7 @@ class TendCell:
         self._td = tempfile.TemporaryDirectory()
         self.s = GraspScene(
             CUBE, workcell=True, render=self.render, urdf_path=Path(self._td.name) / "arm_gripper.urdf",
-            rotor=cfg.rotor, finger_vmax=cfg.finger_vmax,
+            rotor=cfg.rotor, finger_vmax=cfg.finger_vmax, tau_clip=cfg.tau_clip,
         )
         s = self.s
         pb.removeBody(s.obj, physicsClientId=s.cid)

@@ -197,6 +197,7 @@ class ShiftConfig:
     # F011：驅動系統選項（CellConfig.rotor／finger_vmax）；None＝原模型
     rotor: object = None
     finger_vmax: float | None = None
+    tau_clip: float | None = None  # F012：馬達力矩夾限（CellConfig.tau_clip）；None＝不夾限
 
 
 @dataclass
@@ -209,7 +210,8 @@ class ShiftCell(GuardCell):
         self.ccfg = CellConfig(policy="bt", seed=sc.seed, T_m=sc.T_m, n_tray=sc.n_tray, mix=(),
                                t_limit=sc.T_shift + 300.0, rrt_time=sc.rrt_time, low_release=sc.low_release,
                                pretouch=sc.pretouch, release_fix=sc.release_fix, ban_fix=sc.ban_fix,
-                               seg_fix=sc.seg_fix, rotor=sc.rotor, finger_vmax=sc.finger_vmax)
+                               seg_fix=sc.seg_fix, rotor=sc.rotor, finger_vmax=sc.finger_vmax,
+                               tau_clip=sc.tau_clip)
         self.gcfg.jam_detect = sc.jam_detect
         super().__post_init__()
         s = self.s

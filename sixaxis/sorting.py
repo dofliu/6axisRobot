@@ -46,6 +46,7 @@ from scipy.spatial import ConvexHull
 
 from . import scene as S
 from .commands import NOMINAL, Executor
+from .contactfix import ReleaseFix
 from .graspsim import Q_REF, R_DOWN, GraspScene
 from .gripper import CUBE, PAD_L, PAD_T, PAD_W, S_MAX, T_TCP, TCP_Z, W0, ObjectSpec
 from .planning import Box, CollisionChecker, RRTStar, path_length, shortcut
@@ -705,6 +706,10 @@ class SortConfig:
     force: float = 40.0
     rotor: object = None  # F011：轉子反射慣量（`drivetrain`；None＝原模型）
     finger_vmax: float | None = None  # F011：單指速度上限 [m/s]
+    # F012：鬆爪前清除指墊上的過期反向接觸點（F003 的 `contactfix.ReleaseFix`；T111 之後的工作站都有，
+    # 只有本類別漏掉）。只在偵測到反向點時動作，其餘回合逐位元相同；False＝T111／F011a 報告當時的行為
+    release_fix: bool = True
+    tau_clip: float | None = None  # F012：馬達力矩夾限（× 額定；None＝不夾限）
 
 
 @dataclass
@@ -720,8 +725,11 @@ class SortCell:
         self._td = tempfile.TemporaryDirectory()
         self.s = GraspScene(CUBE, workcell=True, render=self.render,
                             urdf_path=Path(self._td.name) / "arm_gripper.urdf",
-                            rotor=self.cfg.rotor, finger_vmax=self.cfg.finger_vmax)
+                            rotor=self.cfg.rotor, finger_vmax=self.cfg.finger_vmax,
+                            tau_clip=self.cfg.tau_clip)
         s = self.s
+        if self.cfg.release_fix:
+            s.g.release_fix = ReleaseFix(S.GROUPS["arm"], S.MASKS["arm"], clock=lambda: s.t)
         pb.removeBody(s.obj, physicsClientId=s.cid)
         s.wc.parts.clear()
         for b in sort_boxes():
@@ -1031,6 +1039,7 @@ class SortCell:
             "final": fs, "log": picks, "vision": self.vision_log,
             "max_disturb_mm": max((e.get("disturb_mm", 0.0) for e in picks), default=0.0),
             "n_reobserve": sum(v.get("reobserve", False) for v in self.vision_log),
+            "release_purges": list(self.s.g.release_fix.log) if self.s.g.release_fix is not None else [],
         }
 
 

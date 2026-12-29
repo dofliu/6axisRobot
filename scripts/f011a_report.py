@@ -100,7 +100,7 @@ def _cell_job(a) -> str:
     if kind == "t111":
         from sixaxis import sorting as SO
 
-        c = SO.SortCell(SO.scatter(seed), SO.SortConfig(**kw))
+        c = SO.SortCell(SO.scatter(seed), SO.SortConfig(release_fix=False, **kw))  # F012 之前的行為（重現報告）
     elif kind == "t208a":
         from sixaxis.taskcell import CellConfig, TaskCell
 
@@ -281,7 +281,7 @@ def _f003_job(fix: bool) -> dict:
     from sixaxis import sorting as SO
     from sixaxis.contactfix import ReleaseFix
 
-    c = SO.SortCell(SO.scatter(5), SO.SortConfig(rotor=1.0))
+    c = SO.SortCell(SO.scatter(5), SO.SortConfig(rotor=1.0, release_fix=False))
     rf = ReleaseFix(S.GROUPS["arm"], S.MASKS["arm"], clock=lambda: c.s.t)
     if fix:
         c.s.g.release_fix = rf

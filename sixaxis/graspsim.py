@@ -36,8 +36,10 @@ def tool_pose(tcp_xyz) -> np.ndarray:
 class GraspScene:
     def __init__(self, spec: ObjectSpec = CUBE, dt: float = 1e-3, friction: float | None = None,
                  render: bool = False, workcell: bool = False, urdf_path=None, rotor=None,
-                 finger_vmax: float | None = None):
+                 finger_vmax: float | None = None, tau_clip: float | None = None):
         # rotor／finger_vmax：F011 驅動系統選項（`drivetrain`；None＝原模型，逐位元不變）
+        # tau_clip：F012 馬達力矩夾限，上限＝tau_clip × 額定 τ_max（None＝不夾限，原行為；1.0＝額定）。
+        #   夾限對象是控制器的馬達力矩指令（含轉子項），所以在 `rotor` 換算成受控體力矩之前
         self.r = SixAxisRobot()
         self.sim = make_arm_with_gripper(self.r, plane=render, urdf_path=urdf_path)
         self.cid, self.dt, self.spec = self.sim.cid, dt, spec
@@ -46,6 +48,10 @@ class GraspScene:
         pb.setPhysicsEngineParameter(numSolverIterations=100, physicsClientId=self.cid)
         self.g = Gripper(self.sim)
         drivetrain.install(self.sim, rotor, self.g, finger_vmax)
+        if tau_clip is not None and not tau_clip > 0:
+            raise ValueError(f"tau_clip 須為 None 或正的倍率，得到 {tau_clip!r}")
+        self.tau_lim = None if tau_clip is None else float(tau_clip) * np.asarray(self.r.tau_max, float)
+        self.tau_need = np.zeros(6)  # 最近一步的力矩需求（夾限前；只在 tau_lim 不為 None 時更新）
         self.wc = None
         if workcell:  # T006 工作站（工作台頂面高度 = PED_TOP，取料點 = PED_X）
             self.wc = Workcell(self.cid, self.sim.id)
@@ -96,7 +102,11 @@ class GraspScene:
         for _ in range(n):
             if self.wc:
                 self.wc.pre_step()
-            self.sim.apply_torques(self._arm_torque())
+            tau = self._arm_torque()
+            if self.tau_lim is not None:
+                self.tau_need = np.asarray(tau, float)
+                tau = np.clip(self.tau_need, -self.tau_lim, self.tau_lim)
+            self.sim.apply_torques(tau)
             pb.stepSimulation(physicsClientId=self.cid)
             self.t += self.dt
             fl, fr = self.g.contact_forces()

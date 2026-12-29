@@ -30,7 +30,7 @@ from __future__ import annotations
 import numpy as np
 import pybullet as pb
 
-from .gripper import FINGER_LINKS, PAD_T, PAD_W
+from .gripper import BASE_LINK, FINGER_LINKS, PAD_T, PAD_W
 
 # 舊法向判據：cos(法向, n_face) ≤ COS_STALE 視為不可能的拉回接觸。取 −0.02（> 91.1°）而非 0：
 # 指尖頂到其他物件頂面的接觸點位於指墊下緣（也在內面平面上），法向鉛直、cos ≈ 0 ± 工具傾斜（≲ 0.2°），
@@ -106,6 +106,52 @@ class ReleaseFix:
         return True
 
 
+class ReleaseProbe:
+    """鬆爪普查（只讀）：包住 `Gripper.close/open`，每次張開指令記一筆——持物淨轉角 Δψ（張開時的夾爪世界
+    偏航 − 上次閉合時）、指墊內面接觸點數、反向舊點數（兩指各自）、最大法向夾角與物件位置。
+    記錄在 `ReleaseFix` 動作之前（它在 `Gripper.open` 之內）。`settle()` 由呼叫端在退離之後呼叫，
+    補上物件自張開指令以來的位移 moved_mm（鬆爪與退離期間被指墊帶動的量；含鉛直向——物件可能黏在
+    單一指墊上被提起，水平位移幾乎為 0）。"""
+
+    def __init__(self, g, clock=None):
+        self.g, self.clock, self.rows, self._yaw = g, clock, [], None
+        self._close, self._open = g.close, g.open
+        g.close, g.open = self._on_close, self._on_open
+
+    def _wrist_yaw(self) -> float:
+        R = pad_frame(self.g.cid, self.g.id, BASE_LINK)[1]
+        return float(np.degrees(np.arctan2(R[1, 0], R[0, 0])))
+
+    def _on_close(self, force: float):
+        self._yaw = self._wrist_yaw()
+        return self._close(force)
+
+    def _on_open(self, force: float = 50.0):
+        pc = pad_contacts(self.g.cid, self.g.id)
+        if pc:
+            st = [c for c in pc if c["cos"] <= COS_STALE]
+            self.rows.append({
+                "t": None if self.clock is None else float(self.clock()), "body": self.g.obj,
+                "dpsi": None if self._yaw is None else wrap_deg(self._wrist_yaw() - self._yaw),
+                "n_pts": len(pc), "n_stale": len(st), "max_angle": max(c["angle_deg"] for c in pc),
+                "stale_L": sum(c["link"] == FINGER_LINKS[0] for c in st),
+                "stale_R": sum(c["link"] == FINGER_LINKS[1] for c in st),
+                "p0": self.g.obj_pose()[0].tolist(), "moved_mm": None})
+        return self._open(force)
+
+    def settle(self) -> None:
+        """以目前物件位置補上最後一筆的位移 [mm]（已補過或沒有紀錄時不動作）。"""
+        if self.rows and self.rows[-1]["moved_mm"] is None:
+            r = self.rows[-1]
+            p = pb.getBasePositionAndOrientation(r["body"], physicsClientId=self.g.cid)[0]
+            d = 1e3 * (np.array(p) - r["p0"])
+            r.update(moved_mm=float(np.linalg.norm(d)), dxy_mm=float(np.hypot(*d[:2])), dz_mm=float(d[2]))
+
+    def detach(self) -> list[dict]:
+        self.g.close, self.g.open = self._close, self._open
+        return self.rows
+
+
 def wrap_deg(a: float) -> float:
     return float((a + 180.0) % 360.0 - 180.0)
 
@@ -115,8 +161,8 @@ def lock_predicted(dpsi_deg: float, has_stale: bool = True) -> bool:
     return bool(has_stale and abs(wrap_deg(dpsi_deg)) > 90.0)
 
 
-__all__ = ["COS_STALE", "FACE_SIGN", "ReleaseFix", "bench_spec", "lock_predicted", "pad_contacts",
-           "pad_frame", "purge_pads", "release_trial", "stale_contacts", "wrap_deg"]
+__all__ = ["COS_STALE", "FACE_SIGN", "ReleaseFix", "ReleaseProbe", "bench_spec", "lock_predicted",
+           "pad_contacts", "pad_frame", "purge_pads", "release_trial", "stale_contacts", "wrap_deg"]
 
 
 # ---------------------------------------------------------------------- 受控試驗（無工作站）

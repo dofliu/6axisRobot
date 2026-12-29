@@ -150,6 +150,109 @@ def install(pbr, rotor=None, gripper=None, finger_vmax: float | None = None) -> 
         gripper.v_max = float(finger_vmax)
 
 
+# -------------------------------------------------------------------- 力矩夾限與停止（F012）
+def stop_1dof(v0: float, J: float, tau_lim: float | None = None, wn: float = 60.0, ahead: bool = True,
+              dt: float = 1e-3, T: float = 0.4) -> dict:
+    """單一關節的停止：以速度 v0 運動時設定點改為 x_d（零速度）。
+
+    計算力矩需求 τ ＝ J(−2ω_n ẋ − ω_n²(x − x_d))，施加 clip(τ, ±τ_lim)，半隱式歐拉（同 PyBullet）。
+    x_d ＝ v0/ω_n（ahead，F002 預觸停止）或 0（目前姿態，失手急停）。
+
+    不夾限的連續解：ahead x ＝ (v0/ω_n)(1 − e^{−ω_n t})，行程 v0/ω_n、峰值需求 J ω_n v0；
+    目前姿態 x ＝ v0 t e^{−ω_n t}，行程 v0/(e ω_n)、峰值需求 2 J ω_n v0。
+    需求 r ＝ 峰值需求/τ_lim > 1 時，減速度先受限於 a ＝ τ_lim/J。
+    回傳行程（最大位移）、最終位置、需求峰值、飽和時間。"""
+    x, v, xd, xs, need, sat = 0.0, float(v0), v0 / wn if ahead else 0.0, [0.0], 0.0, 0
+    for _ in range(int(round(T / dt))):
+        tau = J * (-2 * wn * v - wn**2 * (x - xd))
+        need = max(need, abs(tau))
+        if tau_lim is not None and abs(tau) > tau_lim:
+            sat += 1
+            tau = float(np.clip(tau, -tau_lim, tau_lim))
+        v += tau / J * dt
+        x += v * dt
+        xs.append(x)
+    return {"travel": max(xs), "end": x, "need": need, "sat_ms": 1e3 * dt * sat, "x": xs}
+
+
+def stop_trial(motion: str = "down", v: float = 0.5, stop: str = "ahead", rotor=1.0,
+               tau_clip: float | None = None, T_after: float = 0.3) -> dict:
+    """受控停止試驗（工具朝下、空手，`GraspScene` 1 ms、ω_n ＝ 60 rad/s，私有 URDF 可平行）。
+
+    motion：down／up ＝ TCP 以等速 v [m/s] 鉛直移動；swing ＝ 只有關節 1 以等速 v [rad/s] 轉動（搬運）。
+    先以 3 m/s²（關節 6 rad/s²）加速到等速，再下達停止：stop ＝ ahead（設定點 q + q̇/ω_n，F002 預觸）
+    或 here（設定點 ＝ 目前姿態，T208d 失手急停與升級停止）。tau_clip 同 `GraspScene`。
+    回傳：沿運動方向的停止行程、偏離原路徑的最大距離、力矩需求峰值／額定與超過額定的時間、
+    0.2 s 後的關節速度（失手恢復程序等 0.2 s 才張開夾爪）、逐毫秒紀錄。"""
+    import tempfile
+    from pathlib import Path
+
+    from .graspsim import PED_X, WN, GraspScene, tool_pose
+
+    def path(s):  # 路徑參數 → 關節角
+        if motion == "swing":
+            q = q0.copy()
+            q[0] += s
+            return q
+        return scene.r.ik(tool_pose([PED_X, 0.12, z0 + (s if motion == "up" else -s)]), scene._q_cmd)[0]
+
+    with tempfile.TemporaryDirectory() as td:
+        scene = GraspScene(urdf_path=Path(td) / "a.urdf", rotor=rotor, tau_clip=tau_clip)
+        z0 = {"down": 0.36, "up": 0.22, "swing": 0.30}[motion]
+        q0 = scene.r.ik(tool_pose([PED_X, 0.12, z0]), scene.q_grasp)[0]
+        scene.sim.set_state(q0)
+        scene._hold(q0)
+        scene.wait(0.05)
+        need, apply = [], scene.sim.apply_torques
+
+        def spy(tau):
+            need.append(np.asarray(tau if scene.tau_lim is None else scene.tau_need, float) / scene.r.tau_max)
+            apply(tau)
+
+        scene.sim.apply_torques = spy
+        dt, s, vs, q, qd0 = scene.dt, 0.0, 0.0, q0.copy(), np.zeros(6)
+        s_end, acc = (0.45, 6.0) if motion == "swing" else (0.13, 3.0)
+        while s < s_end:
+            vs = min(v, vs + acc * dt)
+            s += vs * dt
+            q1 = path(s)
+            qd = (q1 - q) / dt
+            scene._hold(q1, qd, (qd - qd0) / dt)
+            q, qd0 = q1, qd
+            scene.step()
+        cruise = float(np.abs(need).max())
+        n0, qa, qda = len(need), *scene.sim.get_state()
+        p0 = scene.g.tcp_pos()
+        scene._hold(qa + qda / WN if stop == "ahead" else qa)
+        Q, P, V = [], [], []
+        for _ in range(int(round(T_after / dt))):
+            scene.step()
+            a, b = scene.sim.get_state()
+            Q.append(a)
+            V.append(b)
+            P.append(scene.g.tcp_pos())
+        r, Q, P, V = np.array(need[n0:]), np.array(Q), np.array(P), np.array(V)
+        if motion == "swing":  # 路徑＝半徑 R 的水平圓弧
+            along, R0 = Q[:, 0] - qa[0], float(np.hypot(*p0[:2]))
+            dev = np.hypot(np.hypot(P[:, 0], P[:, 1]) - R0, P[:, 2] - p0[2])
+            M = pb.calculateMassMatrix(scene.sim.id, [*map(float, qa), *scene.g.finger_pos()],
+                                       physicsClientId=scene.cid)
+            J = float(M[0][0]) + (0.0 if scene.sim.rotor is None else float(scene.sim.rotor.D[0]))
+        else:
+            along, R0, J = (P[:, 2] - p0[2]) * (1 if motion == "up" else -1), None, None
+            dev = np.hypot(P[:, 0] - p0[0], P[:, 1] - p0[1])
+        k = int(round(0.2 / dt)) - 1
+        out = {"motion": motion, "v": v, "stop": stop, "rotor": rotor, "clip": tau_clip,
+               "travel": float(along.max()), "back": float(along.max() - along[-1]),
+               "dev_mm": 1e3 * float(dev.max()), "need": float(np.abs(r).max()), "need_cruise": cruise,
+               "joint": int(np.abs(r).max(axis=0).argmax()) + 1,
+               "over_ms": 1e3 * dt * int((np.abs(r).max(axis=1) > 1.0).sum()),
+               "qd_200ms": float(np.abs(V[k]).max()), "R0": R0, "J1": J,
+               "trace": {"along": along.tolist(), "need": np.abs(r).max(axis=1).tolist()}}
+        scene.close()
+    return out
+
+
 # -------------------------------------------------------------------- 近似誤差
 def contact_error(M, q, Jv, D) -> dict:
     """TCP（或指墊）受單位衝量時，近似受控體 M' 與精確模型 M + diag(D) 的關節速度跳變 Δq̇ ＝ M⁻¹J_vᵀ n̂。
@@ -167,4 +270,4 @@ def contact_error(M, q, Jv, D) -> dict:
 
 
 __all__ = ["GEAR_UR5", "J_MOTOR", "J_WG", "ROTOR_UR5", "ROTOR_UR5E", "RotorInertia", "V_FINGER", "axial_id",
-           "axial_map", "axial_mass", "contact_error", "install", "rotor_inertia"]
+           "axial_map", "axial_mass", "contact_error", "install", "rotor_inertia", "stop_1dof", "stop_trial"]

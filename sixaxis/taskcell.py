@@ -240,6 +240,8 @@ class CellConfig:
     # None＝原模型（所有既有報告）
     rotor: object = None
     finger_vmax: float | None = None
+    # F012：馬達力矩夾限（× 額定 τ_max；None＝不夾限，所有既有報告）。用 rotor=1.0 時建議設 1.0
+    tau_clip: float | None = None
 
 
 @dataclass
@@ -263,7 +265,8 @@ class TaskCell(TendCell):
     def __post_init__(self):
         c = self.ccfg
         self.cfg = TendConfig(strategy="serial", T_m=c.T_m, n_parts=c.n_tray, force=c.force,
-                              rrt_time=c.rrt_time, rotor=c.rotor, finger_vmax=c.finger_vmax)
+                              rrt_time=c.rrt_time, rotor=c.rotor, finger_vmax=c.finger_vmax,
+                              tau_clip=c.tau_clip)
         super().__post_init__()
         s = self.s
         if c.release_fix:

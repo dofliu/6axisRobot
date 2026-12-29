@@ -268,7 +268,7 @@ class CellSpeedMeter:
     包住 `scene.sim.apply_torques`：每個子步送出力矩時讀取當下 q̇（＝前一步的結果）與指速；
     只留彙總與超限事件，長時程班次不累積逐步資料。事件的接觸分類看起點當下的夾爪接觸（工作站場景的
     環境體很多，只分「夾爪有接觸／手臂連桿有接觸／無接觸」），並記距上一次夾爪指令的時間。
-    控制器沒有力矩夾限，因此 τ/τ_max > 1 代表需求超過額定。"""
+    τ/τ_max 以控制器的「需求」計，> 1 代表超過額定；有夾限時（F012 `tau_clip`）讀夾限前的 `tau_need`。"""
 
     def __init__(self, scene):
         self.s, self.sim, self.g = scene, scene.sim, scene.g
@@ -291,7 +291,8 @@ class CellSpeedMeter:
         qd = np.abs([x[1] for x in st])
         self.v_finger = max(self.v_finger, float(qd[6:].max()))
         qd, r = qd[:6], float((qd[:6] / self.lim).max())
-        t = np.abs(np.asarray(tau, float)) / self.tmax
+        need = tau if getattr(self.s, "tau_lim", None) is None else self.s.tau_need
+        t = np.abs(np.asarray(need, float)) / self.tmax
         np.maximum(self.peak, qd, out=self.peak)
         np.maximum(self.tau, t, out=self.tau)
         self.n += 1

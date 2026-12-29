@@ -1,7 +1,7 @@
 """T111 報告：多物件分類揀選（感知、序列、物理執行、避障、消融）→ JSON/圖/動畫。
 用法：PYTHONPATH=. python3 scripts/t111_report.py 2026-11-20 [--anim]
 （實驗以 4 行程平行；每個 SortCell 用私有暫存 URDF，不改寫 robots/ 下檔案，可與其他工作並行。
- --anim：只重做動畫與曲線圖（讀既有 JSON）。）
+ --anim：只重做動畫與曲線圖（讀既有 JSON）。release_fix=False：F012 之前的鬆爪接觸行為，用來重現本報告。）
 """
 
 from __future__ import annotations
@@ -63,7 +63,7 @@ def slim(r: dict) -> dict:
 def job_perception(seed):
     """靜態場景：放好物件、手臂在觀測姿態，拍一次，比對真值。"""
     parts = SO.scatter(1000 + seed)
-    c = SO.SortCell(parts)
+    c = SO.SortCell(parts, SO.SortConfig(release_fix=False))
     t = time.perf_counter()
     info: dict = {}
     dets = c.cam.detect(c.s.cid, c.s.sim.id, out=info)
@@ -123,7 +123,7 @@ def job_phys(spec):
     """物理執行一個場景。spec = (組別, seed, SortConfig kwargs, extra, gap)。"""
     group, seed, kw, extra, gap = spec
     parts = SO.scatter(seed, gap=gap)
-    c = SO.SortCell(parts, SO.SortConfig(**kw), extra=[POST] if extra else [])
+    c = SO.SortCell(parts, SO.SortConfig(release_fix=False, **kw), extra=[POST] if extra else [])
     t = time.perf_counter()
     r = c.run()
     r["wall_s"] = time.perf_counter() - t
@@ -302,7 +302,7 @@ def animate() -> dict:
                                  lab(v1, f"sorted {ndone}/6", state["phase"]), cam_panel(cell)]))
 
     parts = SO.scatter(0)
-    cell = SO.SortCell(parts, SO.SortConfig(), render=True, extra=[POST], frame_cb=cb, cb_every=10)
+    cell = SO.SortCell(parts, SO.SortConfig(release_fix=False), render=True, extra=[POST], frame_cb=cb, cb_every=10)
     state["cell"] = cell
     s = cell.s
     orig_torque = s._arm_torque
@@ -338,7 +338,7 @@ def animate() -> dict:
     for nm, i in (("key_a", nf // 5), ("key_b", nf // 2), ("key_c", nf - 1)):
         Image.fromarray(frames[i]).save(MEDIA / f"{TAG}_{nm}.png")
     # 相機偵測畫面（第一次拍照）
-    first = SO.SortCell(SO.scatter(0))
+    first = SO.SortCell(SO.scatter(0), SO.SortConfig(release_fix=False))
     first.perceive()
     Image.fromarray(cam_panel(first)).resize((480, 480), Image.LANCZOS).save(MEDIA / f"{TAG}_camera.png")
     first.close()
