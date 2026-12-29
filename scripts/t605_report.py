@@ -127,9 +127,6 @@ def load(which: str, sig: bool = True) -> L.Episodes:
 
 
 # ---------------------------------------------------------------------- 門檻法（只用訓練回合選參數）
-SCALES = np.round(np.geomspace(0.2, 8.0, 38), 4)
-
-
 def phase_scores(ep: L.Episodes, s) -> np.ndarray:
     """分階段碰撞門檻：張開／閉合中（尚未判定夾到）／持握，各自的倍率 s（統計量 ρ/s > 1 即報警）。"""
     i = {n: k for k, n in enumerate(L.FRAME)}
@@ -144,7 +141,7 @@ def tune_thresholds(ep: L.Episodes, alpha: dict) -> dict:
         sc = ep.scores(k, L.threshold_scores(ep, k))
         out[k] = {"s": L.match_threshold(sc, alpha[k])}
     best = None
-    for r in np.round(np.geomspace(1 / 8, 8, 25), 4):  # 兩個判據的相對權重；整體尺度由 match_threshold 決定
+    for r in np.round(np.geomspace(1 / 8, 128, 41), 4):  # 兩個判據的相對權重；整體尺度由 match_threshold 決定
         sc = ep.scores("slip", L.threshold_scores(ep, "slip", a_w=r))
         t = L.match_threshold(sc, alpha["slip"])
         q = L.rates(L.outcomes(sc, t))
@@ -251,6 +248,16 @@ def run_cv(procs: int = 4) -> dict:
     out["wall_s"] = time.time() - t0
     np.savez_compressed(CACHE / "oof.npz", **{f"{lab}_{k}": r["mean"][k] for lab, r in o.items() for k in L.KINDS})
     return out
+
+
+def retune() -> dict:
+    """只重算門檻法的調整（不重訓模型）：更新 JSON cv 段的 tuned 與 rules。"""
+    c = json.loads((DATA / f"{TAG}.json").read_text())["cv"]
+    ep = load("train", sig=False)
+    c["tuned"] = tune_thresholds(ep, c["alpha"])
+    for k, d in rule_scores(ep, c["tuned"]).items():
+        c["rules"][k] = {n: {"thr": t, "pauc": L.pauc(ep.scores(k, s)), **L.rates(L.outcomes(ep.scores(k, s), t))} for n, (s, t) in d.items()}
+    return c
 
 
 def _fit_score(job):
@@ -433,11 +440,14 @@ def main() -> None:
     ap.add_argument("--procs", type=int, default=4)
     ap.add_argument("--cv", action="store_true", help="交叉驗證與門檻（只用訓練種子）→ JSON 的 cv 段")
     ap.add_argument("--test", action="store_true", help="測試種子與修正後模型的評估（門檻與主要模型取自 cv 段）→ test 段")
+    ap.add_argument("--retune", action="store_true", help="只重算門檻法的調整（訓練種子）")
     a = ap.parse_args()
     if a.collect:
         collect(a.collect, a.procs)
     if a.cv:
         save(cv=run_cv(a.procs))
+    if a.retune:
+        save(cv=retune())
     if a.test:
         save(test=run_test(a.procs))
 

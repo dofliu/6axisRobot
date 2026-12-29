@@ -618,3 +618,53 @@ class OnlineDetector:
                 self.t_alarm[k] = n * DT_C
         self.trace.append(s)
         return s
+
+
+# ---------------------------------------------------------------------- 資料集檔（課程 T703 用）
+# 每個通道的量化步長：約為感測器雜訊或有意義解析度的一半，int16 儲存（重建誤差 ≤ 半步）
+QUANT = {**dict.fromkeys([f"pk{i}" for i in J6], 0.01), **dict.fromkeys([f"mr{i}" for i in J6], 0.01),
+         **dict.fromkeys([f"qd{i}" for i in J6], 0.002), "util": 0.005, "sat": 0.04, "w": 0.05, "z": 0.0005,
+         "vz": 0.002, "az": 0.05, "fz": 0.02, "grip": 1.0, "hold": 1.0, "tc": 0.05, "drv": 0.05}
+
+
+Q_THR = 0.01
+
+
+def _q16(x: np.ndarray, step) -> np.ndarray:
+    """量化成 int16 並轉成（通道, 控制步）的 C 順序（只取 .T 仍是原本的記憶體排列，壓縮不會變好）。"""
+    return np.ascontiguousarray(np.clip(np.rint(x / step), -32767, 32767).astype(np.int16).T)
+
+
+def write_dataset(path, parts: dict) -> None:
+    """parts＝{"train": Episodes, "test": Episodes}；逐控制步通道量化成 int16，附事件時刻與中繼資料。
+
+    frames、thr 以（通道, 控制步）排列：同一通道相鄰存放，壓縮後約為（控制步, 通道）的一半。"""
+    ep = concat(list(parts.values()))
+    q = np.array([QUANT[c] for c in FRAME])
+    pol, flt = sorted(set(ep.col("policy"))), list(D.FAULTS)
+    np.savez_compressed(
+        path, frames=_q16(ep.frames, q), scale=q, channels=np.array(FRAME), thr=_q16(ep.thr, Q_THR),
+        thr_names=np.array(THR), start=ep.start.astype(np.int32), kinds=np.array(KINDS),
+        t_event=np.stack([ep.t_e(k) for k in KINDS], 1).astype(np.float32),
+        eps=np.array([EPS[k] for k in KINDS]), seed=ep.col("seed").astype(np.int16),
+        policy=np.array([pol.index(p) for p in ep.col("policy")], np.int8), policies=np.array(pol),
+        fault=np.array([flt.index(f) for f in ep.col("fault")], np.int8), faults=np.array(flt),
+        level=np.array([np.nan if m["level"] is None else m["level"] for m in ep.meta], np.float32),
+        success=ep.col("success").astype(bool),
+        split=np.repeat(np.arange(len(parts), dtype=np.int8), [len(p) for p in parts.values()]),
+        splits=np.array(list(parts)))
+
+
+def read_dataset(path) -> dict:
+    """讀回 {split 名: Episodes}（沒有 100 Hz 訊號；LR／GBT 可直接訓練、門檻法可直接計分）。"""
+    z = np.load(path)
+    F = z["frames"].T.astype(np.float32) * z["scale"].astype(np.float32)
+    names = {k: z[k] for k in ("policies", "faults", "kinds", "splits")}
+    te = z["t_event"].astype(float)
+    meta = [{"seed": int(z["seed"][i]), "policy": str(names["policies"][z["policy"][i]]),
+             "fault": str(names["faults"][z["fault"][i]]), "level": float(z["level"][i]),
+             "success": bool(z["success"][i]),
+             "t_gt": {str(k): None if np.isinf(te[i, j]) else round(float(te[i, j]), 4)
+                      for j, k in enumerate(names["kinds"])}} for i in range(len(z["seed"]))]
+    ep = Episodes(meta, F, z["thr"].T.astype(np.float32) * Q_THR, z["start"].astype(int))
+    return {str(n): ep.subset(z["split"] == i) for i, n in enumerate(names["splits"])}
