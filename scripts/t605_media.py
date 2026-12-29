@@ -68,7 +68,7 @@ def roc(M: dict) -> str:
         a.set_ylabel("命中率 [%]")
         a.legend(frameon=False, fontsize=9, loc="lower right")
         style(a, "both")
-    fig.suptitle("測試種子的事件層 ROC；圓點＝由訓練種子選定的門檻，點線＝誤報預算", fontsize=11)
+    fig.suptitle("測試種子的事件層 ROC（曲線為可選門檻的上包絡）；圓點＝由訓練種子選定的門檻，點線＝誤報預算", fontsize=11)
     fig.tight_layout()
     return save(fig, "roc")
 
@@ -113,7 +113,11 @@ def general(M: dict) -> str:
             else:
                 for nm, col, mk, dy in (("t208b", INK, "s", 0.0), ("full", "#7db0ea", "o", 0.17), ("reduced", BLUE, "D", -0.17)):
                     if q[nm] is not None:
-                        a.plot(100 * q[nm]["tpr"], -i + dy, mk, color=col, ms=7)
+                        x = 100 * q[nm]["tpr"]
+                        a.plot(x, -i + dy, mk, color=col, ms=7)
+                        if q[nm]["fpr"] > 0.1:  # 誤報率過高時，命中率沒有意義，直接標出
+                            a.annotate(f"誤報 {100 * q[nm]['fpr']:.0f} %", (x, -i + dy), textcoords="offset points", xytext=(-8 if x > 40 else 8, 0),
+                                       ha="right" if x > 40 else "left", va="center", fontsize=9, color=ORANGE)
             lab.append(n)
         for nm, col, mk, t in (("t208b", INK, "s", "T208b 門檻法"), ("full", "#7db0ea", "o", "學習式，完整訓練集"), ("reduced", BLUE, "D", "學習式，縮減訓練集")):
             a.plot([], [], mk, color=col, ms=7, label=t)
@@ -123,6 +127,7 @@ def general(M: dict) -> str:
         a.set_xlabel("命中率 [%]")
         style(a, "x")
     ax[0].legend(frameon=False, fontsize=9, loc="lower left")
+    fig.suptitle("誤報率超過 10 % 者以橘字標出", fontsize=11)
     fig.tight_layout()
     return save(fig, "general")
 
@@ -223,16 +228,16 @@ def panel(ev: dict, e: dict, i: int, thr: float) -> np.ndarray:
     im.paste(Image.fromarray(e["shots"][i][0]).resize((W, H)), (0, 0))
     d = ImageDraw.Draw(im)
     t = (i + 1) * L.DT_C
-    d.text((8, 6), f"{PN[ev['policy']]}｜{FN[ev['fault']]}（種子 {ev['seed']}）  t = {t:.2f} s", font=font(15), fill=INK)
+    d.text((8, 6), f"{PN[ev['policy']]}｜{FN[ev['fault']]}（種子 {ev['seed']}）  t = {t:.2f} s", font=font(15), fill=INK, stroke_width=2, stroke_fill="white")
     y = 28
     if e["t_gt"] is not None and t >= e["t_gt"]:
-        d.text((8, y), f"真值：滑落 {e['t_gt']:.2f} s", font=font(15), fill=GREEN)
+        d.text((8, y), f"真值：滑落 {e['t_gt']:.2f} s", font=font(15), fill=GREEN, stroke_width=2, stroke_fill="white")
         y += 20
     if t >= ev["t_thr"]:
-        d.text((8, y), f"門檻法報警 {ev['t_thr']:.2f} s", font=font(15), fill=ORANGE)
+        d.text((8, y), f"門檻法報警 {ev['t_thr']:.2f} s", font=font(15), fill=ORANGE, stroke_width=2, stroke_fill="white")
         y += 20
     if e["t_a"] is not None and t >= e["t_a"]:
-        d.text((8, y), f"學習式報警 {e['t_a']:.2f} s", font=font(15), fill=BLUE)
+        d.text((8, y), f"學習式報警 {e['t_a']:.2f} s", font=font(15), fill=BLUE, stroke_width=2, stroke_fill="white")
     n = len(e["score"])
     x = lambda k: 40 + (W - 55) * k / (n - 1)  # noqa: E731
     lo, hi = H + 12, H + B - 26
@@ -303,6 +308,7 @@ def anim(M: dict) -> dict:
     ax[5, 1].legend(frameon=False, fontsize=9, loc="lower right")
     fig.tight_layout()
     save(fig, "joint_curves")
+    evs = [{**ev, **{q: None if np.isinf(ev[q]) else ev[q] for q in ("t_a", "t_thr")}} for ev in evs]  # JSON 沒有 Infinity
     return {"episodes": [{**ev, "t_gt": e["t_gt"], "t_online": e["t_a"], "success": e["success"]} for ev, e in zip(evs, E, strict=True)], "frames": len(fr)}
 
 

@@ -24,6 +24,7 @@
 PYTHONPATH=.:scripts python3 scripts/t605_report.py --collect train|test|shift   # 4 行程；快取 data/t605_runs/（不入庫）
 PYTHONPATH=.:scripts python3 scripts/t605_report.py --cv                          # 交叉驗證、門檻、主要模型
 PYTHONPATH=.:scripts python3 scripts/t605_report.py --test                        # 測試與泛化
+PYTHONPATH=.:scripts python3 scripts/t605_report.py --explore                     # 看到測試結果後加做的診斷
 PYTHONPATH=.:scripts python3 scripts/t605_report.py --export                      # 課程資料集、線上運算時間
 """
 
@@ -322,7 +323,7 @@ def summarize(ep: L.Episodes, k: str, s: np.ndarray, thr: float, base: dict | No
     def part(m):
         return L.rates({q: v[m] for q, v in o.items()})
 
-    d = (o["t_a"] - sc.t_e)[o["hit"]]
+    d = o["t_a"][o["hit"]] - sc.t_e[o["hit"]]
     te = np.where(np.isfinite(sc.t_e), sc.t_e, 0.0)
     out = {**L.rates(o), "thr": float(thr), "pauc": L.pauc(sc), "legacy": L.rates(L.outcomes(sc, thr, False), False),
            "policy": {p: part(pol == p) for p in sorted(set(pol))},
@@ -337,7 +338,7 @@ def summarize(ep: L.Episodes, k: str, s: np.ndarray, thr: float, base: dict | No
             r = L.boot_diff(b, o, ep.col("seed"))
             r["adj"] = L.boot_diff(b, o, ep.col("seed"), conf=1 - 0.05 / 3)
             both = b["hit"] & o["hit"]
-            dd = (o["t_a"] - b["t_a"])[both]
+            dd = o["t_a"][both] - b["t_a"][both]
             r["delay_diff"] = {"med": float(np.median(dd)), "mean": float(np.mean(dd)), "n": int(both.sum()),
                                "earlier": int((dd < -1e-9).sum()), "later": int((dd > 1e-9).sum())} if both.any() else None
             r["failed"] = L.boot_diff({q: v[~ok] for q, v in b.items()}, {q: v[~ok] for q, v in o.items()}, ep.col("seed")[~ok])["tpr"]
@@ -440,6 +441,105 @@ def cases(ep, scores: dict, cvj: dict, lab: str) -> dict:
     return out
 
 
+# ---------------------------------------------------------------------- 看到測試結果之後加做的探索
+ADAPT = (10, 25, 50)
+F_MIN = 0.2 * D.G / (2 * 0.8)
+
+
+def _explore_job(job):
+    """job＝("swap", 種子) 或 ("adapt", n, j)：前者把新模型資料的一組特徵換成原模型同情境的值；後者以 train＋新模型 n 個種子訓練。"""
+    import torch
+
+    torch.set_num_threads(1)
+    pri, sh, te = _EP["primary"], _EP["shift"], _EP["test"]
+    if job[0] == "swap":
+        m = L.MODELS[pri](seed=job[1]).fit(_EP["train"], ("slip",))
+        ix = {(q["policy"], q["fault"], q["seed"]): i for i, q in enumerate(te.meta)}
+        k = np.concatenate([te.start[i] + np.minimum(np.arange(n), te.start[i + 1] - te.start[i] - 1)
+                            for i, n in ((ix[q["policy"], q["fault"], q["seed"]], n) for q, n in zip(sh.meta, np.diff(sh.start), strict=True))])
+        X, Y = sh.features(), te.features()[k]
+        out = {"none": m.score(sh, X)["slip"]}
+        for g, fs in L.GROUPS.items():
+            Z = X.copy()
+            c = [L.FEATS_B.index(f) for f in fs]
+            Z[:, c] = Y[:, c]
+            out[g] = m.score(sh, Z)["slip"]
+        return job, out
+    _, n, j = job
+    ep = L.concat([_EP["train"], sh.subset(sh.col("seed") < 1000 + n)])
+    if j < 0:
+        return job, L.MODELS[pri](seed=0).fit(ep, ("slip",)).score(sh)["slip"]
+    return job, L.oof_fold(ep, L.folds(ep), j, pri, ("slip",))
+
+
+def _init_explore(primary):
+    _init(["train", "test", "shift"])
+    _EP["primary"] = primary
+
+
+def residual_shift(sh, te, o, f) -> dict:
+    """新模型閉合後 0.45 s 內的誤報當下，特徵與「原模型同情境、同一個閉合後時間」的中位數比較。"""
+    ix = {(q["policy"], q["fault"], q["seed"]): i for i, q in enumerate(te.meta)}
+    a, b, tc, m = [], [], L._I["tc"], 0
+    for i in f:
+        k = sh.start[i] + int(round(o["t_a"][i] / L.DT_C)) - 1
+        q = sh.meta[i]
+        n = ix[q["policy"], q["fault"], q["seed"]]
+        j = np.flatnonzero(np.abs(te.frames[te.start[n]:te.start[n + 1], tc] - sh.frames[k, tc]) < 0.01)
+        if sh.frames[k, tc] <= 0.45 and len(j):
+            a.append(sh.features()[k])
+            b.append(te.features()[te.start[n] + j[0]])
+            m += 1
+    a, b = np.median(a, 0), np.median(b, 0)
+    return {"n_pair": m,
+            "median": {n: [float(b[L.FEATS_B.index(n)]), float(a[L.FEATS_B.index(n)])] for n in ("fz", "load", "pk2", "pk_all", "pk_all_max", "w_rel")}}
+
+
+def explore(procs: int = 4) -> dict:
+    M = json.loads((DATA / f"{TAG}.json").read_text())
+    pri = M["test"]["primary"]
+    lab, a, thr = pri + "_A", M["cv"]["alpha"]["slip"], M["cv"]["models"][pri + "_A"]["slip"]["thr"]
+    Z = np.load(CACHE / "test_scores.npz")
+    te, sh, tr = (load(n, sig=False) for n in ("test", "shift", "train"))
+    out = {}
+    # 1. 夾持力下降但沒有滑落的回合：學到的是滑落，還是夾持力下降本身？
+    o = L.outcomes(te.scores("slip", Z[f"test|{lab}|slip"]), thr)
+    pol, fl = te.col("policy"), te.col("fault")
+    fired = np.array([m["t_fault"] is not None for m in te.meta]) & (fl == "slip")
+    r = np.array([np.nan if m["level"] is None else m["level"] / F_MIN for m in te.meta])
+    b = [0, 0.8, 1.0, 1.25, 1.6, 2.5, 5]
+    out["force_drop"] = [{"policy": p, "lo": lo, "hi": hi, "n_event": int((q & o["event"]).sum()), "alarm_event": int((q & o["event"] & np.isfinite(o["t_a"])).sum()),
+                          "n_none": int((q & ~o["event"]).sum()), "alarm_none": int((q & o["false"] & ~o["event"]).sum())}
+                         for p in T8.POLICIES for lo, hi in zip(b[:-1], b[1:], strict=True) for q in [fired & (pol == p) & (r >= lo) & (r < hi)]]
+    # 2. 新模型上的誤報發生在何時、由哪一組特徵造成；3. 加入新模型的回合後是否恢復
+    jobs = [("swap", s) for s in SEEDS] + [("adapt", n, j) for n in ADAPT for j in range(-1, 5)]
+    with get_context("spawn").Pool(procs, initializer=_init_explore, initargs=(pri,)) as p:
+        res = dict(p.map(_explore_job, jobs, chunksize=1))
+    os_ = L.outcomes(sh.scores("slip", Z[f"shift|{lab}|slip"]), thr)
+    f = np.flatnonzero(os_["false"])
+    tc = np.array([sh.frames[sh.start[i] + int(round(os_["t_a"][i] / L.DT_C)) - 1, L._I["tc"]] for i in f])
+    out["shift_false"] = {"n": len(f), "tc_le_04": int((tc <= 0.4 + 1e-6).sum()), "tc_med": float(np.median(tc)), **residual_shift(sh, te, os_, f)}
+    out["swap"] = {g: L.rates(L.outcomes(sh.scores("slip", np.mean([res["swap", s][g] for s in SEEDS], 0)), thr)) for g in res["swap", 0]}
+    late = sh.col("seed") >= 1050
+    row = np.repeat(late, np.diff(sh.start))
+    sub, cal = sh.subset(late), sh.subset(~late)
+    s0 = Z[f"shift|{lab}|slip"]
+    ad = out["adapt"] = {"n_ep": len(sub)}
+    ad["t208b"] = L.rates(L.outcomes(sub.scores("slip", L.threshold_scores(sub, "slip")), 1.0))
+    ad["0"] = L.rates(L.outcomes(sub.scores("slip", s0[row]), thr))
+    t = L.match_threshold(cal.scores("slip", s0[~row]), a)
+    ad["recal"] = {**L.rates(L.outcomes(sub.scores("slip", s0[row]), t)), "thr": t}
+    for n in ADAPT:
+        ep = L.concat([tr, sh.subset(sh.col("seed") < 1000 + n)])
+        q = np.zeros(ep.start[-1])
+        for j in range(5):
+            i, v = res["adapt", n, j]
+            q[i] = v["slip"]
+        t = L.match_threshold(ep.scores("slip", q), a)
+        ad[str(n)] = {**L.rates(L.outcomes(sub.scores("slip", res["adapt", n, -1][row]), t)), "thr": t}
+    return out
+
+
 def timing(n: int = 300) -> dict:
     """線上每個控制步的運算時間（單核、單一訓練種子）：特徵計算、各模型單筆推論；另量資料集檔重訓是否得到同樣的結果。"""
     import torch
@@ -469,6 +569,14 @@ def timing(n: int = 300) -> dict:
     return out
 
 
+def set_stats() -> dict:
+    out = {}
+    for n in SETS:
+        e = load(n, sig=False)
+        out[n] = {"n_ep": len(e), "n_step": int(e.start[-1]), "events": {k: int(np.isfinite(e.t_e(k)).sum()) for k in L.KINDS}}
+    return out
+
+
 def export() -> dict:
     """課程資料集 data/T605_detector_dataset.npz（量化後的控制步訊號），並以它重訓 LR／GBT 核對測試結果。"""
     f = ROOT / "data" / "T605_detector_dataset.npz"
@@ -492,7 +600,10 @@ def main() -> None:
     ap.add_argument("--test", action="store_true", help="測試種子與修正後模型的評估（門檻與主要模型取自 cv 段）→ test 段")
     ap.add_argument("--retune", action="store_true", help="只重算門檻法的調整（訓練種子）")
     ap.add_argument("--export", action="store_true", help="匯出課程資料集並以它重訓核對；線上運算時間")
+    ap.add_argument("--explore", action="store_true", help="看到測試結果後加做的診斷（夾持力下降、模型轉移）")
     a = ap.parse_args()
+    if a.explore:
+        save(explore=explore(a.procs))
     if a.collect:
         collect(a.collect, a.procs)
     if a.cv:
@@ -502,7 +613,7 @@ def main() -> None:
     if a.test:
         save(test=run_test(a.procs))
     if a.export:
-        save(dataset=export(), timing=timing())
+        save(sets=set_stats(), dataset=export(), timing=timing())
 
 
 if __name__ == "__main__":

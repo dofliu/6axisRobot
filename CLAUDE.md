@@ -10,8 +10,8 @@ Phase 1–5 已於 2026-12-16 完成（總報告 `docs/FINAL_REPORT.md`）。202
 Python 3.11+、NumPy/SciPy（自寫運動學與動力學）、PyBullet（物理、碰撞、DIRECT 離屏渲染）、pytest、ruff、
 imageio/ffmpeg（GIF/MP4）、matplotlib；Phase 3 加入 Gymnasium + Stable-Baselines3（PPO/SAC）；T601 起加入 MuJoCo（跨引擎驗證，`sixaxis/mjsim.py`）。版本見 `requirements.txt`。
 
-環境安裝注意：pybullet 無現成 wheel，需 `python3 -m pip install "setuptools<70" wheel` 後
-`python3 -m pip install --no-build-isolation pybullet==3.2.7`；系統 `pip` 可能對應其他 Python，請一律用 `python3 -m pip`。
+環境安裝注意：pybullet 無現成 wheel，需 `python3 -m pip install --ignore-installed "setuptools<70" wheel` 後
+`python3 -m pip install --no-build-isolation pybullet==3.2.7`（約 2 分鐘；不加 `--ignore-installed` 時 pip 認為系統的 Debian 版 setuptools 已符合，編譯完才以 `install_layout` 錯誤失敗）；系統 `pip` 可能對應其他 Python，請一律用 `python3 -m pip`。
 直接執行 scripts 需 `PYTHONPATH=.`。MuJoCo 離屏渲染（只有媒體腳本需要）：容器無 GPU，需 `apt-get install -y libosmesa6`，並在匯入 mujoco 之前設 `MUJOCO_GL=osmesa PYOPENGL_PLATFORM=osmesa`（程式結束時 OSMesa 的 `__del__` 例外訊息無害）。
 numpy 版本：容器預裝 numpy 2.5.3，`pip install -r requirements.txt` 會降到 2.4.6。工作站類模擬（T112/T208/T304）的完工時間對 numpy 版本敏感
 （成敗與決策相同、時間差 ms–0.5 s；T304 報告為 2.5.3，見 docs/qa/2026-12-07.md）。重現時用報告所用版本，新報告請在 JSON 記錄 `numpy.__version__`。
@@ -195,6 +195,11 @@ RL 取放回合也敏感：T205/T207a/T302b 報告為 2.4.6（T401 實測 400/40
   工作站用 `rotor=1.0` 時建議一併設 `tau_clip=1.0`。停止有兩種：F002 預觸（設定點前方 q̇/ω_n）與 `lost`／升級急停（設定點＝目前姿態，需求為兩倍，夾限後搬運中行程 2.6 倍且會退回）；`stop_1dof`（單軸模型，與模擬差 < 1 %）、`stop_trial`（受控試驗台）。
   `contactfix.ReleaseProbe`：只讀鬆爪普查（Δψ、反向舊點、物件三維位移；黏住的物件會被往上提，只看水平位移會漏掉）。量持物傾斜要用「物件相對夾爪」：T110 的 RRT* 路徑不限制工具朝下，工具本身可傾斜超過 90°。
   評估 `scripts/f012_report.py`（`--sort`／`--stop`／`--cells`／`--rl`／`--trace`／`--analyse`，快取 `F012_CACHE`）、`f012_media.py`、`f012_write_md.py`（文字在 `f012_text.py`）。圓柱在搬運中於手中擺動（T111 即有，2–3 件/千次）原因未查明。
+* `sixaxis/learndetect.py`：T605 學習式失敗偵測器——`SignalTap(mon)` 掛在 `FailureMonitor.tap`（只讀，逐位元不影響回合）記錄 100 Hz 訊號 `SIG` 與 20 Hz 彙整 `FRAME`／門檻法統計量 `THR`（> 1 ⇔ T208b 在該控制步報警）；
+  事件計分 `Scores`/`outcomes`（嚴格時序：早於真值超過 ε 算誤報，分母為全部回合；`strict=False` 為 T208b 的回合層定義）、`match_threshold`（誤報預算下的最低門檻）、`pauc`、`boot_diff`（以情境種子為群集）；模型 `LR`/`GBT`/`CNN`、`OnlineDetector`（與離線逐步相同）；
+  課程資料集 `data/T605_detector_dataset.npz`（`write_dataset`/`read_dataset`，T703 用）；評估 `scripts/t605_report.py`（`--collect train|test|shift`／`--cv`／`--test`／`--explore`／`--export`，快取 data/t605_runs/，4 核合計約 1.5 小時）、`t605_media.py`、`t605_write_md.py`（文字在 `t605_text.py`）。需 scikit-learn。不改寫 robots/，可平行。
+  T605（2026-12-30）：滑落命中率 54.5 % → 89.2 %（同感測器、訓練分布內），但沒看過的故障與 F011a 修正後的模型上失效（誤報率 80.8 %）→ **線上偵測維持 T208b／T208c 門檻法**；引用「學習式較好」時必須同時引用泛化結果。
+  T208b 平台的障礙物條件與「同一行程連續執行的分塊」有關（障礙物在重設後才建立）：要逐回合重現 T208b 的 2400 回合須用 50 個種子一塊。
 * `tests/`、`scripts/`（報告/動畫產生）、`docs/`（ROADMAP、PROGRESS、test-reports、media、site）
 * T401 測試分層（`tests/conftest.py`、README）：`-m fast`（≈ 3.6 分）／`-m slow`（≈ 20 分）／`-m model`（≈ 3.4 分）互斥；未標記者自動 fast；
   新測試在參考執行中 ≥ 3 s 標 `@pytest.mark.slow`，讀 `models/*.zip` 必須標 `@pytest.mark.model`（稽核 hook 會讓非 model 層讀模型檔在 teardown 報錯）；

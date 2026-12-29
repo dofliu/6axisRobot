@@ -230,21 +230,23 @@ class Scores:
     t_e: np.ndarray  # (n_ep,) 事件時刻，沒有 → inf
     eps: float
 
-    def _cum(self):
-        """各回合的累積最大值（第一次越過門檻的時刻＝累積最大值首次越過）。"""
+    def _cum(self) -> np.ndarray:
+        """（回合, 控制步）的累積最大值，尾端以 NaN 補齊；第一次越過門檻的時刻＝累積最大值首次越過。"""
         if not hasattr(self, "_c"):
-            self._c = [np.maximum.accumulate(self.s[a:b])
-                       for a, b in zip(self.start[:-1], self.start[1:], strict=True)]
+            n = np.diff(self.start)
+            k = np.arange(n.max())
+            m = k[None, :] < n[:, None]
+            c = np.full(m.shape, np.nan)
+            c[m] = self.s
+            self._c, self._n = np.fmax.accumulate(c, axis=1), n
+            self._c[~m] = np.nan
         return self._c
 
     def first(self, thr: float) -> np.ndarray:
         """各回合第一次報警時刻（控制步末）；沒有 → inf。"""
-        out = np.full(len(self.t_e), np.inf)
-        for i, c in enumerate(self._cum()):
-            k = int(np.searchsorted(c, thr, side="right"))
-            if k < len(c):
-                out[i] = (k + 1) * DT_C
-        return out
+        c = self._cum()
+        k = (c <= thr).sum(1)  # 累積最大值不遞減：≤ thr 的控制步數＝第一次越過的索引
+        return np.where(k < self._n, (k + 1) * DT_C, np.inf)
 
 
 def outcomes(sc: Scores, thr: float, strict: bool = True) -> dict:
@@ -268,8 +270,7 @@ def rates(o: dict, strict: bool = True) -> dict:
 
 def thresholds(sc: Scores, n: int = 400) -> np.ndarray:
     """候選門檻：各回合最大分數與過早段最大分數（誤報率只在這些值改變）的分位格點，由大到小。"""
-    c = sc._cum()
-    v = np.unique(np.concatenate([[x[-1] for x in c], pre_event_max(sc)]))
+    v = np.unique(np.concatenate([np.nanmax(sc._cum(), axis=1), pre_event_max(sc)]))
     v = v[np.isfinite(v)]
     if len(v) > n:
         v = np.unique(np.quantile(v, np.linspace(0, 1, n)))
@@ -278,12 +279,11 @@ def thresholds(sc: Scores, n: int = 400) -> np.ndarray:
 
 def pre_event_max(sc: Scores) -> np.ndarray:
     """各回合「事件之前」（t < t_e − ε，沒有事件則整回合）的最大分數：thr < 此值 ⇔ 該回合計為誤報。"""
-    out = np.full(len(sc.t_e), -np.inf)
-    for i, c in enumerate(sc._cum()):
-        n = int(np.sum((np.arange(len(c)) + 1) * DT_C < sc.t_e[i] - sc.eps - 1e-9))
-        if n > 0:
-            out[i] = c[n - 1]
-    return out
+    c = sc._cum()
+    t = (np.arange(c.shape[1]) + 1) * DT_C
+    m = (t[None, :] < sc.t_e[:, None] - sc.eps - 1e-9) & (np.arange(len(t))[None, :] < sc._n[:, None])
+    k = m.sum(1)
+    return np.where(k > 0, c[np.arange(len(k)), np.maximum(k - 1, 0)], -np.inf)
 
 
 def match_threshold(sc: Scores, alpha: float) -> float:

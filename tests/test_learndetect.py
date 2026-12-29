@@ -11,7 +11,8 @@ from sixaxis import detect as D
 from sixaxis import learndetect as L
 from sixaxis.robot import SixAxisRobot
 
-DATA = Path(__file__).resolve().parents[1] / "docs" / "test-reports" / "data"
+ROOT = Path(__file__).resolve().parents[1]
+DATA = ROOT / "docs" / "test-reports" / "data"
 
 
 def _scores(rows, t_e, eps=0.1):
@@ -72,6 +73,22 @@ def test_match_threshold_is_lowest_within_budget(alpha):
         assert L.rates(L.outcomes(sc, t))["false"] <= alpha * n + 1e-9
         # 再低一點點就會超過預算（分數連續、沒有同分）
         assert L.rates(L.outcomes(sc, t - 1e-9))["false"] == np.floor(alpha * n + 1e-9) + 1
+
+
+def test_vectorized_scoring_matches_a_plain_loop():
+    rng = np.random.default_rng(1)
+    n = rng.integers(3, 50, 80)
+    te = np.where(rng.random(80) < 0.5, rng.uniform(0.02, 2.4, 80), np.inf)
+    rows = [np.where(rng.random(k) < 0.3, -9.0, np.round(rng.normal(size=k), 1)) for k in n]
+    sc = _scores(rows, te)
+    t = [(np.arange(k) + 1) * L.DT_C for k in n]
+    for thr in (-np.inf, -9.0, 0.0, 1.0, np.inf):
+        want = [next((b for a, b in zip(r, q, strict=True) if a > thr), np.inf)
+                for r, q in zip(rows, t, strict=True)]
+        assert np.array_equal(sc.first(thr), want)
+    want = [max((a for a, b in zip(r, q, strict=True) if b < e - 0.1 - 1e-9), default=-np.inf)
+            for r, q, e in zip(rows, t, te, strict=True)]
+    assert np.array_equal(L.pre_event_max(sc), want)
 
 
 def test_roc_and_pauc_bounds():
@@ -177,6 +194,56 @@ def test_models_are_deterministic_and_find_a_planted_event(name):
         assert np.array_equal(a[k], b[k])
     if name != "cnn":  # 事件植在 pk1；CNN 的輸入是另一組（純雜訊）訊號
         assert L.pauc(ep.scores("collision", a["collision"])) > 0.95
+
+
+# ---------------------------------------------------------------------- 課程資料集與報告
+@pytest.fixture(scope="module")
+def dataset():
+    return L.read_dataset(ROOT / "data" / "T605_detector_dataset.npz")
+
+
+@pytest.fixture(scope="module")
+def report():
+    return json.loads((DATA / "2026-12-30_T605.json").read_text())
+
+
+def test_dataset_splits_and_size(dataset, report):
+    tr, te = dataset["train"], dataset["test"]
+    assert (ROOT / "data" / "T605_detector_dataset.npz").stat().st_size < 20e6
+    assert set(tr.col("seed")) == set(range(100)) and set(te.col("seed")) == set(range(1000, 1200))
+    for ep, n, name in ((tr, 100, "train"), (te, 200, "test")):
+        assert len(ep) == n * 12 == report["sets"][name]["n_ep"]
+        assert len({(m["policy"], m["fault"], m["seed"]) for m in ep.meta}) == len(ep)
+        for k in L.KINDS:
+            assert np.isfinite(ep.t_e(k)).sum() == report["sets"][name]["events"][k]
+
+
+def test_dataset_reproduces_t208b_counts(dataset, report):
+    """量化後的門檻法結果＝報告；T208b 原本的回合層定義＝T208b 的 JSON（碰撞在門檻上的 1 回合受量化影響）。"""
+    te = dataset["test"]
+    old = json.loads((DATA / "2026-12-04_T208b.json").read_text())["results"]
+    for k in L.KINDS:
+        sc = te.scores(k, L.threshold_scores(te, k))
+        assert L.rates(L.outcomes(sc, 1.0)) == report["dataset"]["t208b"][k]
+        r = L.rates(L.outcomes(sc, 1.0, strict=False), strict=False)
+        tp, fp = (sum(x["alarm"][k] and bool(x["gt"][k]) == g for x in old) for g in (True, False))
+        assert abs(r["hit"] - tp) <= (k == "collision") and abs(r["false"] - fp) <= (k == "collision")
+        assert report["test"]["test"][k]["t208b"]["legacy"]["hit"] == tp
+
+
+@pytest.mark.slow
+def test_models_trained_on_the_dataset_reproduce_the_report(dataset, report):
+    tr, te = dataset["train"], dataset["test"]
+    m = L.LR().fit(tr)
+    s = m.score(te)
+    for k in L.KINDS:
+        got = L.rates(L.outcomes(te.scores(k, s[k]), report["cv"]["models"]["lr_A"][k]["thr"]))
+        want = report["dataset"]["lr"][k]
+        assert abs(got["hit"] - want["hit"]) <= 2 and abs(got["false"] - want["false"]) <= 3
+    # 主要發現：同樣的感測器，梯度提升樹的滑落 pAUC 遠高於門檻法（單一訓練種子）
+    g = L.GBT(seed=0).fit(tr, ("slip",)).score(te)["slip"]
+    thr = L.pauc(te.scores("slip", L.threshold_scores(te, "slip")))
+    assert L.pauc(te.scores("slip", g)) > thr + 0.2
 
 
 # ---------------------------------------------------------------------- 平台

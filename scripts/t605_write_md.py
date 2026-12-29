@@ -83,8 +83,9 @@ def main_table(M: dict, k: str, st: str = "test") -> str:
         sd = "—" if len(s) < 2 else (f"{np.mean([100 * x['tpr'] for x in s]):.1f} ± {np.std([100 * x['tpr'] for x in s], ddof=1):.1f}／"
                                      f"{np.mean([100 * x['fpr'] for x in s]):.1f} ± {np.std([100 * x['fpr'] for x in s], ddof=1):.1f}")
         b = "**" if n == M["test"]["primary"] + "_A" else ""
+        dl = "—" if d is None else f"{round(1e3 * d['med'])}／{round(1e3 * d['p95'])}"
         rows.append(f"| {b}{DN[n]}{b} | {r['hit']}/{r['n_event']} | {pct(r['hit'], r['n_event'])} | {r['n_early']}＋{r['n_noevent']}／{r['n']:,} | "
-                    f"{pct(r['false'], r['n'])} | {r['pauc']:.3f} | {'—' if d is None else format(1e3 * d['med'], '.0f') + '／' + format(1e3 * d['p95'], '.0f')} | {sd} |")
+                    f"{pct(r['false'], r['n'])} | {r['pauc']:.3f} | {dl} | {sd} |")
     return NL.join(rows)
 
 
