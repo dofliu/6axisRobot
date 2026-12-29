@@ -24,6 +24,7 @@
 PYTHONPATH=.:scripts python3 scripts/t605_report.py --collect train|test|shift   # 4 行程；快取 data/t605_runs/（不入庫）
 PYTHONPATH=.:scripts python3 scripts/t605_report.py --cv                          # 交叉驗證、門檻、主要模型
 PYTHONPATH=.:scripts python3 scripts/t605_report.py --test                        # 測試與泛化
+PYTHONPATH=.:scripts python3 scripts/t605_report.py --export                      # 課程資料集、線上運算時間
 """
 
 from __future__ import annotations
@@ -51,7 +52,9 @@ TAG = "2026-12-30_T605"
 CACHE = Path(os.environ.get("T605_CACHE", ROOT / "data" / "t605_runs"))
 SETS = {"train": range(0, 100), "test": range(1000, 1200), "shift": range(1000, 1200)}
 SHIFT_KW = {"rotor": 1.0, "finger_vmax": 0.15}
-CHUNK = 10
+# 每個行程連續執行的回合數。障礙物條件的結果與分塊有關（障礙物在重設之後才建立，物體順序受前一回合影響），
+# 所以測試集沿用 T208b 的 50，才能與 T208b 的 2400 回合逐回合相同。
+CHUNK = {"train": 10, "test": T8.CHUNK, "shift": 10}
 META = ("seed", "fault", "policy", "level", "fault_fired", "t_fault", "success", "gt", "t_gt", "alarm", "t_alarm",
         "obj_contact", "rho_col", "max_rc")
 
@@ -90,22 +93,25 @@ def collect(which: str, procs: int = 4) -> None:
     cal = t208b()["calib"]
     pols = T8.POLICIES if which != "shift" else ["scripted"]
     seeds = list(SETS[which])
-    jobs = [(which, n, f, seeds[i:i + CHUNK], cal["th"], cal["e_sat"])
-            for i in range(0, len(seeds), CHUNK) for n in pols for f in D.FAULTS]
+    c = CHUNK[which]
+    jobs = [(which, n, f, seeds[i:i + c], cal["th"], cal["e_sat"]) for i in range(0, len(seeds), c) for n in pols for f in D.FAULTS]
     t0 = time.time()
     meta, arr = [], []
     with get_context("spawn").Pool(procs) as p:
         for k, (m, a) in enumerate(p.imap(_collect, jobs)):
             meta += m
             arr += a
-            if k % 12 == 11:
+            if k % 4 == 3:
                 print(which, len(meta), f"{time.time() - t0:.0f}s", flush=True)
+    store(which, meta, arr, time.time() - t0)
+
+
+def store(which: str, meta: list, arr: list, wall: float) -> None:
     CACHE.mkdir(parents=True, exist_ok=True)
     start = np.r_[0, np.cumsum([len(a["frames"]) for a in arr])]
     np.savez(CACHE / f"{which}.npz", start=start, **{k: np.concatenate([a[k] for a in arr]) for k in ("frames", "thr", "sig")})
-    (CACHE / f"{which}.json").write_text(json.dumps({"meta": meta, "wall_s": time.time() - t0, "numpy": np.__version__},
-                                                    default=float))
-    print("done", which, len(meta), f"{time.time() - t0:.0f}s")
+    (CACHE / f"{which}.json").write_text(json.dumps({"meta": meta, "wall_s": wall, "numpy": np.__version__}, default=float))
+    print("done", which, len(meta), f"{wall:.0f}s")
 
 
 def save(**kw) -> None:
@@ -434,6 +440,50 @@ def cases(ep, scores: dict, cvj: dict, lab: str) -> dict:
     return out
 
 
+def timing(n: int = 300) -> dict:
+    """線上每個控制步的運算時間（單核、單一訓練種子）：特徵計算、各模型單筆推論；另量資料集檔重訓是否得到同樣的結果。"""
+    import torch
+
+    torch.set_num_threads(1)
+    tr, te = load("train"), load("test")
+    a, b = te.start[0], te.start[1]
+    one = L.Episodes([{}], te.frames[a:b], te.thr[a:b], np.array([0, b - a]), te.sig[a * 5:b * 5])
+    X = L.window_features(one.frames)
+    last = L.Episodes([{}], one.frames[-1:], one.thr[-1:], np.array([0, 1]), one.sig[-5:])
+    out = {}
+
+    def ms(fn):
+        t = []
+        for _ in range(n):
+            t0 = time.perf_counter()
+            fn()
+            t.append(1e3 * (time.perf_counter() - t0))
+        return float(np.median(t))
+
+    out["features_ms"] = ms(lambda: L.window_features(one.frames[-L.K_WIN - 1:]))
+    for m in ("lr", "gbt", "cnn"):
+        c = L.MODELS[m]().fit(tr)
+        out[f"{m}_ms"] = ms(lambda c=c: c.score(last, X[-1:]))
+        if m == "cnn":
+            out["cnn_params"] = int(sum(q.numel() for q in c.net.parameters()))
+    return out
+
+
+def export() -> dict:
+    """課程資料集 data/T605_detector_dataset.npz（量化後的控制步訊號），並以它重訓 LR／GBT 核對測試結果。"""
+    f = ROOT / "data" / "T605_detector_dataset.npz"
+    L.write_dataset(f, {"train": load("train", sig=False), "test": load("test", sig=False)})
+    d = L.read_dataset(f)
+    cvj = json.loads((DATA / f"{TAG}.json").read_text())["cv"]
+    out = {"bytes": f.stat().st_size, "episodes": {k: len(v) for k, v in d.items()}, "steps": {k: int(v.start[-1]) for k, v in d.items()}}
+    for m in ("lr", "gbt"):
+        ms = [L.MODELS[m](**kw).fit(d["train"]) for kw in LAB[m + "_A"][1]]
+        sc = [c.score(d["test"]) for c in ms]
+        out[m] = {k: L.rates(L.outcomes(d["test"].scores(k, np.mean([x[k] for x in sc], 0)), cvj["models"][m + "_A"][k]["thr"])) for k in L.KINDS}
+    out["t208b"] = {k: L.rates(L.outcomes(d["test"].scores(k, L.threshold_scores(d["test"], k)), 1.0)) for k in L.KINDS}
+    return out
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--collect", choices=SETS)
@@ -441,6 +491,7 @@ def main() -> None:
     ap.add_argument("--cv", action="store_true", help="交叉驗證與門檻（只用訓練種子）→ JSON 的 cv 段")
     ap.add_argument("--test", action="store_true", help="測試種子與修正後模型的評估（門檻與主要模型取自 cv 段）→ test 段")
     ap.add_argument("--retune", action="store_true", help="只重算門檻法的調整（訓練種子）")
+    ap.add_argument("--export", action="store_true", help="匯出課程資料集並以它重訓核對；線上運算時間")
     a = ap.parse_args()
     if a.collect:
         collect(a.collect, a.procs)
@@ -450,6 +501,8 @@ def main() -> None:
         save(cv=retune())
     if a.test:
         save(test=run_test(a.procs))
+    if a.export:
+        save(dataset=export(), timing=timing())
 
 
 if __name__ == "__main__":
