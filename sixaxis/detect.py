@@ -63,6 +63,7 @@ from scipy import ndimage, stats
 
 from .gripper import FINGER_LINKS, S_MAX, T_TCP
 from .rlpick import TABLE_C, TABLE_HALF, TABLE_TOP
+from .robot import cross
 
 KINDS = ("grasp", "slip", "collision", "offset", "saturation")
 FAULTS = ("none", "perception", "slip", "bump", "obstacle", "torque")
@@ -237,6 +238,7 @@ class FailureMonitor:
         env.pbr.apply_torques = self._apply
         self.rng = np.random.default_rng(0)
         self.record = False
+        self.tap = None  # T605：只讀訊號記錄器（`learndetect.SignalTap`）；None 時行為不變
         self.reset(0)
 
     def detach(self):
@@ -269,6 +271,8 @@ class FailureMonitor:
         self.dw_min = np.inf  # 持握中 min(w − w_ref)
         self.trace: list = []
         self.cam_result = None
+        self.w_now = None  # 本控制步量到的指開口（閉合判定或持握中才量）
+        self.load_now = -np.inf  # 本子步的負載消失統計量 min_{T_load} Δ（有更新時）
 
     # ------------------------------------------------------------ 感測器
     def width(self) -> float:
@@ -280,18 +284,18 @@ class FailureMonitor:
             self.fired.add(kind)
             self.alarms.append(Alarm(kind, self.t, info))
 
-    def _payload_tau(self, q6) -> np.ndarray:
+    def _payload_tau(self, q6, J=None, R=None) -> np.ndarray:
         """持握時已知負載（任務規格 m）的關節力矩 τ_pay = Jᵀ [F; r × F]（F 作用於 TCP）。"""
         e = self.env
-        J = e.robot.jacobian(q6)
-        R = e.robot.fk(q6)[:3, :3]
+        J = e.robot.jacobian(q6) if J is None else J
+        R = e.robot.fk(q6)[:3, :3] if R is None else R
         r = R @ T_TCP[:3, 3]
         F = np.array([0.0, 0.0, -self.cfg.m_obj * G])
-        return J.T @ np.concatenate([F, np.cross(r, F)])
+        return J.T @ np.concatenate([F, cross(r, F)])
 
-    def wrench(self, q6, r6) -> np.ndarray:
+    def wrench(self, q6, r6, J=None) -> np.ndarray:
         """末端（法蘭）外力旋量估測 ŵ = J⁻ᵀ r（前 3 項為力，與作用點無關）。"""
-        J = self.env.robot.jacobian(q6)
+        J = self.env.robot.jacobian(q6) if J is None else J
         return np.linalg.lstsq(J.T, r6, rcond=None)[0]
 
     # ------------------------------------------------------------ 逐子步
@@ -306,7 +310,11 @@ class FailureMonitor:
         tau_m = tau + self.rng.normal(0.0, self.sm.sigma_tau, 6) * tmax
         r = self.obs.update(q8, qd8, tau_m)
         holding = self.state == "holding"
-        rc = r - (self._payload_tau(q8[:6]) if holding else 0.0)
+        q6 = q8[:6]
+        J, T = e.robot.jacobian(q6), e.robot.fk(q6)
+        R = T[:3, :3]
+        self.load_now = -np.inf
+        rc = r - (self._payload_tau(q6, J, R) if holding else 0.0)
         self.max_rc = np.maximum(self.max_rc, np.abs(rc))
         # 碰撞（另記 ρ = max_t min_{n_db 視窗} max_i |rc_i|/th_i：門檻乘 s 時「報警 ⇔ ρ > s」，供 ROC）
         self._win.append(float(np.max(np.abs(rc) / self.th)))
@@ -334,24 +342,22 @@ class FailureMonitor:
         # （編碼器 J q̇ 差分），以與觀測器相同的一階低通（K_O）濾波使兩者相位一致；
         # 失配 Δ = F̂_z − F_z,exp > ½ m g（一半以上重量消失）持續 T_load → 滑落。
         # 殘差超過碰撞門檻後 T_blank 內不判（外力污染 F̂）。
-        q6 = q8[:6]
-        J = e.robot.jacobian(q6)
-        R = e.robot.fk(q6)[:3, :3]
-        vz = float(J[2] @ qd8[:6] + np.cross(J[3:] @ qd8[:6], R @ T_TCP[:3, 3])[2])
+        vz = float(J[2] @ qd8[:6] + cross(J[3:] @ qd8[:6], R @ T_TCP[:3, 3])[2])
         if self._vz is not None:
             self.az_f += c.K_O * e.dt * ((vz - self._vz) / e.dt - self.az_f)
         self._vz = vz
         if holding and self.z_close is not None and self.t - self.t_col_last > c.T_blank:
-            z = e.robot.fk(q6)[2, 3]
+            z = T[2, 3]
             if z - self.z_close >= c.lift_arm:
-                Fz = self.wrench(q6, r)[2]
+                Fz = self.wrench(q6, r, J)[2]
                 dlt = (Fz + c.m_obj * (G + self.az_f)) / (c.m_obj * G)
                 self._lwin.append(dlt)
                 n = max(int(round(c.T_load / e.dt)), 1)
                 if len(self._lwin) > n:
                     self._lwin.pop(0)
                 if len(self._lwin) == n:
-                    self.rho_load = max(self.rho_load, min(self._lwin))
+                    self.load_now = min(self._lwin)
+                    self.rho_load = max(self.rho_load, self.load_now)
                 self.n_load = self.n_load + 1 if dlt > 0.5 else 0
                 if self.n_load * e.dt >= c.T_load - 1e-12:
                     self._alarm("slip", via="load", dlt=float(dlt))
@@ -359,6 +365,8 @@ class FailureMonitor:
                 self._lwin = []
         if self.record:
             self.trace.append((self.t, *r, *rc))
+        if self.tap is not None:
+            self.tap.substep(self, js, qd8, tau_m, tau, r, rc, J, T, vz)
         self.t += e.dt
         return self._orig(tau)
 
@@ -366,6 +374,7 @@ class FailureMonitor:
     def post_step(self):
         e, c = self.env, self.cfg
         g = e.grip_cmd
+        self.w_now = None
         if g > 0 and self.grip == 0:
             self.state, self.t_close = "closing", self.t
             self.z_close = None
@@ -373,7 +382,7 @@ class FailureMonitor:
             self.state = "released" if self.state == "holding" else "free"
         self.grip = g
         if self.state == "closing" and self.t - self.t_close >= c.T_s - 1e-9:
-            w = self.width()
+            w = self.w_now = self.width()
             self.w_dec.append(w)
             if w < c.w_obj - c.delta_g:
                 self._alarm("grasp", w=w)
@@ -383,10 +392,12 @@ class FailureMonitor:
                 q, _ = e.pbr.get_state()
                 self.z_close = float(e.robot.fk(q)[2, 3])
         elif self.state == "holding":
-            w = self.width()
+            w = self.w_now = self.width()
             self.dw_min = min(self.dw_min, w - self.w_ref)
             if w < self.w_ref - c.delta_s:
                 self._alarm("slip", via="width", w=w)
+        if self.tap is not None:
+            self.tap.frame(self)
 
     # ------------------------------------------------------------ 回合結束：放置驗證
     def final_check(self, q_park=None):

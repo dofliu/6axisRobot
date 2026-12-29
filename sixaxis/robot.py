@@ -196,7 +196,7 @@ class SixAxisRobot:
         J = np.zeros((6, 6))
         for i in range(6):
             z = Ts[i][:3, 2]
-            J[:3, i] = np.cross(z, pe - Ts[i][:3, 3])
+            J[:3, i] = cross(z, pe - Ts[i][:3, 3])  # 與 np.cross 逐位元相同（test_learndetect）
             J[3:, i] = z
         return J
 
