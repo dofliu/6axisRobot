@@ -43,7 +43,7 @@ RL 取放回合也敏感：T205/T207a/T302b 報告為 2.4.6（T401 實測 400/40
   `scenarios.wall_scenario`/`random_scenario`/`add_to_sim`（T006 工作站＋額外方塊障礙物）。規劃部分可多行程平行（不改寫 robots/）
 * `sixaxis/sorting.py`：T111 多物件分類揀選：俯視相機 `OverheadCamera`（深度反投影、背景高度圖、最小外接矩形、色度分類、手臂遮擋重拍）、
   抓取規劃 `grasp_candidates`（指墊/掌體俯視矩形 vs 鄰物與靜態體 2.5D 檢查）、序列 `plan_sequence`（Held–Karp DP／貪婪／掃描，含可抓相依與死結部分解）、
-  `SortCell`（滾動時域：拍照→排序→T110 規劃器＋其餘物件＋夾持工件 `CollisionChecker.attach/set_movable`→放料盤/料箱）。用私有暫存 URDF，可與 pytest 並行
+  `SortCell`（F012 起預設套用 F003 鬆爪接觸修正 `SortConfig.release_fix`；t111／f011a 腳本固定 False 以重現報告；滾動時域：拍照→排序→T110 規劃器＋其餘物件＋夾持工件 `CollisionChecker.attach/set_movable`→放料盤/料箱）。用私有暫存 URDF，可與 pytest 並行
 * `sixaxis/tending.py`：T112 機台上下料：`Machine`（運動學自動門梯形曲線＋光幕、稜柱關節虎鉗（力上限＝夾緊力、鉗口位置窗＋座面檢知）、
   主軸循環＋側向切削力、加工結束換成品、PLC 信號與互鎖/預約啟動）、`TendCell`（S1 依序／S2 緩衝交換、門洞教導直線、切屑/空格恢復；
   大範圍移動用 T110 檢查，`goto_tcp` 固定 ψ 不用對稱解——ψ+π 解使工具自轉 180° 時夾爪夾持異常）、`cycle_model`/`period_terms`、
@@ -191,6 +191,10 @@ RL 取放回合也敏感：T205/T207a/T302b 報告為 2.4.6（T401 實測 400/40
   F011a（2026-12-29，`scripts/f011a_report.py --rl/--cells/--bench/--extra/--analyse`、`f011a_media.py`、`f011a_write_md.py`；快取 `F011_CACHE`）：兩者都開時取放 RL 超限 1 309 → 134/1 400、傳統基準成功率不變；J4 產能比只加轉子 1.54／1.46／1.09、再限手指 0.69／0.86／0.86（未重新訓練）→ **現有 RL 模型的取放產能優勢不可引用**，待 F011b。
   從頭訓練的項目（F011b、T603、T604）用 `rotor=1.0, finger_vmax=0.15`；訓練前先限制速度指令加速度或縮小 `e_max`（基座三軸位置誤差 0.06–0.09 rad、速度階躍 0.7–1.1 rad/s 即飽和）。工作站量測器 `speedaudit.CellSpeedMeter(scene)`（逐 1 ms 關節速度、力矩需求與事件，只讀）。
   T110 `RRTStar` 修正：解的成本已等於最近目標的直線距離時停止迭代（原本 Informed 取樣從空清單取亂數而拋 ValueError；其他情況逐位元不變）。等待行程結束的迴圈勿用 `pgrep -f <腳本名>`（會比對到迴圈自己）。
+  F012（2026-12-29）：`tau_clip`（× 額定 τ_max；`GraspScene`／`SortConfig`／`TendConfig`／`CellConfig`／`ShiftConfig`，預設 None＝不夾限，未飽和時逐位元不變）——夾限的是馬達力矩指令，需求留在 `scene.tau_need`（`CellSpeedMeter` 讀它）；
+  工作站用 `rotor=1.0` 時建議一併設 `tau_clip=1.0`。停止有兩種：F002 預觸（設定點前方 q̇/ω_n）與 `lost`／升級急停（設定點＝目前姿態，需求為兩倍，夾限後搬運中行程 2.6 倍且會退回）；`stop_1dof`（單軸模型，與模擬差 < 1 %）、`stop_trial`（受控試驗台）。
+  `contactfix.ReleaseProbe`：只讀鬆爪普查（Δψ、反向舊點、物件三維位移；黏住的物件會被往上提，只看水平位移會漏掉）。量持物傾斜要用「物件相對夾爪」：T110 的 RRT* 路徑不限制工具朝下，工具本身可傾斜超過 90°。
+  評估 `scripts/f012_report.py`（`--sort`／`--stop`／`--cells`／`--rl`／`--trace`／`--analyse`，快取 `F012_CACHE`）、`f012_media.py`、`f012_write_md.py`（文字在 `f012_text.py`）。圓柱在搬運中於手中擺動（T111 即有，2–3 件/千次）原因未查明。
 * `tests/`、`scripts/`（報告/動畫產生）、`docs/`（ROADMAP、PROGRESS、test-reports、media、site）
 * T401 測試分層（`tests/conftest.py`、README）：`-m fast`（≈ 3.6 分）／`-m slow`（≈ 20 分）／`-m model`（≈ 3.4 分）互斥；未標記者自動 fast；
   新測試在參考執行中 ≥ 3 s 標 `@pytest.mark.slow`，讀 `models/*.zip` 必須標 `@pytest.mark.model`（稽核 hook 會讓非 model 層讀模型檔在 teardown 報錯）；

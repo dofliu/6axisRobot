@@ -64,13 +64,13 @@ RL 共花 24.5 CPU 核·時仍落後傳統（[T207c](test-reports/2026-12-03_T20
 | 項目 | 數量 |
 |---|---:|
 | Roadmap 階段 | 9 |
-| 已完成葉項目（含 F 修正 15 項） | 69 / 93 |
-| 測試報告 | 83 份（2026-11-01 至 2026-12-29） |
+| 已完成葉項目（含 F 修正 16 項） | 70 / 93 |
+| 測試報告 | 84 份（2026-11-01 至 2026-12-29） |
 | 驗證與整備（QA）報告 | 13 份 |
-| 動畫 MP4／GIF | 80／80 |
-| 圖檔 PNG | 541 |
-| `sixaxis/` 模組／非空白行數 | 66／26237 |
-| 測試檔／最近一次全套通過數 | 67／863 passed |
+| 動畫 MP4／GIF | 81／81 |
+| 圖檔 PNG | 546 |
+| `sixaxis/` 模組／非空白行數 | 66／26392 |
+| 測試檔／最近一次全套通過數 | 68／875 passed |
 <!-- /auto:stats -->
 <!-- /nocheck -->
 
@@ -713,6 +713,11 @@ T108 觸地超越量在同一 Winkler 外力下，PyBullet 與 MuJoCo 最大差 
 另外發現 RL 的指令會使馬達力矩飽和（1,193/1,400 回合），重新訓練前應先限制指令的加速度（[F011a](test-reports/2026-12-29_F011a.md)）。
 稽核的三項工作站任務在原模型上沒有超限，開啟選項後成敗相同、產出合計相同（[F011a](test-reports/2026-12-29_F011a.md)）。
 
+**F012 工作站的兩個缺口**：T111 的分類工作站當初沒有套用 F003 的鬆爪接觸修正。重跑 174 個場景，1,042 次鬆爪中有 126 次留有反向的舊接觸點，其中 42 次把物件帶走超過 5 mm；
+修正後有舊接觸點的 123 次都沒有再帶走物件（[F012](test-reports/2026-12-29_F012.md)）。T111 的 54 個場景成敗不變，因為物件雖被帶動，仍在正確的箱內（[F012](test-reports/2026-12-29_F012.md)）。
+事先判準要求修正後 0 次，實際剩 1 次，是圓柱在搬運中於手中擺動，與舊接觸點無關，原因沒有查明（[F012](test-reports/2026-12-29_F012.md)）。
+另外加入馬達力矩夾限的選項：在轉子慣量模型上夾限於額定值，預觸停止的行程最多增加 0.22 mm，6 個故障班次的產出合計 167 件不變，11 個滑脫回合全部成功（[F012](test-reports/2026-12-29_F012.md)）。
+
 ---
 
 ## 附錄 A：圖表索引
@@ -842,6 +847,7 @@ T108 觸地超越量在同一 Winkler 外力下，PyBullet 與 MuJoCo 最大差 
 | 2026-12-28 | F009b 三條鏈的配對比較與協定建議 | [2026-12-28_F009b](test-reports/2026-12-28_F009b.md) | [GIF](media/2026-12-28_F009b.gif)、[MP4](media/2026-12-28_F009b.mp4) | [curves](media/2026-12-28_F009b_curves.png)、[effect](media/2026-12-28_F009b_effect.png)、[joint_curves](media/2026-12-28_F009b_joint_curves.png)、[key](media/2026-12-28_F009b_key.png) |
 | 2026-12-28 | F010 稽核：RL 回合的關節速度超限 | [2026-12-28_F010](test-reports/2026-12-28_F010.md) | [GIF](media/2026-12-28_F010.gif)、[MP4](media/2026-12-28_F010.mp4) | [peaks](media/2026-12-28_F010_peaks.png)、[success](media/2026-12-28_F010_success.png)、[mechanism](media/2026-12-28_F010_mechanism.png)、[joint_curves](media/2026-12-28_F010_joint_curves.png)、[key](media/2026-12-28_F010_key.png) |
 | 2026-12-29 | F011a 模型選項與重新稽核 | [2026-12-29_F011a](test-reports/2026-12-29_F011a.md) | [GIF](media/2026-12-29_F011a.gif)、[MP4](media/2026-12-29_F011a.mp4) | [sensitivity](media/2026-12-29_F011a_sensitivity.png)、[methods](media/2026-12-29_F011a_methods.png)、[bench](media/2026-12-29_F011a_bench.png)、[cells](media/2026-12-29_F011a_cells.png)、[joint_curves](media/2026-12-29_F011a_joint_curves.png)、[key](media/2026-12-29_F011a_key.png) |
+| 2026-12-29 | F012 修正：工作站的兩個既有缺口（`SortCell` 的鬆爪接觸修正、控制器力矩夾限） | [2026-12-29_F012](test-reports/2026-12-29_F012.md) | [GIF](media/2026-12-29_F012.gif)、[MP4](media/2026-12-29_F012.mp4) | [release](media/2026-12-29_F012_release.png)、[stop](media/2026-12-29_F012_stop.png)、[cells](media/2026-12-29_F012_cells.png)、[joint_curves](media/2026-12-29_F012_joint_curves.png)、[key](media/2026-12-29_F012_key.png) |
 <!-- /auto:index -->
 <!-- /nocheck -->
 

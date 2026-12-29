@@ -36,6 +36,7 @@ PYTHONPATH=. python3 scripts/f012_report.py --sort      # (a)，逐場景快取�
 PYTHONPATH=. python3 scripts/f012_report.py --stop      # B1（約 1 分鐘）
 PYTHONPATH=. python3 scripts/f012_report.py --cells     # B2、B3
 PYTHONPATH=. python3 scripts/f012_report.py --rl        # (c)
+PYTHONPATH=. python3 scripts/f012_report.py --trace     # 看到結果後加做：四次鬆爪在搬運中的手內傾斜與接觸法向
 PYTHONPATH=. python3 scripts/f012_report.py --analyse   # 彙總與判定 → data/<TAG>.json
 """
 
@@ -82,6 +83,17 @@ def save(path: Path, obj) -> None:
 
 
 # ---------------------------------------------------------------- (a) 分類工作站
+def make_sort(group: str, seed: int, model: str, fix: bool):
+    """(SortCell, 物件清單)；立柱與間距同 scripts/t111_report.py 的 POST、DENSE_GAP。"""
+    from sixaxis import sorting as SO
+    from sixaxis.planning import Box
+
+    kw = {"sequence": group[4:]} if group.startswith("seq_") else {}
+    extra = [Box((0.60, -0.20, 0.15), (0.015, 0.04, 0.15), "post")] if group == "post_plan" else []
+    parts = SO.scatter(seed, gap=0.004 if group == "dense_full" else SO.GAP)
+    return SO.SortCell(parts, SO.SortConfig(release_fix=fix, **MODEL[model], **kw), extra=extra), parts
+
+
 def sort_name(group, seed, model, fix) -> str:
     return f"sort_{group}_{seed}_{model}_{'on' if fix else 'off'}.json"
 
@@ -90,16 +102,10 @@ def _sort_job(a) -> str:
     group, seed, model, fix = a
     out = CACHE / sort_name(*a)
     if not out.exists():
-        from sixaxis import sorting as SO
         from sixaxis.contactfix import ReleaseProbe
-        from sixaxis.planning import Box
 
-        kw = {"sequence": group[4:]} if group.startswith("seq_") else {}
-        # 立柱與間距同 scripts/t111_report.py 的 POST、DENSE_GAP
-        extra = [Box((0.60, -0.20, 0.15), (0.015, 0.04, 0.15), "post")] if group == "post_plan" else []
         w = time.time()
-        parts = SO.scatter(seed, gap=0.004 if group == "dense_full" else SO.GAP)
-        c = SO.SortCell(parts, SO.SortConfig(release_fix=fix, **MODEL[model], **kw), extra=extra)
+        c, parts = make_sort(group, seed, model, fix)
         cls = {p.body: p.cls.name for p in parts}
         pr = ReleaseProbe(c.s.g, clock=lambda: c.s.t)
         lin = c.lin
@@ -145,6 +151,78 @@ def run_sort() -> None:
     pick = [clean[int(i)] for i in np.linspace(0, len(clean) - 1, min(N_IDENT, len(clean)))]
     print(f"反向舊點場景 {len(hit)}/{len(off)}；抽查無舊點場景 {pick}", flush=True)
     pool(_sort_job, [(*k, True) for k in hit + pick])
+
+
+class _Done(Exception):
+    pass
+
+
+def _trace_job(a) -> dict:
+    """看到結果後加做：從夾住到鬆爪逐 10 ms 記錄手內傾斜（物件 z 軸對工具 −z 軸的夾角）、工具傾斜（對鉛直）與
+    接觸法向最大夾角。purge：法向夾角超過此值就清除接觸點（檢驗過期法向是不是手內傾斜的原因）。"""
+    import pybullet as pb
+
+    from sixaxis import scene as S
+    from sixaxis.contactfix import pad_contacts, pad_frame, purge_pads
+    from sixaxis.gripper import BASE_LINK
+
+    group, seed, model, idx, purge = a
+    c, _ = make_sort(group, seed, model, False)
+    s, st, rows = c.s, {"n": -1, "k": 0, "body": None, "purges": 0}, []
+    close, open_, ap = s.g.close, s.g.open, s.sim.apply_torques
+
+    def on_close(f):
+        st["n"] += 1
+        st["body"] = s.g.obj if st["n"] == idx else None
+        return close(f)
+
+    def on_open(f=50.0):
+        if st["body"] is not None:
+            raise _Done
+        return open_(f)
+
+    def deg(u, v) -> float:
+        return float(np.degrees(np.arccos(np.clip(u @ v, -1, 1))))
+
+    def apply(tau):
+        ap(tau)
+        st["k"] += 1
+        if st["body"] is None or st["k"] % 10:
+            return
+        q = pb.getBasePositionAndOrientation(st["body"], physicsClientId=s.cid)[1]
+        zo = np.array(pb.getMatrixFromQuaternion(q)).reshape(3, 3)[:, 2]
+        up = -pad_frame(s.cid, s.g.id, BASE_LINK)[1][:, 2]
+        an = max((x["angle_deg"] for x in pad_contacts(s.cid, s.g.id, st["body"])), default=0.0)
+        if purge is not None and an > purge:
+            purge_pads(s.cid, s.g.id, S.GROUPS["arm"], S.MASKS["arm"])
+            st["purges"] += 1
+        rows.append((s.t, deg(zo, up), deg(up, np.array([0.0, 0.0, 1.0])), an))
+
+    s.g.close, s.g.open, s.sim.apply_torques = on_close, on_open, apply
+    try:
+        c.run()
+    except _Done:
+        pass
+    c.close()
+    r = np.array(rows)
+    k = next((i for i, x in enumerate(r) if x[1] > 5.0), None)
+    return {"group": group, "seed": seed, "model": model, "index": idx, "purge": purge, "purges": st["purges"],
+            "inhand_max": float(r[:, 1].max()), "inhand_end": float(r[-1, 1]), "tool_max": float(r[:, 2].max()), "angle_end": float(r[-1, 3]),
+            "onset": None if k is None else {"t": float(r[k, 0]), "t_after_grip": float(r[k, 0] - r[0, 0]), "tool": float(r[k, 2]), "angle": float(r[k, 3])},
+            "trace": np.round(r[::5], 2).tolist()}
+
+
+def run_trace() -> None:
+    """沒有反向舊點卻移動的兩次（post_plan 4、new 5004 full）＋淨轉角小卻有反向舊點的一次（post_plan 3）。"""
+    def index(g, s, m, cond) -> int:
+        return next(i for i, x in enumerate(json.loads((CACHE / sort_name(g, s, m, False)).read_text())["releases"]) if cond(x))
+
+    lone = lambda x: x["moved_mm"] > MOVED_MM and not x["n_stale"]  # noqa: E731
+    a, b = index("post_plan", 4, "base", lone), index("new", 5004, "full", lone)
+    c = index("post_plan", 3, "base", lambda x: x["n_stale"] > 0)
+    with get_context("spawn").Pool(PROCS) as p:
+        save(CACHE / "trace.json", p.map(_trace_job, [("post_plan", 4, "base", a, None), ("post_plan", 4, "base", a, 10.0),
+                                                      ("new", 5004, "full", b, None), ("post_plan", 3, "base", c, None)]))
 
 
 # ---------------------------------------------------------------- (b) 停止與工作站
@@ -279,6 +357,8 @@ def pool(fn, jobs: list) -> None:
 def main() -> None:
     if "--sort" in sys.argv:
         run_sort()
+    if "--trace" in sys.argv:
+        run_trace()
     if "--stop" in sys.argv:
         CACHE.mkdir(parents=True, exist_ok=True)
         with get_context("spawn").Pool(PROCS) as p:
