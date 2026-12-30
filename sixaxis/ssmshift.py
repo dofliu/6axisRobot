@@ -113,6 +113,17 @@ def walk_time(acc: Access, v: float = V_WALK) -> float:
     return float(np.hypot(acc.stand[0] - acc.home[0], acc.stand[1] - acc.home[1])) / v
 
 
+def moved(acc: Access, d: float) -> Access:
+    """站位沿原直線路線往待命點方向外移 d [m]（T607：加長滑軌／拉出式料架取放）；d = 0 回傳原物件。"""
+    if d == 0.0:
+        return acc
+    a, b = np.asarray(acc.stand, float), np.asarray(acc.home, float)
+    L = float(np.linalg.norm(b - a))
+    if not 0.0 < d < L:
+        raise ValueError(f"站位外移 {d} m 超出路線長 {L:.2f} m")
+    return Access(tuple(float(v) for v in a + (b - a) * (d / L)), acc.home, acc.serves)
+
+
 def job_path(acc: Access, t_appear: float, dwell: float, v: float = V_WALK, name: str = "H") -> HumanPath:
     """待命點 → 站位（v）→ 停留 dwell → 待命點。"""
     return HumanPath(tuple(acc.home), [("walk", tuple(acc.stand), v), ("dwell", max(float(dwell), 0.0)),
@@ -166,13 +177,18 @@ class HumanJob:
     t_lost_S0: float = 0.0  # t_lost 中 S_est < S₀（任何運動都不允許）的部分
     t_lost_L1: float = 0.0  # t_lost 中連肩部外殼（與姿態無關）都 < S₀ 的部分
     n_contact_moving: int = 0
+    stand_off: float = 0.0  # T607：站位外移 [m]
+
+    @property
+    def acc(self) -> Access:
+        return moved(ACCESS[self.access], self.stand_off)
 
     @property
     def t_gone(self) -> float:
-        return self.t_done + walk_time(ACCESS[self.access], self.v)
+        return self.t_done + walk_time(self.acc, self.v)
 
     def path(self, name: str = "H") -> HumanPath:
-        return job_path(ACCESS[self.access], self.t_appear, self.t_done - self.t_arrive, self.v, name)
+        return job_path(self.acc, self.t_appear, self.t_done - self.t_arrive, self.v, name)
 
     def as_dict(self, t0: float = 0.0) -> dict:
         return {"kind": self.kind, "access": self.access, "t_appear": self.t_appear - t0,
@@ -452,6 +468,9 @@ class CrewConfig:
     # T606：等待姿態。None＝門外點（T306b）；
     # "clear"＝無事可做且人員正走向「門外點會被擋住」的站位時，退到 Q_CLEAR
     wait_pose: str | None = None
+    # T607 what-if 參數（預設＝T306b，逐位元不變）
+    swap_batch: int = 1  # 料箱滿後自動換上空箱（流利架，時間仍為 T_bin_swap），人員每 k 箱走入一次取走滿箱
+    stand_off: float = 0.0  # 所有站位沿原路線外移 [m]（換箱完成時刻不變）
 
 
 @dataclass
@@ -467,9 +486,14 @@ class CobotShiftCell(ShiftFaultCell):
             raise ValueError(c.policy)
         if c.wait_pose not in (None, "clear"):
             raise ValueError(c.wait_pose)
+        if c.swap_batch < 1 or int(c.swap_batch) != c.swap_batch:
+            raise ValueError("swap_batch 須為正整數")
+        if c.wait_pose is not None and c.stand_off:
+            raise ValueError("等待姿態（WAIT_S）是以原站位量測，不能與 stand_off 併用")
+        self._n_swap = {"binA": 0, "binB": 0}
         for nm, sw in (("binA", self.scfg.T_bin_swap), ("binB", self.scfg.T_bin_swap),
                        ("pallet", self.scfg.T_pallet_swap)):
-            if walk_time(ACCESS[SWAP_ACCESS[nm]], c.v_walk) >= sw:
+            if walk_time(moved(ACCESS[SWAP_ACCESS[nm]], c.stand_off), c.v_walk) >= sw:
                 raise ValueError(f"{nm}: 走入時間 ≥ 更換時間")
         ex = self.ex if c.policy != "none" else None
         self.layer = CrewLayer(self.s, ex, c.policy, c.ssm, self.scfg.seed, self._held_body, self._held_spec,
@@ -508,11 +532,15 @@ class CobotShiftCell(ShiftFaultCell):
         super()._service()
         for e in self.exchanges[n0:]:
             what = e["what"]
+            if what in self._n_swap:  # T607：每 swap_batch 箱才走入一次
+                self._n_swap[what] += 1
+                if self._n_swap[what] % self.crew.swap_batch:
+                    continue
             sw = self.scfg.T_pallet_swap if what == "pallet" else self.scfg.T_bin_swap
-            acc = ACCESS[SWAP_ACCESS[what]]
+            acc = moved(ACCESS[SWAP_ACCESS[what]], self.crew.stand_off)
             t0 = e["t_start"]
             job = HumanJob(what, SWAP_ACCESS[what], t0, t0 + walk_time(acc, self.crew.v_walk), t0 + sw,
-                           v=self.crew.v_walk)
+                           v=self.crew.v_walk, stand_off=self.crew.stand_off)
             self.hjobs.append(job)
             self.layer.dispatch(job)
 
@@ -540,7 +568,8 @@ class CobotShiftCell(ShiftFaultCell):
         self._op_seen = len(self.operator)
         job = self._iv_job if (self._iv_job is not None and self.t < self._iv_job.t_appear - 1e-9) else None
         if job is None:
-            job = HumanJob("intervene", "belt", self.t, self.t, self.t, v=self.crew.v_walk, t_call=self.t)
+            job = HumanJob("intervene", "belt", self.t, self.t, self.t, v=self.crew.v_walk, t_call=self.t,
+                           stand_off=self.crew.stand_off)
             self.hjobs.append(job)
             self._iv_job = job
         job.calls += [dict(c) for c in new]
@@ -557,7 +586,7 @@ class CobotShiftCell(ShiftFaultCell):
         job.causes = causes
         op = self.fcfg.operator
         job.access = self._access_for(job.calls, causes)
-        Tw = walk_time(ACCESS[job.access], job.v)
+        Tw = walk_time(job.acc, job.v)
         job.t_arrive = job.t_call + op.t_response
         job.t_appear = max(job.t_arrive - Tw, self.t)
         job.t_done = job.t_call + op.duration(causes)
@@ -717,4 +746,5 @@ def run_cobot_shift(scfg, fcfg, crew: CrewConfig, keep_log: bool = False, **kw) 
 
 
 __all__ = ["ACCESS", "Access", "CobotShiftCell", "CrewConfig", "CrewLayer", "HumanJob",
-           "PART_HALF", "footprint_clearance", "job_path", "route_clearance", "run_cobot_shift", "walk_time"]
+           "PART_HALF", "footprint_clearance", "job_path", "moved", "route_clearance",
+           "run_cobot_shift", "walk_time"]
