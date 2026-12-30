@@ -267,8 +267,14 @@ def plots():
     for k, lab, col in ((1, "基準", "#8a8f98"), (4, "每 4 箱＋外移 0.25 m", FAST)):
         axs[2].plot(tms, [next(r["output"] for r in S["ssm_tm"] if r["T_m"] == x and r["swap_batch"] == k) for x in tms], "-o", color=col, lw=2, ms=6,
                     mec="white", label=lab)
+    X = M.get("extra") or {}
+    for k, col, dx in (("D0", "#8a8f98", -0.35), ("D_both", FAST, 0.35)):
+        if k in X:
+            axs[2].plot([15 + dx] * 3, X[k]["output"], "_", color=col, ms=12, mew=2)
+            axs[2].plot(15 + dx, np.mean(X[k]["output"]), "s", color=col, ms=8, mec="#191919", mew=1.2)
+    axs[2].plot([], [], "s", color="white", mec="#191919", mew=1.2, label="物理（平均；短線＝3 個種子）")
     axs[2].legend(frameon=False, fontsize=9, loc="lower left")
-    axs[2].set(xlabel="加工時間 [s]", ylabel="總產出 [件]", ylim=(60, 100), title="(c) 加工越快，改善越有用（快速模型）")
+    axs[2].set(xlabel="加工時間 [s]", ylabel="總產出 [件]", ylim=(50, 104), title="(c) 減少進場的效果 vs 加工時間")
     for ax in axs:
         ax.title.set_fontsize(10)
     fig.tight_layout()
