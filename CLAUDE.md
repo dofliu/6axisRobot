@@ -112,6 +112,12 @@ RL 取放回合也敏感：T205/T207a/T302b 報告為 2.4.6（T401 實測 400/40
   `KinCase`：沒有物理的運動學證偽試驗（追趕／直衝／靜止人員、最壞量測誤差，每例 < 0.1 s）與 `replay`（同一段路徑、同一人員路徑下比較控制律；與班次實際歷時的差：90 % 的片段 ≤ 0.04 s，但距離剛好在 S₀ 附近的片段可差數秒，須取多組雜訊平均）——**改 SSM 控制律時先跑這個**。
   等待姿態 `CrewConfig.wait_pose="clear"`（`ssmshift.Q_CLEAR`，預設 None）；離開後下料必須先回門外點（`TendCell.enter` 的前提）。評估 `scripts/t606_report.py`（`--kin`／`--bench`／`--cells`／`--replay`／`--table`／`--pose`／`--analyse`，快取 data/t606_runs/）、`t606_media.py`、`t606_write_md.py`（文字在 `t606_text.py`）。
   T606（2026-12-30）：字面的速度分量法會在運動中接觸人員（不可使用）；`dir` 可證明安全但班次產能沒有改善（損失時間 -2.0 [-35.8, +31.9] s，逐段重播 -3.8 %），等待姿態變差 +29.0 [+8.9, +49.1] s → **預設維持 `policy="ssm"`、`wait_pose=None`**；74 % 的損失在 S < S₀（與方向、姿態無關）。班次的產出差受事件分歧主導，比較控制律請用 `replay`。背景工作單次上限 2 小時，21 個班次約 100 分鐘，超過要分批。
+* `sixaxis/whatif.py`：T607 班次 what-if 工具——`Scenario`（來料、加工、料箱、故障、回應時間、`safety` timer／none／ssm、換箱批量 `swap_batch`、站位外移 `stand_off`）；三層模型：
+  `closed_form`（`throughput_model`＋可用率＋進場攤提）、`fast_shift`／`fast_mean`（事件式，行為樹規則與物理班次相同、同一組來料與故障亂數、技能只用平均耗時，約 0.03 s/班次）、`run_physics`（T305b／T306b 班次）。
+  元件參數 `data/T607_components.json`（只由基準條件產生；改技能、佈局或手臂速度後要重跑 `--calib --components`）；`VisitReplay` 以校正班次的關節路徑重播 SSM，得到每次進場的損失。
+  命令列 `scripts/t607_whatif.py`（`--set`／`--sweep`／`--tornado` 數秒；`--verify` 物理複核；報告流程 `--calib`→`--components`→`--predict`→`--physics`→`--analyse`，快取 data/t607_runs/）、`t607_media.py`、`t607_write_md.py`（文字在 `t607_text.py`，需 `PYTHONPATH=.:scripts`）。
+  物理端新增 `CrewConfig.swap_batch`（料箱滿後自動換空箱，人員每 k 箱才走入）、`stand_off`（站位沿路線外移，`ssmshift.moved`），預設逐位元不變；料箱實體只有 2 格，更大容量用 `swap_batch` 表示。
+  T607（2026-12-31）：無故障時總產出逐班次最多差 2 件，可取代物理模擬做參數選擇；故障／SSM 情境的平均誤差 3.1 %，但連鎖故障會低估損失，關鍵決定仍要 `--verify`。背景工作 2 小時上限包含排隊等待的時間，排隊命令要另外預留。
 * `sixaxis/perception.py`：T302 感知閉環：`TableCamera`（RL 工作台 overhead/oblique RGB-D、192 px、Kinect 類深度雜訊 σ_z(r)、機器人自我遮罩、頂面最小外接矩形＋百分位延伸、
   partial 遮擋旗標；TinyRenderer 像素取樣慣例 x = 2u/n − 1、y = 1 − 2(v+1)/n，用像素中心會有半像素偏差）、`ObjectEstimator`（10 Hz、延遲 50 ms、`prelook` 工件到位預拍、遮擋時保持、
   持握中以指編碼器＋運動學手上追蹤）、`VirtualCamera`（不渲染理想相機＋標定偏差）、`PerceptionHook(env, mode)`（camera/clean/bias/yawbias，重建 T205 42 維觀測；clean 與
