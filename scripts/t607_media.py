@@ -1,6 +1,6 @@
 """T607 圖表與動畫。
 
-1. `--anim`：示範段（seed 1、λ_f = 20 次/h、連續 SSM、0–330 s）基準（每箱走入、原站位）與改善情境
+1. `--anim`：示範段（加工 15 s、無故障、連續 SSM、seed 2、0–330 s；由快速模型挑出人員進場多的一段）基準（每箱走入、原站位）與改善情境
    （每 4 箱走入一次＋站位外移 0.25 m）兩個物理模擬並排離屏渲染，下方為累積產出：實線＝物理模擬、
    虛線＝快速模型（同一組來料與故障序列，事先算好）。人員以物理世界的視覺副本顯示（會改變求解順序，
    示範段與評估班次的軌跡不逐位元相同）。改善情境的關節角／速度／力矩／追蹤誤差存到 CACHE/demo.json。
@@ -32,7 +32,8 @@ plt.rcParams.update({"font.sans-serif": ["WenQuanYi Zen Hei", "Noto Sans CJK JP"
 MEDIA, CACHE, TAG = Path("docs/media"), T.CACHE, T.TAG
 PHY, FAST, CLOSED = "#191919", "#257de0", "#f47230"  # 物理＝墨色、快速模型＝藍、解析式＝橘
 SEQ = matplotlib.colors.LinearSegmentedColormap.from_list("blue", ["#eef5fd", "#8bbcf0", "#257de0", "#0f3f78"])
-SIZE, FRAME_DT, DEMO_T, DEMO_SEED = (480, 400), 0.5, 330.0, 1
+SIZE, FRAME_DT, DEMO_T, DEMO_SEED = (480, 400), 0.5, 330.0, 2
+DEMO_KW = {"rate_h": 0.0, "safety": "ssm", "T_m": 15.0, "T_shift": DEMO_T}
 DEMO = {"C0": {}, "C_both": {"swap_batch": 4, "stand_off": 0.25}}
 CASE_LAB = {"base": "基準（來料 15 s、加工 30 s）", "A_Tm15": "加工 15 s", "A_Tm60": "加工 60 s", "A_Ta10Tm10": "來料 10 s、加工 10 s",
             "A_Ta30": "來料 30 s", "B0": "基準（故障 20 次/h、回應 60 s）", "B_tr15": "回應 15 s", "B_tr180": "回應 180 s",
@@ -55,7 +56,7 @@ def clip(name: str) -> dict:
     from sixaxis.whatif import V_MAX, Scenario, shift_config
 
     font, fs = _font(15), _font(13)
-    sc = Scenario(rate_h=20.0, safety="ssm", T_shift=DEMO_T, **DEMO[name])
+    sc = Scenario(**DEMO_KW, **DEMO[name])
     cell = CobotShiftCell(scfg=shift_config(sc, DEMO_SEED), fcfg=FaultConfig(rate_h=sc.rate_h),
                           crew=CrewConfig(policy="ssm", ssm=SSMConfig(v_max=V_MAX), visible=True, **DEMO[name]), render=True)
     s, L = cell.s, cell.layer
@@ -105,14 +106,14 @@ def clip(name: str) -> dict:
     finally:
         cell.close()
     return {"name": name, "frames": frames, "t": ft, "n": out_n, "rec": rec, "finished": m["finished"], "sorted": m["sorted"],
-            "n_entries": m["n_entries"], "t_lost": m["ssm"]["t_lost"], "min_S_moving": m["ssm"]["min_S_moving"]}
+            "n_entries": m["n_entries"], "jobs": m["jobs"], "t_lost": m["ssm"]["t_lost"], "min_S_moving": m["ssm"]["min_S_moving"]}
 
 
 def fast_curve(name: str) -> np.ndarray:
     """快速模型的累積產出時刻（成品＋分類；多次抽樣的平均曲線）。"""
     from sixaxis.whatif import Components, Scenario, fast_shift
 
-    sc = Scenario(rate_h=20.0, safety="ssm", T_shift=DEMO_T, **DEMO[name])
+    sc = Scenario(**DEMO_KW, **DEMO[name])
     c, tg = Components.load(), np.arange(0.0, DEMO_T + 1e-9, 1.0)
     R = [fast_shift(sc, DEMO_SEED, c, i) for i in range(20)]
     return np.mean([np.searchsorted(np.sort(r["fin_times"] + r["sort_times"]), tg, side="right") for r in R], axis=0)
@@ -125,7 +126,9 @@ def strip(R: dict, F: dict, w: int, h: int = 190) -> tuple:
     for k, col in (("C0", "#8a8f98"), ("C_both", FAST)):
         ax.plot(tg, F[k], "--", color=col, lw=1.4)
         ax.step(R[k]["t"], R[k]["n"], where="post", color=col, lw=2)
-        ax.annotate("改善" if k == "C_both" else "基準", (DEMO_T, R[k]["n"][-1]), xytext=(6, -3), textcoords="offset points", fontsize=11)
+        up = R[k]["n"][-1] >= R["C0" if k == "C_both" else "C_both"]["n"][-1] if k == "C_both" else False
+        ax.annotate("改善" if k == "C_both" else "基準", (DEMO_T, R[k]["n"][-1]), xytext=(6, 3 if up else -11), textcoords="offset points",
+                    fontsize=11, color=col if k == "C_both" else "#444444")
     ax.plot([], [], "-", color="#444444", lw=2, label="物理模擬")
     ax.plot([], [], "--", color="#444444", lw=1.4, label="快速模型（事先算好）")
     ax.legend(loc="upper left", frameon=False, fontsize=10)
@@ -159,9 +162,9 @@ def animate():
     gif = [Image.fromarray(x).resize((int(w * 0.6), int(h * 0.6)), Image.LANCZOS) for x in allf[::7]]
     pal = [g.quantize(colors=64, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE) for g in gif]
     pal[0].save(MEDIA / f"{TAG}.gif", save_all=True, append_images=pal[1:], duration=250, loop=0, optimize=True)
-    for nm, tk in (("visit", 80.0), ("end", DEMO_T - 1.0)):
+    for nm, tk in (("visit", next((j["t_arrive"] + 1.0 for j in R["C0"]["jobs"]), 80.0)), ("end", DEMO_T - 1.0)):
         k = int(min(n - 1, np.searchsorted(R["C0"]["t"], tk)))
-        Image.fromarray(allf[k]).quantize(colors=128).save(MEDIA / f"{TAG}_key_{nm}.png", optimize=True)
+        Image.fromarray(allf[k]).save(MEDIA / f"{TAG}_key_{nm}.png", optimize=True)
     out = {k: {x: R[k][x] for x in ("finished", "sorted", "n_entries", "t_lost", "min_S_moving", "t", "n")} | {"fast": F[k].tolist()} for k in R}
     (CACHE / "demo.json").write_text(json.dumps(out | {"rec": R["C_both"]["rec"]}, default=float))
     print({k: {x: out[k][x] for x in ("finished", "sorted", "n_entries", "t_lost", "min_S_moving")} for k in R}, {k: float(F[k][-1]) for k in F})
