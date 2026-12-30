@@ -535,6 +535,10 @@ def main():
                "compare": cmp, "six": six, "extra": extra_compare(), "verdicts": verdicts(cmp), "sweeps": sweeps(c, procs=a.procs),
                "tornado": {"base": tornado(Scenario(rate_h=20.0), c, range(1, 21)),
                            "ssm": tornado(Scenario(rate_h=20.0, safety="ssm"), c, range(1, 21))}}
+        f = CACHE / "demo.json"
+        if f.exists():  # 示範段（t607_media.py --anim）
+            res["demo"] = {k: {q: v for q, v in x.items() if q not in ("t", "n", "jobs", "fast")} | {"fast_output": x["fast"][-1]}
+                           for k, x in json.loads(f.read_text()).items() if k != "rec"}
         OUT.write_text(json.dumps(res, indent=1, default=float, ensure_ascii=False))
         print(json.dumps(res["verdicts"], indent=1, default=float, ensure_ascii=False))
     if a.verify:
