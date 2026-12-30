@@ -278,7 +278,9 @@ def plots():
     if f.exists():
         r = json.loads(f.read_text())["rec"]
         t = np.array(r["t"])
-        m = (t > 60) & (t < 130)
+        k0 = np.flatnonzero(np.array(r["alpha"]) < 0.999)  # 人員走入、SSM 減速的時刻
+        tc = t[k0[0]] if len(k0) else 95.0
+        m = (t > tc - 35) & (t < tc + 35)
         fig, axs = plt.subplots(5, 1, figsize=(9.2, 9.0), sharex=True)
         cols = ("#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17")
         for ax, q, lab, g in ((axs[0], "q", "關節角 [rad]", 1.0), (axs[1], "qd", "關節速度 [rad/s]", 1.0), (axs[2], "tau", "力矩 [N·m]", 1.0)):
