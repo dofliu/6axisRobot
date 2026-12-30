@@ -10,6 +10,7 @@ import pybullet as pb
 import pytest
 
 from sixaxis import ssm, ssmdir
+from sixaxis import ssmshift as SS
 from sixaxis.robot import SixAxisRobot
 from sixaxis.ssm import SSMConfig, protective_distance, v_limit
 
@@ -155,3 +156,85 @@ def test_kinematic_falsification_and_counterexample():
     assert min(r["dirn_chase"][0] for r in rows) < 0.0
     t = [(r["dir_still"][1], r["ssm_still"][1]) for r in rows if r["ssm_still"][2]]
     assert all(a <= b + 1e-6 for a, b in t) and sum(b - a for a, b in t) > 0.5
+
+
+@pytest.mark.slow
+def test_bench_near_faster_and_safe():
+    """T306a 試驗台（含物理、感測延遲與雜訊）：相鄰工位作業，dir 比 ssm 快且運動中最小分離距離 ≥ C；
+    dirn 被接受為策略但只供反例；未知策略拒絕。"""
+    from dataclasses import replace
+
+    cfg = replace(SSMConfig(), v_max=0.95)
+    m = {p: ssm.run_bench(p, "near", 1.2, 0.0, n=3, cfg=cfg) for p in ("ssm", "dir")}
+    assert all(x["ok"] and x["min_S_moving"] >= cfg.C and x["n_contact_moving"] == 0 for x in m.values())
+    assert m["dir"]["t_done"][-1] < m["ssm"]["t_done"][-1] - 0.3
+    with pytest.raises(ValueError):
+        ssm.SSMBench("dirx", ())
+
+
+# ---------------------------------------------------------------------- 等待姿態
+def test_clear_pose_geometry(arm):
+    """`WAIT_S` 與門外點姿態的實際距離相符；`Q_CLEAR` 讓 L2 以後的連桿離每個站位 ≥ S₀，但料箱 B 站位的人員離
+    肩部外殼（與姿態無關）仍 < S₀——所以等待姿態不能讓手臂在料箱 B 換箱時啟動。"""
+    from sixaxis.sorting import ik_near
+    from sixaxis.tending import P_OUT, Q_REF
+
+    cid, body = arm
+    q0 = ik_near(P_OUT, 0.0, Q_REF)
+
+    def seps(q, stand):
+        _set(cid, body, q)
+        cap = ssm._capsule(cid, stand, False)
+        d = {}
+        for c in pb.getClosestPoints(body, cap, 4.0, physicsClientId=cid):
+            if c[3] >= 0:
+                d[c[3] > 0] = min(d.get(c[3] > 0, 9.0), c[8])
+        pb.removeBody(cap, physicsClientId=cid)
+        return d[False], d[True]  # L1、L2+
+
+    for nm, a in SS.ACCESS.items():
+        assert min(seps(q0, a.stand)) == pytest.approx(SS.WAIT_S[nm], abs=2e-3)
+        assert seps(SS.Q_CLEAR, a.stand)[1] >= CFG.S0
+    l1 = [seps(q, SS.ACCESS["binB"].stand)[0] for q in (q0, SS.Q_CLEAR, np.zeros(6))]
+    assert max(l1) - min(l1) < 1e-3 and max(l1) < CFG.S0
+
+
+@pytest.mark.slow
+def test_clear_pose_skill():
+    """無事可做且人員正走向料箱 B：退到等待姿態（直線關節路徑，不需規劃），
+    人員在站位時靜止手臂的分離距離由 0.24 m 增為 > 0.40 m；
+    之後下料先回門外點（由門外點直線進機台是下料技能的前提）。沒有人員時不移動。"""
+    from sixaxis.shift import ShiftConfig
+    from sixaxis.shiftfault import FaultConfig
+    from sixaxis.tending import P_OUT
+
+    c = SS.CobotShiftCell(scfg=ShiftConfig(seed=0, T_shift=60.0), fcfg=FaultConfig(rate_h=0.0),
+                          crew=SS.CrewConfig(policy="dir", ssm=CFG, wait_pose="clear"))
+    bb = {"machine": "BUSY", "t_rem": 20.0}
+    try:
+        c.sk_wait(bb)
+        assert c.n_clear == 0 and np.linalg.norm(c.tcp() - np.array(P_OUT)) < 0.01
+        a = SS.ACCESS["binB"]
+        j = SS.HumanJob("binB", "binB", c.t, c.t + SS.walk_time(a), c.t + 10.0)
+        c.hjobs.append(j)
+        c.layer.dispatch(j)
+        c.sk_wait(bb)
+        assert c.n_clear == 1 and c._at_clear() and not c.motion_log[-1]["planned"] and c.motion_log[-1]["ok"]
+        while c.t < j.t_done:
+            c.sk_wait(bb)
+        assert c.n_clear == 1 and c._at_clear()
+        assert 0.40 < j.min_S < CFG.S0 and j.min_S_moving >= CFG.C
+        while not j.gone:
+            c.sk_wait(bb)
+        seen = []
+        c.unload = lambda: seen.append(c.tcp())  # 不實際下料：只檢查起點
+        c.sk_unload(bb)
+        assert np.linalg.norm(seen[0] - np.array(P_OUT)) < 0.01
+    finally:
+        c.close()
+    with pytest.raises(ValueError):
+        SS.CobotShiftCell(scfg=ShiftConfig(seed=0, T_shift=10.0), fcfg=FaultConfig(),
+                          crew=SS.CrewConfig(wait_pose="x"))
+    with pytest.raises(ValueError):
+        SS.CobotShiftCell(scfg=ShiftConfig(seed=0, T_shift=10.0), fcfg=FaultConfig(),
+                          crew=SS.CrewConfig(policy="dirn"))

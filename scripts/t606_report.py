@@ -22,6 +22,7 @@ P2 等待姿態：dirc − dir，同 P1。
 用法（班次以 numpy 2.5.3 執行，與 T306b 相同；其餘兩個版本皆可）：
   PYTHONPATH=. python3 scripts/t606_report.py --kin 2000 | --bench | --table | --pose
   PYTHONPATH=. python3 scripts/t606_report.py --cells [--seeds 1 2 3 4 5 6] [--conds ssm dir dirc none]
+  PYTHONPATH=. python3 scripts/t606_report.py --replay --seeds 1 2 3   # 探索性：逐運動段重播（正式評估期間加做）
   PYTHONPATH=. python3 scripts/t606_report.py --analyse      # 由快取彙總 → docs/test-reports/data/2026-12-30_T606.json
 """
 
@@ -31,6 +32,7 @@ import argparse
 import json
 import math
 import os
+import tempfile
 import time
 from dataclasses import replace
 from multiprocessing import Pool
@@ -215,8 +217,10 @@ def table() -> dict:
     out["vlim"] = {"S": Ss, "iso": [ssm.v_limit(s, cfg) for s in Ss],
                    **{f"dir_{c}": [directed_limit(s, cfg, c) for s in Ss] for c in (1.0, 0.0, -1.0)}}
     # 參數靈敏度：同一分離距離下的不分方向速度上限（只算公式，沒有模擬）
-    var = {"基準": cfg, "a_s = 4 m/s²": replace(cfg, a_s=4.0), "C = 0.108 m": replace(cfg, C=0.108),
-           "T_scan + T_lat = 45 ms": replace(cfg, T_scan=0.02, T_lat=0.025)}
+    var = {"目前": cfg, "停止減速度 a_s = 4 m/s²（原 2）": replace(cfg, a_s=4.0),
+           "偵測能力 d = 30 mm → C = 0.128 m（原 40 mm、0.208 m）": replace(cfg, C=8 * (30 - 14) / 1000),
+           "掃描＋延遲 45 ms（原 90 ms）": replace(cfg, T_scan=0.02, T_lat=0.025),
+           "三者同時": replace(cfg, a_s=4.0, C=0.128, T_scan=0.02, T_lat=0.025)}
     out["sens"] = {k: {"S0": c.S0, "v": [ssm.v_limit(s, c) for s in Ss]} for k, c in var.items()}
     # 站位需離基座軸多遠，肩部外殼才允許速度 v（L1 半徑 0.06 m、膠囊下半球使 L1 高度處多出的距離忽略＝保守）
     out["stand_r"] = {str(v): ssm.protective_distance(v, cfg) + ssm.R_H + 0.06 for v in (0.0, 0.1, 0.25, 0.5)}
@@ -292,6 +296,84 @@ def cell_job(args) -> dict:
     m.pop("series", None)
     dump(nm, m)
     return m
+
+
+def record_job(seed: int) -> dict:
+    """（探索性，看到部分班次結果後加做）ssm 班次重跑一次，只讀記錄人員在場時每段運動的路徑、開始時刻與實際歷時。"""
+    nm = f"motions_s{seed}"
+    r = load(nm)
+    if r is not None:
+        return r
+    from sixaxis.shift import ShiftConfig
+    from sixaxis.shiftfault import FaultConfig
+    from sixaxis.ssm import SSMConfig
+    from sixaxis.ssmshift import CobotShiftCell, CrewConfig
+
+    c = CobotShiftCell(scfg=ShiftConfig(seed=seed, T_a=T_A, T_shift=T_SHIFT), fcfg=FaultConfig(rate_h=RATE),
+                       crew=CrewConfig(policy="ssm", ssm=SSMConfig(v_max=V_MAX)))
+    L, rec, cur = c.layer, [], {}
+    begin, end = L.begin_motion, L.end_motion
+
+    def b(traj, T):
+        begin(traj, T)
+        ts = np.linspace(0.0, T, len(L.prof.v))
+        q, qd, _ = traj(ts)
+        cur.update(t0=c.s.t, T=T, q=np.asarray(q).round(6).tolist(), qd=np.asarray(qd).round(6).tolist(),
+                   alpha0=L.alpha, lost0=L.t_lost, job=[id(j) for _, j in L.active()])
+
+    def e():
+        end()
+        if cur and (cur["job"] or L.t_lost > cur["lost0"]):
+            rec.append({k: cur[k] for k in ("t0", "T", "q", "qd", "alpha0")}
+                       | {"dt": c.s.t - cur["t0"], "lost": L.t_lost - cur["lost0"]})
+        cur.clear()
+
+    L.begin_motion, L.end_motion = b, e
+    try:
+        m = c.run()
+        jobs = [{"access": j.access, "t_appear": j.t_appear, "dwell": j.t_done - j.t_arrive, "t_gone": j.t_gone, "v": j.v}
+                for j in c.hjobs]
+    finally:
+        c.close()
+    out = {"seed": seed, "motions": rec, "jobs": jobs, "fin_times": m["fin_times"], "t_lost": m["ssm"]["t_lost"]}
+    dump(nm, out)
+    return out
+
+
+def replay_job(seed: int) -> dict:
+    from sixaxis.robot import SixAxisRobot
+    from sixaxis.ssm import SSMConfig
+    from sixaxis.ssmdir import KinCase
+    from sixaxis.ssmshift import ACCESS, PART_HALF, job_path
+
+    d, r, cfg = load(f"motions_s{seed}"), SixAxisRobot(), SSMConfig(v_max=V_MAX)
+    rho = load("rho")
+    rows = []
+    for i, m in enumerate(d["motions"]):
+        q, qd = np.array(m["q"]), np.array(m["qd"])
+        K = KinCase(r, lambda ts, q=q, qd=qd: (q, qd, None), m["T"], rho, cfg, PART_HALF)
+        hs = [(j["t_appear"], j["t_gone"], job_path(ACCESS[j["access"]], j["t_appear"], j["dwell"], j["v"]).pos) for j in d["jobs"]
+              if j["t_appear"] < m["t0"] + m["dt"] + 1.0 and j["t_gone"] > m["t0"] - 0.1]
+        far = np.array([20.0, 20.0])
+        P = [lambda t, a=a, b=b, p=p: p(t) if a <= t < b else far for a, b, p in hs]
+        o = {p: K.replay(p, P, m["t0"], np.random.default_rng([seed, i, 606]), m["alpha0"]) for p in ("ssm", "tight", "dir")}
+        rows.append({"t0": m["t0"], "T": m["T"], "dt": m["dt"], "lost": m["lost"]}
+                    | {f"{p}_{k}": o[p][k] for p in o for k in ("T", "lost", "lost_S0")})
+    return {"seed": seed, "rows": rows, "t_lost_shift": d["t_lost"]}
+
+
+def replay_summary(R: list[dict]) -> dict:
+    out = {"per_seed": [], "seeds": [r["seed"] for r in R]}
+    for r in R:
+        a = {k: np.array([x[k] for x in r["rows"]]) for k in r["rows"][0]}
+        s = {"seed": r["seed"], "n": len(r["rows"]), "lost_shift": r["t_lost_shift"], "lost_recorded": float(a["lost"].sum())}
+        s |= {f"lost_{p}": float(a[f"{p}_lost"].sum()) for p in ("ssm", "tight", "dir")}
+        s |= {f"lost_S0_{p}": float(a[f"{p}_lost_S0"].sum()) for p in ("ssm", "dir")}
+        s["max_abs_dT_ssm"] = float(np.max(np.abs(a["ssm_T"] - a["dt"])))
+        s["n_slower"] = int((a["dir_T"] > a["ssm_T"] + 0.02).sum())
+        s["n_faster"] = int((a["dir_T"] < a["ssm_T"] - 0.02).sum())
+        out["per_seed"].append(s)
+    return out
 
 
 def per_cell(r: dict) -> dict:
@@ -393,6 +475,8 @@ def analyse() -> dict:
         x = load(k)
         if x:
             res[k] = x
+    if load("replay"):
+        res["replay"] = replay_summary(load("replay"))
     if any(CACHE.glob("cell_*.json")):
         res["cells"] = cells_summary()
     OUT.parent.mkdir(parents=True, exist_ok=True)
@@ -407,6 +491,7 @@ def main():
     ap.add_argument("--table", action="store_true")
     ap.add_argument("--pose", action="store_true")
     ap.add_argument("--cells", action="store_true")
+    ap.add_argument("--replay", action="store_true", help="探索性：記錄 ssm 班次的運動段並以各控制律重播")
     ap.add_argument("--analyse", action="store_true")
     ap.add_argument("--procs", type=int, default=4)
     ap.add_argument("--seeds", type=int, nargs="+", default=[1, 2, 3, 4, 5, 6])
@@ -436,6 +521,23 @@ def main():
                 x = r["ssm"]
                 print(r["cond"], r["seed"], r["finished"], r["sorted"], "lost", round(x["t_lost"], 1), "minS",
                       round(x["min_S_moving"], 3), "wall", round(r["wall"]), flush=True)
+    if a.replay:
+        from sixaxis.graspsim import GraspScene
+        from sixaxis.ssm import link_geometry
+        from sixaxis.ssmshift import PART_HALF
+
+        with tempfile.TemporaryDirectory() as td:  # 連桿群半徑（同班次安全層：門外點姿態、持握件包絡）
+            from sixaxis.sorting import ik_near
+            from sixaxis.tending import P_OUT, Q_REF
+
+            s = GraspScene(workcell=True, urdf_path=Path(td) / "a.urdf")
+            s.sim.set_state(ik_near(P_OUT, 0.0, Q_REF))
+            dump("rho", [float(np.max(np.linalg.norm(g, axis=1))) for g in link_geometry(s.sim, s.r, part_half=PART_HALF)])
+            s.close()
+        with Pool(a.procs) as p:
+            S = [x for x in a.seeds]
+            p.map(record_job, S, chunksize=1)
+            dump("replay", p.map(replay_job, S, chunksize=1))
     if a.analyse:
         r = analyse()
         print(json.dumps({k: r[k] for k in r if k in ("kin", "S0", "C")}, indent=1, default=float)[:4000])

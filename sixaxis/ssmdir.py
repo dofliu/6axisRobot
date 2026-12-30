@@ -35,6 +35,9 @@ Safe 保證「再走一個週期後全力停止」全程 S_true ≥ C。下一�
 （由當時最新量測重新保證）或靜止。
 每段運動由靜止開始（rest-to-rest，α 可直接取 α*），歸納基礎成立。
 （週期內 α 的上升量 ≤ a_up T_cyc / v̄，造成的路徑差 ≤ a_up T_cyc²/2 = 0.05 mm，併入 Z_r。）
+前提的檢查：T306a `Tracker` 的雜訊是逐軸截斷 3σ = 45 mm，平面誤差最大 45√2 = 63.6 mm > Z_d
+（超過 50 mm 的機率 0.19 %）；但追蹤誤差實測 ≤ 4.1 mrad（末端約 4 mm），
+兩者合計 ≤ 68 mm < Z_d + Z_r = 70 mm，所以性質 1 的合計餘裕仍成立。
 
 **性質 2（同一狀態下不比 T306a 慢）**：D(x) ≥ S − v̄ x。
 代入 β = 0 得 S − v̄(α T_cyc + α² v̄/2a_s) ≥ S_0 + v_h α v̄/a_s，
@@ -453,3 +456,44 @@ class KinCase:
                 break
         out.update(t_end=t, tau_end=tau, done=tau >= self.T - 1e-9)
         return out
+
+    def replay(self, policy: str, paths, t0: float, rng=None, alpha0: float = 1.0) -> dict:
+        """重播：同一段路徑由絕對時刻 t0 開始，人員依固定路徑 `paths`（pos(t) 可呼叫物件）移動，
+        感測同 `Tracker`（每 T_scan 取樣、延遲 T_lat、逐軸截斷高斯雜訊）→ 完成時間與 ∫(1 − α)dt。"""
+        c, dt = self.cfg, 1e-3
+        n_c, n_s, n_l = (int(round(x / dt)) for x in (c.T_cyc, c.T_scan, c.T_lat))
+        rng = rng or np.random.default_rng(0)
+
+        def meas(t):
+            e = np.clip(rng.normal(0.0, c.sigma_d, (len(paths), 2)), -3 * c.sigma_d, 3 * c.sigma_d)
+            return [np.asarray(p(t), float) + x for p, x in zip(paths, e, strict=True)]
+
+        def decide(H, tau):
+            return min((self.target(policy, self.D(h, tau), h, tau) for h in H), default=1.0)
+
+        latest, queue = meas(t0 - c.T_lat), []
+        tgt = decide(latest, 0.0)
+        alpha, brake, tau, k, lost, lost0 = min(alpha0, tgt), None, 0.0, 0, 0.0, 0.0
+        S = 9.0
+        while tau < self.T - 1e-12 and k < 200000:
+            if k % n_s == 0:
+                queue.append((k + n_l, meas(t0 + k * dt)))
+            if k % n_c == 0:
+                while queue and queue[0][0] <= k:
+                    latest = queue.pop(0)[1]
+                S = min((self.D(h, tau) for h in latest), default=9.0)
+                tgt = decide(latest, tau)
+            vb = max(self.prof.vbar(tau), 1e-3)
+            d = tgt - alpha
+            if d < 0:
+                brake = vb if brake is None else brake
+                d = max(d, -c.a_s / min(vb, brake) * dt)
+            else:
+                brake = None
+                d = min(d, c.a_up / vb * dt)
+            alpha = min(1.0, max(0.0, alpha + d))
+            tau = min(tau + alpha * dt, self.T)
+            lost += (1.0 - alpha) * dt
+            lost0 += (1.0 - alpha) * dt * (S < c.S0)
+            k += 1
+        return {"T": k * dt, "lost": lost, "lost_S0": lost0, "alpha": alpha}
