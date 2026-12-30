@@ -11,7 +11,7 @@
   --components   由校正班次與既有報告資料產生 data/T607_components.json（含 SSM 站位損失表）
   --develop      以既有班次（T305a/T305b/F007/T306b/T606）檢查快速模型（發展集）
   --predict      寫出所有案例的預測（在物理驗證前提交）
-  --physics      案例的物理班次（種子 1–3，快取 data/t607_runs/）
+  --physics      案例的物理班次（--phys-seeds，預設 1–3；快取 data/t607_runs/；以 numpy 2.5.3 執行，同 T306b／T606）
   --analyse      誤差統計、案例表、掃描 → docs/test-reports/data/<TAG>.json
 
 情境案例（每格 30 分鐘 × 種子 1–3；「引用」＝同一版行為的既有班次）
@@ -24,6 +24,7 @@
   M2 決策：相對各組基準的總產出變化 Δ，|快速 − 物理| ≤ 3 件；物理 |Δ| > 3 件時方向須相同。逐情境判定。
   M3 瓶頸：A 組 5 個情境的瓶頸分類（來料／機台／手臂，`whatif.bottleneck`）物理與快速模型相同。
   M4 快速模型的平均相對誤差小於解析式。
+  C 組另以種子 1–6 重複 M2 的比較（T606 的基準有 6 個種子）；主要判定仍用種子 1–3，時間不足時在報告說明。
   B、C 組的物理結果受故障後的事件分歧影響（T305b、T606 已記錄），3 種子的平均本身有抽樣誤差：
   另列物理的種子間標準差，誤差落在其 95 % t 區間內者註明「物理資料不足以分辨」。
 """
@@ -66,6 +67,7 @@ OUT = Path("docs/test-reports/data") / f"{TAG}.json"
 PRED = Path("docs/test-reports/data") / f"{TAG}_predictions.json"
 CACHE = Path(os.environ.get("T607_CACHE", "data/t607_runs"))
 SEEDS = (1, 2, 3)
+SEEDS6 = (1, 2, 3, 4, 5, 6)  # C 組的第二層比較
 REPS = 40
 
 _F, _S = {"rate_h": 20.0}, {"rate_h": 20.0, "safety": "ssm"}
@@ -235,9 +237,15 @@ def build_components(procs: int) -> dict:
     share = unload_share(c)
     c.p_lost = min(1.0, n["lost"] / n["drop"] / share)
     c.ssm = ssm_table(procs)
+    # 重播只看標稱班次的運動；以 T606 ssm 班次（基準條件、原站位）的實測平均校正換箱／換棧板的大小，
+    # 站位外移的相對變化仍完全來自重播。帶端介入樣本少（5 次），不校正
+    raw = {k: list(v) for k, v in c.ssm["L"].items()}
+    chk = visit_check(c)
+    scale = {k: chk[k]["shift"] / chk[k]["replay"] if k != "belt" else 1.0 for k in raw}
+    c.ssm.update(raw=raw, scale=scale, L={k: [x * scale[k] for x in v] for k, v in raw.items()})
     c.save()
     return {"skills": {k: {"mean": float(np.mean(v)), "sd": float(np.std(v)), "n": len(v)} for k, v in D.items()},
-            "extra_n": {k: len(v) for k, v in ex.items()}, "extra_sd": {k: float(np.std(v)) for k, v in ex.items()},
+            "visit_check": chk, "extra_n": {k: len(v) for k, v in ex.items()}, "extra_sd": {k: float(np.std(v)) for k, v in ex.items()},
             "counts": n, "unload_share": share, "numpy": np.__version__, "calib_wall": m["wall"]}
 
 
@@ -273,11 +281,14 @@ def dev_summary(rows) -> dict:
 
 
 def visit_check(c: Components) -> dict:
-    """重播的每次進場損失 vs T606 ssm 班次（種子 1–6，原站位）的實測平均。"""
+    """重播的每次進場損失 vs T606 ssm 班次（種子 1–6，原站位）的實測平均。
+    介入只計非夾爪故障的呼叫（夾爪故障時手臂本來就停著，損失為 0）。"""
     R = [r for r in json.load(open("docs/test-reports/data/2026-12-30_T606.json"))["cells"]["runs"] if r["cond"] == "ssm"]
     out = {}
     for k, kk in (("binA", "binA"), ("binB", "binB"), ("pallet", "pallet"), ("belt", "intervene")):
         n = sum(r["by_kind"].get(kk, {"n": 0})["n"] for r in R)
+        if k == "belt":
+            n = sum(x != "gripper_fault" for r in R for x in r["calls"])
         out[k] = {"replay": c.loss(k, 0.0), "shift": sum(r["by_kind"].get(kk, {"t_lost": 0.0})["t_lost"] for r in R) / n, "n": n}
     return out
 
@@ -289,6 +300,8 @@ def predict(c: Components) -> dict:
         sc = scen(k)
         q, cf = fast_mean(sc, SEEDS, c, REPS), closed_form(sc, c)
         out[k] = {"scenario": asdict(sc), "fast": q | {"bottleneck": bottleneck(q, sc)}, "closed": cf}
+        if k[0] == "C":
+            out[k]["fast6"] = fast_mean(sc, SEEDS6, c, REPS)
     return out
 
 
@@ -436,6 +449,7 @@ def main():
     for k in ("calib", "components", "develop", "predict", "physics", "analyse"):
         ap.add_argument(f"--{k}", action="store_true")
     ap.add_argument("--cases", nargs="+", default=NEW)
+    ap.add_argument("--phys-seeds", type=int, nargs="+", default=list(SEEDS))
     a = ap.parse_args()
     base = Scenario(**parse_set(a.base))
     w = time.time()
@@ -458,7 +472,7 @@ def main():
             print(k, {q: round(x["fast"][q], 1) for q in ("finished", "sorted", "output", "t_lost")}, x["fast"]["bottleneck"],
                   "| closed", {q: round(x["closed"][q], 1) for q in ("finished", "sorted", "output")}, x["closed"]["bottleneck"])
     if a.physics:  # 種子優先：中斷時仍有完整的情境比較
-        run_cells([({"name": k} | CASES[k], s, False) for s in SEEDS for k in a.cases], a.procs)
+        run_cells([({"name": k} | CASES[k], s, False) for s in a.phys_seeds for k in a.cases], a.procs)
     if a.analyse:
         pred = json.loads(PRED.read_text())
         cmp = compare(pred)
@@ -466,7 +480,7 @@ def main():
         res = {"tag": TAG, "numpy_analyse": np.__version__, "cases": {k: asdict(scen(k)) for k in CASES},
                "components": json.loads(COMP_FILE.read_text()), "components_meta": json.loads(
                    (CACHE / "components_meta.json").read_text()), "develop": {"rows": rows, "summary": dev_summary(rows)},
-               "visit_check": visit_check(c), "compare": cmp, "verdicts": verdicts(cmp), "sweeps": sweeps(c),
+               "compare": cmp, "verdicts": verdicts(cmp), "sweeps": sweeps(c),
                "tornado": {"base": tornado(Scenario(rate_h=20.0), c, range(1, 21)),
                            "ssm": tornado(Scenario(rate_h=20.0, safety="ssm"), c, range(1, 21))}}
         OUT.write_text(json.dumps(res, indent=1, default=float, ensure_ascii=False))

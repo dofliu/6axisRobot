@@ -1,0 +1,1732 @@
+{
+ "base": {
+  "scenario": {
+   "name": "base",
+   "T_shift": 1800.0,
+   "T_a": 15.0,
+   "T_m": 30.0,
+   "jitter": 0.5,
+   "mix": [
+    [
+     "red",
+     0.4
+    ],
+    [
+     "blue",
+     0.3
+    ],
+    [
+     "green",
+     0.3
+    ]
+   ],
+   "n_tray": 2,
+   "bin_cap": 2,
+   "T_bin_swap": 10.0,
+   "T_pallet_swap": 20.0,
+   "rate_h": 0.0,
+   "t_response": 60.0,
+   "safety": "timer",
+   "swap_batch": 1,
+   "stand_off": 0.0
+  },
+  "fast": {
+   "finished": 37.0,
+   "sorted": 53.333333333333336,
+   "output": 90.33333333333333,
+   "scrapped": 0.0,
+   "availability": 1.0,
+   "util_machine": 0.6270525809983588,
+   "arm_util": 0.7494506290809778,
+   "t_lost": 0.0,
+   "n_interventions": 0.0,
+   "n_visits": 0.0,
+   "backlog_end": 18.666666666666668,
+   "per_seed": [
+    {
+     "finished": 37.0,
+     "sorted": 50.0,
+     "output": 87.0,
+     "scrapped": 0.0,
+     "availability": 1.0,
+     "util_machine": 0.6329926262446772,
+     "arm_util": 0.7360269470999504,
+     "t_lost": 0.0,
+     "n_interventions": 0.0,
+     "n_visits": 0.0,
+     "backlog_end": 24.0
+    },
+    {
+     "finished": 37.0,
+     "sorted": 54.0,
+     "output": 91.0,
+     "scrapped": 0.0,
+     "availability": 1.0,
+     "util_machine": 0.6168342191808268,
+     "arm_util": 0.7463888888888889,
+     "t_lost": 0.0,
+     "n_interventions": 0.0,
+     "n_visits": 0.0,
+     "backlog_end": 15.0
+    },
+    {
+     "finished": 37.0,
+     "sorted": 56.0,
+     "output": 93.0,
+     "scrapped": 0.0,
+     "availability": 1.0,
+     "util_machine": 0.6313308975695724,
+     "arm_util": 0.7659360512540939,
+     "t_lost": 0.0,
+     "n_interventions": 0.0,
+     "n_visits": 0.0,
+     "backlog_end": 17.0
+    }
+   ],
+   "seeds": [
+    1,
+    2,
+    3
+   ],
+   "bottleneck": "machine"
+  },
+  "closed": {
+   "finished": 37.9702881222024,
+   "sorted": 56.95543218330359,
+   "output": 94.92572030550599,
+   "availability": 1.0,
+   "bottleneck": "machine",
+   "T_c": 47.40548700096602,
+   "rho_arm": 1.005376846317269,
+   "util_machine": 0.6328381353700399
+  }
+ },
+ "A_Tm15": {
+  "scenario": {
+   "name": "A_Tm15",
+   "T_shift": 1800.0,
+   "T_a": 15.0,
+   "T_m": 15.0,
+   "jitter": 0.5,
+   "mix": [
+    [
+     "red",
+     0.4
+    ],
+    [
+     "blue",
+     0.3
+    ],
+    [
+     "green",
+     0.3
+    ]
+   ],
+   "n_tray": 2,
+   "bin_cap": 2,
+   "T_bin_swap": 10.0,
+   "T_pallet_swap": 20.0,
+   "rate_h": 0.0,
+   "t_response": 60.0,
+   "safety": "timer",
+   "swap_batch": 1,
+   "stand_off": 0.0
+  },
+  "fast": {
+   "finished": 47.333333333333336,
+   "sorted": 65.0,
+   "output": 112.33333333333333,
+   "scrapped": 0.0,
+   "availability": 1.0,
+   "util_machine": 0.39444444444444443,
+   "arm_util": 0.8923148148148149,
+   "t_lost": 0.0,
+   "n_interventions": 0.0,
+   "n_visits": 0.0,
+   "backlog_end": 1.0,
+   "per_seed": [
+    {
+     "finished": 49.0,
+     "sorted": 66.0,
+     "output": 115.0,
+     "scrapped": 0.0,
+     "availability": 1.0,
+     "util_machine": 0.4083333333333333,
+     "arm_util": 0.9322222222222222,
+     "t_lost": 0.0,
+     "n_interventions": 0.0,
+     "n_visits": 0.0,
+     "backlog_end": 0.0
+    },
+    {
+     "finished": 46.0,
+     "sorted": 67.0,
+     "output": 113.0,
+     "scrapped": 0.0,
+     "availability": 1.0,
+     "util_machine": 0.38333333333333336,
+     "arm_util": 0.8727777777777778,
+     "t_lost": 0.0,
+     "n_interventions": 0.0,
+     "n_visits": 0.0,
+     "backlog_end": 0.0
+    },
+    {
+     "finished": 47.0,
+     "sorted": 62.0,
+     "output": 109.0,
+     "scrapped": 0.0,
+     "availability": 1.0,
+     "util_machine": 0.39166666666666666,
+     "arm_util": 0.8719444444444444,
+     "t_lost": 0.0,
+     "n_interventions": 0.0,
+     "n_visits": 0.0,
+     "backlog_end": 3.0
+    }
+   ],
+   "seeds": [
+    1,
+    2,
+    3
+   ],
+   "bottleneck": "arrivals"
+  },
+  "closed": {
+   "finished": 47.74329165807399,
+   "sorted": 71.61493748711098,
+   "output": 119.35822914518496,
+   "availability": 1.0,
+   "bottleneck": "arm",
+   "T_c": 32.40548700096602,
+   "rho_arm": 1.005376846317269,
+   "util_machine": 0.39786076381728325
+  }
+ },
+ "A_Tm60": {
+  "scenario": {
+   "name": "A_Tm60",
+   "T_shift": 1800.0,
+   "T_a": 15.0,
+   "T_m": 60.0,
+   "jitter": 0.5,
+   "mix": [
+    [
+     "red",
+     0.4
+    ],
+    [
+     "blue",
+     0.3
+    ],
+    [
+     "green",
+     0.3
+    ]
+   ],
+   "n_tray": 2,
+   "bin_cap": 2,
+   "T_bin_swap": 10.0,
+   "T_pallet_swap": 20.0,
+   "rate_h": 0.0,
+   "t_response": 60.0,
+   "safety": "timer",
+   "swap_batch": 1,
+   "stand_off": 0.0
+  },
+  "fast": {
+   "finished": 23.0,
+   "sorted": 32.0,
+   "output": 55.0,
+   "scrapped": 0.0,
+   "availability": 1.0,
+   "util_machine": 0.7696313324586784,
+   "arm_util": 0.46796053777708474,
+   "t_lost": 0.0,
+   "n_interventions": 0.0,
+   "n_visits": 0.0,
+   "backlog_end": 53.666666666666664,
+   "per_seed": [
+    {
+     "finished": 23.0,
+     "sorted": 26.0,
+     "output": 49.0,
+     "scrapped": 0.0,
+     "availability": 1.0,
+     "util_machine": 0.7700487478476565,
+     "arm_util": 0.43722222222222223,
+     "t_lost": 0.0,
+     "n_interventions": 0.0,
+     "n_visits": 0.0,
+     "backlog_end": 61.0
+    },
+    {
+     "finished": 23.0,
+     "sorted": 33.0,
+     "output": 56.0,
+     "scrapped": 0.0,
+     "availability": 1.0,
+     "util_machine": 0.769405261258113,
+     "arm_util": 0.46944444444444444,
+     "t_lost": 0.0,
+     "n_interventions": 0.0,
+     "n_visits": 0.0,
+     "backlog_end": 50.0
+    },
+    {
+     "finished": 23.0,
+     "sorted": 37.0,
+     "output": 60.0,
+     "scrapped": 0.0,
+     "availability": 1.0,
+     "util_machine": 0.7694399882702656,
+     "arm_util": 0.4972149466645875,
+     "t_lost": 0.0,
+     "n_interventions": 0.0,
+     "n_visits": 0.0,
+     "backlog_end": 50.0
+    }
+   ],
+   "seeds": [
+    1,
+    2,
+    3
+   ],
+   "bottleneck": "machine"
+  },
+  "closed": {
+   "finished": 23.254165431160402,
+   "sorted": 34.881248146740596,
+   "output": 58.135413577901,
+   "availability": 1.0,
+   "bottleneck": "machine",
+   "T_c": 77.40548700096602,
+   "rho_arm": 1.005376846317269,
+   "util_machine": 0.7751388477053468
+  }
+ },
+ "A_Ta10Tm10": {
+  "scenario": {
+   "name": "A_Ta10Tm10",
+   "T_shift": 1800.0,
+   "T_a": 10.0,
+   "T_m": 10.0,
+   "jitter": 0.5,
+   "mix": [
+    [
+     "red",
+     0.4
+    ],
+    [
+     "blue",
+     0.3
+    ],
+    [
+     "green",
+     0.3
+    ]
+   ],
+   "n_tray": 2,
+   "bin_cap": 2,
+   "T_bin_swap": 10.0,
+   "T_pallet_swap": 20.0,
+   "rate_h": 0.0,
+   "t_response": 60.0,
+   "safety": "timer",
+   "swap_batch": 1,
+   "stand_off": 0.0
+  },
+  "fast": {
+   "finished": 49.333333333333336,
+   "sorted": 70.0,
+   "output": 119.33333333333333,
+   "scrapped": 0.0,
+   "availability": 1.0,
+   "util_machine": 0.2762805759117876,
+   "arm_util": 0.9565740740740741,
+   "t_lost": 0.0,
+   "n_interventions": 0.0,
+   "n_visits": 0.0,
+   "backlog_end": 54.0,
+   "per_seed": [
+    {
+     "finished": 51.0,
+     "sorted": 66.0,
+     "output": 117.0,
+     "scrapped": 0.0,
+     "availability": 1.0,
+     "util_machine": 0.28439728329091835,
+     "arm_util": 0.965,
+     "t_lost": 0.0,
+     "n_interventions": 0.0,
+     "n_visits": 0.0,
+     "backlog_end": 57.0
+    },
+    {
+     "finished": 48.0,
+     "sorted": 74.0,
+     "output": 122.0,
+     "scrapped": 0.0,
+     "availability": 1.0,
+     "util_machine": 0.27222222222222225,
+     "arm_util": 0.9580555555555555,
+     "t_lost": 0.0,
+     "n_interventions": 0.0,
+     "n_visits": 0.0,
+     "backlog_end": 49.0
+    },
+    {
+     "finished": 49.0,
+     "sorted": 70.0,
+     "output": 119.0,
+     "scrapped": 0.0,
+     "availability": 1.0,
+     "util_machine": 0.27222222222222225,
+     "arm_util": 0.9466666666666667,
+     "t_lost": 0.0,
+     "n_interventions": 0.0,
+     "n_visits": 0.0,
+     "backlog_end": 56.0
+    }
+   ],
+   "seeds": [
+    1,
+    2,
+    3
+   ],
+   "bottleneck": "arm"
+  },
+  "closed": {
+   "finished": 47.743291658074,
+   "sorted": 71.61493748711099,
+   "output": 119.35822914518499,
+   "availability": 1.0,
+   "bottleneck": "arm",
+   "T_c": 27.66027747717288,
+   "rho_arm": 1.5080652694759031,
+   "util_machine": 0.2652405092115222
+  }
+ },
+ "A_Ta30": {
+  "scenario": {
+   "name": "A_Ta30",
+   "T_shift": 1800.0,
+   "T_a": 30.0,
+   "T_m": 30.0,
+   "jitter": 0.5,
+   "mix": [
+    [
+     "red",
+     0.4
+    ],
+    [
+     "blue",
+     0.3
+    ],
+    [
+     "green",
+     0.3
+    ]
+   ],
+   "n_tray": 2,
+   "bin_cap": 2,
+   "T_bin_swap": 10.0,
+   "T_pallet_swap": 20.0,
+   "rate_h": 0.0,
+   "t_response": 60.0,
+   "safety": "timer",
+   "swap_batch": 1,
+   "stand_off": 0.0
+  },
+  "fast": {
+   "finished": 26.333333333333332,
+   "sorted": 31.666666666666668,
+   "output": 58.0,
+   "scrapped": 0.0,
+   "availability": 1.0,
+   "util_machine": 0.4438696300761049,
+   "arm_util": 0.45844567892998,
+   "t_lost": 0.0,
+   "n_interventions": 0.0,
+   "n_visits": 0.0,
+   "backlog_end": 0.0,
+   "per_seed": [
+    {
+     "finished": 32.0,
+     "sorted": 29.0,
+     "output": 61.0,
+     "scrapped": 0.0,
+     "availability": 1.0,
+     "util_machine": 0.5333333333333333,
+     "arm_util": 0.5180555555555555,
+     "t_lost": 0.0,
+     "n_interventions": 0.0,
+     "n_visits": 0.0,
+     "backlog_end": 0.0
+    },
+    {
+     "finished": 24.0,
+     "sorted": 31.0,
+     "output": 55.0,
+     "scrapped": 0.0,
+     "availability": 1.0,
+     "util_machine": 0.41494222356164817,
+     "arm_util": 0.42282382248431605,
+     "t_lost": 0.0,
+     "n_interventions": 0.0,
+     "n_visits": 0.0,
+     "backlog_end": 0.0
+    },
+    {
+     "finished": 23.0,
+     "sorted": 35.0,
+     "output": 58.0,
+     "scrapped": 0.0,
+     "availability": 1.0,
+     "util_machine": 0.38333333333333336,
+     "arm_util": 0.4344576587500684,
+     "t_lost": 0.0,
+     "n_interventions": 0.0,
+     "n_visits": 0.0,
+     "backlog_end": 0.0
+    }
+   ],
+   "seeds": [
+    1,
+    2,
+    3
+   ],
+   "bottleneck": "arrivals"
+  },
+  "closed": {
+   "finished": 24.0,
+   "sorted": 36.0,
+   "output": 60.0,
+   "availability": 1.0,
+   "bottleneck": "arrivals",
+   "T_c": 47.40548700096602,
+   "rho_arm": 0.5026884231586345,
+   "util_machine": 0.4
+  }
+ },
+ "B0": {
+  "scenario": {
+   "name": "B0",
+   "T_shift": 1800.0,
+   "T_a": 15.0,
+   "T_m": 30.0,
+   "jitter": 0.5,
+   "mix": [
+    [
+     "red",
+     0.4
+    ],
+    [
+     "blue",
+     0.3
+    ],
+    [
+     "green",
+     0.3
+    ]
+   ],
+   "n_tray": 2,
+   "bin_cap": 2,
+   "T_bin_swap": 10.0,
+   "T_pallet_swap": 20.0,
+   "rate_h": 20.0,
+   "t_response": 60.0,
+   "safety": "timer",
+   "swap_batch": 1,
+   "stand_off": 0.0
+  },
+  "fast": {
+   "finished": 31.066666666666666,
+   "sorted": 46.074999999999996,
+   "output": 78.27499999999999,
+   "scrapped": 1.1333333333333335,
+   "availability": 0.8579666666666667,
+   "util_machine": 0.5343152796205505,
+   "arm_util": 0.662934578015594,
+   "t_lost": 0.0,
+   "n_interventions": 1.8,
+   "n_visits": 0.0,
+   "backlog_end": 30.524999999999995,
+   "per_seed": [
+    {
+     "finished": 34.75,
+     "sorted": 45.425,
+     "output": 81.1,
+     "scrapped": 0.925,
+     "availability": 0.9423,
+     "util_machine": 0.5917674181966049,
+     "arm_util": 0.7033416666666666,
+     "t_lost": 0.0,
+     "n_interventions": 0.925,
+     "n_visits": 0.0,
+     "backlog_end": 30.0
+    },
+    {
+     "finished": 24.75,
+     "sorted": 39.3,
+     "output": 65.4,
+     "scrapped": 1.35,
+     "availability": 0.7061,
+     "util_machine": 0.43329609744980446,
+     "arm_util": 0.5524562843744192,
+     "t_lost": 0.0,
+     "n_interventions": 3.35,
+     "n_visits": 0.0,
+     "backlog_end": 40.175
+    },
+    {
+     "finished": 33.7,
+     "sorted": 53.5,
+     "output": 88.325,
+     "scrapped": 1.125,
+     "availability": 0.9254999999999999,
+     "util_machine": 0.5778823232152419,
+     "arm_util": 0.7330057830056963,
+     "t_lost": 0.0,
+     "n_interventions": 1.125,
+     "n_visits": 0.0,
+     "backlog_end": 21.4
+    }
+   ],
+   "seeds": [
+    1,
+    2,
+    3
+   ],
+   "bottleneck": "machine"
+  },
+  "closed": {
+   "finished": 30.152345446346363,
+   "sorted": 45.22851816951953,
+   "output": 75.38086361586589,
+   "availability": 0.7941036778363386,
+   "bottleneck": "machine",
+   "T_c": 47.40548700096602,
+   "rho_arm": 1.2660523737361062,
+   "util_machine": 0.5025390907724394
+  }
+ },
+ "B_tr15": {
+  "scenario": {
+   "name": "B_tr15",
+   "T_shift": 1800.0,
+   "T_a": 15.0,
+   "T_m": 30.0,
+   "jitter": 0.5,
+   "mix": [
+    [
+     "red",
+     0.4
+    ],
+    [
+     "blue",
+     0.3
+    ],
+    [
+     "green",
+     0.3
+    ]
+   ],
+   "n_tray": 2,
+   "bin_cap": 2,
+   "T_bin_swap": 10.0,
+   "T_pallet_swap": 20.0,
+   "rate_h": 20.0,
+   "t_response": 15.0,
+   "safety": "timer",
+   "swap_batch": 1,
+   "stand_off": 0.0
+  },
+  "fast": {
+   "finished": 33.00833333333333,
+   "sorted": 48.92499999999999,
+   "output": 83.03333333333333,
+   "scrapped": 1.0999999999999999,
+   "availability": 0.9052111111111111,
+   "util_machine": 0.5647570768977449,
+   "arm_util": 0.7006684884369537,
+   "t_lost": 0.0,
+   "n_interventions": 1.7666666666666666,
+   "n_visits": 0.0,
+   "backlog_end": 25.941666666666663,
+   "per_seed": [
+    {
+     "finished": 35.55,
+     "sorted": 47.225,
+     "output": 83.7,
+     "scrapped": 0.925,
+     "availability": 0.9654250000000001,
+     "util_machine": 0.6060919683696984,
+     "arm_util": 0.7233281131054184,
+     "t_lost": 0.0,
+     "n_interventions": 0.925,
+     "n_visits": 0.0,
+     "backlog_end": 27.275
+    },
+    {
+     "finished": 28.8,
+     "sorted": 45.375,
+     "output": 75.375,
+     "scrapped": 1.2,
+     "availability": 0.7995333333333333,
+     "util_machine": 0.49611292844313154,
+     "arm_util": 0.6301458579950976,
+     "t_lost": 0.0,
+     "n_interventions": 3.2,
+     "n_visits": 0.0,
+     "backlog_end": 30.525
+    },
+    {
+     "finished": 34.675,
+     "sorted": 54.175,
+     "output": 90.025,
+     "scrapped": 1.175,
+     "availability": 0.950675,
+     "util_machine": 0.5920663338804049,
+     "arm_util": 0.7485314942103447,
+     "t_lost": 0.0,
+     "n_interventions": 1.175,
+     "n_visits": 0.0,
+     "backlog_end": 20.025
+    }
+   ],
+   "seeds": [
+    1,
+    2,
+    3
+   ],
+   "bottleneck": "machine"
+  },
+  "closed": {
+   "finished": 32.49461593040463,
+   "sorted": 48.741923895606945,
+   "output": 81.23653982601158,
+   "availability": 0.8557906072723223,
+   "bottleneck": "machine",
+   "T_c": 47.40548700096602,
+   "rho_arm": 1.1747930367239312,
+   "util_machine": 0.5415769321734105
+  }
+ },
+ "B_tr180": {
+  "scenario": {
+   "name": "B_tr180",
+   "T_shift": 1800.0,
+   "T_a": 15.0,
+   "T_m": 30.0,
+   "jitter": 0.5,
+   "mix": [
+    [
+     "red",
+     0.4
+    ],
+    [
+     "blue",
+     0.3
+    ],
+    [
+     "green",
+     0.3
+    ]
+   ],
+   "n_tray": 2,
+   "bin_cap": 2,
+   "T_bin_swap": 10.0,
+   "T_pallet_swap": 20.0,
+   "rate_h": 20.0,
+   "t_response": 180.0,
+   "safety": "timer",
+   "swap_batch": 1,
+   "stand_off": 0.0
+  },
+  "fast": {
+   "finished": 26.191666666666663,
+   "sorted": 39.25833333333333,
+   "output": 66.60000000000001,
+   "scrapped": 1.1500000000000001,
+   "availability": 0.7338234236966829,
+   "util_machine": 0.45544567478157055,
+   "arm_util": 0.5667590025435277,
+   "t_lost": 0.0,
+   "n_interventions": 1.8333333333333333,
+   "n_visits": 0.0,
+   "backlog_end": 42.125,
+   "per_seed": [
+    {
+     "finished": 30.775,
+     "sorted": 38.875,
+     "output": 70.8,
+     "scrapped": 1.15,
+     "availability": 0.8475666666666667,
+     "util_machine": 0.5320660976104052,
+     "arm_util": 0.6223647662286759,
+     "t_lost": 0.0,
+     "n_interventions": 1.15,
+     "n_visits": 0.0,
+     "backlog_end": 39.775
+    },
+    {
+     "finished": 17.15,
+     "sorted": 29.4,
+     "output": 47.725,
+     "scrapped": 1.175,
+     "availability": 0.5034036044233823,
+     "util_machine": 0.3029676705282752,
+     "arm_util": 0.40346465148069727,
+     "t_lost": 0.0,
+     "n_interventions": 3.225,
+     "n_visits": 0.0,
+     "backlog_end": 58.125
+    },
+    {
+     "finished": 30.65,
+     "sorted": 49.5,
+     "output": 81.275,
+     "scrapped": 1.125,
+     "availability": 0.8504999999999999,
+     "util_machine": 0.5313032562060312,
+     "arm_util": 0.6744475899212099,
+     "t_lost": 0.0,
+     "n_interventions": 1.125,
+     "n_visits": 0.0,
+     "backlog_end": 28.475
+    }
+   ],
+   "seeds": [
+    1,
+    2,
+    3
+   ],
+   "bottleneck": "machine"
+  },
+  "closed": {
+   "finished": 23.906290822190982,
+   "sorted": 35.85943623328647,
+   "output": 59.765727055477456,
+   "availability": 0.6296051993403822,
+   "bottleneck": "machine",
+   "T_c": 47.40548700096602,
+   "rho_arm": 1.5968369501563378,
+   "util_machine": 0.39843818036984974
+  }
+ },
+ "B_r40": {
+  "scenario": {
+   "name": "B_r40",
+   "T_shift": 1800.0,
+   "T_a": 15.0,
+   "T_m": 30.0,
+   "jitter": 0.5,
+   "mix": [
+    [
+     "red",
+     0.4
+    ],
+    [
+     "blue",
+     0.3
+    ],
+    [
+     "green",
+     0.3
+    ]
+   ],
+   "n_tray": 2,
+   "bin_cap": 2,
+   "T_bin_swap": 10.0,
+   "T_pallet_swap": 20.0,
+   "rate_h": 40.0,
+   "t_response": 60.0,
+   "safety": "timer",
+   "swap_batch": 1,
+   "stand_off": 0.0
+  },
+  "fast": {
+   "finished": 28.616666666666664,
+   "sorted": 41.6,
+   "output": 71.96666666666668,
+   "scrapped": 1.75,
+   "availability": 0.7979631900552145,
+   "util_machine": 0.4944625178934971,
+   "arm_util": 0.623259960970291,
+   "t_lost": 0.0,
+   "n_interventions": 2.75,
+   "n_visits": 0.0,
+   "backlog_end": 36.858333333333334,
+   "per_seed": [
+    {
+     "finished": 30.9,
+     "sorted": 36.975,
+     "output": 69.025,
+     "scrapped": 1.15,
+     "availability": 0.8521229034989772,
+     "util_machine": 0.5278291011536554,
+     "arm_util": 0.6274548219029035,
+     "t_lost": 0.0,
+     "n_interventions": 2.15,
+     "n_visits": 0.0,
+     "backlog_end": 41.6
+    },
+    {
+     "finished": 23.675,
+     "sorted": 37.8,
+     "output": 63.45,
+     "scrapped": 1.975,
+     "availability": 0.6752666666666667,
+     "util_machine": 0.41372781632203515,
+     "arm_util": 0.5357350110291742,
+     "t_lost": 0.0,
+     "n_interventions": 3.975,
+     "n_visits": 0.0,
+     "backlog_end": 42.6
+    },
+    {
+     "finished": 31.275,
+     "sorted": 50.025,
+     "output": 83.425,
+     "scrapped": 2.125,
+     "availability": 0.8664999999999999,
+     "util_machine": 0.5418306362048008,
+     "arm_util": 0.7065900499787954,
+     "t_lost": 0.0,
+     "n_interventions": 2.125,
+     "n_visits": 0.0,
+     "backlog_end": 26.375
+    }
+   ],
+   "seeds": [
+    1,
+    2,
+    3
+   ],
+   "bottleneck": "machine"
+  },
+  "closed": {
+   "finished": 22.334402770490335,
+   "sorted": 33.5016041557355,
+   "output": 55.836006926225835,
+   "availability": 0.5882073556726772,
+   "bottleneck": "machine",
+   "T_c": 47.40548700096602,
+   "rho_arm": 1.7092218188388926,
+   "util_machine": 0.3722400461748389
+  }
+ },
+ "C0": {
+  "scenario": {
+   "name": "C0",
+   "T_shift": 1800.0,
+   "T_a": 15.0,
+   "T_m": 30.0,
+   "jitter": 0.5,
+   "mix": [
+    [
+     "red",
+     0.4
+    ],
+    [
+     "blue",
+     0.3
+    ],
+    [
+     "green",
+     0.3
+    ]
+   ],
+   "n_tray": 2,
+   "bin_cap": 2,
+   "T_bin_swap": 10.0,
+   "T_pallet_swap": 20.0,
+   "rate_h": 20.0,
+   "t_response": 60.0,
+   "safety": "ssm",
+   "swap_batch": 1,
+   "stand_off": 0.0
+  },
+  "fast": {
+   "finished": 30.325,
+   "sorted": 44.78333333333333,
+   "output": 75.95833333333333,
+   "scrapped": 0.8500000000000001,
+   "availability": 0.9333333333333332,
+   "util_machine": 0.5182759702367573,
+   "arm_util": 0.7384116542270176,
+   "t_lost": 173.5341890619777,
+   "n_interventions": 1.5166666666666666,
+   "n_visits": 25.974999999999998,
+   "backlog_end": 32.99166666666667,
+   "per_seed": [
+    {
+     "finished": 33.925,
+     "sorted": 43.075,
+     "output": 77.6,
+     "scrapped": 0.6,
+     "availability": 1.0,
+     "util_machine": 0.5745728053096677,
+     "arm_util": 0.7703590606031139,
+     "t_lost": 170.18298990224636,
+     "n_interventions": 0.6,
+     "n_visits": 25.6,
+     "backlog_end": 33.225
+    },
+    {
+     "finished": 24.025,
+     "sorted": 38.375,
+     "output": 63.625,
+     "scrapped": 1.225,
+     "availability": 0.8,
+     "util_machine": 0.4215579448424485,
+     "arm_util": 0.6194913486299252,
+     "t_lost": 147.0635850350467,
+     "n_interventions": 3.225,
+     "n_visits": 22.025,
+     "backlog_end": 41.825
+    },
+    {
+     "finished": 33.025,
+     "sorted": 52.9,
+     "output": 86.65,
+     "scrapped": 0.725,
+     "availability": 1.0,
+     "util_machine": 0.558697160558156,
+     "arm_util": 0.825384553448014,
+     "t_lost": 203.35599224864012,
+     "n_interventions": 0.725,
+     "n_visits": 30.3,
+     "backlog_end": 23.925
+    }
+   ],
+   "seeds": [
+    1,
+    2,
+    3
+   ],
+   "bottleneck": "machine"
+  },
+  "closed": {
+   "finished": 31.830442347128837,
+   "sorted": 47.74566352069325,
+   "output": 79.5761058678221,
+   "availability": 0.9,
+   "bottleneck": "machine",
+   "T_c": 50.894674423088155,
+   "rho_arm": 1.29415732622552,
+   "util_machine": 0.5305073724521473
+  },
+  "fast6": {
+   "finished": 28.716666666666665,
+   "sorted": 45.291666666666664,
+   "output": 75.0,
+   "scrapped": 0.9916666666666667,
+   "availability": 0.8993348730370484,
+   "util_machine": 0.4938065034374995,
+   "arm_util": 0.7202809884453866,
+   "t_lost": 170.58126887575045,
+   "n_interventions": 2.158333333333333,
+   "n_visits": 25.999999999999996,
+   "backlog_end": 35.13333333333333,
+   "per_seed": [
+    {
+     "finished": 33.925,
+     "sorted": 43.075,
+     "output": 77.6,
+     "scrapped": 0.6,
+     "availability": 1.0,
+     "util_machine": 0.5745728053096677,
+     "arm_util": 0.7703590606031139,
+     "t_lost": 170.18298990224636,
+     "n_interventions": 0.6,
+     "n_visits": 25.6,
+     "backlog_end": 33.225
+    },
+    {
+     "finished": 24.025,
+     "sorted": 38.375,
+     "output": 63.625,
+     "scrapped": 1.225,
+     "availability": 0.8,
+     "util_machine": 0.4215579448424485,
+     "arm_util": 0.6194913486299252,
+     "t_lost": 147.0635850350467,
+     "n_interventions": 3.225,
+     "n_visits": 22.025,
+     "backlog_end": 41.825
+    },
+    {
+     "finished": 33.025,
+     "sorted": 52.9,
+     "output": 86.65,
+     "scrapped": 0.725,
+     "availability": 1.0,
+     "util_machine": 0.558697160558156,
+     "arm_util": 0.825384553448014,
+     "t_lost": 203.35599224864012,
+     "n_interventions": 0.725,
+     "n_visits": 30.3,
+     "backlog_end": 23.925
+    },
+    {
+     "finished": 25.45,
+     "sorted": 38.25,
+     "output": 64.775,
+     "scrapped": 1.075,
+     "availability": 0.8,
+     "util_machine": 0.4422596694756761,
+     "arm_util": 0.6332951762405667,
+     "t_lost": 150.749059850624,
+     "n_interventions": 3.075,
+     "n_visits": 22.3,
+     "backlog_end": 43.375
+    },
+    {
+     "finished": 27.425,
+     "sorted": 50.675,
+     "output": 79.1,
+     "scrapped": 1.0,
+     "availability": 0.89600923822229,
+     "util_machine": 0.4710387542388431,
+     "arm_util": 0.7348286826667346,
+     "t_lost": 177.4968672693753,
+     "n_interventions": 2.975,
+     "n_visits": 28.45,
+     "backlog_end": 31.75
+    },
+    {
+     "finished": 28.45,
+     "sorted": 48.475,
+     "output": 78.25,
+     "scrapped": 1.325,
+     "availability": 0.9,
+     "util_machine": 0.4947126862002058,
+     "arm_util": 0.7383271090839655,
+     "t_lost": 174.6391189485703,
+     "n_interventions": 2.35,
+     "n_visits": 27.325,
+     "backlog_end": 36.7
+    }
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  }
+ },
+ "C_k4": {
+  "scenario": {
+   "name": "C_k4",
+   "T_shift": 1800.0,
+   "T_a": 15.0,
+   "T_m": 30.0,
+   "jitter": 0.5,
+   "mix": [
+    [
+     "red",
+     0.4
+    ],
+    [
+     "blue",
+     0.3
+    ],
+    [
+     "green",
+     0.3
+    ]
+   ],
+   "n_tray": 2,
+   "bin_cap": 2,
+   "T_bin_swap": 10.0,
+   "T_pallet_swap": 20.0,
+   "rate_h": 20.0,
+   "t_response": 60.0,
+   "safety": "ssm",
+   "swap_batch": 4,
+   "stand_off": 0.0
+  },
+  "fast": {
+   "finished": 30.725000000000005,
+   "sorted": 45.55833333333334,
+   "output": 77.33333333333333,
+   "scrapped": 1.05,
+   "availability": 0.9333333333333332,
+   "util_machine": 0.5271767282699834,
+   "arm_util": 0.7107821731172482,
+   "t_lost": 100.98934709054465,
+   "n_interventions": 1.7166666666666666,
+   "n_visits": 8.833333333333334,
+   "backlog_end": 31.308333333333337,
+   "per_seed": [
+    {
+     "finished": 33.85,
+     "sorted": 43.4,
+     "output": 78.2,
+     "scrapped": 0.95,
+     "availability": 1.0,
+     "util_machine": 0.5745083692051755,
+     "arm_util": 0.7372133594752994,
+     "t_lost": 103.26914918151559,
+     "n_interventions": 0.95,
+     "n_visits": 8.775,
+     "backlog_end": 32.325
+    },
+    {
+     "finished": 25.25,
+     "sorted": 39.875,
+     "output": 66.35,
+     "scrapped": 1.225,
+     "availability": 0.8,
+     "util_machine": 0.4401382036219236,
+     "arm_util": 0.6100199883926642,
+     "t_lost": 90.03799072406983,
+     "n_interventions": 3.225,
+     "n_visits": 7.875,
+     "backlog_end": 39.0
+    },
+    {
+     "finished": 33.075,
+     "sorted": 53.4,
+     "output": 87.45,
+     "scrapped": 0.975,
+     "availability": 1.0,
+     "util_machine": 0.5668836119828512,
+     "arm_util": 0.7851131714837809,
+     "t_lost": 109.66090136604858,
+     "n_interventions": 0.975,
+     "n_visits": 9.85,
+     "backlog_end": 22.6
+    }
+   ],
+   "seeds": [
+    1,
+    2,
+    3
+   ],
+   "bottleneck": "machine"
+  },
+  "closed": {
+   "finished": 32.38148360896516,
+   "sorted": 48.57222541344774,
+   "output": 80.95370902241291,
+   "availability": 0.9,
+   "bottleneck": "machine",
+   "T_c": 50.028591017104766,
+   "rho_arm": 1.2132291378758286,
+   "util_machine": 0.5396913934827527
+  },
+  "fast6": {
+   "finished": 29.262500000000003,
+   "sorted": 46.300000000000004,
+   "output": 76.69583333333333,
+   "scrapped": 1.1333333333333335,
+   "availability": 0.8992974831175121,
+   "util_machine": 0.5029321908037394,
+   "arm_util": 0.6936244335826826,
+   "t_lost": 98.5400877360539,
+   "n_interventions": 2.3,
+   "n_visits": 8.979166666666666,
+   "backlog_end": 33.50000000000001,
+   "per_seed": [
+    {
+     "finished": 33.85,
+     "sorted": 43.4,
+     "output": 78.2,
+     "scrapped": 0.95,
+     "availability": 1.0,
+     "util_machine": 0.5745083692051755,
+     "arm_util": 0.7372133594752994,
+     "t_lost": 103.26914918151559,
+     "n_interventions": 0.95,
+     "n_visits": 8.775,
+     "backlog_end": 32.325
+    },
+    {
+     "finished": 25.25,
+     "sorted": 39.875,
+     "output": 66.35,
+     "scrapped": 1.225,
+     "availability": 0.8,
+     "util_machine": 0.4401382036219236,
+     "arm_util": 0.6100199883926642,
+     "t_lost": 90.03799072406983,
+     "n_interventions": 3.225,
+     "n_visits": 7.875,
+     "backlog_end": 39.0
+    },
+    {
+     "finished": 33.075,
+     "sorted": 53.4,
+     "output": 87.45,
+     "scrapped": 0.975,
+     "availability": 1.0,
+     "util_machine": 0.5668836119828512,
+     "arm_util": 0.7851131714837809,
+     "t_lost": 109.66090136604858,
+     "n_interventions": 0.975,
+     "n_visits": 9.85,
+     "backlog_end": 22.6
+    },
+    {
+     "finished": 26.475,
+     "sorted": 38.925,
+     "output": 66.525,
+     "scrapped": 1.125,
+     "availability": 0.8,
+     "util_machine": 0.453439036560446,
+     "arm_util": 0.6120359289476782,
+     "t_lost": 87.71894995514248,
+     "n_interventions": 3.125,
+     "n_visits": 7.65,
+     "backlog_end": 41.675
+    },
+    {
+     "finished": 27.925,
+     "sorted": 53.15,
+     "output": 82.25,
+     "scrapped": 1.175,
+     "availability": 0.8957848987050727,
+     "util_machine": 0.48002246272221016,
+     "arm_util": 0.7107362875939616,
+     "t_lost": 101.72691972458922,
+     "n_interventions": 3.175,
+     "n_visits": 9.875,
+     "backlog_end": 29.925
+    },
+    {
+     "finished": 29.0,
+     "sorted": 49.05,
+     "output": 79.4,
+     "scrapped": 1.35,
+     "availability": 0.9,
+     "util_machine": 0.5026014607298299,
+     "arm_util": 0.7066278656027103,
+     "t_lost": 98.82661546495777,
+     "n_interventions": 2.35,
+     "n_visits": 9.85,
+     "backlog_end": 35.475
+    }
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  }
+ },
+ "C_d25": {
+  "scenario": {
+   "name": "C_d25",
+   "T_shift": 1800.0,
+   "T_a": 15.0,
+   "T_m": 30.0,
+   "jitter": 0.5,
+   "mix": [
+    [
+     "red",
+     0.4
+    ],
+    [
+     "blue",
+     0.3
+    ],
+    [
+     "green",
+     0.3
+    ]
+   ],
+   "n_tray": 2,
+   "bin_cap": 2,
+   "T_bin_swap": 10.0,
+   "T_pallet_swap": 20.0,
+   "rate_h": 20.0,
+   "t_response": 60.0,
+   "safety": "ssm",
+   "swap_batch": 1,
+   "stand_off": 0.25
+  },
+  "fast": {
+   "finished": 30.016666666666666,
+   "sorted": 44.949999999999996,
+   "output": 76.04166666666667,
+   "scrapped": 1.075,
+   "availability": 0.9333333333333332,
+   "util_machine": 0.5189766856558142,
+   "arm_util": 0.7163130437558825,
+   "t_lost": 133.7700355316115,
+   "n_interventions": 1.7416666666666665,
+   "n_visits": 25.958333333333332,
+   "backlog_end": 32.858333333333334,
+   "per_seed": [
+    {
+     "finished": 33.175,
+     "sorted": 43.075,
+     "output": 77.175,
+     "scrapped": 0.925,
+     "availability": 1.0,
+     "util_machine": 0.5710976772361708,
+     "arm_util": 0.743267590824273,
+     "t_lost": 127.13831687786451,
+     "n_interventions": 0.925,
+     "n_visits": 25.475,
+     "backlog_end": 33.3
+    },
+    {
+     "finished": 24.675,
+     "sorted": 38.875,
+     "output": 64.8,
+     "scrapped": 1.25,
+     "availability": 0.8,
+     "util_machine": 0.4292906559763736,
+     "arm_util": 0.6094588463902955,
+     "t_lost": 118.54076346414097,
+     "n_interventions": 3.25,
+     "n_visits": 22.575,
+     "backlog_end": 41.325
+    },
+    {
+     "finished": 32.2,
+     "sorted": 52.9,
+     "output": 86.15,
+     "scrapped": 1.05,
+     "availability": 1.0,
+     "util_machine": 0.5565417237548983,
+     "arm_util": 0.796212694053079,
+     "t_lost": 155.63102625282906,
+     "n_interventions": 1.05,
+     "n_visits": 29.825,
+     "backlog_end": 23.95
+    }
+   ],
+   "seeds": [
+    1,
+    2,
+    3
+   ],
+   "bottleneck": "machine"
+  },
+  "closed": {
+   "finished": 32.35982420073255,
+   "sorted": 48.53973630109882,
+   "output": 80.89956050183136,
+   "availability": 0.9,
+   "bottleneck": "machine",
+   "T_c": 50.06207666490744,
+   "rho_arm": 1.2531657800086045,
+   "util_machine": 0.5393304033455425
+  },
+  "fast6": {
+   "finished": 28.691666666666666,
+   "sorted": 45.59166666666667,
+   "output": 75.41250000000001,
+   "scrapped": 1.1291666666666667,
+   "availability": 0.8997038938525784,
+   "util_machine": 0.49553162013735025,
+   "arm_util": 0.7023142290472513,
+   "t_lost": 133.9033561967267,
+   "n_interventions": 2.3,
+   "n_visits": 26.25833333333333,
+   "backlog_end": 34.9125,
+   "per_seed": [
+    {
+     "finished": 33.175,
+     "sorted": 43.075,
+     "output": 77.175,
+     "scrapped": 0.925,
+     "availability": 1.0,
+     "util_machine": 0.5710976772361708,
+     "arm_util": 0.743267590824273,
+     "t_lost": 127.13831687786451,
+     "n_interventions": 0.925,
+     "n_visits": 25.475,
+     "backlog_end": 33.3
+    },
+    {
+     "finished": 24.675,
+     "sorted": 38.875,
+     "output": 64.8,
+     "scrapped": 1.25,
+     "availability": 0.8,
+     "util_machine": 0.4292906559763736,
+     "arm_util": 0.6094588463902955,
+     "t_lost": 118.54076346414097,
+     "n_interventions": 3.25,
+     "n_visits": 22.575,
+     "backlog_end": 41.325
+    },
+    {
+     "finished": 32.2,
+     "sorted": 52.9,
+     "output": 86.15,
+     "scrapped": 1.05,
+     "availability": 1.0,
+     "util_machine": 0.5565417237548983,
+     "arm_util": 0.796212694053079,
+     "t_lost": 155.63102625282906,
+     "n_interventions": 1.05,
+     "n_visits": 29.825,
+     "backlog_end": 23.95
+    },
+    {
+     "finished": 25.575,
+     "sorted": 37.65,
+     "output": 64.35,
+     "scrapped": 1.125,
+     "availability": 0.8,
+     "util_machine": 0.44272574876734516,
+     "arm_util": 0.6131589502089674,
+     "t_lost": 116.45973864470174,
+     "n_interventions": 3.125,
+     "n_visits": 21.875,
+     "backlog_end": 43.8
+    },
+    {
+     "finished": 28.125,
+     "sorted": 52.6,
+     "output": 81.7,
+     "scrapped": 0.975,
+     "availability": 0.898223363115471,
+     "util_machine": 0.4803880864176966,
+     "arm_util": 0.7335983631154709,
+     "t_lost": 148.03297163011035,
+     "n_interventions": 2.975,
+     "n_visits": 29.975,
+     "backlog_end": 30.3
+    },
+    {
+     "finished": 28.4,
+     "sorted": 48.45,
+     "output": 78.3,
+     "scrapped": 1.45,
+     "availability": 0.9,
+     "util_machine": 0.49314582867161694,
+     "arm_util": 0.7181889296914222,
+     "t_lost": 137.61732031071352,
+     "n_interventions": 2.475,
+     "n_visits": 27.825,
+     "backlog_end": 36.8
+    }
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  }
+ },
+ "C_both": {
+  "scenario": {
+   "name": "C_both",
+   "T_shift": 1800.0,
+   "T_a": 15.0,
+   "T_m": 30.0,
+   "jitter": 0.5,
+   "mix": [
+    [
+     "red",
+     0.4
+    ],
+    [
+     "blue",
+     0.3
+    ],
+    [
+     "green",
+     0.3
+    ]
+   ],
+   "n_tray": 2,
+   "bin_cap": 2,
+   "T_bin_swap": 10.0,
+   "T_pallet_swap": 20.0,
+   "rate_h": 20.0,
+   "t_response": 60.0,
+   "safety": "ssm",
+   "swap_batch": 4,
+   "stand_off": 0.25
+  },
+  "fast": {
+   "finished": 31.008333333333336,
+   "sorted": 46.23333333333333,
+   "output": 78.30833333333334,
+   "scrapped": 1.0666666666666667,
+   "availability": 0.9333333333333332,
+   "util_machine": 0.532762495532481,
+   "arm_util": 0.7057849594500962,
+   "t_lost": 82.34304577316604,
+   "n_interventions": 1.7333333333333334,
+   "n_visits": 9.058333333333334,
+   "backlog_end": 30.89166666666667,
+   "per_seed": [
+    {
+     "finished": 34.075,
+     "sorted": 44.45,
+     "output": 79.475,
+     "scrapped": 0.95,
+     "availability": 1.0,
+     "util_machine": 0.5812733673740317,
+     "arm_util": 0.7344147632329427,
+     "t_lost": 85.59064707076182,
+     "n_interventions": 0.95,
+     "n_visits": 9.1,
+     "backlog_end": 31.7
+    },
+    {
+     "finished": 25.775,
+     "sorted": 40.675,
+     "output": 67.65,
+     "scrapped": 1.2,
+     "availability": 0.8,
+     "util_machine": 0.4469061311169294,
+     "arm_util": 0.6083384243683018,
+     "t_lost": 71.95293290185298,
+     "n_interventions": 3.2,
+     "n_visits": 8.0,
+     "backlog_end": 38.45
+    },
+    {
+     "finished": 33.175,
+     "sorted": 53.575,
+     "output": 87.8,
+     "scrapped": 1.05,
+     "availability": 1.0,
+     "util_machine": 0.5701079881064819,
+     "arm_util": 0.7746016907490442,
+     "t_lost": 89.48555734688333,
+     "n_interventions": 1.05,
+     "n_visits": 10.075,
+     "backlog_end": 22.525
+    }
+   ],
+   "seeds": [
+    1,
+    2,
+    3
+   ],
+   "bottleneck": "machine"
+  },
+  "closed": {
+   "finished": 32.809558619897594,
+   "sorted": 49.21433792984638,
+   "output": 82.02389654974397,
+   "availability": 0.9,
+   "bottleneck": "machine",
+   "T_c": 49.37585472477339,
+   "rho_arm": 1.1898083075353423,
+   "util_machine": 0.5468259769982933
+  },
+  "fast6": {
+   "finished": 29.462500000000002,
+   "sorted": 46.48333333333333,
+   "output": 77.10000000000001,
+   "scrapped": 1.1541666666666668,
+   "availability": 0.899216659625528,
+   "util_machine": 0.5073198189922844,
+   "arm_util": 0.6862060080537495,
+   "t_lost": 79.45519934496548,
+   "n_interventions": 2.3208333333333333,
+   "n_visits": 9.049999999999999,
+   "backlog_end": 33.24166666666667,
+   "per_seed": [
+    {
+     "finished": 34.075,
+     "sorted": 44.45,
+     "output": 79.475,
+     "scrapped": 0.95,
+     "availability": 1.0,
+     "util_machine": 0.5812733673740317,
+     "arm_util": 0.7344147632329427,
+     "t_lost": 85.59064707076182,
+     "n_interventions": 0.95,
+     "n_visits": 9.1,
+     "backlog_end": 31.7
+    },
+    {
+     "finished": 25.775,
+     "sorted": 40.675,
+     "output": 67.65,
+     "scrapped": 1.2,
+     "availability": 0.8,
+     "util_machine": 0.4469061311169294,
+     "arm_util": 0.6083384243683018,
+     "t_lost": 71.95293290185298,
+     "n_interventions": 3.2,
+     "n_visits": 8.0,
+     "backlog_end": 38.45
+    },
+    {
+     "finished": 33.175,
+     "sorted": 53.575,
+     "output": 87.8,
+     "scrapped": 1.05,
+     "availability": 1.0,
+     "util_machine": 0.5701079881064819,
+     "arm_util": 0.7746016907490442,
+     "t_lost": 89.48555734688333,
+     "n_interventions": 1.05,
+     "n_visits": 10.075,
+     "backlog_end": 22.525
+    },
+    {
+     "finished": 26.925,
+     "sorted": 39.1,
+     "output": 67.1,
+     "scrapped": 1.075,
+     "availability": 0.8,
+     "util_machine": 0.4590635969353253,
+     "arm_util": 0.6092752118657883,
+     "t_lost": 69.86180002480779,
+     "n_interventions": 3.075,
+     "n_visits": 7.675,
+     "backlog_end": 40.45
+    },
+    {
+     "finished": 27.575,
+     "sorted": 51.35,
+     "output": 80.225,
+     "scrapped": 1.3,
+     "availability": 0.8952999577531677,
+     "util_machine": 0.477940364333039,
+     "arm_util": 0.6869180133087232,
+     "t_lost": 78.66353716110193,
+     "n_interventions": 3.3,
+     "n_visits": 9.525,
+     "backlog_end": 31.825
+    },
+    {
+     "finished": 29.25,
+     "sorted": 49.75,
+     "output": 80.35,
+     "scrapped": 1.35,
+     "availability": 0.9,
+     "util_machine": 0.5086274660878984,
+     "arm_util": 0.7036879447976971,
+     "t_lost": 81.17672156438498,
+     "n_interventions": 2.35,
+     "n_visits": 9.925,
+     "backlog_end": 34.5
+    }
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  }
+ }
+}

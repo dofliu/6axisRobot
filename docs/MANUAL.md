@@ -521,8 +521,21 @@ PYTHONPATH=. python3 examples/ex2_high_level_order.py --json out.json --video ou
 | T305b 隨機故障班次＋人員介入 | `shiftfault.run_fault_shift(ShiftConfig(...), FaultConfig(rate_h=20))` | `scripts/t305b_report.py --procs 3` |
 | T306b 人員走入＋SSM 安全監控 | `ssmshift.run_cobot_shift(scfg, fcfg, CrewConfig(...))` | `scripts/t306b_report.py --procs 4` |
 | T606 SSM 方向性位移（選項 `policy="dir"`，預設仍為 `ssm`） | 同上，`CrewConfig(policy="dir")` | `scripts/t606_report.py --cells` |
+| T607 what-if 工具（改參數先看預測，再決定要不要跑物理模擬） | `whatif.fast_mean(Scenario(T_m=20.0), range(1, 21), Components.load())` | `scripts/t607_whatif.py` |
 
 一個 30 分鐘班次約需 8–15 分鐘牆鐘（單行程）；報告腳本以多行程平行並把每個班次快取在 `data/t30x_runs/`。
+
+想知道「改一個參數會怎樣」時，先問 T607 的快速模型（數秒），需要時再以物理模擬複核：
+
+```bash
+PYTHONPATH=. python3 scripts/t607_whatif.py --set "T_m=20" --base "rate_h=20,safety=ssm"   # 與基準比較
+PYTHONPATH=. python3 scripts/t607_whatif.py --sweep "T_a=10:30:5"                          # 單參數掃描
+PYTHONPATH=. python3 scripts/t607_whatif.py --tornado --base "rate_h=20,safety=ssm"        # 哪個參數影響最大
+PYTHONPATH=. python3 scripts/t607_whatif.py --verify "T_m=20" --seeds 3                    # 物理複核，每班 15–20 分鐘
+```
+
+可改的參數見 `whatif.Scenario`：來料間隔 `T_a`、加工時間 `T_m`、料箱格數 `bin_cap`、換箱批量 `swap_batch`、站位外移 `stand_off`、
+故障率 `rate_h`、人員回應時間 `t_response`、安全模式 `safety`（`timer`／`none`／`ssm`）。
 
 ### 6.6 修正旗標與舊報告的重現
 
