@@ -323,6 +323,8 @@ def physics_row(k: str, s: int) -> dict | None:
     o = {x: r[x] for x in ("finished", "sorted", "output", "scrapped", "availability", "n_interventions", "backlog_end",
                            "arm_util", "machine_util", "skill_mean_ok", "fin_times", "wall", "numpy", "errors")}
     o["util_machine"] = o.pop("machine_util")
+    # 手臂利用率只計四種技能（`shift_metrics` 的 arm_util 另含人員介入的停線時間）
+    o["arm_util"] = sum(r["skill_time"].get(x, 0.0) for x in ("load", "unload", "refill", "sort")) / r["T_shift"]
     o["calls"] = [x["why"] for x in r["operator"]]
     o["audit_bad"], o["final_bad"] = len(r["audit_bad"]), len(r["final_audit"]["abnormal"])
     if "ssm" in r:
@@ -370,6 +372,8 @@ def compare(pred: dict) -> dict:
             x["delta"] = {"base": b, "sim": float(d.mean()), "half": t_half(d), "vals": d.tolist(),
                           "fast": x["output"]["fast"] - out[b]["output"]["fast"],
                           "closed": x["output"]["closed"] - out[b]["output"]["closed"]}
+        P = pred[k]["fast"]["per_seed"]
+        x["run_err"] = [[P[i][q] - r[q] for q in ("finished", "sorted", "output")] for i, r in enumerate(x["rows"])]
     # C 組第二層：種子 1–6（跑完的情境才列）
     six = {}
     for k in (k for k in CASES if k[0] == "C"):
@@ -419,9 +423,12 @@ def sweeps(c: Components, n_seed: int = 12, procs: int = 4) -> dict:
     J += [("ssm", {"swap_batch": k, "stand_off": d}, _S | {"swap_batch": k, "stand_off": d}, 10)
           for k in (1, 2, 3, 4, 6, 8) for d in (0.0, 0.1, 0.2, 0.25, 0.3, 0.4)]
     J += [("ssm_none", {}, {"rate_h": 20.0, "safety": "none"}, 10)]
+    # 機台不再是瓶頸時（加工 10／15 s），減少進場與外移站位的價值
+    J += [("ssm_tm", {"T_m": tm, "swap_batch": k, "stand_off": d}, _S | {"T_m": tm, "swap_batch": k, "stand_off": d}, 10)
+          for tm in (10.0, 15.0, 20.0, 30.0) for k, d in ((1, 0.0), (4, 0.25))]
     with Pool(procs) as p:
         R = p.map(_sweep_job, [(kw, n_seed, reps, c) for _, _, kw, reps in J], chunksize=2)
-    out: dict = {"seeds": n_seed, "Ta": Ta, "Tm": Tm, "map": [], "fault": [], "ssm": []}
+    out: dict = {"seeds": n_seed, "Ta": Ta, "Tm": Tm, "map": [], "fault": [], "ssm": [], "ssm_tm": []}
     for (g, key, _, _), r in zip(J, R, strict=True):
         if g == "ssm_none":
             out[g] = r
