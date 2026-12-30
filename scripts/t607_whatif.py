@@ -370,6 +370,21 @@ def compare(pred: dict) -> dict:
             x["delta"] = {"base": b, "sim": float(d.mean()), "half": t_half(d), "vals": d.tolist(),
                           "fast": x["output"]["fast"] - out[b]["output"]["fast"],
                           "closed": x["output"]["closed"] - out[b]["output"]["closed"]}
+    # C 組第二層：種子 1–6（跑完的情境才列）
+    six = {}
+    for k in (k for k in CASES if k[0] == "C"):
+        rows = [physics_row(k, s) for s in SEEDS6]
+        if all(rows):
+            six[k] = {"rows": rows, "fast": pred[k]["fast6"]["output"], "fast_t_lost": pred[k]["fast6"]["t_lost"]}
+    for k, x in six.items():
+        x["output"] = [r["output"] for r in x["rows"]]
+        x["t_lost"] = [r["t_lost"] for r in x["rows"]]
+        if k != "C0" and "C0" in six:
+            for q, f in (("output", "fast"), ("t_lost", "fast_t_lost")):
+                d = np.subtract(x[q], [r[q] for r in six["C0"]["rows"]])
+                x["d_" + q] = {"sim": float(d.mean()), "half": t_half(d), "vals": d.tolist(), "fast": x[f] - six["C0"][f]}
+    if len(six) > 1:
+        out["_six"] = six
     return out
 
 
@@ -388,26 +403,30 @@ def verdicts(cmp: dict) -> dict:
             "M3": {k: cmp[k]["bottleneck"] for k in a if "bottleneck" in cmp[k]}, "M4": {"fast": ef, "closed": ec}}
 
 
-def sweeps(c: Components, n_seed: int = 12) -> dict:
+def _sweep_job(a):
+    kw, n_seed, reps, c = a
+    sc = Scenario(**kw)
+    q = fast_mean(sc, range(1, n_seed + 1), c, reps)
+    return {k: v for k, v in q.items() if k not in ("per_seed", "seeds")} | {"bottleneck": bottleneck(q, sc)}
+
+
+def sweeps(c: Components, n_seed: int = 12, procs: int = 4) -> dict:
     """快速模型的參數圖（種子 1..n）。"""
-    S = range(1, n_seed + 1)
     Ta, Tm = [10, 12, 14, 16, 18, 20, 24, 28, 32], [10, 15, 20, 25, 30, 40, 50, 60]
-    out = {"seeds": n_seed, "Ta": Ta, "Tm": Tm, "map": [], "fault": [], "ssm": []}
-    for tm in Tm:
-        for ta in Ta:
-            sc = Scenario(T_a=float(ta), T_m=float(tm))
-            q = fast_mean(sc, S, c)
-            out["map"].append({"T_a": ta, "T_m": tm, "bottleneck": bottleneck(q, sc)} | {k: q[k] for k in ("finished", "sorted", "output", "arm_util", "util_machine")})
-    for lam in (0, 5, 10, 20, 30, 40):
-        for tr in (15, 60, 120, 180):
-            q = fast_mean(Scenario(rate_h=float(lam), t_response=float(tr)), S, c, 10)
-            out["fault"].append({"rate_h": lam, "t_response": tr} | {k: q[k] for k in ("output", "finished", "availability", "n_interventions")})
-    for k in (1, 2, 3, 4, 6, 8):
-        for d in (0.0, 0.1, 0.2, 0.25, 0.3, 0.4):
-            q = fast_mean(Scenario(rate_h=20.0, safety="ssm", swap_batch=k, stand_off=d), S, c, 10)
-            out["ssm"].append({"swap_batch": k, "stand_off": d} | {x: q[x] for x in ("output", "finished", "t_lost", "n_visits")})
-    q = fast_mean(Scenario(rate_h=20.0, safety="none"), S, c, 10)
-    out["ssm_none"] = {x: q[x] for x in ("output", "finished", "t_lost", "n_visits")}
+    J = [("map", {"T_a": ta, "T_m": tm}, {"T_a": float(ta), "T_m": float(tm)}, 1) for tm in Tm for ta in Ta]
+    J += [("fault", {"rate_h": lam, "t_response": tr}, {"rate_h": float(lam), "t_response": float(tr)}, 10)
+          for lam in (0, 5, 10, 20, 30, 40) for tr in (15, 60, 120, 180)]
+    J += [("ssm", {"swap_batch": k, "stand_off": d}, _S | {"swap_batch": k, "stand_off": d}, 10)
+          for k in (1, 2, 3, 4, 6, 8) for d in (0.0, 0.1, 0.2, 0.25, 0.3, 0.4)]
+    J += [("ssm_none", {}, {"rate_h": 20.0, "safety": "none"}, 10)]
+    with Pool(procs) as p:
+        R = p.map(_sweep_job, [(kw, n_seed, reps, c) for _, _, kw, reps in J], chunksize=2)
+    out: dict = {"seeds": n_seed, "Ta": Ta, "Tm": Tm, "map": [], "fault": [], "ssm": []}
+    for (g, key, _, _), r in zip(J, R, strict=True):
+        if g == "ssm_none":
+            out[g] = r
+        else:
+            out[g].append(key | r)
     return out
 
 
@@ -476,11 +495,12 @@ def main():
     if a.analyse:
         pred = json.loads(PRED.read_text())
         cmp = compare(pred)
+        six = cmp.pop("_six", {})
         rows = dev_rows(c)
         res = {"tag": TAG, "numpy_analyse": np.__version__, "cases": {k: asdict(scen(k)) for k in CASES},
                "components": json.loads(COMP_FILE.read_text()), "components_meta": json.loads(
                    (CACHE / "components_meta.json").read_text()), "develop": {"rows": rows, "summary": dev_summary(rows)},
-               "compare": cmp, "verdicts": verdicts(cmp), "sweeps": sweeps(c),
+               "compare": cmp, "six": six, "verdicts": verdicts(cmp), "sweeps": sweeps(c, procs=a.procs),
                "tornado": {"base": tornado(Scenario(rate_h=20.0), c, range(1, 21)),
                            "ssm": tornado(Scenario(rate_h=20.0, safety="ssm"), c, range(1, 21))}}
         OUT.write_text(json.dumps(res, indent=1, default=float, ensure_ascii=False))
