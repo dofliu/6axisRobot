@@ -520,6 +520,7 @@ PYTHONPATH=. python3 examples/ex2_high_level_order.py --json out.json --video ou
 | T305a 30 分鐘班次（輸送帶來料 → 分類 → 上下料 → 碼垛） | `shift.run_shift(ShiftConfig(seed=1, T_a=15.0))` | `scripts/t305a_report.py --procs 3` |
 | T305b 隨機故障班次＋人員介入 | `shiftfault.run_fault_shift(ShiftConfig(...), FaultConfig(rate_h=20))` | `scripts/t305b_report.py --procs 3` |
 | T306b 人員走入＋SSM 安全監控 | `ssmshift.run_cobot_shift(scfg, fcfg, CrewConfig(...))` | `scripts/t306b_report.py --procs 4` |
+| T606 SSM 方向性位移（選項 `policy="dir"`，預設仍為 `ssm`） | 同上，`CrewConfig(policy="dir")` | `scripts/t606_report.py --cells` |
 
 一個 30 分鐘班次約需 8–15 分鐘牆鐘（單行程）；報告腳本以多行程平行並把每個班次快取在 `data/t30x_runs/`。
 
@@ -789,7 +790,7 @@ JSON 的 `per_episode` 有逐回合結果，可以找出失敗的種子再單獨
 | 工作站任務層 | `taskcell.TaskCell`、`guard.GuardCell`、`ordercell.OrderCell`、`ordercell.run_order` |
 | 故障注入 | `faults.FaultSpec`/`FaultInjector`（RL 環境）、`guard.CellFaultInjector`（工作站） |
 | 班次 | `shift.run_shift`、`shiftfault.run_fault_shift`、`ssmshift.run_cobot_shift` |
-| 人機協作安全 | `ssm.protective_distance`、`ssm.v_limit`、`ssm.SSMLayer` |
+| 人機協作安全 | `ssm.protective_distance`、`ssm.v_limit`、`ssm.SSMLayer`、`ssmdir.DirectedModel` |
 | RL 環境、訓練、評估 | `rlenv`、`rlpick`、`rlplace`、`rlrand`、`rlobst`、`perception`；`rltrain.train`/`load`/`SB3Policy`；`compare.make` |
 | 統計 | `stats.wilson`、`stats.seed_summary`、`stats.welch`、`compare.paired_stats` |
 | 文件網站 | `docsite`、`scripts/t402_site.py` |

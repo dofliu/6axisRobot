@@ -64,13 +64,13 @@ RL 共花 24.5 CPU 核·時仍落後傳統（[T207c](test-reports/2026-12-03_T20
 | 項目 | 數量 |
 |---|---:|
 | Roadmap 階段 | 9 |
-| 已完成葉項目（含 F 修正 16 項） | 71 / 93 |
-| 測試報告 | 85 份（2026-11-01 至 2026-12-30） |
+| 已完成葉項目（含 F 修正 16 項） | 72 / 93 |
+| 測試報告 | 86 份（2026-11-01 至 2026-12-30） |
 | 驗證與整備（QA）報告 | 13 份 |
-| 動畫 MP4／GIF | 82／82 |
-| 圖檔 PNG | 552 |
-| `sixaxis/` 模組／非空白行數 | 67／26944 |
-| 測試檔／最近一次全套通過數 | 69／898 passed |
+| 動畫 MP4／GIF | 83／83 |
+| 圖檔 PNG | 561 |
+| `sixaxis/` 模組／非空白行數 | 68／27467 |
+| 測試檔／最近一次全套通過數 | 70／909 passed |
 <!-- /auto:stats -->
 <!-- /nocheck -->
 
@@ -610,7 +610,7 @@ T306b 另發現：在物理世界新增任何物體（即使碰撞遮罩 0）都
 * **實機或高保真接觸**：以實機或彈性接觸模型驗證製程與夾持結論，特別是 F003 類模擬假象是否改變結論。
 * **RL 的定位**：觀測加入「距上次完整偵測的時間」、下降段重新取像、不被手臂遮擋的相機配置（[T302b](test-reports/2026-12-07_T302b.md)）；
   DR 範圍納入延遲與更寬的頻寬，或在觀測中加入動作歷史（[T303](test-reports/2026-12-07_T303.md)）。
-* **人機協作**：避開人員站位的等待姿態、方向性速度上界、人員感知排程（[T306b](test-reports/2026-12-11_T306b.md)）。
+* **人機協作**：人員感知排程與站位、感測、停止能力的設計（[T306b](test-reports/2026-12-11_T306b.md)）；方向性速度上界與等待姿態已在第二期檢驗，沒有可用的產能收益（[T606](test-reports/2026-12-30_T606.md)）。
 * **文件**：GitHub Pages 需由 repo 擁有者在設定中啟用（[T402](test-reports/2026-12-15_T402.md)）。
 
 ---
@@ -723,6 +723,13 @@ T108 觸地超越量在同一 Winkler 外力下，PyBullet 與 MuJoCo 最大差 
 但誤報率差的區間上界為 +2.5 個百分點，超過事先訂的 +2，因此沒有通過判準；碰撞與門檻法相當，抓取失敗無法判定（[T605](test-reports/2026-12-30_T605.md)）。
 更重要的是泛化：訓練時拿掉夾持力下降這種故障，滑落命中率只剩 11.0 %，門檻法為 64.6 %；換到修正後的手臂模型，滑落誤報率升到 80.8 %，門檻法仍是 3.2 %（[T605](test-reports/2026-12-30_T605.md)）。
 加入 10 個種子的新模型資料重訓就能恢復，只重選門檻則不行；三類都不符合採用規則，線上偵測維持門檻法（[T605](test-reports/2026-12-30_T605.md)）。
+
+**T606 SSM 方向性速度上界與等待姿態**：T306b 建議以「朝向人員的速度」取代不分方向的速度上界，並讓手臂在不擋人的姿態等待，本項逐一檢驗（[T606](test-reports/2026-12-30_T606.md)）。
+照字面把最近點的速度分量代入保護距離公式並不安全：最壞情況 3,946 例中有 3,603 例低於侵入距離 C，試驗台有 13 個闖入回合在運動中接觸人員（[T606](test-reports/2026-12-30_T606.md)）。
+改為沿已知路徑預先計算停止過程的距離後，可以證明運動中分離距離不小於 C，2,000 條路徑的證偽試驗、試驗台與 12 個班次都符合（[T606](test-reports/2026-12-30_T606.md)）。
+但產能沒有可用的改善：6 個種子配對的損失時間差 -2.0 [-35.8, +31.9] s、總產出差 -1.0 [-4.2, +2.2] 件，區間都含 0；逐運動段重播排除事件分歧後，損失時間只由 595.1 s 減為 572.2 s（-3.8 %）（[T606](test-reports/2026-12-30_T606.md)）。
+等待姿態使損失時間增加，差 +29.0 [+8.9, +49.1] s，不採用（[T606](test-reports/2026-12-30_T606.md)）。
+原因是 74 % 的損失發生在人員離手臂不到 S₀ = 0.438 m 時，任何方向的運動都不允許；要改善須先改站位、感測或停止能力，預設維持原方法（[T606](test-reports/2026-12-30_T606.md)）。
 
 ---
 
@@ -855,6 +862,7 @@ T108 觸地超越量在同一 Winkler 外力下，PyBullet 與 MuJoCo 最大差 
 | 2026-12-29 | F011a 模型選項與重新稽核 | [2026-12-29_F011a](test-reports/2026-12-29_F011a.md) | [GIF](media/2026-12-29_F011a.gif)、[MP4](media/2026-12-29_F011a.mp4) | [sensitivity](media/2026-12-29_F011a_sensitivity.png)、[methods](media/2026-12-29_F011a_methods.png)、[bench](media/2026-12-29_F011a_bench.png)、[cells](media/2026-12-29_F011a_cells.png)、[joint_curves](media/2026-12-29_F011a_joint_curves.png)、[key](media/2026-12-29_F011a_key.png) |
 | 2026-12-29 | F012 修正：工作站的兩個既有缺口（`SortCell` 的鬆爪接觸修正、控制器力矩夾限） | [2026-12-29_F012](test-reports/2026-12-29_F012.md) | [GIF](media/2026-12-29_F012.gif)、[MP4](media/2026-12-29_F012.mp4) | [release](media/2026-12-29_F012_release.png)、[stop](media/2026-12-29_F012_stop.png)、[cells](media/2026-12-29_F012_cells.png)、[joint_curves](media/2026-12-29_F012_joint_curves.png)、[key](media/2026-12-29_F012_key.png) |
 | 2026-12-30 | T605 學習式失敗偵測器 | [2026-12-30_T605](test-reports/2026-12-30_T605.md) | [GIF](media/2026-12-30_T605.gif)、[MP4](media/2026-12-30_T605.mp4) | [roc](media/2026-12-30_T605_roc.png)、[diff](media/2026-12-30_T605_diff.png)、[general](media/2026-12-30_T605_general.png)、[importance](media/2026-12-30_T605_importance.png)、[joint_curves](media/2026-12-30_T605_joint_curves.png)、[key](media/2026-12-30_T605_key.png) |
+| 2026-12-30 | T606 SSM 方向性速度上界與等待姿態 | [2026-12-30_T606](test-reports/2026-12-30_T606.md) | [GIF](media/2026-12-30_T606.gif)、[MP4](media/2026-12-30_T606.mp4) | [bench](media/2026-12-30_T606_bench.png)、[falsify](media/2026-12-30_T606_falsify.png)、[geometry](media/2026-12-30_T606_geometry.png)、[joint_curves](media/2026-12-30_T606_joint_curves.png)、[key_counterexample](media/2026-12-30_T606_key_counterexample.png)、[key_near](media/2026-12-30_T606_key_near.png)、[pose](media/2026-12-30_T606_pose.png)、[series](media/2026-12-30_T606_series.png)、[shift](media/2026-12-30_T606_shift.png) |
 <!-- /auto:index -->
 <!-- /nocheck -->
 

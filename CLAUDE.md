@@ -108,6 +108,10 @@ RL 取放回合也敏感：T205/T207a/T302b 報告為 2.4.6（T401 實測 400/40
   物理世界只被讀取 → policy `none`（只觀測、不覆寫 Executor）與 T305b 逐位元相同；stop/zone/ssm 經 `Executor.override`。注意：在物理世界新增任何物體（即使碰撞遮罩 0）都會改變接觸求解順序，
   `CrewConfig(visible=True)`（物理世界人員視覺副本）只用於動畫/相機視錐測試。`ShiftFaultCell.sk_intervene` 拆出 `_operator_fix`/`_operator_retreat`/`_after_intervention`（行為不變）、`belt_cell(cell_cls=, cell_kw=)`、
   `SSMLayer._move_humans`/`part_half`（預設不變）。評估 `scripts/t306b_report.py`（`--calib` 校正 v_max；legacy/none/stop/zone/ssm × 3 種子 30 分鐘班次，快取 data/t306b_runs/）、媒體 `scripts/t306b_media.py`（需 `PYTHONPATH=.:scripts`）。不改寫 robots/，可平行
+* `sixaxis/ssmdir.py`：T606 SSM 的方向性位移——policy `dir`（沿已知路徑預算停止過程的距離下界 `Outline`＋最壞人員位移，`PlanGrid` 的 Safe(α) 格點；模組說明內有安全性證明與「不比 ssm 慢」「S < S₀ 仍不得啟動」三個性質）與 `dirn`（最近點速度分量，**不安全，只供反例**，班次拒絕使用）；`SSMLayer`／`CobotShiftCell` 的 `policy` 直接指定，其他策略逐位元不變。
+  `KinCase`：沒有物理的運動學證偽試驗（追趕／直衝／靜止人員、最壞量測誤差，每例 < 0.1 s）與 `replay`（同一段路徑、同一人員路徑下比較控制律；與班次實際歷時的差：90 % 的片段 ≤ 0.04 s，但距離剛好在 S₀ 附近的片段可差數秒，須取多組雜訊平均）——**改 SSM 控制律時先跑這個**。
+  等待姿態 `CrewConfig.wait_pose="clear"`（`ssmshift.Q_CLEAR`，預設 None）；離開後下料必須先回門外點（`TendCell.enter` 的前提）。評估 `scripts/t606_report.py`（`--kin`／`--bench`／`--cells`／`--replay`／`--table`／`--pose`／`--analyse`，快取 data/t606_runs/）、`t606_media.py`、`t606_write_md.py`（文字在 `t606_text.py`）。
+  T606（2026-12-30）：字面的速度分量法會在運動中接觸人員（不可使用）；`dir` 可證明安全但班次產能沒有改善（損失時間 -2.0 [-35.8, +31.9] s，逐段重播 -3.8 %），等待姿態變差 +29.0 [+8.9, +49.1] s → **預設維持 `policy="ssm"`、`wait_pose=None`**；74 % 的損失在 S < S₀（與方向、姿態無關）。班次的產出差受事件分歧主導，比較控制律請用 `replay`。背景工作單次上限 2 小時，21 個班次約 100 分鐘，超過要分批。
 * `sixaxis/perception.py`：T302 感知閉環：`TableCamera`（RL 工作台 overhead/oblique RGB-D、192 px、Kinect 類深度雜訊 σ_z(r)、機器人自我遮罩、頂面最小外接矩形＋百分位延伸、
   partial 遮擋旗標；TinyRenderer 像素取樣慣例 x = 2u/n − 1、y = 1 − 2(v+1)/n，用像素中心會有半像素偏差）、`ObjectEstimator`（10 Hz、延遲 50 ms、`prelook` 工件到位預拍、遮擋時保持、
   持握中以指編碼器＋運動學手上追蹤）、`VirtualCamera`（不渲染理想相機＋標定偏差）、`PerceptionHook(env, mode)`（camera/clean/bias/yawbias，重建 T205 42 維觀測；clean 與

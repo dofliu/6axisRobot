@@ -232,7 +232,7 @@ def test_dataset_reproduces_t208b_counts(dataset, report):
 
 
 @pytest.mark.slow
-def test_models_trained_on_the_dataset_reproduce_the_report(dataset, report):
+def test_models_fit_on_the_dataset_reproduce_the_report(dataset, report):
     tr, te = dataset["train"], dataset["test"]
     m = L.LR().fit(tr)
     s = m.score(te)

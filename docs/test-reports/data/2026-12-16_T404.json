@@ -1,32 +1,32 @@
 {
  "audit": {
-  "lines": 974,
-  "chars": 89950,
-  "claims": 876,
+  "lines": 982,
+  "chars": 91319,
+  "claims": 897,
   "claims_by_class": {
-   "significant": 539,
-   "small": 337
+   "significant": 555,
+   "small": 342
   },
-  "blocks_with_numbers": 160,
-  "sources": 80,
+  "blocks_with_numbers": 161,
+  "sources": 81,
   "sources_by_kind": {
    "other": 4,
    "qa": 1,
-   "report": 74,
+   "report": 75,
    "code": 1
   },
   "trace_errors": [],
   "link_errors": [],
   "links": {
-   "relative": 1174,
+   "relative": 1193,
    "external": 0,
    "images": 11
   },
   "coverage_errors": [],
   "coverage": {
-   "done_leaves": 71,
-   "reports_linked": 73,
-   "reports_total": 85
+   "done_leaves": 72,
+   "reports_linked": 74,
+   "reports_total": 86
   },
   "caption_errors": [],
   "figures": 11,
@@ -39,16 +39,16 @@
   "up_to_date": true
  },
  "perturbation": {
-  "total": 876,
-  "caught": 486,
+  "total": 897,
+  "caught": 498,
   "by_class": {
    "significant": {
-    "total": 539,
-    "caught": 392
+    "total": 555,
+    "caught": 403
    },
    "small": {
-    "total": 337,
-    "caught": 94
+    "total": 342,
+    "caught": 95
    }
   },
   "missed_significant": [
@@ -198,15 +198,20 @@
    "第 716 行 174 → 175",
    "第 721 行 3.3 → 3.4",
    "第 721 行 2.5 → 2.6",
-   "第 721 行 3.2 → 3.3"
+   "第 721 行 3.2 → 3.3",
+   "第 727 行 2.0 → 2.1",
+   "第 727 行 31.9 → 31.0",
+   "第 727 行 1.0 → 1.1",
+   "第 727 行 2.2 → 2.3",
+   "第 727 行 8.9 → 8.0"
   ]
  },
  "cooccurrence": {
-  "significant": 539,
-  "cooccur": 480,
+  "significant": 555,
+  "cooccur": 496,
   "alone": 16,
-  "perturbed": 480,
-  "caught": 426
+  "perturbed": 496,
+  "caught": 439
  },
  "sections": [
   {
@@ -265,9 +270,9 @@
   },
   {
    "section": "10. 第二期延伸工作",
-   "claims": 223,
-   "significant": 151,
-   "sources": 21
+   "claims": 244,
+   "significant": 167,
+   "sources": 22
   }
  ],
  "top_sources": [
@@ -300,16 +305,16 @@
    21
   ],
   [
+   "2026-12-30_T606.md",
+   21
+  ],
+  [
    "2026-12-29_F011a.md",
    20
   ],
   [
    "2026-12-27_F009a.md",
    18
-  ],
-  [
-   "2026-12-26_F008c2.md",
-   17
   ]
  ],
  "errors": 0

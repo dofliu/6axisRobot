@@ -194,7 +194,7 @@ def plots():
     ax[0].axvline(S0, color="k", ls=":", lw=1)
     ax[0].text(S0 + 0.02, 2.3, f"S₀ = {S0:.3f} m", fontsize=9)
     ax[0].set(ylim=(0, 2.6), xlabel="分離距離 S [m]", ylabel="允許的機器人速度上限 [m/s]", title="速度上限（等速直線近似）")
-    ax[0].legend(fontsize=8, loc="upper left", bbox_to_anchor=(0.12, 0.88))
+    ax[0].legend(fontsize=8, loc="lower right")
     st, po = list(B), list(next(iter(B.values())))
     A = np.array([[min(B[s][p]["L1"], B[s][p]["L2+"]) for p in po] for s in st])
     im = ax[1].imshow(A, cmap="RdYlGn", vmin=0.1, vmax=0.8, aspect="auto")
@@ -247,8 +247,8 @@ def plots():
                 ax[0].text(i, bt + v / 2, f"{v:.0f}", ha="center", va="center", color="w" if cc != "#adb5bd" else "k")
                 bt += v
         ax[0].set_xticks(range(3), [NAME[c].split("（")[0] for c in cs])
-        ax[0].set(ylabel="機器人損失時間 [s／30 分鐘班次]", title="損失時間的組成（種子平均）", ylim=(0, None))
-        ax[0].legend(fontsize=8, loc="lower center")
+        ax[0].set(ylabel="機器人損失時間 [s／30 分鐘班次]", title="損失時間的組成（種子平均）", ylim=(0, 285))
+        ax[0].legend(fontsize=8, loc="upper left")
         for k, (key, nm) in enumerate((("t_lost", "損失時間 [s]"), ("output", "總產出 [件]"))):
             for s in seeds:
                 ax[k + 1].plot(range(3), [R[(c, s)][key] if (c, s) in R else np.nan for c in cs], "o-", lw=1, ms=5,
@@ -268,7 +268,7 @@ def plots():
             ax[1].plot(L["t"], L["alpha"], color=COL[p], lw=1.2)
             ax[2].plot(L["t"], L["v"], color=COL[p], lw=1.2)
         ax[0].axhline(S0, color="k", ls=":", lw=0.8)
-        ax[0].set(ylabel="分離距離 [m]", ylim=(0, 2.6), title="相鄰工位：同樣的人員路徑，方向性位移讓手臂在遠離或橫向移動時不必降速")
+        ax[0].set(ylabel="分離距離 [m]", ylim=(0, 2.6), title="相鄰工位：同樣的人員路徑，方向性位移允許較高的速度倍率")
         ax[1].set(ylabel="速度倍率 α")
         ax[2].set(ylabel="機器人速度上界 [m/s]", xlabel="t [s]")
         ax[0].legend(fontsize=8)

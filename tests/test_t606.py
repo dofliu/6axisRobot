@@ -238,3 +238,30 @@ def test_clear_pose_skill():
     with pytest.raises(ValueError):
         SS.CobotShiftCell(scfg=ShiftConfig(seed=0, T_shift=10.0), fcfg=FaultConfig(),
                           crew=SS.CrewConfig(policy="dirn"))
+
+
+def test_report_json_supports_the_conclusions():
+    """報告資料：ssm／dir 在證偽試驗、試驗台、班次都 ≥ C 且無接觸，dirn 有低於 C 的反例；
+    方向性的損失時間區間含 0、等待姿態的區間在 0 以上；ssm 種子 1–3 逐位元重現 T306b。"""
+    import json
+
+    d = json.loads((Path(__file__).resolve().parents[1]
+                    / "docs/test-reports/data/2026-12-30_T606.json").read_text(encoding="utf-8"))
+    C, k, b = d["C"], d["kin"]["summary"], d["bench"]
+    assert C == CFG.C
+    for p in ("ssm", "dir"):
+        assert all(k[f"{p}_{h}"]["min"] >= C for h in ("chase", "line", "still"))
+        assert all(b["visits"][f"{s}_{p}"]["min_S_moving"] >= C
+                   for s in ("A_visit", "B_visit", "near", "pass"))
+        assert all(b["intrude"][f"{p}_{v}"]["min"] >= C for v in (0.8, 1.2, 1.6))
+    assert k["dirn_chase"]["n_below_C"] > 1000
+    assert sum(b["intrude"][f"dirn_{v}"]["n_contact"] for v in (0.8, 1.2, 1.6)) > 0
+    runs = [r for r in d["cells"]["runs"] if r["cond"] != "none"]
+    assert len(runs) == 18 and all(r["min_S_moving"] >= C and r["n_contact_moving"] == 0 for r in runs)
+    P = d["cells"]["pairs"]
+    assert P["dir-ssm"]["t_lost"]["lo"] < 0 < P["dir-ssm"]["t_lost"]["hi"]
+    assert P["dirc-dir"]["t_lost"]["lo"] > 0
+    assert len(d["cells"]["repro"]) == 3
+    assert all(r["same_fin_times"] and r["d_t_lost"] == 0 == r["d_min_S"]
+               for r in d["cells"]["repro"].values())
+    assert sum(r["t_lost_S0"] for r in runs) > 0.7 * sum(r["t_lost"] for r in runs)

@@ -49,6 +49,7 @@ POL_KIN = ("ssm", "tight", "dir", "dirn")
 HUMANS = ("chase", "line", "still")
 V_LIST, THETAS, PH_IN, PH_VIS = (0.8, 1.2, 1.6), tuple(range(0, 360, 45)), (0.0, 1.3), (0.0, 1.5, 3.0, 4.5)
 SCEN = ("A_visit", "B_visit", "near", "pass")
+N_REP = 20  # 逐段重播的雜訊組數
 RHO = (0.164, 0.485, 0.498, 0.145, 0.177, 0.205)  # T306a 連桿群半徑 [m]
 
 
@@ -348,7 +349,7 @@ def replay_job(seed: int) -> dict:
 
     d, r, cfg = load(f"motions_s{seed}"), SixAxisRobot(), SSMConfig(v_max=V_MAX)
     rho = load("rho")
-    rows = []
+    rows, reps = [], np.zeros((N_REP, 5))  # reps：各組雜訊的總損失（ssm、tight、dir、ssm 與 dir 的 S < S₀ 部分）
     for i, m in enumerate(d["motions"]):
         q, qd = np.array(m["q"]), np.array(m["qd"])
         K = KinCase(r, lambda ts, q=q, qd=qd: (q, qd, None), m["T"], rho, cfg, PART_HALF)
@@ -357,21 +358,26 @@ def replay_job(seed: int) -> dict:
         far = np.array([20.0, 20.0])
         P = [lambda t, a=a, b=b, p=p: p(t) if a <= t < b else far for a, b, p in hs]
         o = {p: K.replay(p, P, m["t0"], np.random.default_rng([seed, i, 606]), m["alpha0"]) for p in ("ssm", "tight", "dir")}
+        for k in range(N_REP):  # 兩種控制律用同一組雜訊
+            x = {p: K.replay(p, P, m["t0"], np.random.default_rng([seed, i, k, 606]), m["alpha0"]) for p in o}
+            reps[k] += [x["ssm"]["lost"], x["tight"]["lost"], x["dir"]["lost"], x["ssm"]["lost_S0"], x["dir"]["lost_S0"]]
         rows.append({"t0": m["t0"], "T": m["T"], "dt": m["dt"], "lost": m["lost"]}
                     | {f"{p}_{k}": o[p][k] for p in o for k in ("T", "lost", "lost_S0")})
-    return {"seed": seed, "rows": rows, "t_lost_shift": d["t_lost"]}
+    return {"seed": seed, "rows": rows, "t_lost_shift": d["t_lost"], "reps": reps.tolist()}
 
 
 def replay_summary(R: list[dict]) -> dict:
-    out = {"per_seed": [], "seeds": [r["seed"] for r in R]}
+    """逐班次：N_REP 組雜訊的平均損失時間；單段歷時差取第一組雜訊的 ssm 重播對班次實際。"""
+    out = {"per_seed": [], "seeds": [r["seed"] for r in R], "n_rep": N_REP}
     for r in R:
         a = {k: np.array([x[k] for x in r["rows"]]) for k in r["rows"][0]}
+        X = np.array(r["reps"])
+        dT = np.abs(a["ssm_T"] - a["dt"])
+        d = X[:, 2] - X[:, 0]
         s = {"seed": r["seed"], "n": len(r["rows"]), "lost_shift": r["t_lost_shift"], "lost_recorded": float(a["lost"].sum())}
-        s |= {f"lost_{p}": float(a[f"{p}_lost"].sum()) for p in ("ssm", "tight", "dir")}
-        s |= {f"lost_S0_{p}": float(a[f"{p}_lost_S0"].sum()) for p in ("ssm", "dir")}
-        s["max_abs_dT_ssm"] = float(np.max(np.abs(a["ssm_T"] - a["dt"])))
-        s["n_slower"] = int((a["dir_T"] > a["ssm_T"] + 0.02).sum())
-        s["n_faster"] = int((a["dir_T"] < a["ssm_T"] - 0.02).sum())
+        s |= dict(zip(("lost_ssm", "lost_tight", "lost_dir", "lost_S0_ssm", "lost_S0_dir"), X.mean(0).tolist(), strict=True))
+        s |= {"sd_ssm": float(X[:, 0].std(ddof=1)), "diff_sd": float(d.std(ddof=1)), "diff_min": float(d.min()), "diff_max": float(d.max()),
+              "dT_median": float(np.median(dT)), "dT_q90": float(np.quantile(dT, 0.9)), "dT_max": float(dT.max())}
         out["per_seed"].append(s)
     return out
 

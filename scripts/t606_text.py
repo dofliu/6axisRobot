@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import numpy as np
-
 
 def build(M: dict, W, tests: str) -> str:
     k, B, C, P = M["kin"]["summary"], M["bench"], M["cells"], M["cells"]["pairs"]
@@ -31,12 +29,13 @@ def build(M: dict, W, tests: str) -> str:
     nev = {c: sum(x["n_ev"] for x in v) for c, v in X.items()}
     near = B["visits"]["near_dir-ssm"]
     rep = C["repro"]
-    same = sum(r["same_fin_times"] and r["same_sorted"] for r in rep.values())
+    same = sum(r["same_fin_times"] and r["same_sorted"] and r["d_t_lost"] == 0 and r["d_min_S"] == 0 for r in rep.values())
     st = k["still_time_dir"]
-    J = "成立" if p1_t else "不成立"
-    rec_dir = p1_t
+    b3 = {}
+    for c in ("ssm", "dir", "dirc"):
+        q = [z for x in X[c] for z in x["by_kind"].get("binB", {}).get("min_S", [])]
+        b3[c] = (sum(z < 0.3 for z in q), len(q), sorted(q)[len(q) // 2])
     nc = sum(x["n_clear"] for x in X["dirc"])
-    ent = sum(sum(x["n_entries"].values()) for x in X["ssm"])
     r_now, r_need = M["table"]["stand_r_now"], M["table"]["stand_r"]
     pose_ok = [p for p in M.get("pose", []) if p["q"]]
 
@@ -44,7 +43,7 @@ def build(M: dict, W, tests: str) -> str:
 
 日期：2026-12-30（台北 14:37 排程，開發執行）｜相依：無（沿用 [T306a](2026-12-11_T306a.md)、[T306b](2026-12-11_T306b.md)）｜資料：[data/{W.T.TAG}.json](data/{W.T.TAG}.json)
 
-> **方向性位移有一種做法不安全、一種做法可證明安全；但在目前的工作站佈局下，兩項改動都沒有可用的產能收益。**
+> **方向性位移有一種做法不安全、一種做法可證明安全；但在目前的工作站佈局下，兩項改動都看不到可用的產能收益。**
 >
 > * **反例**：照字面把「最近點朝向人員的速度分量」代入保護距離公式，手臂會在運動中碰到人員。{dn_m:,} 個最壞情況中有 {dn_k:,} 個（{100 * dn_k / dn_m:.0f} %）低於侵入距離 C = {M['C']:.3f} m；
 >   含物理的試驗台 {dn_n} 個闖入回合有 {dn_b} 個低於 C，其中 {dn_c} 個在運動中接觸。
@@ -70,7 +69,7 @@ ISO/TS 15066 §5.5.4.2.3：S_p = S_h + S_r + S_s + C + Z_d + Z_r。S_r、S_s 是
 T306a 以不分方向的速度上界 v̄ 代替，得到 S_p(v) = S₀ + v_h v/a_s + v T_r + v²/2a_s，其中 S₀ = v_h T_r + C + Z_d + Z_r = {M['S0']:.3f} m。
 參數沿用 T306b：v_h = 1.6 m/s、T_r = 0.10 s、a_s = 2 m/s²、C = 0.208 m、Z_d = 50 mm、Z_r = 20 mm，多數是假設值。
 
-考慮方向的速度上限在文獻中已有先例，例如 Byner 等人（2019，*Robotics and Computer-Integrated Manufacturing*）同時考慮分離距離與運動方向。
+考慮方向的速度上限在文獻中已有先例，例如 Byner 等人（2019，*Robotics and Computer-Integrated Manufacturing*）同時考慮分離距離與運動方向（見 [T502](../literature/T502_judgement_safety.md)）。
 
 ### 2.2 字面做法 `dirn`（反例用）
 
@@ -131,11 +130,11 @@ T306a 以不分方向的速度上界 v̄ 代替，得到 S_p(v) = S₀ + v_h v/a
 * **S1**：dir／dirc 在所有試驗（v_h ≤ 1.6 m/s）的運動中最小分離距離 ≥ C，任何一例不符即不採用。
 * **S2**：列出 dirn 在同一批試驗低於 C 的例數。
 * **S3**：班次停止事件的停止時間 ≤ v/a_s + T_cyc、角點位移 ≤ v²/2a_s + 2 mm，超出者逐一說明。
-* **P1**：dir − ssm 的損失時間 ∫(1 − α)dt，t 95 % 區間上界 < 0 才算有改善；總產出區間下界 > 0 才算產出有改善。**P2**：dirc − dir，同 P1。
+* **P1**：dir − ssm 的損失時間 ∫(1 − α)dt，t 95 % 區間上界 < 0 才算有改善；總產出（離站件數，定義同 T305a）區間下界 > 0 才算產出有改善。**P2**：dirc − dir，同 P1。
 * **採用規則**：S1 與 P1 的損失時間都成立才建議以 dir 取代 ssm；P2 有任一項改善才建議採用等待姿態。
 * 事先預測 P2 不成立，理由是料箱 B 站位的人員離肩部外殼不到 S₀。
 
-提交前只看過證偽試驗的 80 例與種子 1 的前 220 s。
+提交前看過的結果：證偽試驗的前 200 例（檔頭只寫了 80 例，之後又跑過 200 例）與種子 1 的前 220 s；試驗台與班次的正式結果都在提交之後才產生。
 
 ### 3.3 可重現指令
 
@@ -164,7 +163,7 @@ python3 -m pytest tests/test_t606.py
 
 {W.kin_table(M)}
 
-* ssm 與 dir 沒有任何一例低於 C。最小值 {dir_min:.3f} m 接近理論下限：量測誤差用滿後只剩 Z_r，即 C + 20 mm = 0.228 m。這表示 dir 沒有額外的隱藏餘裕，安全性完全依賴 §2.3 的前提。
+* ssm 與 dir 沒有任何一例低於 C。最小值 {dir_min:.3f} m 接近理論下限：量測誤差用滿後只剩 Z_r，即 C + 20 mm = 0.228 m。兩者都沒有額外的隱藏餘裕，安全性完全依賴 §2.3 的前提。
 * dirn 在人員靠近時幾乎都會低於 C。最小值 −0.25 m 代表人員軸線已在手臂範圍內。
 
 ![證偽試驗](../media/{W.T.TAG}_falsify.png)
@@ -188,7 +187,7 @@ python3 -m pytest tests/test_t606.py
 
 * 相鄰工位（人員在 0.6 m 以外停留）差 {near['mean']:+.2f} s，4 個相位方向一致；共用工作點與路過的差都在 {max(abs(B['visits'][f'{s}_dir-ssm']['mean']) for s in ('A_visit', 'B_visit', 'pass')):.2f} s 以內。
 * dirn 在作業情境看起來最快（相鄰工位幾乎沒有損失）而且最小距離沒有低於 C。只看這類情境會誤以為它安全，闖入試驗才顯示出問題。
-* ssm 的 16 個作業回合與 T306a 的完成時間最多差 {B['ssm_vs_T306a_max_dT']:.3f} s。
+* 重現：ssm 的 16 個作業回合與 T306a 的完成時間最多差 {B['ssm_vs_T306a_max_dT']:.3f} s。
 
 ![試驗台](../media/{W.T.TAG}_bench.png)
 
@@ -255,15 +254,90 @@ python3 -m pytest tests/test_t606.py
 
 
 def cells(M, W, v) -> str:
-    return ""
+    d, dc, X, tot, s0, l1, C = (v[k] for k in ("d", "dc", "X", "tot", "s0", "l1", "C"))
+    rp = M.get("replay")
+    dl, do = d["t_lost"]["vals"], d["output"]["vals"]
+    cl, co = dc["t_lost"]["vals"], dc["output"]["vals"]
+    n = v["n"]
+    kinds = [e[2] for e in v["ov"]]
+    t = f"""* **P1（方向性）{'成立' if v['p1_t'] else '不成立'}**：損失時間差的區間{'不含' if v['p1_t'] else '含'} 0，{sum(x < 0 for x in dl)}/{n} 個種子減少；總產出沒有改善（{sum(x > 0 for x in do)} 個種子增加、{sum(x < 0 for x in do)} 個減少、{sum(x == 0 for x in do)} 個相同）。
+* **P2（等待姿態）{'成立' if v['p2'] else '不成立'}，而且方向相反**：損失時間在 {sum(x > 0 for x in cl)}/{n} 個種子增加，總產出在 {sum(x < 0 for x in co)}/{n} 個種子減少。
+  手臂共退到等待姿態 {v['nc']} 次；每次至少多走 1.6 s，而且正好在人員走近、允許速度下降時移動，之後開始下一個工作的路程也較長。
+* 等待姿態唯一的好處是**靜止時**離人員較遠：料箱 B 換箱期間最小距離小於 0.3 m 的作業由 dir 的 {v['b3']['dir'][0]}/{v['b3']['dir'][1]} 次降為 {v['b3']['dirc'][0]}/{v['b3']['dirc'][1]} 次，中位數由 {v['b3']['dir'][2]:.3f} m 增為 {v['b3']['dirc'][2]:.3f} m。
+  這屬於靜止接觸的防護，不是 SSM 的產能問題。
+* **安全（S1）成立**：dir 與 dirc 的 {2 * n} 個班次沒有運動中接觸，最小分離距離 {v['ms']['dir']:.3f}／{v['ms']['dirc']:.3f} m。
+* **重現**：與 T306b 共用的 {len(v['rep'])} 個 ssm 班次，成品時刻、分類數、損失時間與最小分離距離完全相同的有 {v['same']} 個。
+
+損失時間的組成（{n} 個種子合計）：ssm 的 {tot['ssm']:.0f} s 中有 {s0['ssm']:.0f} s 發生在 S < S₀，其中 {l1['ssm']:.0f} s 連肩部外殼都在 S₀ 之內。
+其餘 {tot['ssm'] - s0['ssm']:.0f} s（{100 * (1 - s0['ssm'] / tot['ssm']):.0f} %）是方向性最多能處理的部分。
+
+依人員作業種類：
+
+{W.kind_table(M)}
+
+![班次](../media/{W.T.TAG}_shift.png)
+
+**產出差異主要來自事件分歧，不是控制律。** 種子 2 的 dir 比 ssm 少 {-do[d['seeds'].index(2)]:.0f} 件：第二次夾爪故障處置後，機台內的零件被判定遺失並封鎖機台，多了一次 150 s 的介入；T306b 同一種子的 stop 與 zone 也走到這條分支。
+兩個條件在這次故障的時刻只差約 2 s，就走到不同的分支，所以 {n} 個種子的產出差不能解讀為控制律的效果。
+"""
+    if rp:
+        A = rp["per_seed"]
+        a, b, c, r = (sum(x[k] for x in A) for k in ("lost_ssm", "lost_dir", "lost_tight", "lost_recorded"))
+        t += f"""
+**逐運動段重播（探索性，看到部分班次結果後加做）。** 為了排除事件分歧，把種子 {"、".join(str(x["seed"]) for x in A)} 的 ssm 班次重跑一次並只讀記錄每段運動，再於相同的起點與人員路徑下，以兩種控制律重播同一段（每段 {rp["n_rep"]} 組感測雜訊，兩種控制律用同一組；表中為平均）：
+
+| 種子 | 運動段數 | 損失時間：班次實際 [s] | ssm 重播 [s] | 只改反應位移 [s] | dir 重播 [s] | dir − ssm [s]（各組雜訊的範圍） | 其中 S < S₀（ssm／dir）[s] | 單段歷時與班次的差：中位數／90 %／最大 [s] |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+""" + "\n".join(f"| {x['seed']} | {x['n']} | {x['lost_recorded']:.1f} | {x['lost_ssm']:.1f} | {x['lost_tight']:.1f} | {x['lost_dir']:.1f} | {x['lost_dir'] - x['lost_ssm']:+.1f}（{x['diff_min']:+.1f} 到 {x['diff_max']:+.1f}） | "
+                    f"{x['lost_S0_ssm']:.1f}／{x['lost_S0_dir']:.1f} | {x['dT_median']:.2f}／{x['dT_q90']:.2f}／{x['dT_max']:.2f} |" for x in A) + f"""
+
+* 重播的損失時間合計 {a:.1f} s，班次實際 {r:.1f} s（差 {100 * (a - r) / r:+.1f} %）。多數片段的歷時幾乎相同，少數差到數秒：人員距離剛好在 S₀ 附近時，一次量測雜訊或幾 mm 的外形差就決定手臂等或不等。
+* 在相同情況下，dir 把損失時間由 {a:.1f} s 減為 {b:.1f} s（{100 * (b - a) / a:+.1f} %），平均每個班次 {(b - a) / len(A):+.1f} s，約為班次時間的 {abs(b - a) / len(A) / 18:.1f} %。
+  這是方向性在這個工作站的實際效果：確實較快，但每班次省下的時間不到一個加工週期（約 48 s）的五分之一，在 6 個種子的產出中看不出來。
+"""
+    if v["ov"]:
+        rows = "\n".join(f"| {c} | {s} | {'停止時間' if k == 'over_T' else '角點位移'} | {e['t_trig']:.2f} | {e['v0']:.3f} | {e['vW0']:.3f} | {e['T_stop'] * 1e3:.0f} | {e['disp'] * 1e3:.2f} |"
+                         for c, s, k, e in v["ov"])
+        ex = sum(e["vW0"] < 1e-6 for _, _, _, e in v["ov"])
+        t += f"""
+**停止模型（S3）**：{sum(v['nev'].values())} 次停止事件（ssm {v['nev']['ssm']}、dir {v['nev']['dir']}、dirc {v['nev']['dirc']}）中，超出停止時間 {kinds.count('over_T')} 次、超出角點位移 {kinds.count('over_S')} 次：
+
+| 條件 | 種子 | 超出項目 | 時刻 [s] | 觸發時速度上界 [m/s] | 計畫速度 α·v̄ [m/s] | 停止時間 [ms] | 角點位移 [mm] |
+|---|---:|---|---:|---:|---:|---:|---:|
+{rows}
+
+其中 {ex} 次的計畫速度為 0，也就是手臂不在執行運動指令，速度來自夾持接觸的瞬態；T306b 已說明安全層不控制這類動作。
+"""
+    else:
+        t += f"""
+**停止模型（S3）成立**：{sum(v['nev'].values())} 次停止事件（ssm {v['nev']['ssm']}、dir {v['nev']['dir']}、dirc {v['nev']['dirc']}）沒有任何一次超出停止時間或角點位移的上限。
+"""
+    return t.strip()
 
 
 def issues(M, W, v) -> str:
-    return ""
+    return f"""### 7.1 開發中發現並處理
+
+* **等待姿態使下料失敗**：第一版從等待姿態直接下料，撞上機台前牆後一直失敗。原因是下料的第一個動作假設手臂在門外點。改為先回門外點，並加測試。
+* **第一次選的等待姿態太擠**：只要求姿態本身無碰撞時，來回門外點都要重新規劃路徑。改為要求直線關節路徑保證無碰撞後，不再需要規劃。
+* **T306b 的一個說法需要補充**：該報告把料箱 B 換箱時不能啟動歸因於等待姿態的肘部。肘部確實最近，但肩部外殼也在 S₀ 之內，移開肘部仍不能啟動。
+
+### 7.2 限制
+
+* 性質 1 的前提是人員速度 ≤ 1.6 m/s、感測沒有漏偵測，且手臂精確走在已知路徑上。預觸停止與夾持瞬態不經過執行器，不在保證範圍內（同 T306b）。
+* dir 除了 ssm 的前提，還依賴路徑與連桿外形的模型正確。實機採用前需要驗證路徑追蹤誤差與停止性能。
+* 人員以鉛直圓柱代替，沒有手臂；手伸入由 C 涵蓋。
+* 班次的人員站位都很靠近手臂（離基座 0.72–1.31 m）。若人員多在 1 m 以外作業，方向性的收益會較大（§5.1、§5.2 的相鄰工位），本報告的產能結論不能外推到其他佈局。
+* 種子只有 {v['n']} 個，總產出差的區間寬 ±{(v['d']['output']['hi'] - v['d']['output']['lo']) / 2:.1f} 件，不能據此宣稱「產出相同」。
+* 工作站仍使用原本的手臂模型（沒有轉子慣量，見 [F011a](2026-12-29_F011a.md)）；停止時的力矩需求在新模型下需另行確認。"""
 
 
 def concl(M, W, v) -> str:
-    return ""
-
-
-_ = np
+    d, dc = v["d"], v["dc"]
+    adopt = ("依事先規則，P1 的損失時間成立，可以 dir 取代 ssm；但效果很小，而且安全性更依賴模型前提，**預設仍維持 ssm**，是否改用由 Dof 決定。"
+             if v["p1_t"] else "依事先規則，P1 不成立，**不以 dir 取代 ssm**；程式保留為選項，供人員停留位置較遠的佈局使用。")
+    return f"""1. **方向性速度分量不能直接代入保護距離公式**：字面做法在 {100 * v['dn_k'] / v['dn_m']:.0f} % 的最壞情況低於 C，試驗台也有 {v['dn_c']} 個回合在運動中接觸。這是反例。
+2. **沿路徑驗證的版本安全性不退化**：有證明，且 {v['k']['n']:,} 條路徑的證偽試驗、試驗台與 {2 * v['n']} 個班次都沒有低於 C。
+3. **產能**：損失時間 {W.ci(d['t_lost'])} s、總產出 {W.ci(d['output'])} 件。{adopt}
+4. **等待姿態不採用**：損失時間 {W.ci(dc['t_lost'])} s（區間不含 0，變差），總產出 {W.ci(dc['output'])} 件；沒有收益與事先預測一致。
+5. **真正的限制是佈局與 S₀**：{100 * v['s0']['ssm'] / v['tot']['ssm']:.0f} % 的損失發生在人員離手臂不到 {M['S0']:.3f} m 時。下一步應考慮料箱 B 站位外移、較大的料箱（減少進場次數）或較快的感測器，可用 T607 的參數掃描工具評估。"""
