@@ -78,13 +78,17 @@ CASES = {
     "C0": _S, "C_k4": _S | {"swap_batch": 4}, "C_d25": _S | {"stand_off": 0.25},
     "C_both": _S | {"swap_batch": 4, "stand_off": 0.25},
 }
+# 追加驗證（看過上面 10 個情境的物理結果與快速模型掃描後加做，不計入 M1–M4；預測同樣先提交）：
+# 快速模型預測加工縮短到 15 s 後，減少進場＋外移站位的收益變大。判準：物理 3 種子的 Δ 總產出 ≥ 3 件且逐種子皆 > 0
+EXTRA = {"D0": _S | {"T_m": 15.0}, "D_both": _S | {"T_m": 15.0, "swap_batch": 4, "stand_off": 0.25}}
+PRED_X = Path("docs/test-reports/data") / f"{TAG}_predictions_extra.json"
 GROUP_BASE = {"A": "base", "B": "B0", "C": "C0"}
 CITED = ("B0", "C0")  # 引用既有班次
 NEW = [k for k in CASES if k not in CITED and k != "base"]
 
 
 def scen(name: str) -> Scenario:
-    return Scenario(name=name, **CASES[name])
+    return Scenario(name=name, **(CASES | EXTRA)[name])
 
 
 # ====================================================================== 物理班次
@@ -294,9 +298,9 @@ def visit_check(c: Components) -> dict:
 
 
 # ====================================================================== 預測與分析
-def predict(c: Components) -> dict:
+def predict(c: Components, names=tuple(CASES)) -> dict:
     out = {}
-    for k in CASES:
+    for k in names:
         sc = scen(k)
         q, cf = fast_mean(sc, SEEDS, c, REPS), closed_form(sc, c)
         out[k] = {"scenario": asdict(sc), "fast": q | {"bottleneck": bottleneck(q, sc)}, "closed": cf}
@@ -392,6 +396,23 @@ def compare(pred: dict) -> dict:
     return out
 
 
+def extra_compare() -> dict:
+    if not PRED_X.exists():
+        return {}
+    pred, out = json.loads(PRED_X.read_text()), {}
+    for k in EXTRA:
+        rows = [physics_row(k, s) for s in SEEDS]
+        if not all(rows):
+            return {}
+        out[k] = {"rows": rows, "output": [r["output"] for r in rows], "t_lost": [r["t_lost"] for r in rows],
+                  "fast": pred[k]["fast"]["output"], "fast_seed": [p["output"] for p in pred[k]["fast"]["per_seed"]],
+                  "closed": pred[k]["closed"]["output"], "fast_t_lost": pred[k]["fast"]["t_lost"]}
+    d = np.subtract(out["D_both"]["output"], out["D0"]["output"])
+    out["delta"] = {"sim": float(d.mean()), "half": t_half(d), "vals": d.tolist(), "fast": out["D_both"]["fast"] - out["D0"]["fast"],
+                    "closed": out["D_both"]["closed"] - out["D0"]["closed"], "ok": bool(d.mean() >= 3.0 and np.all(d > 0))}
+    return out
+
+
 def verdicts(cmp: dict) -> dict:
     new = [k for k in NEW if k in cmp]
     e = {g: [abs(cmp[k]["err_fast"]) for k in new if k[0] == g] for g in "ABC"}
@@ -472,7 +493,7 @@ def main():
     ap.add_argument("--verify", metavar="K=V,…", help="物理複核（每班 15–20 分鐘）")
     ap.add_argument("--seeds", type=int, default=20, help="快速模型的種子數；--verify 時為物理班次數（請給小的數字）")
     ap.add_argument("--procs", type=int, default=4)
-    for k in ("calib", "components", "develop", "predict", "physics", "analyse"):
+    for k in ("calib", "components", "develop", "predict", "predict-extra", "physics", "analyse"):
         ap.add_argument(f"--{k}", action="store_true")
     ap.add_argument("--cases", nargs="+", default=NEW)
     ap.add_argument("--phys-seeds", type=int, nargs="+", default=list(SEEDS))
@@ -497,8 +518,12 @@ def main():
         for k, x in json.loads(PRED.read_text()).items():
             print(k, {q: round(x["fast"][q], 1) for q in ("finished", "sorted", "output", "t_lost")}, x["fast"]["bottleneck"],
                   "| closed", {q: round(x["closed"][q], 1) for q in ("finished", "sorted", "output")}, x["closed"]["bottleneck"])
+    if a.predict_extra:
+        PRED_X.write_text(json.dumps(predict(c, tuple(EXTRA)), indent=1, default=float, ensure_ascii=False))
+        for k, x in json.loads(PRED_X.read_text()).items():
+            print(k, [round(p["output"], 1) for p in x["fast"]["per_seed"]], round(x["fast"]["output"], 1), round(x["closed"]["output"], 1))
     if a.physics:  # 種子優先：中斷時仍有完整的情境比較
-        run_cells([({"name": k} | CASES[k], s, False) for s in a.phys_seeds for k in a.cases], a.procs)
+        run_cells([({"name": k} | (CASES | EXTRA)[k], s, False) for s in a.phys_seeds for k in a.cases], a.procs)
     if a.analyse:
         pred = json.loads(PRED.read_text())
         cmp = compare(pred)
@@ -507,7 +532,7 @@ def main():
         res = {"tag": TAG, "numpy_analyse": np.__version__, "cases": {k: asdict(scen(k)) for k in CASES},
                "components": json.loads(COMP_FILE.read_text()), "components_meta": json.loads(
                    (CACHE / "components_meta.json").read_text()), "develop": {"rows": rows, "summary": dev_summary(rows)},
-               "compare": cmp, "six": six, "verdicts": verdicts(cmp), "sweeps": sweeps(c, procs=a.procs),
+               "compare": cmp, "six": six, "extra": extra_compare(), "verdicts": verdicts(cmp), "sweeps": sweeps(c, procs=a.procs),
                "tornado": {"base": tornado(Scenario(rate_h=20.0), c, range(1, 21)),
                            "ssm": tornado(Scenario(rate_h=20.0, safety="ssm"), c, range(1, 21))}}
         OUT.write_text(json.dumps(res, indent=1, default=float, ensure_ascii=False))

@@ -1,0 +1,206 @@
+{
+ "D0": {
+  "scenario": {
+   "name": "D0",
+   "T_shift": 1800.0,
+   "T_a": 15.0,
+   "T_m": 15.0,
+   "jitter": 0.5,
+   "mix": [
+    [
+     "red",
+     0.4
+    ],
+    [
+     "blue",
+     0.3
+    ],
+    [
+     "green",
+     0.3
+    ]
+   ],
+   "n_tray": 2,
+   "bin_cap": 2,
+   "T_bin_swap": 10.0,
+   "T_pallet_swap": 20.0,
+   "rate_h": 20.0,
+   "t_response": 60.0,
+   "safety": "ssm",
+   "swap_batch": 1,
+   "stand_off": 0.0
+  },
+  "fast": {
+   "finished": 38.449999999999996,
+   "sorted": 49.74166666666667,
+   "output": 88.97500000000001,
+   "scrapped": 0.7833333333333333,
+   "availability": 0.9333333333333332,
+   "util_machine": 0.32468710189220684,
+   "arm_util": 0.8588986327051485,
+   "t_lost": 219.0572956835168,
+   "n_interventions": 1.45,
+   "n_visits": 29.525000000000002,
+   "backlog_end": 22.59166666666667,
+   "per_seed": [
+    {
+     "finished": 43.35,
+     "sorted": 52.8,
+     "output": 96.75,
+     "scrapped": 0.6,
+     "availability": 1.0,
+     "util_machine": 0.3613606851277771,
+     "arm_util": 0.9399583333333335,
+     "t_lost": 236.86898371393983,
+     "n_interventions": 0.6,
+     "n_visits": 31.5,
+     "backlog_end": 17.2
+    },
+    {
+     "finished": 31.85,
+     "sorted": 42.4,
+     "output": 75.275,
+     "scrapped": 1.025,
+     "availability": 0.8,
+     "util_machine": 0.27247901642875993,
+     "arm_util": 0.7306681203376678,
+     "t_lost": 183.55295486078464,
+     "n_interventions": 3.025,
+     "n_visits": 25.2,
+     "backlog_end": 34.125
+    },
+    {
+     "finished": 40.15,
+     "sorted": 54.025,
+     "output": 94.9,
+     "scrapped": 0.725,
+     "availability": 1.0,
+     "util_machine": 0.3402216041200835,
+     "arm_util": 0.9060694444444444,
+     "t_lost": 236.74994847582587,
+     "n_interventions": 0.725,
+     "n_visits": 31.875,
+     "backlog_end": 16.45
+    }
+   ],
+   "seeds": [
+    1,
+    2,
+    3
+   ],
+   "bottleneck": "arm"
+  },
+  "closed": {
+   "finished": 37.08977187495017,
+   "sorted": 55.634657812425246,
+   "output": 92.72442968737542,
+   "availability": 0.9,
+   "bottleneck": "arm",
+   "T_c": 36.39328466205399,
+   "rho_arm": 1.29415732622552,
+   "util_machine": 0.30908143229125146
+  }
+ },
+ "D_both": {
+  "scenario": {
+   "name": "D_both",
+   "T_shift": 1800.0,
+   "T_a": 15.0,
+   "T_m": 15.0,
+   "jitter": 0.5,
+   "mix": [
+    [
+     "red",
+     0.4
+    ],
+    [
+     "blue",
+     0.3
+    ],
+    [
+     "green",
+     0.3
+    ]
+   ],
+   "n_tray": 2,
+   "bin_cap": 2,
+   "T_bin_swap": 10.0,
+   "T_pallet_swap": 20.0,
+   "rate_h": 20.0,
+   "t_response": 60.0,
+   "safety": "ssm",
+   "swap_batch": 4,
+   "stand_off": 0.25
+  },
+  "fast": {
+   "finished": 40.708333333333336,
+   "sorted": 53.949999999999996,
+   "output": 95.53333333333335,
+   "scrapped": 0.875,
+   "availability": 0.9333333333333332,
+   "util_machine": 0.34437891091343625,
+   "arm_util": 0.8450518744304351,
+   "t_lost": 102.39961959865757,
+   "n_interventions": 1.5416666666666667,
+   "n_visits": 11.174999999999999,
+   "backlog_end": 15.716666666666669,
+   "per_seed": [
+    {
+     "finished": 45.275,
+     "sorted": 61.575,
+     "output": 107.475,
+     "scrapped": 0.625,
+     "availability": 1.0,
+     "util_machine": 0.3775,
+     "arm_util": 0.9376249999999999,
+     "t_lost": 112.04012276242243,
+     "n_interventions": 0.625,
+     "n_visits": 12.55,
+     "backlog_end": 6.775
+    },
+    {
+     "finished": 34.15,
+     "sorted": 44.175,
+     "output": 79.4,
+     "scrapped": 1.075,
+     "availability": 0.8,
+     "util_machine": 0.2926146774962609,
+     "arm_util": 0.7195792344024162,
+     "t_lost": 87.32527484280168,
+     "n_interventions": 3.075,
+     "n_visits": 9.375,
+     "backlog_end": 29.175
+    },
+    {
+     "finished": 42.7,
+     "sorted": 56.1,
+     "output": 99.725,
+     "scrapped": 0.925,
+     "availability": 1.0,
+     "util_machine": 0.3630220552440477,
+     "arm_util": 0.8779513888888888,
+     "t_lost": 107.83346119074858,
+     "n_interventions": 0.925,
+     "n_visits": 11.6,
+     "backlog_end": 11.2
+    }
+   ],
+   "seeds": [
+    1,
+    2,
+    3
+   ],
+   "bottleneck": "arm"
+  },
+  "closed": {
+   "finished": 40.342633091401744,
+   "sorted": 60.51394963710262,
+   "output": 100.85658272850436,
+   "availability": 0.9,
+   "bottleneck": "arm",
+   "T_c": 34.47633494962714,
+   "rho_arm": 1.1898083075353423,
+   "util_machine": 0.3361886090950146
+  }
+ }
+}
