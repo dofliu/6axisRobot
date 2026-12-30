@@ -73,6 +73,12 @@ NEAR_R = 4.5  # 感測位置離基座 < NEAR_R 的人員才計算分離距離（
 # 持握件包絡（L6 群剛性附著角點）：涵蓋紅 50 mm 方塊、藍 40×60×70 長方柱（中心在 TCP 下 18 mm）、
 # 綠 φ50×60 圓柱的任意抓取角：水平半寬 0.04 ≥ 藍半對角 0.036、向下 0.055 ≥ 18 + 35 mm
 PART_HALF = (0.04, 0.04, 0.055)
+# T606：避開人員站位的等待姿態（`CrewConfig.wait_pose = "clear"`）。
+# 以隨機搜尋選出（`scripts/t606_report.py --pose`）：上臂以後的連桿離 5 個站位都 ≥ 0.44 m
+# （> S₀ = 0.438 m；門外點 P_OUT 為 0.24–0.70 m）、不在輸送帶末端相機視野內、
+# 到門外點／輸送帶／料盤的直線關節路徑都保證無碰撞的姿態中，離門外點移動時間最短者（1.6 s）
+Q_CLEAR = (0.857, -1.438, -0.665, -0.261, 1.853, -2.058)
+R_L1 = 0.06  # 肩部外殼（軸 1，圓柱）半徑 [m]：與人員的距離只由人員位置決定，與姿態無關
 
 
 @dataclass(frozen=True)
@@ -99,6 +105,8 @@ ACCESS = {
     "machine": Access((1.16, -0.60), (4.0, -0.60), (VX, VY)),
 }
 SWAP_ACCESS = {"binA": "binA", "binB": "binB", "pallet": "pallet"}
+# T606：手臂在門外等待點時，人員站在各站位的分離距離 [m]（人員與可動連桿的 PyBullet 最近距離；測試驗證）
+WAIT_S = {"pallet": 0.429, "belt": 0.626, "binA": 0.472, "binB": 0.243, "machine": 0.703}
 
 
 def walk_time(acc: Access, v: float = V_WALK) -> float:
@@ -155,6 +163,8 @@ class HumanJob:
     min_S_moving: float = math.inf  # 機器人運動中
     t_lost: float = 0.0  # 人員在場期間機器人損失的時間 ∫(1 − α) dt
     t_alpha0: float = 0.0  # 人員在場期間運動中 α = 0 的時間
+    t_lost_S0: float = 0.0  # t_lost 中 S_est < S₀（任何運動都不允許）的部分
+    t_lost_L1: float = 0.0  # t_lost 中連肩部外殼（與姿態無關）都 < S₀ 的部分
     n_contact_moving: int = 0
 
     @property
@@ -169,7 +179,8 @@ class HumanJob:
                 "t_arrive": self.t_arrive - t0, "t_done": self.t_done - t0, "t_gone": self.t_gone - t0,
                 "causes": list(self.causes), "slot": self.slot, "fixed": self.fixed,
                 "min_S": float(self.min_S), "min_S_moving": float(self.min_S_moving),
-                "t_lost": self.t_lost, "t_alpha0": self.t_alpha0, "n_contact_moving": self.n_contact_moving}
+                "t_lost": self.t_lost, "t_alpha0": self.t_alpha0, "n_contact_moving": self.n_contact_moving,
+                "t_lost_S0": self.t_lost_S0, "t_lost_L1": self.t_lost_L1}
 
 
 # ====================================================================== 安全層（動態人員）
@@ -192,7 +203,8 @@ class CrewLayer(SSMLayer):
         self.jobs: list = [None] * n_pool  # 槽位 → 進行中的 HumanJob
         self.pending: list[HumanJob] = []  # 已派遣、尚未出現
         self.done_jobs: list[HumanJob] = []
-        self.t_lost = 0.0
+        self.t_lost = self.t_lost_S0 = self.t_lost_L1 = 0.0
+        self.r_near = math.inf  # 最近量測人員離基座軸的水平距離
         self.v_obs = 0.0  # 真值速度上界最大值（控制週期取樣）
         self.n_grow = 0
         self.held_spec = held_spec
@@ -329,8 +341,16 @@ class CrewLayer(SSMLayer):
         if m is not None:
             near = [(g, xy) for g, xy in zip(self.ghosts, m[2], strict=False)
                     if xy[0] * xy[0] + xy[1] * xy[1] <= NEAR_R * NEAR_R]
+            self.r_near = min((math.hypot(xy[0], xy[1]) for _, xy in near), default=math.inf)
             if near:
                 extra = self._sync()
+                if self.dm is not None and self.prof is not None:  # T606 方向性位移
+                    for g, xy in near:
+                        pb.resetBasePositionAndOrientation(g, [float(xy[0]), float(xy[1]), H_H / 2],
+                                                           [0, 0, 0, 1], physicsClientId=self.wcid)
+                    self._directed(m, [(self.ghosts.index(g), xy, g) for g, xy in near], self.wcid, self.warm,
+                                   extra)
+                    return
                 for g, xy in near:
                     pb.resetBasePositionAndOrientation(g, [float(xy[0]), float(xy[1]), H_H / 2], [0, 0, 0, 1],
                                                        physicsClientId=self.wcid)
@@ -347,8 +367,14 @@ class CrewLayer(SSMLayer):
         if self.prof is not None and self.alpha < 1.0:
             dl = self.s.dt * (1.0 - self.alpha)
             self.t_lost += dl
+            s0 = self.S_est < self.cfg.S0
+            l1 = s0 and self.r_near - R_H - R_L1 < self.cfg.S0
+            self.t_lost_S0 += dl * s0
+            self.t_lost_L1 += dl * l1
             for _, j in self.active():
                 j.t_lost += dl
+                j.t_lost_S0 += dl * s0
+                j.t_lost_L1 += dl * l1
                 if self.alpha <= 1e-9:
                     j.t_alpha0 += self.s.dt
 
@@ -418,11 +444,14 @@ class CrewLayer(SSMLayer):
 # ====================================================================== 班次工作站
 @dataclass
 class CrewConfig:
-    policy: str = "ssm"  # none（只觀測）/ stop / zone / ssm
+    policy: str = "ssm"  # none（只觀測）/ stop / zone / ssm / dir（T606 沿路徑驗證的方向性位移）
     v_walk: float = V_WALK
     n_pool: int = 4
     ssm: SSMConfig = field(default_factory=SSMConfig)
     visible: bool = False  # 物理世界的人員視覺副本（動畫用；會改變物體 id → 求解順序，評估不用）
+    # T606：等待姿態。None＝門外點（T306b）；
+    # "clear"＝無事可做且人員正走向「門外點會被擋住」的站位時，退到 Q_CLEAR
+    wait_pose: str | None = None
 
 
 @dataclass
@@ -434,8 +463,10 @@ class CobotShiftCell(ShiftFaultCell):
     def __post_init__(self):
         super().__post_init__()
         c = self.crew
-        if c.policy not in ("none", "stop", "zone", "ssm"):
+        if c.policy not in ("none", "stop", "zone", "ssm", "dir"):
             raise ValueError(c.policy)
+        if c.wait_pose not in (None, "clear"):
+            raise ValueError(c.wait_pose)
         for nm, sw in (("binA", self.scfg.T_bin_swap), ("binB", self.scfg.T_bin_swap),
                        ("pallet", self.scfg.T_pallet_swap)):
             if walk_time(ACCESS[SWAP_ACCESS[nm]], c.v_walk) >= sw:
@@ -446,6 +477,7 @@ class CobotShiftCell(ShiftFaultCell):
         self.hjobs: list[HumanJob] = []
         self._iv_job: HumanJob | None = None
         self.iv_log: list[dict] = []
+        self.n_clear = 0  # 退到 Q_CLEAR 的次數
         self.t_await = 0.0
         self.await_log: list[tuple] = []
 
@@ -574,6 +606,45 @@ class CobotShiftCell(ShiftFaultCell):
             self.await_log.append((t0, self.t))
         return bt.Status.RUNNING
 
+    # ------------------------------------------------------------ 等待姿態（T606）
+    def _clear_needed(self) -> bool:
+        """有人員正走入（尚未抵達），且其站位離門外點姿態 < S₀ + Z_d（抵達後手臂在門外點不能啟動）。"""
+        c = self.crew.ssm
+        return any(self.t < j.t_arrive and WAIT_S[j.access] < c.S0 + c.Z_d
+                   for j in self.hjobs if not j.gone and self.t >= j.t_appear - 1e-9)
+
+    def _at_clear(self) -> bool:
+        return self.crew.wait_pose is not None and \
+            float(np.max(np.abs(self._q() - np.asarray(Q_CLEAR)))) < 0.02
+
+    def sk_unload(self, bb):
+        """下料的第一個動作是由門外點直線進入機台（`TendCell.enter` 的前提）→ 從等待姿態先回門外點。"""
+        if self._at_clear():
+            self.to_door()
+        return super().sk_unload(bb)
+
+    def sk_wait(self, bb) -> bt.Status:
+        if self.crew.wait_pose is None:
+            return super().sk_wait(bb)
+        if not self._at_clear():
+            if self._clear_needed():
+                t0 = self.t
+                self.n_clear += 1
+                self.goto(np.asarray(Q_CLEAR), "to_clear")
+                self.ex.t = self.t
+                self._record("wait", t0, True, machine0=bb["machine"], t_rem0=bb["t_rem"], clear=True)
+                return bt.Status.RUNNING
+            return super().sk_wait(bb)
+        t0 = self.t
+        self.s.step(int(round(WAIT_DT / self.s.dt)))
+        self.ex.t = self.t
+        self.seg("wait", t0)
+        if self.skill_log and self.skill_log[-1]["action"] == "wait":
+            self.skill_log[-1]["t1"] = self.t
+        else:
+            self._record("wait", t0, True, machine0=bb["machine"], t_rem0=bb["t_rem"], clear=True)
+        return bt.Status.RUNNING
+
     # ------------------------------------------------------------ 執行
     def run(self) -> dict:
         from .shift import build_shift_tree
@@ -621,7 +692,8 @@ class CobotShiftCell(ShiftFaultCell):
             downtime=down + aw, availability=1.0 - (down + aw) / T,
             ssm={"min_S": float(L.min_S), "min_S_moving": float(L.min_S_moving),
                  "n_contact_moving": int(L.n_contact_moving), "t_motion": L.t_motion, "t_alpha0": L.t_alpha0,
-                 "t_reduced": L.t_reduced, "t_lost": L.t_lost, "n_stops": L.n_stops, "v_seen": L.v_seen,
+                 "t_reduced": L.t_reduced, "t_lost": L.t_lost, "t_lost_S0": L.t_lost_S0,
+                 "t_lost_L1": L.t_lost_L1, "n_clear": self.n_clear, "n_stops": L.n_stops, "v_seen": L.v_seen,
                  "v_obs": L.v_obs, "fields": L.fields, "n_events": len(ev),
                  "stop_ratio_max": max(ratio_T, default=None),
                  "disp_ratio_max": max((e["disp"] / max(e["pred_S"], 1e-9) for e in ev

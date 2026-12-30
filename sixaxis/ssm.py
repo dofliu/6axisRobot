@@ -38,7 +38,9 @@
 * 策略：`none`（不監控）、`stop`（固定保護區：S < R_stop = S_p(v_max) → 保護停止）、
   `zone`（警告區 S < R_warn = S_p(v_max) → 降速 v ≤ v_red = 250 mm/s（ISO 10218-1 §5.6 降速值）；
   保護區 S < R_prot = S_p(v_red) → 停止）、
-  `ssm`（連續：α = min(1, v_lim(S)/v̄_W)）、`trigger`（停止性能試驗：t ≥ t_trig 起目標 0）。
+  `ssm`（連續：α = min(1, v_lim(S)/v̄_W)）、`trigger`（停止性能試驗：t ≥ t_trig 起目標 0）；
+  T606 另有 `dir`（沿路徑驗證的方向性位移）與 `dirn`（最近點速度分量，不安全、只供反例），
+  見 `sixaxis/ssmdir.py`。
 
 人員膠囊（半徑 R_H = 0.25 m、身高 1.80 m）只是運動學體：碰撞群組/遮罩為 0，不與任何物體產生接觸力
 （`none` 策略下手臂會「穿過」人員，以分離距離 ≤ 0 記為接觸）。人員路徑為折線＋定速＋停留。
@@ -67,6 +69,7 @@ HEAD_RGBA = (0.93, 0.78, 0.65, 1.0)
 GROUPS = ((0,), (1,), (2,), (3,), (4,), (5, 6, 7, 8, 9))  # PyBullet 連桿索引 → 連桿群（L6＋法蘭＋夾爪）
 V_MOVING = 0.01  # 機器人速度上界 > 此值視為運動中 [m/s]
 POLICIES = ("none", "stop", "zone", "ssm")
+DIR_POLICIES = ("dir", "dirn")  # T606：方向性位移（`sixaxis/ssmdir.py`）
 
 
 # ====================================================================== 參數與公式
@@ -337,7 +340,7 @@ class SSMLayer:
                  cfg: SSMConfig | None = None, seed: int = 0, held=None, visible: bool = True,
                  t_trig: float | None = None, trig_target: float = 0.0, t_release: float | None = None,
                  part_half=None):
-        if policy not in (*POLICIES, "trigger"):
+        if policy not in (*POLICIES, *DIR_POLICIES, "trigger"):
             raise ValueError(policy)
         self.s, self.ex = scene, ex
         self.cfg = cfg or SSMConfig()
@@ -349,6 +352,11 @@ class SSMLayer:
         self.geom = link_geometry(scene.sim, scene.r) if part_half is None else \
             link_geometry(scene.sim, scene.r, part_half=tuple(part_half))
         self.rho = [float(np.max(np.linalg.norm(g, axis=1))) for g in self.geom]
+        self.dm = None  # T606 方向性模型（policy dir/dirn）
+        if policy in DIR_POLICIES:
+            from .ssmdir import DirectedModel
+
+            self.dm = DirectedModel(self, part_half)
         cid = scene.cid
         self.humans = [HumanBody(cid, p, visible) for p in humans]
         self.ghosts = [_capsule(cid, p.start, False) for p in humans]
@@ -389,11 +397,15 @@ class SSMLayer:
         self.prof = SpeedProfile(traj, T, self.r, self.rho, self.cfg.W)
         self.v_seen = max(self.v_seen, float(self.prof.v.max()))
         self.tau = 0.0
+        if self.dm is not None:
+            self.dm.begin(traj, T)
         self._control(self.s.t)
         self.alpha = min(self.alpha, self.target)  # τ = 0 為靜止點（rest-to-rest），α 可瞬間降低
 
     def end_motion(self):
         self.prof = None
+        if self.dm is not None:
+            self.dm.end()
 
     # --- 決策
     def _vbar(self) -> float:
@@ -423,10 +435,22 @@ class SSMLayer:
                 pb.resetBasePositionAndOrientation(g, [float(xy[0]), float(xy[1]), H_H / 2], [0, 0, 0, 1],
                                                    physicsClientId=self.s.cid)
             extra = [b for b in (self.held(),) if b is not None]
+            if self.dm is not None and self.prof is not None:
+                self._directed(m, [(k, xy, self.ghosts[k]) for k, xy in enumerate(m[2])], self.s.cid,
+                               self.s.sim.id, extra)
+                return
             self.S_est = min(separation(self.s.cid, self.s.sim.id, g, extra) for g in self.ghosts)
         elif not self.ghosts:
             self.S_est = 4.0
         self.target = self._target(t, self.S_est, self._vbar())
+
+    def _directed(self, m, near, cid, arm, extra):
+        """T606：逐人員的分離距離與方向性目標倍率（影子膠囊已就位；取各人員的最小值）。"""
+        from .ssmdir import closest
+
+        rows = [(k, xy, *closest(cid, arm, g, extra)) for k, xy, g in near]
+        self.S_est = min((r[2] for r in rows), default=4.0)
+        self.target = self.dm.target(m[1], rows)
 
     # --- 每子步
     def _move_humans(self, t: float):
