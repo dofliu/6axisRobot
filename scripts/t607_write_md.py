@@ -102,6 +102,21 @@ def ssm_cases(M) -> str:
     return NL.join(rows)
 
 
+def extra_table(M) -> str:
+    X = M["extra"]
+    rows = ["| 情境 | 物理 總產出（種子 1、2、3） | 平均 | 快速模型（各種子） | 平均 | 損失時間 [s] 物理／快速 | 進場次數／班 | 運動中最小分離距離 [m] |",
+            "|---|---|---:|---|---:|---:|---:|---:|"]
+    for k in ("D0", "D_both"):
+        x = X[k]
+        rows.append(f"| {k} {CASE_LAB[k]} | {'、'.join(f'{v:.0f}' for v in x['output'])} | {sum(x['output']) / 3:.1f} | "
+                    f"{'、'.join(f'{v:.1f}' for v in x['fast_seed'])} | {x['fast']:.1f} | {sum(x['t_lost']) / 3:.0f}／{x['fast_t_lost']:.0f} | "
+                    f"{sum(r['n_visits'] for r in x['rows']) / 3:.1f} | {min(r['min_S_moving'] for r in x['rows']):.3f} |")
+    d = X["delta"]
+    rows.append(f"| 差（D_both − D0） | {'、'.join(f'{v:+.0f}' for v in d['vals'])} | {d['sim']:+.1f} [{d['sim'] - d['half']:+.1f}, {d['sim'] + d['half']:+.1f}] | — | "
+                f"{d['fast']:+.1f} | — | — | — |")
+    return NL.join(rows)
+
+
 def tornado_table(M, key: str) -> str:
     rows = ["| 參數 | 目前值 | −20 %：總產出變化 [件] | +20 %：總產出變化 [件] |", "|---|---:|---:|---:|"]
     rows += [f"| {PN[r['param']]} | {r['value']:g} | {r['minus']:+.1f} | {r['plus']:+.1f} |" for r in M["tornado"][key]]

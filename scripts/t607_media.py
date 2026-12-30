@@ -37,7 +37,7 @@ DEMO = {"C0": {}, "C_both": {"swap_batch": 4, "stand_off": 0.25}}
 CASE_LAB = {"base": "基準（來料 15 s、加工 30 s）", "A_Tm15": "加工 15 s", "A_Tm60": "加工 60 s", "A_Ta10Tm10": "來料 10 s、加工 10 s",
             "A_Ta30": "來料 30 s", "B0": "基準（故障 20 次/h、回應 60 s）", "B_tr15": "回應 15 s", "B_tr180": "回應 180 s",
             "B_r40": "故障 40 次/h", "C0": "基準（SSM、每箱走入）", "C_k4": "每 4 箱走入一次", "C_d25": "站位外移 0.25 m",
-            "C_both": "每 4 箱＋外移 0.25 m"}
+            "C_both": "每 4 箱＋外移 0.25 m", "D0": "加工 15 s：SSM、每箱走入", "D_both": "加工 15 s：每 4 箱＋外移 0.25 m"}
 
 
 def _font(sz):
@@ -202,7 +202,7 @@ def plots():
     # 1. 總產出：物理 vs 預測
     fig, ax = plt.subplots(figsize=(8.6, 6.2))
     dots(ax, K, M, "output")
-    ax.set(xlabel="30 分鐘班次的總產出 [件]", xlim=(30, 105))
+    ax.set(xlabel="30 分鐘班次的總產出 [件]", xlim=(18, 134))
     for y in (4.5, 8.5):
         ax.axhline(y, color="#d5d8dc", lw=1)
     legend(ax, loc="upper center", bbox_to_anchor=(0.36, -0.1), ncol=3, fontsize=9)
@@ -212,7 +212,7 @@ def plots():
     fig, ax = plt.subplots(figsize=(8.6, 5.2))
     dots(ax, D, M, "delta")
     ax.axvline(0, color="#8a8f98", lw=1)
-    ax.set(xlabel="總產出相對該組基準的變化 [件]", xlim=(-50, 30))
+    ax.set(xlabel="總產出相對該組基準的變化 [件]", xlim=(-60, 44))
     legend(ax, loc="upper center", bbox_to_anchor=(0.36, -0.12), ncol=3, fontsize=9)
     save(fig, "delta")
     # 3. 來料 × 加工時間：總產出與瓶頸
@@ -247,21 +247,26 @@ def plots():
     fig.tight_layout()
     save(fig, "fault")
     # 5. 換箱批量與站位
-    fig, axs = plt.subplots(1, 2, figsize=(9.8, 4.0))
+    fig, axs = plt.subplots(1, 3, figsize=(13.2, 4.0))
     ks = sorted({r["swap_batch"] for r in S["ssm"]})
-    show_d = (0.0, 0.1, 0.25, 0.4)
-    for d, col in zip(show_d, ("#8bbcf0", "#4b97e6", "#1c62b3", "#0f3f78"), strict=True):
-        y = [next(r["output"] for r in S["ssm"] if r["swap_batch"] == k and r["stand_off"] == d) for k in ks]
+    for d, col in zip((0.0, 0.1, 0.25, 0.4), ("#8bbcf0", "#4b97e6", "#1c62b3", "#0f3f78"), strict=True):
+        y = [next(r["t_lost"] for r in S["ssm"] if r["swap_batch"] == k and r["stand_off"] == d) for k in ks]
         axs[0].plot(ks, y, "-o", color=col, lw=2, ms=6, mec="white", label=f"站位外移 {d:g} m")
-    axs[0].axhline(S["ssm_none"]["output"], color="#666666", lw=1, ls=":")
-    axs[0].annotate("人員不影響手臂的上限", (ks[-1], S["ssm_none"]["output"]), xytext=(0, 4), textcoords="offset points", ha="right", fontsize=9)
-    axs[0].legend(frameon=False, fontsize=9, loc="lower right")
-    axs[0].set(xlabel="人員每幾箱走入一次", ylabel="總產出 [件]（快速模型）")
+    axs[0].legend(frameon=False, fontsize=9)
+    axs[0].set(xlabel="人員每幾箱走入一次", ylabel="手臂損失時間 [s/班]", ylim=(0, None), title="(a) 損失時間（快速模型）")
     c = M["components"]["ssm"]
-    for k, lab, col in (("pallet", "棧板", "#257de0"), ("belt", "輸送帶", "#f47230"), ("binB", "料箱 B", "#00b894"), ("binA", "料箱 A", "#6a4ce2")):
+    for k, lab, col in (("belt", "輸送帶端介入", "#f47230"), ("pallet", "棧板", "#257de0"), ("binB", "料箱 B", "#00b894"), ("binA", "料箱 A", "#6a4ce2")):
         axs[1].plot(c["stand_off"], c["L"][k], "-o", color=col, lw=2, ms=5, mec="white", label=lab)
-    axs[1].legend(frameon=False, fontsize=9)
-    axs[1].set(xlabel="站位外移 [m]", ylabel="每次進場手臂損失的時間 [s]")
+    axs[1].legend(frameon=False, fontsize=9, loc="upper right")
+    axs[1].set(xlabel="站位外移 [m]", ylabel="每次進場手臂損失的時間 [s]", ylim=(0, 33), title="(b) 每次進場的損失（重播）")
+    tms = sorted({r["T_m"] for r in S["ssm_tm"]})
+    for k, lab, col in ((1, "基準", "#8a8f98"), (4, "每 4 箱＋外移 0.25 m", FAST)):
+        axs[2].plot(tms, [next(r["output"] for r in S["ssm_tm"] if r["T_m"] == x and r["swap_batch"] == k) for x in tms], "-o", color=col, lw=2, ms=6,
+                    mec="white", label=lab)
+    axs[2].legend(frameon=False, fontsize=9, loc="lower left")
+    axs[2].set(xlabel="加工時間 [s]", ylabel="總產出 [件]", ylim=(60, 100), title="(c) 加工越快，改善越有用（快速模型）")
+    for ax in axs:
+        ax.title.set_fontsize(10)
     fig.tight_layout()
     save(fig, "ssm")
     # 6. 示範段關節曲線（改善情境）
