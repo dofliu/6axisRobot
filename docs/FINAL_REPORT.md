@@ -64,13 +64,13 @@ RL 共花 24.5 CPU 核·時仍落後傳統（[T207c](test-reports/2026-12-03_T20
 | 項目 | 數量 |
 |---|---:|
 | Roadmap 階段 | 9 |
-| 已完成葉項目（含 F 修正 18 項） | 75 / 95 |
-| 測試報告 | 89 份（2026-11-01 至 2026-12-31） |
+| 已完成葉項目（含 F 修正 18 項） | 76 / 96 |
+| 測試報告 | 90 份（2026-11-01 至 2026-12-31） |
 | 驗證與整備（QA）報告 | 13 份 |
-| 動畫 MP4／GIF | 86／86 |
-| 圖檔 PNG | 580 |
-| `sixaxis/` 模組／非空白行數 | 69／28212 |
-| 測試檔／最近一次全套通過數 | 73／948 passed |
+| 動畫 MP4／GIF | 87／87 |
+| 圖檔 PNG | 589 |
+| `sixaxis/` 模組／非空白行數 | 70／28978 |
+| 測試檔／最近一次全套通過數 | 74／1036 passed |
 <!-- /auto:stats -->
 <!-- /nocheck -->
 
@@ -748,6 +748,12 @@ T108 觸地超越量在同一 Winkler 外力下，PyBullet 與 MuJoCo 最大差 
 看到結果後加做的移植試驗較有用：舊環境訓練的策略直接放進新環境，4,200 回合（含新模型與腳本）沒有任何超限；T602 最新策略的成功率由 0.917 降為 0.782，產能為腳本的 1.12 倍 [1.01, 1.25]，但三個種子差異很大（[F011b](test-reports/2026-12-31_F011b.md)）。
 因此不建議從頭訓練，建議由現有策略在新環境接續訓練（[F011b](test-reports/2026-12-31_F011b.md)）。
 
+**T608a LLM 高階指令前端**：讓語言模型把自由語句轉成 T304 的程式，但它只提出草案；草案要通過格式與範圍驗證、和原句的字面對照，再由操作員確認才執行（[T608a](test-reports/2026-12-31_T608a.md)）。
+在 240 句測試語句上，完全正確的比例由只用文法的 0/120 句提高到 95/120 句；只用語言模型會接受 12 句內容錯誤的程式，加上檢查後為 0 句，95 % 區間上界 1.6 %（[T608a](test-reports/2026-12-31_T608a.md)）。
+這個結果不能推廣到所有句型：另一批 60 句的長句負例仍誤接受 6 句，原因是讓語言模型重新判斷文法已指出問題的句子；改成文法的明確拒絕一律算數後，同一批為 0 句，新產生的 40 句仍有 1 句，因為模型省略了整個子句，所以操作員確認不可省略（[T608a](test-reports/2026-12-31_T608a.md)）。
+五項判準中兩項不成立：上述誤接受，以及字面檢查多拒絕 8 句正確的草案，超過事先訂的 5 個百分點（[T608a](test-reports/2026-12-31_T608a.md)）。
+40 句可行的語句送進工作站模擬後都完成，最後擺放與原意相同；語句由 AI 撰寫與標註，模型是在本機 CPU 執行的 9B 開放權重模型，雲端模型與真人語句尚未測試（[T608a](test-reports/2026-12-31_T608a.md)）。
+
 ---
 
 ## 附錄 A：圖表索引
@@ -883,6 +889,7 @@ T108 觸地超越量在同一 Winkler 外力下，PyBullet 與 MuJoCo 最大差 
 | 2026-12-31 | T607 工作站數位分身 what-if 工具 | [2026-12-31_T607](test-reports/2026-12-31_T607.md) | [GIF](media/2026-12-31_T607.gif)、[MP4](media/2026-12-31_T607.mp4) | [delta](media/2026-12-31_T607_delta.png)、[fault](media/2026-12-31_T607_fault.png)、[joints](media/2026-12-31_T607_joints.png)、[key_end](media/2026-12-31_T607_key_end.png)、[key_visit](media/2026-12-31_T607_key_visit.png)、[map](media/2026-12-31_T607_map.png)、[output](media/2026-12-31_T607_output.png)、[ssm](media/2026-12-31_T607_ssm.png) |
 | 2026-12-31 | F013 修正：接觸中止後手臂停在低處，造成誤判遺失與取料失敗 | [2026-12-31_F013](test-reports/2026-12-31_F013.md) | [GIF](media/2026-12-31_F013.gif)、[MP4](media/2026-12-31_F013.mp4) | [bench](media/2026-12-31_F013_bench.png)、[geometry](media/2026-12-31_F013_geometry.png)、[joint_curves](media/2026-12-31_F013_joint_curves.png)、[key_after](media/2026-12-31_F013_key_after.png)、[key_pinch](media/2026-12-31_F013_key_pinch.png)、[shift](media/2026-12-31_F013_shift.png) |
 | 2026-12-31 | F011b 修正後模型的 RL 重新訓練與結論更新 | [2026-12-31_F011b](test-reports/2026-12-31_F011b.md) | [GIF](media/2026-12-31_F011b.gif)、[MP4](media/2026-12-31_F011b.mp4) | [curves](media/2026-12-31_F011b_curves.png)、[eval](media/2026-12-31_F011b_eval.png)、[joint_curves](media/2026-12-31_F011b_joint_curves.png)、[key](media/2026-12-31_F011b_key.png)、[transfer](media/2026-12-31_F011b_transfer.png) |
+| 2026-12-31 | T608a 前端、語料與本機模型評估 | [2026-12-31_T608a](test-reports/2026-12-31_T608a.md) | [GIF](media/2026-12-31_T608a.gif)、[MP4](media/2026-12-31_T608a.mp4) | [joint_curves](media/2026-12-31_T608a_joint_curves.png)、[key_accept](media/2026-12-31_T608a_key_accept.png)、[key_end](media/2026-12-31_T608a_key_end.png)、[key_reject](media/2026-12-31_T608a_key_reject.png)、[key_run](media/2026-12-31_T608a_key_run.png)、[models](media/2026-12-31_T608a_models.png)、[mutation](media/2026-12-31_T608a_mutation.png)、[outcome](media/2026-12-31_T608a_outcome.png)、[pipeline](media/2026-12-31_T608a_pipeline.png) |
 <!-- /auto:index -->
 <!-- /nocheck -->
 

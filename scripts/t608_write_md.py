@@ -65,6 +65,11 @@ def neg_table(D) -> str:
     return NL.join(rows + [f"| {w['id']} | {w['text']} | {w['readback']} | {w['code']} |" for w in D["t304neg_wrong"]])
 
 
+def fresh_table(D) -> str:
+    rows = ["| 編號 | 原句 | 被接受的程式 |", "|---|---|---|"]
+    return NL.join(rows + [f"| {w['id']} | {w['text']} | {w['readback']} |" for w in D["fresh_wrong"]])
+
+
 def mut_table(D) -> str:
     rows = ["| 程式錯在哪裡（只錯一處） | 擋下 | 比例（95 % 區間） |", "|---|---:|---|"]
     for k, n in T.MUTATIONS.items():

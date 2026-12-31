@@ -333,6 +333,11 @@ def analyse() -> dict:
     t3n = {r["id"]: r["text"] for r in sets["t304neg"]}
     D["t304neg_wrong"] = [{"id": j["id"], "text": t3n[j["id"]], "readback": translate(t3n[j["id"]], b, CONFIGS["完整"]).readback, "code": j["tag"]}
                           for j in J[PRIMARY, "t304neg", "完整"] if j["res"] == "content"]
+    fr = {r["id"]: r["text"] for r in sets["fresh"]}
+    seen = {r["text"] for k in ("test", "t304", "t304neg") for r in sets[k]} | {r["text"] for r in load_set("dev")}
+    D["fresh_repeat"] = sum(t in seen for t in fr.values())
+    D["fresh_wrong"] = [{"id": j["id"], "text": fr[j["id"]], "readback": translate(fr[j["id"]], b, FIXED).readback}
+                        for j in judge(sets["fresh"], b, FIXED) if j["res"] == "content"]
     D["fixed_lost"] = [r["id"] for r in sets["test"] if r["gold"] and translate(r["text"], b, CONFIGS["完整"]).ok and not translate(r["text"], b, FIXED).ok]
     # 同一半測試集上比較模型大小
     H, D["model_scaling"] = half(sets["test"]), []

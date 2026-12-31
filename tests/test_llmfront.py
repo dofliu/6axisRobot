@@ -185,6 +185,12 @@ def test_evidence_catches_single_field_mutations():
     assert caught == total
 
 
+def test_evidence_cannot_see_an_omitted_vague_clause():
+    """已知限制（T608a §5.4 的 H06）：沒有具體內容的子句被省略時會通過 → 靠複誦確認。"""
+    prog = {"stages": [[move("blue", "binA")], [move("green", "binA", 1)]]}
+    assert F.evidence("將全部的藍零件送到a箱中；然後把1塊綠色的東西送到A 料箱，然後幫我整理一下", prog) == []
+
+
 def test_evidence_cannot_see_reversed_order():
     """已知限制：字面都在、先後顛倒的程式會通過 → 靠複誦確認。"""
     prog = {"stages": [[tend(2)], [move("blue", "binA")]]}
@@ -386,13 +392,14 @@ def test_corpus_is_consistent():
 
 
 def test_report_conclusions_follow_from_the_data():
-    """零錯誤只限自由語句測試集；產生器負例的誤接受全部來自文法已指出原因的句子，修正後為 0。"""
+    """零錯誤只限自由語句測試集；產生器負例的誤接受全部來自文法已指出原因的句子。"""
     D = json.loads(REPORT.read_text(encoding="utf-8"))
     P = D["models"][D["primary"]]["rates"]
     assert P["test"]["完整"]["wrong"] == 0 < P["test"]["LLM"]["wrong"]
     assert D["verdict"]["L4"] is False and P["t304neg"]["完整"]["false_accept"] == len(D["t304neg_wrong"]) > 0
     assert {w["code"] for w in D["t304neg_wrong"]} <= set(F.FINAL_CODES) - set(F.FINAL_PREREG)
-    assert all(D["fixed"][k]["wrong"] == 0 for k in ("test", "t304", "t304neg", "fresh"))
+    assert all(D["fixed"][k]["wrong"] == 0 for k in ("test", "t304", "t304neg"))
+    assert D["fixed"]["fresh"]["wrong"] == len(D["fresh_wrong"]) == 1  # 仍有漏網：不可寫成「已解決」
     assert D["fixed"]["test"]["exact"] == P["test"]["完整"]["exact"] - len(D["fixed_lost"])
     assert D["exec"]["ran"] == D["exec"]["success"] == D["exec"]["intent_ok"]
     assert D["exec"]["skills_rejected"] == 0

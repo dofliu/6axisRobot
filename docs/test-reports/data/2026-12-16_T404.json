@@ -1,32 +1,32 @@
 {
  "audit": {
-  "lines": 1002,
-  "chars": 94500,
-  "claims": 950,
+  "lines": 1009,
+  "chars": 95759,
+  "claims": 967,
   "claims_by_class": {
-   "significant": 591,
-   "small": 359
+   "significant": 595,
+   "small": 372
   },
-  "blocks_with_numbers": 164,
-  "sources": 84,
+  "blocks_with_numbers": 165,
+  "sources": 85,
   "sources_by_kind": {
    "other": 4,
    "qa": 1,
-   "report": 78,
+   "report": 79,
    "code": 1
   },
   "trace_errors": [],
   "link_errors": [],
   "links": {
-   "relative": 1236,
+   "relative": 1253,
    "external": 0,
    "images": 11
   },
   "coverage_errors": [],
   "coverage": {
-   "done_leaves": 75,
-   "reports_linked": 77,
-   "reports_total": 89
+   "done_leaves": 76,
+   "reports_linked": 78,
+   "reports_total": 90
   },
   "caption_errors": [],
   "figures": 11,
@@ -39,16 +39,16 @@
   "up_to_date": true
  },
  "perturbation": {
-  "total": 950,
-  "caught": 520,
+  "total": 967,
+  "caught": 527,
   "by_class": {
    "significant": {
-    "total": 591,
-    "caught": 421
+    "total": 595,
+    "caught": 424
    },
    "small": {
-    "total": 359,
-    "caught": 99
+    "total": 372,
+    "caught": 103
    }
   },
   "missed_significant": [
@@ -221,15 +221,16 @@
    "第 735 行 4.0 → 4.1",
    "第 735 行 1.0 → 1.1",
    "第 735 行 6.6 → 6.7",
-   "第 735 行 2.7 → 2.8"
+   "第 735 行 2.7 → 2.8",
+   "第 751 行 1.6 → 1.7"
   ]
  },
  "cooccurrence": {
-  "significant": 591,
-  "cooccur": 530,
+  "significant": 595,
+  "cooccur": 534,
   "alone": 16,
-  "perturbed": 530,
-  "caught": 467
+  "perturbed": 534,
+  "caught": 471
  },
  "sections": [
   {
@@ -288,9 +289,9 @@
   },
   {
    "section": "10. 第二期延伸工作",
-   "claims": 288,
-   "significant": 194,
-   "sources": 25
+   "claims": 305,
+   "significant": 198,
+   "sources": 26
   }
  ],
  "top_sources": [

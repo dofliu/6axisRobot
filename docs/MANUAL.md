@@ -574,7 +574,8 @@ True True 把2 個綠色圓柱放到料箱 B
 False EVIDENCE ['count_dropped', 'bind_count:green']
 ```
 
-實際執行用 `run_llm_order(text, backend, seed, confirm=...)`；`confirm` 收到複誦結果，回傳 `True` 才會執行。後端有兩種：
+實際執行用 `run_llm_order(text, backend, seed, confirm=...)`；`confirm` 收到複誦結果，回傳 `True` 才會執行。
+確認時請逐項對照：**順序有沒有顛倒、有沒有少做一件事**，這兩種錯誤固定規則不一定查得出來。後端有兩種：
 
 | 後端 | 需要 | 說明 |
 |---|---|---|
