@@ -28,6 +28,7 @@ ignore = ["E741"]
 "sixaxis/mjsim.py" = ["E501"]
 "sixaxis/mjgrasp.py" = ["E501"]  # T601b1：MJCF 字串
 "sixaxis/mjforce.py" = ["E501"]  # T601b2：MJCF 字串
+"sixaxis/llmfront.py" = ["E501"]  # T608：提示詞與字面檢查的正規式
 "sixaxis/commands.py" = ["E501"]
 "sixaxis/welding.py" = ["E501"]
 "scripts/*.py" = ["E501"]

@@ -545,6 +545,44 @@ F006 相機分割、F007 班次死結升級）**預設全部開啟**。每個修
 
 ---
 
+### 6.7 用自由語句下指令（LLM，T608）
+
+不在受控文法內的句子可以交給大型語言模型轉成同一種程式（`sixaxis/llmfront.py`）。模型只提出草案；草案還要通過格式驗證、
+與原句的字面對照，並由操作員確認複誦內容，之後走與 6.3 節相同的檢查與執行。
+
+下面用寫死的回應代替模型，說明接受與拒絕各是什麼樣子（不需要金鑰或模型檔）：
+
+<!-- check -->
+```python
+import json
+from sixaxis.llmfront import ScriptedBackend, translate
+
+def reply(*stages):
+    return json.dumps({"check": "", "decision": "program", "stages": [list(s) for s in stages]})
+
+text = "麻煩把那兩顆綠的收到 B 箱"
+good = translate(text, ScriptedBackend({text: reply(["move green binB 2"])}))
+print(good.ok, good.needs_confirm, good.readback)
+bad = translate(text, ScriptedBackend({text: reply(["move green binB all"])}))   # 模型漏掉「兩顆」
+print(bad.ok, bad.code, bad.issues)
+```
+
+輸出：
+
+```text
+True True 把2 個綠色圓柱放到料箱 B
+False EVIDENCE ['count_dropped', 'bind_count:green']
+```
+
+實際執行用 `run_llm_order(text, backend, seed, confirm=...)`；`confirm` 收到複誦結果，回傳 `True` 才會執行。後端有兩種：
+
+| 後端 | 需要 | 說明 |
+|---|---|---|
+| `LlamaCppBackend(gguf)` | `pip install llama-cpp-python`＋GGUF 模型檔 | 本機 CPU 執行，不需要金鑰；用過的模型與 SHA-256 見 [T608 報告](test-reports/2026-12-31_T608.md) |
+| `AnthropicBackend(model)` | `pip install anthropic`＋憑證（`ANTHROPIC_API_KEY` 或 `ant auth login`） | 雲端 Claude；依用量計費 |
+
+`python3 scripts/t608_report.py --analyse` 只讀回應快取 `data/t608_cache/`，不需要模型就能重算報告的全部數字。
+
 ## 7. 強化學習：訓練與評估（T201–T207）
 
 ### 7.1 環境
@@ -805,6 +843,7 @@ JSON 的 `per_episode` 有逐回合結果，可以找出失敗的種子再單獨
 | 班次 | `shift.run_shift`、`shiftfault.run_fault_shift`、`ssmshift.run_cobot_shift` |
 | 人機協作安全 | `ssm.protective_distance`、`ssm.v_limit`、`ssm.SSMLayer`、`ssmdir.DirectedModel` |
 | RL 環境、訓練、評估 | `rlenv`、`rlpick`、`rlplace`、`rlrand`、`rlobst`、`perception`；`rltrain.train`/`load`/`SB3Policy`；`compare.make` |
+| 自由語句前端（LLM） | `llmfront.translate`、`llmfront.run_llm_order`、`llmfront.evidence` |
 | 統計 | `stats.wilson`、`stats.seed_summary`、`stats.welch`、`compare.paired_stats` |
 | 文件網站 | `docsite`、`scripts/t402_site.py` |
 
