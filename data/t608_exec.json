@@ -1,0 +1,2011 @@
+{
+"primary": "Qwen3.5-9B-Q4_K_M",
+"numpy": "2.4.6",
+"runs": [
+{
+"id": "P001",
+"seed": 1,
+"outcome": "success",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": null,
+"wall_s": 13.895981184,
+"makespan": 35.148000000007386,
+"goal_ok": true,
+"intent_ok": true,
+"decomp_ok": true,
+"order_ok": true,
+"n_skills": 2,
+"disturbed": 0,
+"alarms": 0
+},
+{
+"id": "P002",
+"seed": 2,
+"outcome": "rejected",
+"layer": "front",
+"source": "llm",
+"res": "reject",
+"error": {
+"code": "EVIDENCE",
+"message": "提案與原句對不起來：tray_dropped、tend_unsupported"
+},
+"wall_s": 0.015863038999995638,
+"n_skills": 0
+},
+{
+"id": "P003",
+"seed": 3,
+"outcome": "rejected",
+"layer": "front",
+"source": "llm",
+"res": "reject",
+"error": {
+"code": "LLM_REJECT",
+"message": "紅色到 A 箱可以做；件數「一對」不清楚，做不到"
+},
+"wall_s": 0.005437960999998381,
+"n_skills": 0
+},
+{
+"id": "P004",
+"seed": 4,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "取料區只有 2 個 green，需要 3",
+"clause": null,
+"text": null,
+"stage": 0
+},
+"wall_s": 1.6171066190000047,
+"n_skills": 0
+},
+{
+"id": "P005",
+"seed": 5,
+"outcome": "rejected",
+"layer": "front",
+"source": "llm",
+"res": "reject",
+"error": {
+"code": "EVIDENCE",
+"message": "提案與原句對不起來：time_unsupported"
+},
+"wall_s": 0.014537416999999664,
+"n_skills": 0
+},
+{
+"id": "P006",
+"seed": 6,
+"outcome": "rejected",
+"layer": "front",
+"source": "llm",
+"res": "reject",
+"error": {
+"code": "LLM_REJECT",
+"message": "全部分類綠色到 A 箱可以做；「讓那步驟至少跑兩秒」是現場狀態條件，做不到"
+},
+"wall_s": 0.0017589359999945486,
+"n_skills": 0
+},
+{
+"id": "P008",
+"seed": 7,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "取料區只有 1 個 red，需要 3",
+"clause": null,
+"text": null,
+"stage": 0
+},
+"wall_s": 1.665673581,
+"n_skills": 0
+},
+{
+"id": "P009",
+"seed": 8,
+"outcome": "success",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": null,
+"wall_s": 7.087586178999999,
+"makespan": 10.695999999999179,
+"goal_ok": true,
+"intent_ok": true,
+"decomp_ok": true,
+"order_ok": true,
+"n_skills": 1,
+"disturbed": 0,
+"alarms": 0
+},
+{
+"id": "P010",
+"seed": 9,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "取料區只有 1 個 red，需要 2",
+"clause": null,
+"text": null,
+"stage": 1
+},
+"wall_s": 1.2007066270000024,
+"n_skills": 0
+},
+{
+"id": "P011",
+"seed": 10,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "取料區沒有 red 物件",
+"clause": null,
+"text": null,
+"stage": 1
+},
+"wall_s": 1.477265886000005,
+"n_skills": 0
+},
+{
+"id": "P012",
+"seed": 11,
+"outcome": "rejected",
+"layer": "front",
+"source": "llm",
+"res": "reject",
+"error": {
+"code": "LLM_REJECT",
+"message": "加工胚料可以做；件數「a couple」不清楚，做不到"
+},
+"wall_s": 0.0018413470000027132,
+"n_skills": 0
+},
+{
+"id": "P013",
+"seed": 12,
+"outcome": "success",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": null,
+"wall_s": 56.42452868899999,
+"makespan": 136.30100000028963,
+"goal_ok": true,
+"intent_ok": true,
+"decomp_ok": true,
+"order_ok": true,
+"n_skills": 9,
+"disturbed": 0,
+"alarms": 0
+},
+{
+"id": "P014",
+"seed": 1,
+"outcome": "success",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": null,
+"wall_s": 11.087581445000005,
+"makespan": 21.29100000000377,
+"goal_ok": true,
+"intent_ok": true,
+"decomp_ok": true,
+"order_ok": true,
+"n_skills": 2,
+"disturbed": 0,
+"alarms": 0
+},
+{
+"id": "P015",
+"seed": 2,
+"outcome": "success",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": null,
+"wall_s": 5.147392759999995,
+"makespan": 8.83500000000021,
+"goal_ok": true,
+"intent_ok": true,
+"decomp_ok": true,
+"order_ok": true,
+"n_skills": 1,
+"disturbed": 0,
+"alarms": 0
+},
+{
+"id": "P016",
+"seed": 3,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "取料區只有 1 個 red，需要 3",
+"clause": null,
+"text": null,
+"stage": 0
+},
+"wall_s": 1.326277828000002,
+"n_skills": 0
+},
+{
+"id": "P017",
+"seed": 4,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "取料區只有 1 個 red，需要 3",
+"clause": null,
+"text": null,
+"stage": 0
+},
+"wall_s": 1.1778170549999984,
+"n_skills": 0
+},
+{
+"id": "P018",
+"seed": 5,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "胚料只有 4 件（料盤 3＋取料區 1），需要 5",
+"clause": null,
+"text": null,
+"stage": 1
+},
+"wall_s": 1.1913558630000054,
+"n_skills": 0
+},
+{
+"id": "P019",
+"seed": 6,
+"outcome": "rejected",
+"layer": "front",
+"source": "llm",
+"res": "reject",
+"error": {
+"code": "EVIDENCE",
+"message": "提案與原句對不起來：parallel_unsupported"
+},
+"wall_s": 0.00316562100000084,
+"n_skills": 0
+},
+{
+"id": "P020",
+"seed": 7,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "取料區只有 1 個 red，需要 2",
+"clause": null,
+"text": null,
+"stage": 1
+},
+"wall_s": 1.2290996179999993,
+"n_skills": 0
+},
+{
+"id": "P022",
+"seed": 8,
+"outcome": "rejected",
+"layer": "front",
+"source": "llm",
+"res": "reject",
+"error": {
+"code": "LLM_REJECT",
+"message": "分類藍色可以做；這是詢問語氣不是指令，做不到"
+},
+"wall_s": 0.0018362519999968185,
+"n_skills": 0
+},
+{
+"id": "P023",
+"seed": 9,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "取料區只有 1 個 red，需要 3",
+"clause": null,
+"text": null,
+"stage": 1
+},
+"wall_s": 1.2024616950000038,
+"n_skills": 0
+},
+{
+"id": "P024",
+"seed": 10,
+"outcome": "success",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": null,
+"wall_s": 9.100696119999995,
+"makespan": 15.110999999996732,
+"goal_ok": true,
+"intent_ok": true,
+"decomp_ok": true,
+"order_ok": true,
+"n_skills": 2,
+"disturbed": 0,
+"alarms": 0
+},
+{
+"id": "P025",
+"seed": 11,
+"outcome": "success",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": null,
+"wall_s": 15.256328356000004,
+"makespan": 30.379000000014877,
+"goal_ok": true,
+"intent_ok": true,
+"decomp_ok": true,
+"order_ok": true,
+"n_skills": 3,
+"disturbed": 0,
+"alarms": 0
+},
+{
+"id": "P026",
+"seed": 12,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "取料區只有 2 個 green，需要 3",
+"clause": null,
+"text": null,
+"stage": 0
+},
+"wall_s": 1.193778605999995,
+"n_skills": 0
+},
+{
+"id": "P027",
+"seed": 1,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "取料區只有 1 個 red，需要 2",
+"clause": null,
+"text": null,
+"stage": 0
+},
+"wall_s": 1.1909547300000014,
+"n_skills": 0
+},
+{
+"id": "P028",
+"seed": 2,
+"outcome": "success",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": null,
+"wall_s": 7.689803435000009,
+"makespan": 13.783999999997468,
+"goal_ok": true,
+"intent_ok": true,
+"decomp_ok": true,
+"order_ok": true,
+"n_skills": 2,
+"disturbed": 0,
+"alarms": 0
+},
+{
+"id": "P030",
+"seed": 3,
+"outcome": "rejected",
+"layer": "front",
+"source": "llm",
+"res": "reject",
+"error": {
+"code": "LLM_REJECT",
+"message": "1 個藍色到 B 箱可以做；把步驟拉長至少 3 秒，沒有這個能力，做不到"
+},
+"wall_s": 0.002509864999993283,
+"n_skills": 0
+},
+{
+"id": "P031",
+"seed": 4,
+"outcome": "success",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": null,
+"wall_s": 55.192076719,
+"makespan": 142.04100000031704,
+"goal_ok": true,
+"intent_ok": true,
+"decomp_ok": true,
+"order_ok": true,
+"n_skills": 8,
+"disturbed": 0,
+"alarms": 0
+},
+{
+"id": "P033",
+"seed": 5,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "取料區只有 2 個 blue，需要 3",
+"clause": null,
+"text": null,
+"stage": 1
+},
+"wall_s": 1.189179396,
+"n_skills": 0
+},
+{
+"id": "P034",
+"seed": 6,
+"outcome": "rejected",
+"layer": "front",
+"source": "llm",
+"res": "reject",
+"error": {
+"code": "EVIDENCE",
+"message": "提案與原句對不起來：time_unsupported"
+},
+"wall_s": 0.0024817169999948874,
+"n_skills": 0
+},
+{
+"id": "P035",
+"seed": 7,
+"outcome": "rejected",
+"layer": "front",
+"source": "llm",
+"res": "reject",
+"error": {
+"code": "EVIDENCE",
+"message": "提案與原句對不起來：stop:deixis"
+},
+"wall_s": 0.002278450000005705,
+"n_skills": 0
+},
+{
+"id": "P036",
+"seed": 8,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "取料區只有 1 個 red，需要 3",
+"clause": null,
+"text": null,
+"stage": 0
+},
+"wall_s": 1.4421120559999991,
+"n_skills": 0
+},
+{
+"id": "P037",
+"seed": 9,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "取料區只有 1 個 red，需要 3",
+"clause": null,
+"text": null,
+"stage": 0
+},
+"wall_s": 1.197947943999992,
+"n_skills": 0
+},
+{
+"id": "P038",
+"seed": 10,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "取料區只有 1 個 red，需要 3",
+"clause": null,
+"text": null,
+"stage": 0
+},
+"wall_s": 1.2183740299999926,
+"n_skills": 0
+},
+{
+"id": "P039",
+"seed": 11,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "取料區只有 2 個 green，需要 3",
+"clause": null,
+"text": null,
+"stage": 0
+},
+"wall_s": 1.428821088999996,
+"n_skills": 0
+},
+{
+"id": "P041",
+"seed": 12,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "取料區只有 1 個 red，需要 2",
+"clause": null,
+"text": null,
+"stage": 1
+},
+"wall_s": 1.1969554830000106,
+"n_skills": 0
+},
+{
+"id": "P042",
+"seed": 1,
+"outcome": "success",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": null,
+"wall_s": 8.224685046999994,
+"makespan": 15.40699999999658,
+"goal_ok": true,
+"intent_ok": true,
+"decomp_ok": true,
+"order_ok": true,
+"n_skills": 2,
+"disturbed": 0,
+"alarms": 0
+},
+{
+"id": "P044",
+"seed": 2,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "取料區只有 1 個 red，需要 2",
+"clause": null,
+"text": null,
+"stage": 0
+},
+"wall_s": 1.2271722069999953,
+"n_skills": 0
+},
+{
+"id": "P045",
+"seed": 3,
+"outcome": "success",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": null,
+"wall_s": 29.763911714000002,
+"makespan": 79.56700000001874,
+"goal_ok": true,
+"intent_ok": true,
+"decomp_ok": true,
+"order_ok": true,
+"n_skills": 5,
+"disturbed": 0,
+"alarms": 0
+},
+{
+"id": "P046",
+"seed": 4,
+"outcome": "success",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": null,
+"wall_s": 13.14916079199999,
+"makespan": 27.81200000001174,
+"goal_ok": true,
+"intent_ok": true,
+"decomp_ok": true,
+"order_ok": true,
+"n_skills": 3,
+"disturbed": 0,
+"alarms": 0
+},
+{
+"id": "P047",
+"seed": 5,
+"outcome": "success",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": null,
+"wall_s": 26.176407726999997,
+"makespan": 65.0239999999493,
+"goal_ok": true,
+"intent_ok": true,
+"decomp_ok": true,
+"order_ok": true,
+"n_skills": 5,
+"disturbed": 0,
+"alarms": 0
+},
+{
+"id": "P049",
+"seed": 6,
+"outcome": "rejected",
+"layer": "front",
+"source": "llm",
+"res": "reject",
+"error": {
+"code": "EVIDENCE",
+"message": "提案與原句對不起來：stop:condition"
+},
+"wall_s": 0.0029898629999962623,
+"n_skills": 0
+},
+{
+"id": "P050",
+"seed": 7,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "取料區只有 1 個 red，需要 2",
+"clause": null,
+"text": null,
+"stage": 0
+},
+"wall_s": 1.226066590000002,
+"n_skills": 0
+},
+{
+"id": "P051",
+"seed": 8,
+"outcome": "rejected",
+"layer": "front",
+"source": "llm",
+"res": "reject",
+"error": {
+"code": "LLM_REJECT",
+"message": "加工 4 件可以做；加工完後除了藍色以外都放 B 箱，做不到"
+},
+"wall_s": 0.0018513769999941587,
+"n_skills": 0
+},
+{
+"id": "P053",
+"seed": 9,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "取料區只有 1 個 red，需要 2",
+"clause": null,
+"text": null,
+"stage": 0
+},
+"wall_s": 1.2076102579999883,
+"n_skills": 0
+},
+{
+"id": "P054",
+"seed": 10,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "取料區只有 2 個 green，需要 3",
+"clause": null,
+"text": null,
+"stage": 1
+},
+"wall_s": 1.2088087160000072,
+"n_skills": 0
+},
+{
+"id": "P055",
+"seed": 11,
+"outcome": "rejected",
+"layer": "front",
+"source": "llm",
+"res": "reject",
+"error": {
+"code": "EVIDENCE",
+"message": "提案與原句對不起來：tend_unsupported、parallel_unsupported"
+},
+"wall_s": 0.0027450019999974984,
+"n_skills": 0
+},
+{
+"id": "P056",
+"seed": 12,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "取料區只有 1 個 red，需要 3",
+"clause": null,
+"text": null,
+"stage": 0
+},
+"wall_s": 1.194230723000004,
+"n_skills": 0
+},
+{
+"id": "P057",
+"seed": 1,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "胚料只有 4 件（料盤 3＋取料區 1），需要 5",
+"clause": null,
+"text": null,
+"stage": 0
+},
+"wall_s": 1.2074031220000023,
+"n_skills": 0
+},
+{
+"id": "P058",
+"seed": 2,
+"outcome": "success",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": null,
+"wall_s": 45.12155477099999,
+"makespan": 123.32700000022768,
+"goal_ok": true,
+"intent_ok": true,
+"decomp_ok": true,
+"order_ok": true,
+"n_skills": 8,
+"disturbed": 0,
+"alarms": 0
+},
+{
+"id": "P061",
+"seed": 3,
+"outcome": "success",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": null,
+"wall_s": 14.870663865000012,
+"makespan": 30.91500000001553,
+"goal_ok": true,
+"intent_ok": true,
+"decomp_ok": true,
+"order_ok": true,
+"n_skills": 3,
+"disturbed": 0,
+"alarms": 0
+},
+{
+"id": "P062",
+"seed": 4,
+"outcome": "success",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": null,
+"wall_s": 6.200268234000006,
+"makespan": 15.378999999996584,
+"goal_ok": true,
+"intent_ok": true,
+"decomp_ok": true,
+"order_ok": true,
+"n_skills": 1,
+"disturbed": 0,
+"alarms": 0
+},
+{
+"id": "P063",
+"seed": 5,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "取料區只有 2 個 green，需要 3",
+"clause": null,
+"text": null,
+"stage": 0
+},
+"wall_s": 1.1929580900000047,
+"n_skills": 0
+},
+{
+"id": "P064",
+"seed": 6,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "取料區只有 1 個 red，需要 3",
+"clause": null,
+"text": null,
+"stage": 0
+},
+"wall_s": 1.2834164639999983,
+"n_skills": 0
+},
+{
+"id": "P065",
+"seed": 7,
+"outcome": "success",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": null,
+"wall_s": 70.28255186300001,
+"makespan": 168.21600000044202,
+"goal_ok": true,
+"intent_ok": true,
+"decomp_ok": true,
+"order_ok": true,
+"n_skills": 11,
+"disturbed": 0,
+"alarms": 0
+},
+{
+"id": "P066",
+"seed": 8,
+"outcome": "success",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": null,
+"wall_s": 10.370142476000012,
+"makespan": 21.30800000000379,
+"goal_ok": true,
+"intent_ok": true,
+"decomp_ok": true,
+"order_ok": true,
+"n_skills": 2,
+"disturbed": 0,
+"alarms": 0
+},
+{
+"id": "P067",
+"seed": 9,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "取料區只有 0 個 red，需要 2",
+"clause": null,
+"text": null,
+"stage": 2
+},
+"wall_s": 1.2003144930000076,
+"n_skills": 0
+},
+{
+"id": "P068",
+"seed": 10,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "取料區只有 2 個 blue，需要 3",
+"clause": null,
+"text": null,
+"stage": 0
+},
+"wall_s": 1.2185934800000098,
+"n_skills": 0
+},
+{
+"id": "P069",
+"seed": 11,
+"outcome": "success",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": null,
+"wall_s": 12.426568357000008,
+"makespan": 21.714000000004287,
+"goal_ok": true,
+"intent_ok": true,
+"decomp_ok": true,
+"order_ok": true,
+"n_skills": 3,
+"disturbed": 0,
+"alarms": 0
+},
+{
+"id": "P070",
+"seed": 12,
+"outcome": "success",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": null,
+"wall_s": 11.443167638000006,
+"makespan": 20.553000000002868,
+"goal_ok": true,
+"intent_ok": true,
+"decomp_ok": true,
+"order_ok": true,
+"n_skills": 2,
+"disturbed": 0,
+"alarms": 0
+},
+{
+"id": "P071",
+"seed": 1,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "取料區只有 0 個 red，需要 1",
+"clause": null,
+"text": null,
+"stage": 1
+},
+"wall_s": 1.2194092800000078,
+"n_skills": 0
+},
+{
+"id": "P072",
+"seed": 2,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "取料區沒有 green 物件",
+"clause": null,
+"text": null,
+"stage": 1
+},
+"wall_s": 1.2316834979999953,
+"n_skills": 0
+},
+{
+"id": "P074",
+"seed": 3,
+"outcome": "success",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": null,
+"wall_s": 13.017773894000015,
+"makespan": 35.148000000007386,
+"goal_ok": true,
+"intent_ok": true,
+"decomp_ok": true,
+"order_ok": true,
+"n_skills": 2,
+"disturbed": 0,
+"alarms": 0
+},
+{
+"id": "P075",
+"seed": 4,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "取料區只有 1 個 red，需要 2",
+"clause": null,
+"text": null,
+"stage": 0
+},
+"wall_s": 1.1819897070000138,
+"n_skills": 0
+},
+{
+"id": "P076",
+"seed": 5,
+"outcome": "success",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": null,
+"wall_s": 10.114206475000003,
+"makespan": 21.56900000000411,
+"goal_ok": true,
+"intent_ok": true,
+"decomp_ok": true,
+"order_ok": true,
+"n_skills": 2,
+"disturbed": 0,
+"alarms": 0
+},
+{
+"id": "P077",
+"seed": 6,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "取料區只有 1 個 red，需要 3",
+"clause": null,
+"text": null,
+"stage": 0
+},
+"wall_s": 1.28052403800001,
+"n_skills": 0
+},
+{
+"id": "P078",
+"seed": 7,
+"outcome": "rejected",
+"layer": "front",
+"source": "llm",
+"res": "reject",
+"error": {
+"code": "LLM_REJECT",
+"message": "加工 1 件可以做；同時補料盤全部胚料，沒有這個能力，做不到"
+},
+"wall_s": 0.001789910000013606,
+"n_skills": 0
+},
+{
+"id": "P079",
+"seed": 8,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "取料區沒有 red 物件",
+"clause": null,
+"text": null,
+"stage": 1
+},
+"wall_s": 1.4400572739999973,
+"n_skills": 0
+},
+{
+"id": "P080",
+"seed": 9,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "BLOCKED",
+"message": "blue 物件有 2 件被 green 物件擋住（夾爪放不下），指令未要求移開它們",
+"clause": null,
+"text": null,
+"stage": 0
+},
+"wall_s": 1.3675999319999903,
+"n_skills": 0
+},
+{
+"id": "P081",
+"seed": 10,
+"outcome": "rejected",
+"layer": "front",
+"source": "llm",
+"res": "reject",
+"error": {
+"code": "EVIDENCE",
+"message": "提案與原句對不起來：stop:deixis"
+},
+"wall_s": 0.0026813240000080896,
+"n_skills": 0
+},
+{
+"id": "P082",
+"seed": 11,
+"outcome": "success",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": null,
+"wall_s": 40.282144319,
+"makespan": 106.10000000014543,
+"goal_ok": true,
+"intent_ok": true,
+"decomp_ok": true,
+"order_ok": true,
+"n_skills": 6,
+"disturbed": 0,
+"alarms": 0
+},
+{
+"id": "P084",
+"seed": 12,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "取料區只有 1 個 red，需要 2",
+"clause": null,
+"text": null,
+"stage": 1
+},
+"wall_s": 1.2028448419999904,
+"n_skills": 0
+},
+{
+"id": "P085",
+"seed": 1,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "取料區只有 1 個 red，需要 3",
+"clause": null,
+"text": null,
+"stage": 0
+},
+"wall_s": 1.2105533529999946,
+"n_skills": 0
+},
+{
+"id": "P086",
+"seed": 2,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "CAPACITY",
+"message": "binA 剩 0 格，需要 2",
+"clause": null,
+"text": null,
+"stage": 1
+},
+"wall_s": 1.3903518549999774,
+"n_skills": 0
+},
+{
+"id": "P087",
+"seed": 3,
+"outcome": "success",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": null,
+"wall_s": 20.854179093,
+"makespan": 42.81799999998951,
+"goal_ok": true,
+"intent_ok": true,
+"decomp_ok": true,
+"order_ok": true,
+"n_skills": 5,
+"disturbed": 0,
+"alarms": 0
+},
+{
+"id": "P088",
+"seed": 4,
+"outcome": "rejected",
+"layer": "front",
+"source": "llm",
+"res": "reject",
+"error": {
+"code": "EVIDENCE",
+"message": "提案與原句對不起來：tend_unsupported、bind_count:red"
+},
+"wall_s": 0.003334045000002561,
+"n_skills": 0
+},
+{
+"id": "P089",
+"seed": 5,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "取料區只有 1 個 red，需要 3",
+"clause": null,
+"text": null,
+"stage": 0
+},
+"wall_s": 1.175563392000015,
+"n_skills": 0
+},
+{
+"id": "P090",
+"seed": 6,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "取料區只有 1 個 red，需要 2",
+"clause": null,
+"text": null,
+"stage": 1
+},
+"wall_s": 1.2652454280000143,
+"n_skills": 0
+},
+{
+"id": "P091",
+"seed": 7,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "取料區只有 2 個 green，需要 3",
+"clause": null,
+"text": null,
+"stage": 1
+},
+"wall_s": 1.2662825740000017,
+"n_skills": 0
+},
+{
+"id": "P092",
+"seed": 8,
+"outcome": "success",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": null,
+"wall_s": 22.642924941000018,
+"makespan": 53.928999999963615,
+"goal_ok": true,
+"intent_ok": true,
+"decomp_ok": true,
+"order_ok": true,
+"n_skills": 4,
+"disturbed": 0,
+"alarms": 0
+},
+{
+"id": "P093",
+"seed": 9,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "取料區只有 1 個 red，需要 2",
+"clause": null,
+"text": null,
+"stage": 0
+},
+"wall_s": 1.2927812009999968,
+"n_skills": 0
+},
+{
+"id": "P095",
+"seed": 10,
+"outcome": "rejected",
+"layer": "front",
+"source": "llm",
+"res": "reject",
+"error": {
+"code": "EVIDENCE",
+"message": "提案與原句對不起來：time_dropped"
+},
+"wall_s": 0.002751386999989336,
+"n_skills": 0
+},
+{
+"id": "P096",
+"seed": 11,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "取料區沒有 red 物件",
+"clause": null,
+"text": null,
+"stage": 1
+},
+"wall_s": 1.8887187059999917,
+"n_skills": 0
+},
+{
+"id": "P097",
+"seed": 12,
+"outcome": "success",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": null,
+"wall_s": 9.580543473000006,
+"makespan": 18.890000000000835,
+"goal_ok": true,
+"intent_ok": true,
+"decomp_ok": true,
+"order_ok": true,
+"n_skills": 2,
+"disturbed": 0,
+"alarms": 0
+},
+{
+"id": "P098",
+"seed": 1,
+"outcome": "success",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": null,
+"wall_s": 51.161230810000006,
+"makespan": 127.29400000024663,
+"goal_ok": true,
+"intent_ok": true,
+"decomp_ok": true,
+"order_ok": true,
+"n_skills": 8,
+"disturbed": 0,
+"alarms": 0
+},
+{
+"id": "P099",
+"seed": 2,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "取料區只有 2 個 blue，需要 3",
+"clause": null,
+"text": null,
+"stage": 0
+},
+"wall_s": 1.222487263000005,
+"n_skills": 0
+},
+{
+"id": "P100",
+"seed": 3,
+"outcome": "success",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": null,
+"wall_s": 55.64016568400001,
+"makespan": 142.60900000031975,
+"goal_ok": true,
+"intent_ok": true,
+"decomp_ok": true,
+"order_ok": true,
+"n_skills": 8,
+"disturbed": 0,
+"alarms": 0
+},
+{
+"id": "P101",
+"seed": 4,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "胚料只有 4 件（料盤 3＋取料區 1），需要 5",
+"clause": null,
+"text": null,
+"stage": 0
+},
+"wall_s": 1.240202117999985,
+"n_skills": 0
+},
+{
+"id": "P102",
+"seed": 5,
+"outcome": "rejected",
+"layer": "front",
+"source": "llm",
+"res": "reject",
+"error": {
+"code": "EVIDENCE",
+"message": "提案與原句對不起來：tray_dropped、tend_unsupported"
+},
+"wall_s": 0.003320868999992399,
+"n_skills": 0
+},
+{
+"id": "P103",
+"seed": 6,
+"outcome": "rejected",
+"layer": "front",
+"source": "llm",
+"res": "reject",
+"error": {
+"code": "EVIDENCE",
+"message": "提案與原句對不起來：parallel_unsupported"
+},
+"wall_s": 0.002584442999989278,
+"n_skills": 0
+},
+{
+"id": "P104",
+"seed": 7,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "取料區只有 1 個 red，需要 3",
+"clause": null,
+"text": null,
+"stage": 0
+},
+"wall_s": 1.4218887780000102,
+"n_skills": 0
+},
+{
+"id": "P105",
+"seed": 8,
+"outcome": "success",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": null,
+"wall_s": 46.45709403500001,
+"makespan": 116.1060000001932,
+"goal_ok": true,
+"intent_ok": true,
+"decomp_ok": true,
+"order_ok": true,
+"n_skills": 8,
+"disturbed": 0,
+"alarms": 0
+},
+{
+"id": "P106",
+"seed": 9,
+"outcome": "success",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": null,
+"wall_s": 58.70226027999999,
+"makespan": 148.0200000003456,
+"goal_ok": true,
+"intent_ok": true,
+"decomp_ok": true,
+"order_ok": true,
+"n_skills": 9,
+"disturbed": 0,
+"alarms": 0
+},
+{
+"id": "P107",
+"seed": 10,
+"outcome": "rejected",
+"layer": "front",
+"source": "llm",
+"res": "reject",
+"error": {
+"code": "LLM_REJECT",
+"message": "加工 3 件、3 個胚料放料盤、2 個紅色到 B 箱都可以做；但胚料不能放料盤，做不到"
+},
+"wall_s": 0.0018675249999944299,
+"n_skills": 0
+},
+{
+"id": "P108",
+"seed": 11,
+"outcome": "success",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": null,
+"wall_s": 28.188757495000004,
+"makespan": 70.29999999997449,
+"goal_ok": true,
+"intent_ok": true,
+"decomp_ok": true,
+"order_ok": true,
+"n_skills": 5,
+"disturbed": 0,
+"alarms": 0
+},
+{
+"id": "P110",
+"seed": 12,
+"outcome": "success",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": null,
+"wall_s": 20.66434688000001,
+"makespan": 43.527999999987856,
+"goal_ok": true,
+"intent_ok": true,
+"decomp_ok": true,
+"order_ok": true,
+"n_skills": 5,
+"disturbed": 0,
+"alarms": 0
+},
+{
+"id": "P112",
+"seed": 1,
+"outcome": "rejected",
+"layer": "front",
+"source": "llm",
+"res": "reject",
+"error": {
+"code": "EVIDENCE",
+"message": "提案與原句對不起來：time_unsupported"
+},
+"wall_s": 0.00294063999999139,
+"n_skills": 0
+},
+{
+"id": "P113",
+"seed": 2,
+"outcome": "success",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": null,
+"wall_s": 9.773813265000001,
+"makespan": 20.208000000002446,
+"goal_ok": true,
+"intent_ok": true,
+"decomp_ok": true,
+"order_ok": true,
+"n_skills": 2,
+"disturbed": 0,
+"alarms": 0
+},
+{
+"id": "P114",
+"seed": 3,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "取料區只有 1 個 red，需要 2",
+"clause": null,
+"text": null,
+"stage": 1
+},
+"wall_s": 1.3050073750000024,
+"n_skills": 0
+},
+{
+"id": "P115",
+"seed": 4,
+"outcome": "rejected",
+"layer": "front",
+"source": "llm",
+"res": "reject",
+"error": {
+"code": "EVIDENCE",
+"message": "提案與原句對不起來：dest_unsupported、bind_sort:blue、parallel_dropped"
+},
+"wall_s": 0.0023598949999836805,
+"n_skills": 0
+},
+{
+"id": "P116",
+"seed": 5,
+"outcome": "success",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": null,
+"wall_s": 67.40822161400001,
+"makespan": 165.70500000043003,
+"goal_ok": true,
+"intent_ok": true,
+"decomp_ok": true,
+"order_ok": true,
+"n_skills": 10,
+"disturbed": 0,
+"alarms": 0
+},
+{
+"id": "P117",
+"seed": 6,
+"outcome": "success",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": null,
+"wall_s": 55.86216607699998,
+"makespan": 142.2830000003182,
+"goal_ok": true,
+"intent_ok": true,
+"decomp_ok": true,
+"order_ok": true,
+"n_skills": 8,
+"disturbed": 0,
+"alarms": 0
+},
+{
+"id": "P119",
+"seed": 7,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "取料區只有 0 個 red，需要 3",
+"clause": null,
+"text": null,
+"stage": 1
+},
+"wall_s": 1.2411906150000505,
+"n_skills": 0
+},
+{
+"id": "P120",
+"seed": 8,
+"outcome": "success",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": null,
+"wall_s": 55.94268769500002,
+"makespan": 143.06900000032195,
+"goal_ok": true,
+"intent_ok": true,
+"decomp_ok": true,
+"order_ok": true,
+"n_skills": 8,
+"disturbed": 0,
+"alarms": 0
+},
+{
+"id": "P121",
+"seed": 9,
+"outcome": "rejected",
+"layer": "front",
+"source": "llm",
+"res": "reject",
+"error": {
+"code": "EVIDENCE",
+"message": "提案與原句對不起來：stop:deixis"
+},
+"wall_s": 0.0024742730000184565,
+"n_skills": 0
+},
+{
+"id": "P123",
+"seed": 10,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "胚料只有 3 件（料盤 3＋取料區 0），需要 5",
+"clause": null,
+"text": null,
+"stage": 2
+},
+"wall_s": 1.2146426650000421,
+"n_skills": 0
+},
+{
+"id": "P124",
+"seed": 11,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "取料區沒有 red 物件",
+"clause": null,
+"text": null,
+"stage": 1
+},
+"wall_s": 1.4286291870000127,
+"n_skills": 0
+},
+{
+"id": "P125",
+"seed": 12,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "胚料只有 3 件（料盤 2＋取料區 1），需要 4",
+"clause": null,
+"text": null,
+"stage": 1
+},
+"wall_s": 1.2010455369999704,
+"n_skills": 0
+},
+{
+"id": "P126",
+"seed": 1,
+"outcome": "success",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": null,
+"wall_s": 69.71934910599998,
+"makespan": 142.33300000031844,
+"goal_ok": true,
+"intent_ok": true,
+"decomp_ok": true,
+"order_ok": true,
+"n_skills": 10,
+"disturbed": 0,
+"alarms": 0
+},
+{
+"id": "P127",
+"seed": 2,
+"outcome": "success",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": null,
+"wall_s": 11.27348972699997,
+"makespan": 21.376000000003874,
+"goal_ok": true,
+"intent_ok": true,
+"decomp_ok": true,
+"order_ok": true,
+"n_skills": 2,
+"disturbed": 0,
+"alarms": 0
+},
+{
+"id": "P128",
+"seed": 3,
+"outcome": "success",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": null,
+"wall_s": 15.270912699999997,
+"makespan": 27.92000000001187,
+"goal_ok": true,
+"intent_ok": true,
+"decomp_ok": true,
+"order_ok": true,
+"n_skills": 3,
+"disturbed": 0,
+"alarms": 0
+},
+{
+"id": "P129",
+"seed": 4,
+"outcome": "rejected",
+"layer": "front",
+"source": "llm",
+"res": "reject",
+"error": {
+"code": "LLM_REJECT",
+"message": "2 個綠色到 B 箱可以做；同時做 1 個藍色到 A 箱和全部胚料放料盤，胚料不能放料盤，做不到"
+},
+"wall_s": 0.0019777009999870643,
+"n_skills": 0
+},
+{
+"id": "P131",
+"seed": 5,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "胚料只有 4 件（料盤 3＋取料區 1），需要 5",
+"clause": null,
+"text": null,
+"stage": 0
+},
+"wall_s": 1.1892410549999681,
+"n_skills": 0
+},
+{
+"id": "P132",
+"seed": 6,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "取料區只有 0 個 red，需要 1",
+"clause": null,
+"text": null,
+"stage": 1
+},
+"wall_s": 1.2604317450000053,
+"n_skills": 0
+},
+{
+"id": "P134",
+"seed": 7,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "取料區只有 2 個 green，需要 3",
+"clause": null,
+"text": null,
+"stage": 0
+},
+"wall_s": 1.2290961410000136,
+"n_skills": 0
+},
+{
+"id": "P135",
+"seed": 8,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "取料區只有 2 個 green，需要 3",
+"clause": null,
+"text": null,
+"stage": 0
+},
+"wall_s": 1.4376773200000343,
+"n_skills": 0
+},
+{
+"id": "P137",
+"seed": 9,
+"outcome": "rejected",
+"layer": "front",
+"source": "llm",
+"res": "reject",
+"error": {
+"code": "LLM_REJECT",
+"message": "胚料全部放到料盤上，沒有這個能力，做不到"
+},
+"wall_s": 0.0022123610000335248,
+"n_skills": 0
+},
+{
+"id": "P138",
+"seed": 10,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "取料區只有 1 個 red，需要 2",
+"clause": null,
+"text": null,
+"stage": 0
+},
+"wall_s": 1.2199413449999952,
+"n_skills": 0
+},
+{
+"id": "P139",
+"seed": 11,
+"outcome": "success",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": null,
+"wall_s": 16.253990072000022,
+"makespan": 35.24500000000716,
+"goal_ok": true,
+"intent_ok": true,
+"decomp_ok": true,
+"order_ok": true,
+"n_skills": 3,
+"disturbed": 0,
+"alarms": 0
+},
+{
+"id": "P140",
+"seed": 12,
+"outcome": "rejected",
+"layer": "cell",
+"source": "llm",
+"res": "exact",
+"error": {
+"code": "INSUFFICIENT",
+"message": "取料區只有 1 個 red，需要 3",
+"clause": null,
+"text": null,
+"stage": 0
+},
+"wall_s": 1.195472719999998,
+"n_skills": 0
+}
+]
+}
