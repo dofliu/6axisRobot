@@ -200,7 +200,7 @@ def shift_plot():
     o, n = json.loads((F.OLD / "C_both_s2.json").read_text()), F.load("cell_C_both_s2")
     fig, ax = plt.subplots(2, 1, figsize=(12, 5.4), constrained_layout=True, sharex=True, gridspec_kw={"height_ratios": [1.5, 1]})
     for r, c, lb in ((o, "#8a929c", "修正前（T607）"), (n, "#2a78d6", "修正後")):
-        t = np.sort([x["t1"] - r["t0"] for x in r["skill_log"] if x["ok"] and x["action"] in ("sort", "unload")])
+        t = np.sort([x["t1"] - r["t0"] for x in r["skill_log"] if x["ok"] and x["action"] in ("sort", "unload") and x["t1"] - r["t0"] <= r["T_shift"]])
         ax[0].step(np.r_[0, t], np.arange(len(t) + 1), where="post", color=c, lw=2, label=f"{lb}：{len(t)} 件")
     ax[0].set_ylabel("累積產出 [件]")
     ax[0].legend(frameon=False)
@@ -215,7 +215,7 @@ def shift_plot():
     for a in ax:
         a.grid(alpha=0.25, axis="x")
         a.spines[["top", "right"]].set_visible(False)
-    fig.suptitle("原事件班次（來料故障＋SSM，種子 2）")
+    fig.suptitle("原事件班次（每小時 20 次故障、每 4 箱換箱、站位外移 0.25 m，種子 2）")
     fig.savefig(MEDIA / f"{TAG}_shift.png", dpi=120)
 
 
