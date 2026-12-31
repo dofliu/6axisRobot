@@ -15,7 +15,7 @@ MODE = {"old": "修正前", "retreat": "只有退離與清點修正", "fix": "�
 CLS = {"red": "紅方塊", "green": "綠圓柱", "blue": "藍長方柱"}
 SKILL = {"sort": "分類", "refill": "補料", "unload": "下料", "load": "上料"}
 TAGN = {"approach0": "移到零件上方", "descend": "下降夾取", "lift": "抬升", "bin_down": "放入料箱", "bin_up": "離開料箱", "refill_down": "放入料盤", "refill_up": "離開料盤",
-        "unload_down": "虎鉗下降夾取", "unload_up": "虎鉗抬升", "pallet_down": "放上棧板", "tray_down": "料盤下降夾取", "tray_up": "料盤抬升", "vise_down": "放入虎鉗"}
+        "unload_down": "虎鉗下降夾取", "unload_up": "虎鉗抬升", "pallet_down": "放上棧板", "tray_down": "料盤下降夾取", "tray_up": "料盤抬升", "vise_down": "放入虎鉗", "vise_up": "離開虎鉗", "pallet_up": "離開棧板"}
 CALL = {"contact_stuck": "人員排除", "part_lost": "零件遺失", "pick_failed": "取料失敗", "grasp_deadlock": "無法夾取", "gripper_fault": "夾爪故障"}
 CASE = {"C_both": "故障＋換箱批量 4＋站位外移", "C_k4": "故障＋換箱批量 4", "B_tr180": "故障，人員回應 180 s", "B_r40": "故障 40 次/h", "D_both": "加工 15 s＋兩項措施",
         "A_Ta10Tm10": "無故障，來料 10 s、加工 10 s", "base": "無故障基準"}

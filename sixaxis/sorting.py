@@ -522,7 +522,8 @@ def grasp_candidates(det: Detection, others: list, check: bool = True, margin: f
     """others：[(俯視多邊形, 頂面高度)]（另自動加入靜態體 `static_footprints`）。
     回傳可行抓取（clearance 大者優先，其次 ψ 接近 psi_pref）。
     check=False：不檢查鄰物（消融比較用），只要求寬度可夾。
-    sweep=True（F013）：另要求指墊閉合掃過的區域不與高於指墊下緣（垂直餘裕 SWEEP_DZ）的障礙重疊。只看全開位置時，窄障礙
+    sweep=True（F013）：另要求指墊閉合掃過的區域不與高於指墊下緣（垂直餘裕 SWEEP_DZ）的障礙重疊。
+    只看全開位置時，窄障礙
     （10 mm 厚的護欄）可以整個落在指墊與物件之間的 15 mm 空隙內：指墊落在護欄外側、離護欄 ≥ margin 而通過，
     閉合時把護欄一起夾住，抬升即碰撞。"""
     z = S.BENCH_TOP + det.height / 2 + grasp_offset(det.height)

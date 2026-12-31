@@ -19,6 +19,7 @@ def body(M: dict) -> str:
     stuck = [r for r in fx if "contact_stuck" in r["calls"]]
     auto = [r for r in fx if r["fired"] and not r["calls"]]
     old_low = max(r["max_low"] for r in od)
+    v2 = [r for r in M["forced_v2"] if "part_lost" in r["calls"]]
     dl = lambda r: sum(x[1] == "grasp_deadlock" for x in r["calls"])  # noqa: E731
     tag = F.TAG
     return f"""# F013 修正：接觸中止後手臂停在低處，造成誤判遺失與取料失敗
@@ -53,7 +54,7 @@ def body(M: dict) -> str:
 零件邊緣離護欄 d 時，指墊內面與護欄外面的間隙是 15 − 10 − d = 5 − d mm，所以 d ≤ 1 mm 就通過檢查。
 此時護欄夾在指墊與零件之間，閉合會把護欄一起夾住。
 
-### 2.2 三項修正
+### 2.2 修正內容
 
 `CellConfig.contact_fix`／`ShiftConfig.contact_fix`，預設開啟：
 
@@ -61,6 +62,7 @@ def body(M: dict) -> str:
 |---|---|---|
 | 抓取檢查 | 指墊由張開到閉合**掃過的區域**也不能有高於指墊下緣（垂直餘裕 2 mm）的障礙 | `sorting.jaw_sweep`、`grasp_candidates(sweep=True)`；死結分析 `deadlock.analyse` 用同一檢查 |
 | 接觸後退離 | 運動因接觸中止 → 停住 → 夾著零件時先沿原路降回離抓取高度 3 mm 內再張爪 → 以 0.05 m/s 鉛直上升 15 mm（這段容許原有的接觸）→ 恢復碰撞檢查，升到搬運高度。夾著零件且高於抓取高度 50 mm 以上就不張爪，改請人員處理（`contact_stuck`） | `GuardCell._on_contact`、`_contact_retreat` |
+| 放置後的接觸 | 零件已放好、手臂上升離開時接觸：退離後視同完成，零件照常記帳 | `guard.PLACED_UP` |
 | 清點 | 手臂擋住取料相機時不清點零件；規劃起點已在接觸中時先退離再規劃，不計入零件的失敗次數 | `_cam_blocked`、`_check_recount`、`_unblock_start` |
 
 `run_guard_cell(f013=False)`、`run_order(f013=False)`、`ShiftConfig(contact_fix=False)` 為修正前的行為；所有既有報告與動畫腳本都固定用舊行為。
@@ -81,9 +83,13 @@ def body(M: dict) -> str:
 * **J2 強制接觸**：每一個都能退離或以正確原因升級，沒有誤報遺失，班末稽核沒有異常。
 * **J3 班次**：原事件班次沒有接觸造成的誤報；其他班次和 T607 逐位元相同。
 
-**看到第一版結果後改過一次程式。** 第一版的閉合檢查在垂直方向沿用 4 mm 餘裕，J1 成立，但靠護欄的綠圓柱有 {sum(1 for r in v1['rows'] if r['cls'] == 'green' and r['gap'] <= 1.0 and not r['done']) - sum(1 for r in M['bench'] if r['mode'] == 'old' and r['cls'] == 'green' and r['gap'] <= 1.0 and not r['done'])} 個試驗由「完成」變成「不能抓」：
-圓柱較高，指墊下緣比護欄高約 3 mm，閉合時由護欄上方通過，本來就沒有問題。餘裕改為 2 mm 後全部重跑，判準不變，
-另加事後項目 **J4**：每個組合的完成件數不少於修正前。本報告的數字都是修改後的版本。
+**看到結果後改過兩次程式，判準都沒有改。** 本報告的數字都是最後一版。
+
+1. 第一版的閉合檢查在垂直方向沿用 4 mm 餘裕，J1 成立，但靠護欄的綠圓柱有 {sum(1 for r in v1['rows'] if r['cls'] == 'green' and r['gap'] <= 1.0 and not r['done']) - sum(1 for r in M['bench'] if r['mode'] == 'old' and r['cls'] == 'green' and r['gap'] <= 1.0 and not r['done'])} 個試驗由「完成」變成「不能抓」：
+   圓柱較高，指墊下緣比護欄高約 3 mm，閉合時由護欄上方通過，本來就沒有問題。餘裕改為 2 mm 後，試驗台、強制接觸與班次全部重跑，
+   並加事後項目 **J4**：每個組合的完成件數不少於修正前。
+2. 第二版的強制接觸 **J2 不成立**：{len(M['forced_v2'])} 個案例中有 {len(v2)} 個是零件已放進料箱或料盤、手臂正要上升離開時接觸，技能被當成失敗，下一次清點找不到零件而誤報遺失，正常零件被報廢。
+   改為退離後視同完成這段上升（`guard.PLACED_UP`），強制接觸全部重跑，並加入離開虎鉗、離開棧板兩個案例。這個修改只影響有接觸中止的情況，班次沒有這種事件，不必重跑。
 
 可重現指令：
 
@@ -144,7 +150,7 @@ PYTHONPATH=.:scripts python3 scripts/f013_write_md.py
 
 {M.get('pytest', '（待填）')}
 
-`tests/test_f013.py`：抓取檢查的界線、綠圓柱仍可夾取、候選只減不增、旗標預設值、護欄夾取的三種設定、強制接觸的退離與升級、沒有接觸時逐位元相同、報告判準。
+`tests/test_f013.py`：抓取檢查的界線、綠圓柱仍可夾取、候選只減不增、旗標預設值、護欄夾取的三種設定、強制接觸的退離／升級／放置後記帳、沒有接觸時逐位元相同、報告判準。
 
 ## 7. 問題與限制
 
@@ -155,5 +161,5 @@ PYTHONPATH=.:scripts python3 scripts/f013_write_md.py
 
 ## 8. 結論
 
-根本原因是抓取檢查沒有看閉合過程，後果被放大則是因為接觸中止後沒有退離。兩者都已修正並預設開啟；判準 J1 {ok(J['J1']['hold'])}、J2 {ok(J['J2']['hold'])}、J3 {ok(J['J3']['hold'])}，事後項目 J4 {ok(J['J4']['hold'])}。
+根本原因是抓取檢查沒有看閉合過程，後果被放大則是因為接觸中止後沒有退離。兩者都已修正並預設開啟。判準 J1 {ok(J['J1']['hold'])}、J2 {ok(J['J2']['hold'])}、J3 {ok(J['J3']['hold'])}，事後項目 J4 {ok(J['J4']['hold'])}。
 """
