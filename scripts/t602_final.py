@@ -35,6 +35,12 @@ randplace 1×、2×、828 000、966 000 步與一條鏈的 4×），F011b 的 pl
 沒有看過的：randplace 在 train 環境的任何結果、138 000／414 000／690 000 步的測試結果、各預算點的超速比例、v3 存檔的測試結果、
 全部的曲線擬合。
 
+看到部分結果後的更正與加做（判準 S1–S4 不變）
+  上面「randplace 的 1×／2×／4× 就是段末，不重複」不正確：預算點快照在評估回呼中存檔，段末 checkpoint 又多了最後一次梯度更新
+  （`budget.run_session`），步數相同但權重不同。因此補評 randplace 的 7 個 last 快照（與先前報告核對），
+  並以「快照 vs 同步數的段末」量測只差一次梯度更新時，200 情境成功率會差多少（`one_step`）。
+  S1 的「下降」只有情境抽樣的區間，沒有計入同一條鏈各存檔之間的起伏 → 加算 1× 以後段末存檔的逐鏈標準差（`wobble`）。
+
 PYTHONPATH=. python3 scripts/t602_final.py --ckpt        # 由 git 歷史取回段末 checkpoint（淺層 clone 先 git fetch --unshallow）
 PYTHONPATH=. python3 scripts/t602_final.py --eval        # 4 行程，逐組快取，可續跑
 PYTHONPATH=. python3 scripts/t602_final.py --analyse     # → docs/test-reports/data/<TAG>.json
@@ -124,8 +130,7 @@ def policies() -> dict[str, dict]:
         now = log["sessions"][-1]["t1"]
         for m, b in log["budgets"].items():
             x = {"chain": c.name, "B": b["timesteps"], "core_h": b["core_h"]}
-            if f"end/{c.name}@{b['timesteps']}" not in out:
-                out[f"last/{c.name}@{m}x"] = {**x, "t": b["timesteps"], "path": B.snapshot_path(B.T602_DIR, c.name, int(m), "last")}
+            out[f"last/{c.name}@{m}x"] = {**x, "t": b["timesteps"], "path": B.snapshot_path(B.T602_DIR, c.name, int(m), "last")}
             out[f"best/{c.name}@{m}x"] = {**x, "t": b["best"]["timesteps"], "path": B.snapshot_path(B.T602_DIR, c.name, int(m), "best")}
         out[f"best/{c.name}@now"] = {"chain": c.name, "B": now, "t": log["best"]["timesteps"], "path": B.T602_DIR / f"{c.name}_best.pt",
                                      "core_h": sum(s["wall_s"] for s in log["sessions"]) / 3600}
@@ -216,6 +221,11 @@ def rows_of(env: str, task: str, pid: str) -> list[dict]:
 
 
 # ---------------------------------------------------------------------- 分析
+def end_keys(P: dict, task: str) -> list[str]:
+    """該任務全部的段末存檔，依步數、鏈排序。"""
+    return sorted((k for k, v in P.items() if v["set"] == "end" and v["task"] == task), key=lambda k: (P[k]["t"], k))
+
+
 def succ(rows, strict: bool = False) -> np.ndarray:
     return np.array([r["success"] for r in (A.strict(rows) if strict else rows)], float)
 
@@ -288,7 +298,7 @@ def analyse() -> dict:
                 S1.setdefault(task, {})[key] = [
                     {"t0": a, "t1": b, "role": role} | contrast(np.array([X(f"end/{n}@{a}") for n in names]), np.array([X(f"end/{n}@{b}") for n in names]))
                     for (a, b), role in STEPS[task]]
-                ks = sorted((k for k, v in P.items() if v["set"] == "end" and v["task"] == task), key=lambda k: (P[k]["t"], k))
+                ks = end_keys(P, task)
                 pts = S.Points([P[k]["chain"] for k in ks], [P[k]["t"] / B1 for k in ks], [X(k) for k in ks])
                 fit, hind = S.analyse(pts, P_TARGET), S.hindcast(pts, SPLIT[task] / B1)
                 S2.setdefault(task, {})[key] = {"fit": fit, "hindcast": hind, "rule": S.can_extrapolate(fit, hind, MARGIN),
@@ -316,13 +326,52 @@ def analyse() -> dict:
          "B1": {t: B.TASKS[t]["B1"] for t in B.TASKS}, "R": {t: B.TASKS[t]["R"] for t in B.TASKS},
          "policies": {k: {q: v[q] for q in ("task", "chain", "set", "t", "B", "core_h", "pid")} for k, v in P.items()},
          "revs": {k: v["rev"] for k, v in index().items()}, "groups": G, "S1": S1, "S2": S2, "S3": S3, "S4": S4,
-         "prior": prior_check(P, R), "succ": {f"{e}/{k}": "".join("1" if r["success"] else "0" for r in v) for (e, k), v in R.items()},
+         "wobble": wobble(P, R), "one_step": one_step(P, R), "prior": prior_check(P, R), "succ": {f"{e}/{k}": "".join("1" if r["success"] else "0" for r in v) for (e, k), v in R.items()},
          "over": {f"{e}/{k}": "".join("1" if r["speed"]["over"] else "0" for r in v) for (e, k), v in R.items()}}
     p = DATA / f"{TAG}.json"
     old = json.loads(p.read_text()) if p.exists() else {}
-    M = {k: v for k, v in old.items() if k not in M} | M
+    M = clean({k: v for k, v in old.items() if k not in M} | M)
     p.write_text(json.dumps(M, ensure_ascii=False, separators=(",", ":"), default=float))
     return M
+
+
+def wobble(P: dict, R: dict) -> dict:
+    """1× 以後的段末存檔：同一條鏈內成功率的合併標準差、只有情境抽樣時的標準差 √(p(1−p)/n)、相鄰兩段的最大變化（加做）。"""
+    out = {}
+    for task in B.TASKS:
+        for e in ENVS:
+            ch: dict[str, list] = {}
+            for k in end_keys(P, task):
+                if P[k]["t"] >= B.TASKS[task]["B1"]:
+                    ch.setdefault(P[k]["chain"], []).append(float(succ(R[e, k]).mean()))
+            x = [v for c in ch.values() for v in c]
+            dev = [v - np.mean(c) for c in ch.values() for v in c]
+            out[f"{task}/{e}"] = {"sd": float(np.sqrt(np.sum(np.square(dev)) / (len(x) - len(ch)))), "sd_sampling": float(np.sqrt(np.mean([v * (1 - v) / 200 for v in x]))),
+                                  "max_step": float(max(abs(b - a) for c in ch.values() for a, b in zip(c, c[1:]))), "n": len(x), "mean": float(np.mean(x))}
+    return out
+
+
+def one_step(P: dict, R: dict) -> list[dict]:
+    """同一條鏈、同一步數的預算點快照與段末 checkpoint：只差最後一次梯度更新（加做）。"""
+    out = []
+    for k, v in P.items():
+        q = f"end/{v['chain']}@{v['t']}"
+        if v["set"] == "last" and q in P:
+            a, b = actor_of(v["path"]), actor_of(P[q]["path"])
+            for e in ENVS:
+                x, y = succ(R[e, k]), succ(R[e, q])
+                out.append({"env": e, "chain": v["chain"], "t": v["t"], "snap": float(x.mean()), "end": float(y.mean()), "diff": float(y.mean() - x.mean()),
+                            "changed": int((x != y).sum()), "dw_max": max(float((a[p] - b[p]).abs().max()) for p in a)})
+    return out
+
+
+def clean(x):
+    """JSON 沒有 ∞ 與 NaN：非有限值一律存成 null（所需預算 null＝達不到；漸近值 null＝失敗率不下降）。"""
+    if isinstance(x, dict):
+        return {k: clean(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [clean(v) for v in x]
+    return None if isinstance(x, (float, np.floating)) and not np.isfinite(x) else x
 
 
 def prior_check(P: dict, R: dict) -> dict:
@@ -344,8 +393,7 @@ def prior_check(P: dict, R: dict) -> dict:
             for T in E["tasks"].values():
                 for m, pt in T["points"].items():
                     for n, c in pt["chains"].items():
-                        last = f"last/{n}@{m}x"
-                        add(f"{f}/{n}_b{m}_last", c["last"]["succ"], s("base", last if last in P else f"end/{n}@{c['last']['timesteps']}"))
+                        add(f"{f}/{n}_b{m}_last", c["last"]["succ"], s("base", f"last/{n}@{m}x"))
                         add(f"{f}/{n}_b{m}_best", c["best"]["succ"], s("base", f"best/{n}@{m}x"))
     F = json.loads((DATA / "2026-12-31_F011b.json").read_text())["rows"]
     for e in ENVS:
