@@ -223,6 +223,7 @@ def main():
     ap.add_argument("--train", type=int, nargs="*")
     ap.add_argument("--eval", action="store_true")
     ap.add_argument("--analyse", action="store_true")
+    ap.add_argument("--skip-new", action="store_true", help="--eval 只跑不需要新模型的組別（訓練期間可先跑）")
     ap.add_argument("--procs", type=int, default=4)
     a = ap.parse_args()
     CACHE.mkdir(parents=True, exist_ok=True)
@@ -232,7 +233,8 @@ def main():
         for r in pool(_train_job, a.train, len(a.train)):
             print(r)
     if a.eval:
-        pool(_eval_job, [(e, n, i) for e, n in GROUPS for i in range(0, 200, CHUNK)], a.procs)
+        pool(_eval_job, [(e, n, i) for e, n in GROUPS if not (a.skip_new and n.startswith("new_"))
+                         for i in range(0, 200, CHUNK)], a.procs)
     if a.analyse:
         M = analyse()
         for k, g in M["groups"].items():
