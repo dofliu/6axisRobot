@@ -195,9 +195,34 @@ def cells_summary() -> list[dict]:
             row[tag] = {k: r[k] for k in ("finished", "sorted", "output", "scrapped", "availability", "errors")} | {
                 "calls": [[round(x["t"] - r["t0"], 1), x["why"]] for x in r["operator"]],
                 "contact": [x for x in r["alarms"] if x["kind"] in ("contact", "start_blocked")],
-                "audit_bad": len(r["audit_bad"]), "final_bad": len(r["final_audit"]["abnormal"])}
+                "audit_bad": len(r["audit_bad"]), "final_bad": len(r["final_audit"]["abnormal"]), "false_calls": false_calls(r)}
         out.append(row)
     return out
+
+
+def judge(res: dict) -> dict:
+    """事先判準（檔頭）的計算；看到結果前寫定。"""
+    b, fx = res["bench_summary"], [r for r in res["forced"] if r["mode"] == "fix"]
+    ev = next(c for c in res["cells"] if (c["case"], c["seed"]) == ("C_both", 2))
+    rest = [c for c in res["cells"] if c is not ev]
+    J1 = {"repro": b["old"]["false_lost"] > 0, "clean": all(b[m]["false_lost"] == b[m]["scrapped_lost"] == b[m]["stuck5"] == 0 for m in ("retreat", "fix"))}
+    bad = [f"{r['skill']}/{r['tag']}/{r['k']}" for r in fx if r["fired"]
+           and ("part_lost" in r["calls"] or r["final_bad"] or (r["max_low"] > 5.0 and "contact_stuck" not in r["calls"]))]
+    J2 = {"n": sum(r["fired"] for r in fx), "bad": bad, "not_fired": [f"{r['skill']}/{r['tag']}/{r['k']}" for r in fx if not r["fired"]]}
+    J3 = {"event_clean": "COLLISION" not in ev["new"]["errors"] or not ev["new"]["false_calls"],
+          "changed": [f"{c['case']}_s{c['seed']}" for c in rest if not c["identical"] and "COLLISION" not in c["old"]["errors"]]}
+    return {"J1": J1 | {"hold": all(J1.values())}, "J2": J2 | {"hold": not bad and J2["n"] > 0},
+            "J3": J3 | {"hold": bool(J3["event_clean"] and not J3["changed"])}}
+
+
+def false_calls(r: dict) -> list:
+    """有 `COLLISION` 中止的班次中，取料失敗警報後 60 s 內的零件遺失（取料端）／取料失敗呼叫（相對班次時間）。"""
+    if "COLLISION" not in r["errors"]:
+        return []
+    t = [x["t"] for x in r["alarms"] if x["kind"] in ("contact", "pick_fail")]
+    return [[round(x["t"] - r["t0"], 1), x["why"]] for x in r["operator"]
+            if (x["why"] == "pick_failed" or (x["why"] == "part_lost" and x.get("src") == "bench"))
+            and any(0 <= x["t"] - u <= 60 for u in t)]
 
 
 def analyse() -> dict:
@@ -209,6 +234,7 @@ def analyse() -> dict:
             x = [r for r in B if r["mode"] == m]
             s[m] = {"n": len(x), "collision": sum(any(e[1] == "COLLISION" for e in r["errors"]) for r in x),
                     "false_lost": sum("part_lost" in r["calls"] for r in x), "scrapped": sum(r["scrapped"] for r in x),
+                    "scrapped_lost": sum(r["scrapped"] for r in x if "part_lost" in r["calls"] or "pick_failed" in r["calls"]),
                     "deadlock": sum("grasp_deadlock" in r["calls"] for r in x), "done": sum(r["done"] > 0 for r in x),
                     "max_low": max(r["max_low"] for r in x), "stuck5": sum(r["max_low"] > 5.0 for r in x)}
         res["bench_summary"] = s
@@ -217,6 +243,10 @@ def analyse() -> dict:
                                      "lost": sum("part_lost" in r["calls"] for r in Fo if r["mode"] == m),
                                      "scrapped": sum(r["scrapped"] for r in Fo if r["mode"] == m),
                                      "stuck5": sum(r["max_low"] > 5.0 for r in Fo if r["mode"] == m)} for m in ("old", "fix")}
+    if B and Fo and C:
+        res["judge"] = judge(res)
+    if OUT.exists():  # 保留 pytest 結果與動畫資訊
+        res = {k: v for k, v in json.loads(OUT.read_text()).items() if k not in res} | res
     OUT.write_text(json.dumps(res, indent=1, default=float, ensure_ascii=False))
     return res
 
