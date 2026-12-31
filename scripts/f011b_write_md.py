@@ -29,9 +29,35 @@ def eval_table(M: dict) -> str:
     rows = ["| 方法｜環境 | 成功 | 成功且沒有超限 | 關節超限的回合 | 力矩飽和的控制步 | 平均週期 [s] | 有效產能 [件/h] | 對同環境腳本的比值 | 嚴格判定的比值 |", "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
     G = M["groups"]
     for k, g in G.items():
+        if "t602_" in k or k.split("/")[0] == "full" and "scripted" not in k or k.startswith("base/t207"):
+            continue  # 探索性組別另列 §5.4
         b = G[k.split("/")[0] + "/scripted"]
         rows.append(f"| {name(k)} | {rt(g['success'])} | {100 * g['strict']['rate']:.1f} % | {rt(g['over'])} | {100 * g['sat_frac']:.2f} % | {'—' if g['t_cycle'] is None else format(g['t_cycle'], '.2f')} | "
                     f"{g['rate']:.0f} | {g['rate'] / b['rate']:.2f} | {g['rate_strict'] / b['rate_strict']:.2f} |")
+    return NL.join(rows)
+
+
+def transfer_table(M: dict) -> str:
+    """舊環境訓練的策略：原環境與修正後環境的成功率、產能比（3 種子）。"""
+    E1, E2 = M["explore"]["E1"], M["explore"]["E2"]
+    rows = ["| 策略（舊環境訓練） | 成功率：原環境 → 訓練環境 | 差 [95 % 區間] | 產能比，原環境（不查超限） | 產能比，原環境（超限即失敗） | **產能比，訓練環境** | 訓練環境各種子 |", "|---|---:|---:|---:|---:|---:|---|"]
+    f = lambda e: f"{e['ratio']:.2f} [{e['lo']:.2f}, {e['hi']:.2f}]"  # noqa: E731
+    for k, nm in (("old_last", "T602，112 000 步"), ("t602_b1", "T602，158 000 步"), ("t602_b2", "T602，316 000 步"), ("t602_ckpt", "T602 最新，560 000／560 000／448 000 步")):
+        e, b, t = E1[f"base>train/{k}_all"], E2[f"base/{k}"], E2[f"train/{k}"]
+        rows.append(f"| {nm} | {e['a']:.3f} → {e['b']:.3f} | {e['diff']:+.3f} [{e['lo']:+.3f}, {e['hi']:+.3f}] | {f(b['rate'])} | {f(b['rate_strict'])} | **{f(t['rate_strict'])}** | "
+                    f"{'／'.join(f'{x:.2f}' for x in t['rate_strict']['per'].values())} |")
+    e = E1[f"base>train/t207_{F.T207[1]}"]
+    rows.append(f"| T207 最佳模型（s1） | {e['a']:.3f} → {e['b']:.3f} | {e['diff']:+.3f} [{e['lo']:+.3f}, {e['hi']:+.3f}] | {f(E2['base/t207_s1']['rate'])} | {f(E2['base/t207_s1']['rate_strict'])} | **{f(E2['train/t207_s1']['rate_strict'])}** | — |")
+    return NL.join(rows)
+
+
+def step_table(M: dict) -> str:
+    """指令限制的影響：只有轉子＋手指限速（full）與再加指令限制（train）。"""
+    G, E1 = M["groups"], M["explore"]["E1"]
+    rows = ["| 策略 | 轉子＋手指限速：成功率 | 力矩飽和的控制步 | 再加指令限制：成功率 | 力矩飽和的控制步 | 成功率差 [95 % 區間] |", "|---|---:|---:|---:|---:|---:|"]
+    for n, nm in [(f"t602_ckpt_s{s}", f"T602 最新，種子 {s}") for s in F.SEEDS] + [(f"t207_{F.T207[1]}", "T207 最佳模型（s1）")]:
+        a, b, e = G[f"full/{n}"], G[f"train/{n}"], E1[f"full>train/{n}"]
+        rows.append(f"| {nm} | {a['success']['rate']:.3f} | {100 * a['sat_frac']:.1f} % | {b['success']['rate']:.3f} | {100 * b['sat_frac']:.2f} % | {e['diff']:+.3f} [{e['lo']:+.3f}, {e['hi']:+.3f}] |")
     return NL.join(rows)
 
 

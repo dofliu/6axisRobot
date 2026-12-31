@@ -71,6 +71,20 @@ EXTRA = ([(e, f"t602_{k}_s{s}") for e in ("base", "train") for k in T602_K for s
          + [("full", f"old_last_s{s}") for s in SEEDS] + [("full", f"t207_{T207[1]}"), ("base", f"t207_{T207[1]}")])
 
 
+OLD_CKPT = {0: "b67c9251ce", 1: "2fcb4918c4", 2: "97f40d936c"}  # T602 第 0 段（112 000 步）結束時的 checkpoint
+
+
+def fetch_old() -> None:
+    """由 git 歷史取回舊 checkpoint（之後的段已覆寫同名檔）；淺層 clone 需先 `git fetch --unshallow`。"""
+    import subprocess
+
+    (CACHE / "old").mkdir(parents=True, exist_ok=True)
+    for s, rev in OLD_CKPT.items():
+        p = CACHE / "old" / f"place_s{s}_112000.pt"
+        if not p.exists():
+            p.write_bytes(subprocess.run(["git", "show", f"{rev}:models/t602/place_s{s}_ckpt.pt"], cwd=ROOT, capture_output=True, check=True).stdout)
+
+
 # ---------------------------------------------------------------------- 加速度上限
 def limits(n: int = 400, seed: int = 0) -> dict:
     """工作區內（取放物件與目標的 xy 範圍、TCP 高度 0.02–0.35 m、工具朝下）每軸最大可用加速度
@@ -154,13 +168,29 @@ def _eval_job(a) -> str:
     return f"{env_name} {name} {i}"
 
 
+def _release_job(s: int) -> dict:
+    """段末新模型失敗回合的最後狀態（前 60 個情境）：是否在目標、夾爪指令是否仍為閉合。"""
+    env = B.make_env("place", ENVS["train"])
+    pol, out = _policy(env, f"new_last_s{s}"), []
+    for sd in C.SEEDS[:60]:
+        o, _ = env.reset(seed=sd)
+        done = False
+        while not done:
+            o, _, te, tr, i = env.step(pol.model.predict(o, deterministic=True)[0])
+            done = te or tr
+        out.append((bool(i["success"]), bool(i["at_goal"]), env.grip_cmd > 0))
+    env.close()
+    f = [x for x in out if not x[0]]
+    return {"seed": s, "n": len(out), "fail": len(f), "at_goal": sum(x[1] for x in f), "at_goal_closed": sum(x[1] and x[2] for x in f)}
+
+
 def pool(fn, jobs, procs: int) -> list:
     t0, out = time.time(), []
     with get_context("spawn").Pool(procs) as p:
         for k, r in enumerate(p.imap_unordered(fn, jobs)):
             out.append(r)
             if k % 8 == 0 or k == len(jobs) - 1:
-                print(f"{time.time() - t0:7.1f}s {k + 1}/{len(jobs)} {r if isinstance(r, str) else r.get('name')}", flush=True)
+                print(f"{time.time() - t0:7.1f}s {k + 1}/{len(jobs)} {r if isinstance(r, str) else r.get('name', r)}", flush=True)
     return out
 
 
@@ -272,7 +302,7 @@ def analyse() -> dict:
     M = json.loads(old_out.read_text()) if old_out.exists() else {}
     import torch
 
-    M |= {"tag": TAG, "numpy": np.__version__, "torch": torch.__version__, "groups": G, "curve_new": cn, "curve_old": co, "T1": T1, "T2": T2, "T3": T3, "explore": explore(R), "rows": slim,
+    M |= {"tag": TAG, "numpy": np.__version__, "torch": torch.__version__, "groups": G, "curve_new": cn, "curve_old": co, "T1": T1, "T2": T2, "T3": T3, "explore": explore(R), "release_check": json.loads((CACHE / "release.json").read_text()), "rows": slim,
           "limits": limits(), "train": [{"seed": x["seed"], "wall_s": x["sessions"][0]["wall_s"], "demo": x["sessions"][0]["demo"], "best": x["best"]} for x in log]}
     old_out.write_text(json.dumps(M, ensure_ascii=False, separators=(",", ":"), default=float))
     return M
@@ -294,11 +324,14 @@ def main():
     if a.train:
         for r in pool(_train_job, a.train, len(a.train)):
             print(r)
+    if a.eval or a.extra:
+        fetch_old()
     if a.eval:
         pool(_eval_job, [(e, n, i) for e, n in GROUPS if not (a.skip_new and n.startswith("new_"))
                          for i in range(0, 200, CHUNK)], a.procs)
     if a.extra:
         pool(_eval_job, [(e, n, i) for e, n in EXTRA for i in range(0, 200, CHUNK)], a.procs)
+        (CACHE / "release.json").write_text(json.dumps(sorted(pool(_release_job, list(SEEDS), 3), key=lambda r: r["seed"])))
     if a.analyse:
         M = analyse()
         for k, g in M["groups"].items():

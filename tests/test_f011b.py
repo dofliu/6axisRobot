@@ -113,3 +113,50 @@ def test_train_settings_have_basis():
     assert max(m["ratio"]) < 0.56 and m["worst_tau_ratio"] < 0.80
     assert np.allclose(np.array(DT.E_TRAIN) * 25.0**2, DT.ACC_TRAIN, rtol=0.01)
     assert DT.TRAIN_KW["rotor"] == 1.0 and DT.TRAIN_KW["finger_vmax"] == 0.15
+
+
+def _report():
+    import json
+    from pathlib import Path
+
+    p = Path(__file__).resolve().parents[1] / "docs/test-reports/data/2026-12-31_F011b.json"
+    return json.loads(p.read_text())
+
+
+def test_report_criteria_recomputed():
+    """T1–T3 由報告 JSON 的逐回合資料重算；修正後環境＋指令限制的所有回合都沒有超限。"""
+    M = _report()
+    R, G = M["rows"], M["groups"]
+    rate = {k: np.mean([r["success"] for r in v]) for k, v in R.items()}
+    new = np.mean([rate[f"train/new_last_s{s}"] for s in range(3)])
+    old = np.mean([rate[f"base/old_last_s{s}"] for s in range(3)])
+    assert np.isclose(new - old, M["T1"]["d_test"]) and M["T1"]["d_test"] < -0.10 and not M["T1"]["hold"]
+    tr = [r for k, v in R.items() if k.startswith("train/") for r in v]
+    assert len(tr) == 21 * 200 and not any(r["over"] or r["peak"] > 180.0 for r in tr)
+    assert M["T2"]["hold"] and M["T2"]["over"]["k"] == 0
+
+    def thr(k):  # 有效產能（T207c 定義）
+        t = sum(r["t_cycle"] if r["success"] else 0.05 * r["steps"] for r in R[k])
+        return 3600.0 * sum(r["success"] for r in R[k]) / t
+
+    assert all(np.isclose(thr(k), G[k]["rate"]) for k in R)
+    best = max(thr(k) for k in R if k.startswith("train/new_")) / thr("train/scripted")
+    assert np.isclose(best, M["T3"]["rate"]["new"]["ratio"]) and best < 1 and not M["T3"]["hold"]
+
+
+@pytest.mark.model
+def test_new_model_reproduces_report():
+    """models/f011b 的段末模型在訓練環境逐回合重現報告（numpy 2.4.6）。"""
+    import sys
+
+    sys.path.insert(0, "scripts")
+    import f011b_report as F
+
+    env = PlaceEnv(**DT.TRAIN_KW)
+    try:
+        pol = F._policy(env, "new_last_s2")
+        for r in _report()["rows"]["train/new_last_s2"][:6]:
+            e = run_place_episode(env, pol, r["seed"])
+            assert (e["success"], e["steps"]) == (r["success"], r["steps"])
+    finally:
+        env.close()

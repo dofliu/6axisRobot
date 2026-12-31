@@ -24,12 +24,28 @@ def body(M: dict) -> str:
     sat = lambda g: sum(x["sat_frac"] for x in g) / len(g)  # noqa: E731
     an = M.get("anim", {})
     sc = {e: G[f"{e}/scripted"] for e in F.ENVS}
-    head = M["headline"]
+    X1, X2, Fm = M["explore"]["E1"], M["explore"]["E2"], M["explore"]["fail"]
+    ck, t7 = X2["train/t602_ckpt"]["rate_strict"], X2["train/t207_s1"]["rate_strict"]
+    per = [ck["per"][f"t602_ckpt_s{s}"] for s in F.SEEDS]
+    tn = [g for k, g in G.items() if k.startswith("train/")]
+    n_tr, k_tr = sum(g["over"]["n"] for g in tn), sum(g["over"]["k"] for g in tn)
+    assert k_tr == 0
+    fm = [Fm[f"train/new_last_s{s}"] for s in F.SEEDS]
+    rc = M["release_check"]
+    e_ft, e_bt = X1["full>train/t602_ckpt_all"], X1["base>train/t602_ckpt_all"]
     return f"""# F011b 修正後手臂模型上的 RL 重新訓練與產能結論更新
 
 日期：2026-12-31（Dof 08:42 指示，互動執行）｜相依：[F011a](2026-12-29_F011a.md)、[F010](2026-12-28_F010.md)、[T207c](2026-12-03_T207c.md)｜資料：[data/{tag}.json](data/{tag}.json)
 
-{head}
+> **從頭重新訓練一段沒有得到更好的策略。比較有效的做法是替現有策略加上指令加速度限制：不必重新訓練，就能不超速、力矩不飽和，成功率也回升。**
+>
+> * **T1 可訓練性 {ok(T1['hold'])}**：同樣 112 000 步，段末成功率由舊環境的 {T1['test_old']:.3f} 降為 {T1['test_new']:.3f}。約 {100 * sum(x['at_goal'] for x in fm) / sum(x['fail'] for x in fm):.0f} % 的失敗是物件已送到目標，但沒有放開夾爪。
+> * **T2 物理合理性 {ok(T2['hold'])}**：新模型 {T2['over']['n']} 回合有 {T2['over']['k']} 次超限，力矩飽和的控制步 {100 * T2['sat_frac']:.2f} %。
+> * **T3 產能 {ok(T3['hold'])}**：最佳新模型的有效產能只有腳本的 {r['new']['ratio']:.2f} 倍。
+> * **看到結果後加做的移植試驗**：舊環境訓練的策略直接放進修正後、加了指令限制的環境，{n_tr:,} 回合（含新模型與腳本）沒有任何超限。
+>   T207 最佳模型的產能是腳本的 {t7['ratio']:.2f} 倍 [{t7['lo']:.2f}, {t7['hi']:.2f}]，分不出高低；T602 訓練最久的三個策略平均 {ck['ratio']:.2f} 倍 [{ck['lo']:.2f}, {ck['hi']:.2f}]，但三個種子是 {per[0]:.2f}、{per[1]:.2f}、{per[2]:.2f} 倍，差異很大。
+>
+> 因此 T207c 的「RL 取放產能 1.62 倍」仍不可引用；目前能說的是「有些訓練種子快於腳本，有些慢得多，而且成功率都低於腳本的 100 %」。
 
 ## 1. 目的
 
@@ -87,7 +103,8 @@ def body(M: dict) -> str:
 ```bash
 PYTHONPATH=. python3 scripts/f011b_report.py --limits
 PYTHONPATH=. python3 scripts/f011b_report.py --train 0 1 2        # 3 行程
-PYTHONPATH=. python3 scripts/f011b_report.py --eval               # 4 行程；舊 checkpoint 需先由 git 歷史取回（見 docs/PROGRESS.md）
+PYTHONPATH=. python3 scripts/f011b_report.py --eval               # 4 行程約 15 分鐘；舊 checkpoint 自動由 git 歷史取回
+PYTHONPATH=. python3 scripts/f011b_report.py --extra              # 探索性移植評估，4 行程約 15 分鐘
 PYTHONPATH=. python3 scripts/f011b_report.py --analyse
 PYTHONPATH=.:scripts python3 scripts/f011b_media.py
 PYTHONPATH=.:scripts python3 scripts/f011b_write_md.py
@@ -97,9 +114,10 @@ PYTHONPATH=.:scripts python3 scripts/f011b_write_md.py
 
 ## 4. 動畫
 
-![舊模型與新模型](../media/{tag}.gif)
+![三種策略對照](../media/{tag}.gif)
 
-左：舊模型在原環境；右：同種子的新模型在訓練環境（種子 {an.get('seed_model', '—')}，情境 {'、'.join(str(x) for x in an.get('scenarios', []))}）。情境的選法見 `scripts/f011b_media.py`，不代表成功率比例。完整版：[MP4](../media/{tag}.mp4)。
+左：舊模型（112 000 步）在原環境；中：同種子的新模型在訓練環境；右：T602 最新策略移植到訓練環境（種子 {an.get('seed_model', '—')}）。
+情境 {an['scenarios'][0]} 三者都成功；情境 {an['scenarios'][-1]} 的新模型把物件送到目標卻沒有放開。情境的選法見 `scripts/f011b_media.py`，不代表成功率比例。完整版：[MP4](../media/{tag}.mp4)。
 
 ![關節曲線](../media/{tag}_joint_curves.png)
 
@@ -114,7 +132,10 @@ PYTHONPATH=.:scripts python3 scripts/f011b_write_md.py
 * 灰底區間的平均成功率：舊 {sum(T1['window_old']) / 3:.3f} → 新 {sum(T1['window_new']) / 3:.3f}（差 {T1['d_window']:+.3f}）。
 * 段末模型在 200 情境的合併成功率：舊 {T1['test_old']:.3f} → 新 {T1['test_new']:.3f}，差 {ci(T1['ci_test'])}。逐種子差：{'、'.join(ci(x, f='+.3f') for x in T1['d_seed'])}。
 * 區間只含情境的抽樣誤差。每種環境只有三個訓練種子，種子之間的差異很大，所以這裡只能判斷有沒有明顯變差，不能說兩者相等。
-{M['notes']['T1']}
+* **失敗的樣子**：段末模型失敗的回合中，物件離目標不到 20 mm 的有 {fm[0]['at_goal']}/{fm[0]['fail']}、{fm[1]['at_goal']}/{fm[1]['fail']}、{fm[2]['at_goal']}/{fm[2]['fail']}（種子 0–2）。逐回合檢查前 {rc[0]['n']} 個情境，在目標處失敗的 {sum(x['at_goal'] for x in rc)} 回合，結束時夾爪指令{'全部' if all(x['at_goal'] == x['at_goal_closed'] for x in rc) else '多數'}仍是閉合。
+* 平均回報（50 000–110 000 步）沒有這麼大的差別：舊 {'／'.join(f'{x:.0f}' for x in T1['return_old'])}，新 {'／'.join(f'{x:.0f}' for x in T1['return_new'])}。看起來抓取與搬運的學習進度相近，差別集中在最後的放開。
+* 可能的原因是手指限速使放開變慢、獎勵延後，但沒有做試驗確認。
+* 段末只是單一時間點，起伏很大：種子 1 在 100 000 步的評估是 {next(p['success_rate'] for p in M['curve_new']['1'] if p['timesteps'] == 100_000):.2f}，110 000 步降為 {next(p['success_rate'] for p in M['curve_new']['1'] if p['timesteps'] == 110_000):.2f}。區間平均的差在容許範圍內，段末的差超過。依事先判準仍判定變差。
 
 ### 5.2 速度與力矩（T2 {ok(T2['hold'])}）
 
@@ -123,7 +144,7 @@ PYTHONPATH=.:scripts python3 scripts/f011b_write_md.py
 ![評估總覽](../media/{tag}_eval.png)
 
 * 段末新模型合併：超限回合 {W.rt(T2['over'])}，力矩飽和的控制步 {100 * T2['sat_frac']:.2f} %。同步數的舊模型在原環境為 {100 * pool(ol, 'over'):.1f} % 與 {100 * sat(ol):.2f} %。
-{M['notes']['T2']}
+* 直接移植的舊模型同樣沒有超限，所以超限消失不是重新訓練的效果，而是來自環境。其中轉子慣量與手指限速已去掉大部分超限（F011a；本項的 T602 最新策略在該條件為 {sum(G[f'full/t602_ckpt_s{s}']['over']['k'] for s in F.SEEDS)}/600），指令限制去掉剩下的部分，並使力矩不再飽和（§5.4）。
 
 ### 5.3 產能（T3 {ok(T3['hold'])}）
 
@@ -135,7 +156,25 @@ PYTHONPATH=.:scripts python3 scripts/f011b_write_md.py
 | T207 最終模型直接移植 | {r['t207_train']['ratio']:.2f} | {rs['t207_train']['ratio']:.2f} |
 
 * 腳本基準：原環境 {sc['base']['t_cycle']:.2f} s、訓練環境 {sc['train']['t_cycle']:.2f} s，成功率 {100 * sc['base']['success']['rate']:.1f} % 與 {100 * sc['train']['success']['rate']:.1f} %。
-{M['notes']['T3']}
+* 新模型只訓練一段。舊鏈在這個步數的產能也低於腳本，所以 T3 不成立有一部分是步數不足。
+
+### 5.4 移植舊策略（探索性，看到 T1–T3 後加做）
+
+問題與統計方法在執行前寫定（檔頭），但這是看到結果後才決定做的，不屬於事先判準。
+
+![移植結果](../media/{tag}_transfer.png)
+
+{W.transfer_table(M)}
+
+產能比的區間以情境重抽 10 000 次得到，**只含情境的抽樣誤差**。三個種子的差異遠大於這個區間，所以不能推論「一般而言 RL 比腳本快」。
+
+指令限制的影響：
+
+{W.step_table(M)}
+
+* 只有轉子慣量與手指限速時（F011a 的條件），T602 最新策略的成功率比原環境低很多，而且力矩常常飽和。再加上指令限制，成功率 {ci(e_ft)}，力矩幾乎不再飽和。
+* 但和原環境相比仍有損失：成功率 {ci(e_bt)}，種子 0 下降最多（{X1['base>train/t602_ckpt_s0']['a']:.3f} → {X1['base>train/t602_ckpt_s0']['b']:.3f}）。表中訓練越久的策略，移植的損失越大；可能是越來越依賴原環境的動態，沒有驗證。
+* 「指令限制」包含加速度上限、位置誤差夾限、加速度前饋與鬆爪修正，沒有分開測試。
 
 ## 6. 測試
 
@@ -145,9 +184,19 @@ PYTHONPATH=.:scripts python3 scripts/f011b_write_md.py
 
 ## 7. 問題與限制
 
-{M['notes']['limits']}
+* 只做了 place。pick、randplace 的產能結論沒有重新評估，仍依 [F011a](2026-12-29_F011a.md)：不可引用。
+* 每種條件只有三個訓練種子，種子間差異很大。
+* 新模型只訓練 112 000 步，不能說在修正後環境訓練更久會怎樣。
+* 訓練時間 {max(wall):.0f} 分鐘，超過每次約 40 分鐘的上限，原因是第 4 個核心同時在跑對照組評估。
+* 有效產能沒有計入失敗後的人工處理時間；RL 的失敗率較高，計入後比值會更低。
+* 轉子慣量是文獻值，不是實機量測。
 
 ## 8. 結論
 
-{M['notes']['conclusion']}
+判準：T1 {ok(T1['hold'])}、T2 {ok(T2['hold'])}、T3 {ok(T3['hold'])}。
+
+1. **指令加速度限制應與修正後的模型一起使用。** 轉子慣量與手指限速去掉大部分超速，指令限制則讓力矩不再飽和，並使 T602 最新策略的成功率回升 {100 * e_ft['diff']:.1f} 個百分點，都不需要重新訓練。之後的 RL 取放任務一律使用 `TRAIN_KW`。
+2. **不建議從頭訓練。** 一段 112 000 步只得到 {T1['test_new']:.3f} 的成功率，而現成的 T602 策略移植後平均已有 {e_bt['b']:.3f}。
+3. **T207 的產能結論更新**：place 的 RL 產能由「1.62 倍」改為「T207 模型與腳本分不出高低；訓練更久的策略依種子為 {min(per):.2f}–{max(per):.2f} 倍」。成功率以腳本最高的結論不變。
+4. **下一步建議（待 Dof 決定）**：T602 剩餘的 48 段不要再用原環境訓練；改為從 T602 現有的 place checkpoint，在 `TRAIN_KW` 環境接續訓練一段（3 條鏈、一次執行），看能不能補回移植的損失。
 """
