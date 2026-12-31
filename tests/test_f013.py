@@ -13,8 +13,11 @@ from sixaxis.shift import BELT_FP, ShiftConfig
 from sixaxis.shiftfault import belt_cell
 from sixaxis.sorting import (
     CLASSES,
+    GRIP_MARGIN,
+    PAD_BOTTOM,
     PAD_RECTS,
     ROUND_T,
+    SWEEP_DZ,
     ZONE,
     Detection,
     grasp_candidates,
@@ -61,6 +64,19 @@ def test_grasp_straddling_the_rail_is_rejected(side):
     for d in (30.0, 45.0, 75.0):
         a, b = (grasp_candidates(red(d, side), BELT_FP, sweep=s) for s in (False, True))
         assert a and [g.psi for g in a] == [g.psi for g in b]
+
+
+@pytest.mark.parametrize("side", [1, -1])
+def test_cylinder_grasp_passing_over_the_rail_is_kept(side):
+    """綠圓柱（高 60 mm）夾取時指墊下緣高出護欄 3 mm，閉合時由護欄上方通過：新檢查不可排除
+    （第一版垂直方向沿用 4 mm 餘裕，把這種可行的夾取也否決了）。"""
+    sp = CLASSES["green"].spec
+    r, h = sp.size
+    y = S.BELT_Y1 - r - 3e-4 if side > 0 else S.BELT_Y0 + r + 3e-4
+    d = Detection("green", np.array([X_FRONT, y]), 0.0, 2 * r, 2 * r, h, ROUND_T - 0.1, 1000, np.zeros(3))
+    a, b = (grasp_candidates(d, BELT_FP, sweep=s) for s in (False, True))
+    assert a and [g.psi for g in a] == [g.psi for g in b]
+    assert SWEEP_DZ < a[0].z + PAD_BOTTOM - (S.BENCH_TOP + 0.02) < GRIP_MARGIN
 
 
 def test_sweep_only_removes_candidates():

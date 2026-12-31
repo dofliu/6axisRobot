@@ -16,6 +16,11 @@
   J2 強制接觸：每一個（運動 × 物件狀態）都能退離；沒有誤報遺失；零件最後完成分類／補料，或以正確原因升級。
   J3 班次：原事件班次（C_both 種子 2）沒有 `COLLISION` 造成的誤報；其餘沒有接觸事件的班次，完工時刻、技能紀錄、
      警報與稽核和 T607 逐位元相同。
+
+看到第一版結果後的修改（判準不變）：第一版的閉合掃過檢查在垂直方向沿用 4 mm 餘裕，試驗台的 J1 成立，但綠圓柱靠護欄
+（指墊下緣高出護欄約 3 mm，本來就抓得到）的 14 個試驗由「完成」變成「不能抓、請人員移開」。改為 `SWEEP_DZ` 2 mm 後，
+fix 的試驗台、全部強制接觸與全部班次重跑；第一版的結果留在 JSON 的 `v1`。另加一個事後項目 J4：
+fix 的完成件數在每個（零件、護欄、距離）組合都不少於 old。
 """
 
 from __future__ import annotations
@@ -211,7 +216,9 @@ def judge(res: dict) -> dict:
     J2 = {"n": sum(r["fired"] for r in fx), "bad": bad, "not_fired": [f"{r['skill']}/{r['tag']}/{r['k']}" for r in fx if not r["fired"]]}
     J3 = {"event_clean": "COLLISION" not in ev["new"]["errors"] or not ev["new"]["false_calls"],
           "changed": [f"{c['case']}_s{c['seed']}" for c in rest if not c["identical"] and "COLLISION" not in c["old"]["errors"]]}
-    return {"J1": J1 | {"hold": all(J1.values())}, "J2": J2 | {"hold": not bad and J2["n"] > 0},
+    D = {(r["mode"], r["cls"], r["side"], r["gap"]): r["done"] for r in res["bench"]}
+    less = [list(k[1:]) for k in D if k[0] == "fix" and D[k] < D[("old", *k[1:])]]
+    return {"J4": {"less": less, "hold": not less}, "J1": J1 | {"hold": all(J1.values())}, "J2": J2 | {"hold": not bad and J2["n"] > 0},
             "J3": J3 | {"hold": bool(J3["event_clean"] and not J3["changed"])}}
 
 
@@ -230,6 +237,9 @@ def analyse() -> dict:
     res = {"tag": TAG, "numpy": np.__version__, "gaps": GAPS, "bench": B, "forced": Fo, "cells": C}
     if B:
         s = {}
+        v1 = json.loads((CACHE / "v1" / "bench.json").read_text())
+        res["v1"] = {"bench_done": sum(r["done"] > 0 for r in v1 if r["mode"] == "fix"),
+                     "rows": [{k: r[k] for k in ("cls", "gap", "side", "done", "calls")} for r in v1 if r["mode"] == "fix"]}
         for m in MODES:
             x = [r for r in B if r["mode"] == m]
             s[m] = {"n": len(x), "collision": sum(any(e[1] == "COLLISION" for e in r["errors"]) for r in x),
@@ -255,13 +265,16 @@ def main():
     ap = argparse.ArgumentParser()
     for k in ("bench", "forced", "cells", "analyse"):
         ap.add_argument(f"--{k}", action="store_true")
+    ap.add_argument("--modes", nargs="*", default=list(MODES), help="--bench 只重跑指定設定，其餘沿用快取")
     ap.add_argument("--procs", type=int, default=4)
     a = ap.parse_args()
     w = time.time()
     with Pool(a.procs, maxtasksperchild=4) as p:
         if a.bench:
-            J = [(c, g, s, m) for m in MODES for c in ("red", "green", "blue") for g in GAPS for s in (1, -1)]
-            dump("bench", p.map(bench_job, J, chunksize=1))
+            J = [(c, g, s, m) for m in a.modes for c in ("red", "green", "blue") for g in GAPS for s in (1, -1)]
+            keep = [r for r in (load("bench") or []) if r["mode"] not in a.modes]
+            R = keep + p.map(bench_job, J, chunksize=1)
+            dump("bench", sorted(R, key=lambda r: MODES.index(r["mode"])))
         if a.forced:
             J = [(s, t, k, m) for m in ("old", "fix") for s, t in FORCED for k in ((1, 4) if t == "lift" else (1,))]
             dump("forced", p.map(forced_job, J, chunksize=1))

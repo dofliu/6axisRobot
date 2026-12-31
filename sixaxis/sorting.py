@@ -102,6 +102,9 @@ Q_HOME = None  # 於 _home_q() 計算：TCP (0.22, −0.22, 0.42)，相機視野
 GRIP_MARGIN = 0.004
 PAD_RECTS = [((-PAD_W / 2, PAD_W / 2), (s * (W0 - PAD_T / 2), s * (W0 + PAD_T / 2))) for s in (1, -1)]
 PAD_BOTTOM = -PAD_L / 2  # 指墊下緣（相對 TCP）
+# F013 閉合掃過區域的垂直餘裕：綠圓柱（高 60 mm）夾取時指墊下緣高出 20 mm 護欄約 3 mm，閉合時由護欄上方通過；
+# 用 GRIP_MARGIN（4 mm）會把這種可行的夾取一起排除（試驗台 14/26 件，見 F013 報告）
+SWEEP_DZ = 0.002
 PALM_RECT = ((-0.0375, 0.0375), (-0.055, 0.055))
 PALM_BOTTOM = TCP_Z - 0.050  # 掌體下緣（法蘭下 50 mm）在 TCP 上方 45 mm
 OPEN_W = 2 * (W0 - PAD_T / 2)  # 全開內距 80 mm
@@ -519,7 +522,7 @@ def grasp_candidates(det: Detection, others: list, check: bool = True, margin: f
     """others：[(俯視多邊形, 頂面高度)]（另自動加入靜態體 `static_footprints`）。
     回傳可行抓取（clearance 大者優先，其次 ψ 接近 psi_pref）。
     check=False：不檢查鄰物（消融比較用），只要求寬度可夾。
-    sweep=True（F013）：另要求指墊閉合掃過的區域不與高於指墊下緣的障礙重疊。只看全開位置時，窄障礙
+    sweep=True（F013）：另要求指墊閉合掃過的區域不與高於指墊下緣（垂直餘裕 SWEEP_DZ）的障礙重疊。只看全開位置時，窄障礙
     （10 mm 厚的護欄）可以整個落在指墊與物件之間的 15 mm 空隙內：指墊落在護欄外側、離護欄 ≥ margin 而通過，
     閉合時把護欄一起夾住，抬升即碰撞。"""
     z = S.BENCH_TOP + det.height / 2 + grasp_offset(det.height)
@@ -541,7 +544,7 @@ def grasp_candidates(det: Detection, others: list, check: bool = True, margin: f
                 clear = min(clear, poly_dist(palm, poly))
         if check and (clear < margin or not self_ok):
             continue
-        if check and sweep and any(top > z + PAD_BOTTOM - margin and poly_dist(p, poly) == 0.0
+        if check and sweep and any(top > z + PAD_BOTTOM - SWEEP_DZ and poly_dist(p, poly) == 0.0
                                    for p in jaw_sweep(det.xy, psi, width)
                                    for poly, top in list(others) + static_footprints()):
             continue
