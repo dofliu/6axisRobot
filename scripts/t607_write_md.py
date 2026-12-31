@@ -16,6 +16,7 @@ NL, MD = "\n", Path("docs/test-reports") / f"{T.TAG}.md"
 SK = {"load_tray": "上料（料盤）", "load_bench": "上料（輸送帶）", "unload": "下料＋碼垛", "refill": "補料", "sort_blue": "分類（藍）",
       "sort_green": "分類（綠）"}
 EX = {"no_close": "暫態 no_close", "no_open": "暫態 no_open", "drop": "掉落後再定位", "move": "推移後重抓"}
+CALL = {"grasp_deadlock": "死結", "gripper_fault": "夾爪故障", "part_lost": "零件遺失", "pick_failed": "取料失敗"}
 KD = {"binA": "料箱 A", "binB": "料箱 B", "pallet": "棧板", "belt": "輸送帶（介入）"}
 PN = {"T_a": "來料間隔", "T_m": "加工時間", "T_bin_swap": "換箱時間", "T_pallet_swap": "換棧板時間", "rate_h": "故障率", "t_response": "人員回應時間"}
 YN = {True: "是", False: "**否**"}
@@ -46,13 +47,14 @@ def dev_table(M) -> str:
 
 
 def case_table(M) -> str:
-    rows = ["| 情境 | 物理 總產出（3 種子） | 物理 成品／分類 | 快速模型 | 誤差 | 解析式 | 誤差 |", "|---|---:|---:|---:|---:|---:|---:|"]
+    rows = ["| 情境 | 物理 總產出（3 種子） | 物理 成品／分類 | 快速模型 | 誤差 | 解析式（提交版） | 誤差 | 更正後誤差 |",
+            "|---|---:|---:|---:|---:|---:|---:|---:|"]
     for k, x in M["compare"].items():
         o = x["output"]
         cite = {"B0": "（引用 F007）", "C0": "（引用 T606）"}.get(k, "")
         rows.append(f"| {k} {CASE_LAB[k]}{cite} | {o['sim']:.1f} ± {o['sd']:.1f}（{'、'.join(f'{v:.0f}' for v in o['vals'])}） | "
                     f"{x['finished']['sim']:.1f}／{x['sorted']['sim']:.1f} | {o['fast']:.1f} | {100 * x['err_fast']:+.1f} % | "
-                    f"{o['closed']:.1f} | {100 * x['err_closed']:+.1f} % |")
+                    f"{o['closed']:.1f} | {100 * x['err_closed']:+.1f} % | {100 * x['err_closed_fix']:+.1f} % |")
     return NL.join(rows)
 
 
@@ -81,12 +83,12 @@ def bott_table(M) -> str:
 
 
 def avail_table(M) -> str:
-    rows = ["| 情境 | 可用率 物理（各種子） | 快速模型 | 解析式 | 物理的人員呼叫（種子 1；2；3） |", "|---|---:|---:|---:|---|"]
+    rows = ["| 情境 | 可用率 物理（各種子） | 快速模型 | 解析式（更正後） | 物理的人員呼叫（種子 1；2；3） |", "|---|---:|---:|---:|---|"]
     for k, x in M["compare"].items():
         if k[0] in "BC":
             a = x["availability"]
-            calls = "；".join("、".join(r["calls"]) or "無" for r in x["rows"])
-            rows.append(f"| {k} {CASE_LAB[k]} | {a['sim']:.3f}（{'、'.join(f'{v:.3f}' for v in a['vals'])}） | {a['fast']:.3f} | {a['closed']:.3f} | {calls} |")
+            calls = "；".join("、".join(CALL[c] for c in r["calls"]) or "無" for r in x["rows"])
+            rows.append(f"| {k} {CASE_LAB[k]} | {a['sim']:.3f}（{'、'.join(f'{v:.3f}' for v in a['vals'])}） | {a['fast']:.3f} | {x['closed_fix']['availability']:.3f} | {calls} |")
     return NL.join(rows)
 
 
@@ -119,7 +121,7 @@ def extra_table(M) -> str:
 
 def tornado_table(M, key: str) -> str:
     rows = ["| 參數 | 目前值 | −20 %：總產出變化 [件] | +20 %：總產出變化 [件] |", "|---|---:|---:|---:|"]
-    rows += [f"| {PN[r['param']]} | {r['value']:g} | {r['minus']:+.1f} | {r['plus']:+.1f} |" for r in M["tornado"][key]]
+    rows += [f"| {PN[r['param']]} | {r['value']:g} | {round(r['minus'], 1) + 0.0:+.1f} | {round(r['plus'], 1) + 0.0:+.1f} |" for r in M["tornado"][key]]
     return NL.join(rows)
 
 

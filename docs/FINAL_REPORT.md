@@ -64,13 +64,13 @@ RL 共花 24.5 CPU 核·時仍落後傳統（[T207c](test-reports/2026-12-03_T20
 | 項目 | 數量 |
 |---|---:|
 | Roadmap 階段 | 9 |
-| 已完成葉項目（含 F 修正 16 項） | 72 / 93 |
-| 測試報告 | 86 份（2026-11-01 至 2026-12-30） |
+| 已完成葉項目（含 F 修正 16 項） | 73 / 94 |
+| 測試報告 | 87 份（2026-11-01 至 2026-12-31） |
 | 驗證與整備（QA）報告 | 13 份 |
-| 動畫 MP4／GIF | 83／83 |
-| 圖檔 PNG | 561 |
-| `sixaxis/` 模組／非空白行數 | 68／27467 |
-| 測試檔／最近一次全套通過數 | 70／909 passed |
+| 動畫 MP4／GIF | 84／84 |
+| 圖檔 PNG | 569 |
+| `sixaxis/` 模組／非空白行數 | 69／27994 |
+| 測試檔／最近一次全套通過數 | 71／926 passed |
 <!-- /auto:stats -->
 <!-- /nocheck -->
 
@@ -731,6 +731,13 @@ T108 觸地超越量在同一 Winkler 外力下，PyBullet 與 MuJoCo 最大差 
 等待姿態使損失時間增加，差 +29.0 [+8.9, +49.1] s，不採用（[T606](test-reports/2026-12-30_T606.md)）。
 原因是 74 % 的損失發生在人員離手臂不到 S₀ = 0.438 m 時，任何方向的運動都不允許；要改善須先改站位、感測或停止能力，預設維持原方法（[T606](test-reports/2026-12-30_T606.md)）。
 
+**T607 工作站數位分身 what-if 工具**：把班次模擬做成可以快速回答「改一個參數會怎樣」的工具，分為解析式、事件式快速模型與物理模擬三層（[T607](test-reports/2026-12-31_T607.md)）。
+快速模型沿用行為樹的決策規則與同一組來料、故障亂數，技能只用平均耗時；沒有故障時，4 個新情境與基準各 3 種子的總產出逐班次最多差 2 件（[T607](test-reports/2026-12-31_T607.md)）。
+加入故障或人員進場後，6 個新情境的平均誤差為 3.1 %；10 個新情境合計，解析式的平均誤差是 6.2 %（更正一處機率錯誤後為 3.7 %），快速模型是 2.1 %（[T607](test-reports/2026-12-31_T607.md)）。
+事先提交的四項判準中兩項成立、兩項不成立：人員回應時間的兩個情境差 3.8 與 4.0 件（門檻 3 件），加工 15 s 時的瓶頸分類不一致（[T607](test-reports/2026-12-31_T607.md)）。
+目前的瓶頸是加工機，加工時間由 30 s 縮短到 15 s 使總產出 +21.0 [+7.2, +34.8] 件；減少人員進場並把站位外移 0.25 m，總產出 +4.0 [+1.0, +7.0] 件（[T607](test-reports/2026-12-31_T607.md)）。
+快速模型推論加工變快後減少進場會更有用（+6.6 件），追加的物理班次只有 +2.7 件且種子間不一致，因此不作為建議（[T607](test-reports/2026-12-31_T607.md)）。
+
 ---
 
 ## 附錄 A：圖表索引
@@ -863,6 +870,7 @@ T108 觸地超越量在同一 Winkler 外力下，PyBullet 與 MuJoCo 最大差 
 | 2026-12-29 | F012 修正：工作站的兩個既有缺口（`SortCell` 的鬆爪接觸修正、控制器力矩夾限） | [2026-12-29_F012](test-reports/2026-12-29_F012.md) | [GIF](media/2026-12-29_F012.gif)、[MP4](media/2026-12-29_F012.mp4) | [release](media/2026-12-29_F012_release.png)、[stop](media/2026-12-29_F012_stop.png)、[cells](media/2026-12-29_F012_cells.png)、[joint_curves](media/2026-12-29_F012_joint_curves.png)、[key](media/2026-12-29_F012_key.png) |
 | 2026-12-30 | T605 學習式失敗偵測器 | [2026-12-30_T605](test-reports/2026-12-30_T605.md) | [GIF](media/2026-12-30_T605.gif)、[MP4](media/2026-12-30_T605.mp4) | [roc](media/2026-12-30_T605_roc.png)、[diff](media/2026-12-30_T605_diff.png)、[general](media/2026-12-30_T605_general.png)、[importance](media/2026-12-30_T605_importance.png)、[joint_curves](media/2026-12-30_T605_joint_curves.png)、[key](media/2026-12-30_T605_key.png) |
 | 2026-12-30 | T606 SSM 方向性速度上界與等待姿態 | [2026-12-30_T606](test-reports/2026-12-30_T606.md) | [GIF](media/2026-12-30_T606.gif)、[MP4](media/2026-12-30_T606.mp4) | [bench](media/2026-12-30_T606_bench.png)、[falsify](media/2026-12-30_T606_falsify.png)、[geometry](media/2026-12-30_T606_geometry.png)、[joint_curves](media/2026-12-30_T606_joint_curves.png)、[key_counterexample](media/2026-12-30_T606_key_counterexample.png)、[key_near](media/2026-12-30_T606_key_near.png)、[pose](media/2026-12-30_T606_pose.png)、[series](media/2026-12-30_T606_series.png)、[shift](media/2026-12-30_T606_shift.png) |
+| 2026-12-31 | T607 工作站數位分身 what-if 工具 | [2026-12-31_T607](test-reports/2026-12-31_T607.md) | [GIF](media/2026-12-31_T607.gif)、[MP4](media/2026-12-31_T607.mp4) | [delta](media/2026-12-31_T607_delta.png)、[fault](media/2026-12-31_T607_fault.png)、[joints](media/2026-12-31_T607_joints.png)、[key_end](media/2026-12-31_T607_key_end.png)、[key_visit](media/2026-12-31_T607_key_visit.png)、[map](media/2026-12-31_T607_map.png)、[output](media/2026-12-31_T607_output.png)、[ssm](media/2026-12-31_T607_ssm.png) |
 <!-- /auto:index -->
 <!-- /nocheck -->
 

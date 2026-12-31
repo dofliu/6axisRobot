@@ -169,7 +169,8 @@ class Components:
     extra: dict = field(default_factory=dict)  # 自動恢復的額外耗時：no_close/no_open/drop/move
     t_abort: float = 7.0  # 永久 no_close：技能開始 → 升級
     t_retreat: float = 1.2  # 計時器模式：處置後退到門外
-    p_lost: float = 0.0  # P(遺失並封鎖機台｜掉落)
+    p_lost: float = 0.0  # P(遺失並封鎖機台｜下料時掉落)（快速模型）
+    p_lost_any: float = 0.0  # P(遺失並封鎖機台｜任一次掉落)（解析式；掉落多半不在下料時）
     p_dead: float = 0.0  # P(抓取死結｜推移)
     t_dead: float = 60.0  # 死結升級前的持續時間（`deadlock.DL_ESC`）
     t_fix: dict = field(default_factory=lambda: {"gripper": 120.0, "lost": 90.0, "dead": 30.0})
@@ -278,7 +279,7 @@ def closed_form(sc: Scenario, c: Components) -> dict:
     mixf = dict(FAULT_MIX)
     lam = sc.rate_h / 3600.0
     D = {"no_close_perm": sc.t_response + c.t_fix["gripper"],
-         "drop": c.p_lost * (sc.t_response + c.t_fix["lost"]),
+         "drop": c.p_lost_any * (sc.t_response + c.t_fix["lost"]),
          "move": c.p_dead * (sc.t_response + c.t_fix["dead"])}
     if sc.safety == "timer":
         down = lam * sum(mixf[k] * v for k, v in D.items())

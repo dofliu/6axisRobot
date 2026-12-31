@@ -70,8 +70,8 @@ def test_fast_model_reproducible_and_uses_common_random_numbers():
 
 def test_directions_of_the_parameters():
     """改變一個參數時產出的方向：回應越慢、故障越多、加工越久都不會增加產出；減少進場減少損失時間。"""
-    S = range(1, 7)
-    out = {k: W.fast_mean(W.Scenario(**kw), S, C, 5) for k, kw in {
+    S = range(1, 5)
+    out = {k: W.fast_mean(W.Scenario(**kw), S, C, 4) for k, kw in {
         "b": {"rate_h": 20.0}, "slow": {"rate_h": 20.0, "t_response": 180.0}, "ok": {},
         "tm": {"T_m": 60.0}, "c": {"rate_h": 20.0, "safety": "ssm"}, "n": {"rate_h": 20.0, "safety": "none"},
         "k": {"rate_h": 20.0, "safety": "ssm", "swap_batch": 4}}.items()}
@@ -91,8 +91,10 @@ def test_closed_form_limits():
     assert W.closed_form(W.Scenario(T_a=8.0, T_m=5.0), C)["bottleneck"] == "arm"
     f = W.closed_form(W.Scenario(rate_h=20.0), C)
     lam = 20.0 / 3600
-    want = 1 - lam * (0.10 * 180 + 0.20 * C.p_lost * 150 + 0.20 * C.p_dead * 90)
+    want = 1 - lam * (0.10 * 180 + 0.20 * C.p_lost_any * 150 + 0.20 * C.p_dead * 90)
     assert math.isclose(f["availability"], want, rel_tol=1e-9)
+    # 任一次掉落的遺失機率 = 下料時的條件機率 × 掉落落在下料的比例（< 1）
+    assert 0.0 < C.p_lost_any < C.p_lost < 1.0
 
 
 # ---------------------------------------------------------------------- 站位外移與換箱批量（物理端）

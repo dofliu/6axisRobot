@@ -152,7 +152,7 @@ def fault_counts() -> dict:
 
 
 def unload_share(c: Components) -> float:
-    """快速模型中「掉落」故障落在下料技能的比例（p_lost = P(遺失｜掉落)/此比例）。"""
+    """快速模型中「掉落」故障落在下料技能的比例（p_lost = p_lost_any/此比例）。"""
     c1 = replace(c, p_lost=1.0)
     n = k = 0
     for s in range(100, 160):
@@ -239,7 +239,8 @@ def build_components(procs: int) -> dict:
     c = Components(t={k: float(np.mean(v)) for k, v in D.items()}, t_fin=float(np.mean(t_fin)),
                    extra={k: float(np.mean(v)) for k, v in ex.items()}, p_dead=n["dead"] / n["move"])
     share = unload_share(c)
-    c.p_lost = min(1.0, n["lost"] / n["drop"] / share)
+    c.p_lost_any = n["lost"] / n["drop"]
+    c.p_lost = min(1.0, c.p_lost_any / share)
     c.ssm = ssm_table(procs)
     # 重播只看標稱班次的運動；以 T606 ssm 班次（基準條件、原站位）的實測平均校正換箱／換棧板的大小，
     # 站位外移的相對變化仍完全來自重播。帶端介入樣本少（5 次），不校正
@@ -351,7 +352,9 @@ def t_half(v) -> float:
 
 
 def compare(pred: dict) -> dict:
-    out = {}
+    """物理 vs 提交的預測。closed_fix：更正後的解析式（提交版誤把「下料時掉落」的條件機率用在所有掉落，
+    高估停機；判定 M4 用提交版，更正版並列）。"""
+    out, comp = {}, Components.load()
     for k in CASES:
         rows = [physics_row(k, s) for s in SEEDS]
         if any(r is None for r in rows):
@@ -363,6 +366,8 @@ def compare(pred: dict) -> dict:
             x[q] = {"sim": float(np.mean(v)), "sd": float(np.std(v, ddof=1)), "half": t_half(v), "vals": v, "fast": P[q],
                     "closed": C[q], "fast_seed": [p[q] for p in P["per_seed"]]}
         o = x["output"]
+        x["closed_fix"] = closed_form(scen(k), comp)
+        x["err_closed_fix"] = x["closed_fix"]["output"] / o["sim"] - 1.0
         x["err_fast"], x["err_closed"] = o["fast"] / o["sim"] - 1.0, o["closed"] / o["sim"] - 1.0
         if "arm_util" in rows[0]:
             m = {q: float(np.mean([r[q] for r in rows])) for q in ("arm_util", "backlog_end", "availability", "util_machine")}
@@ -421,11 +426,12 @@ def verdicts(cmp: dict) -> dict:
         cmp[k]["delta"]["fast"] - cmp[k]["delta"]["sim"]) <= 3.0, "sign": abs(cmp[k]["delta"]["sim"]) <= 3.0 or
         np.sign(cmp[k]["delta"]["fast"]) == np.sign(cmp[k]["delta"]["sim"])} for k in new if "delta" in cmp[k]}
     a = [k for k in ("base", *new) if k in cmp and k[0] in "bA"]
-    ef, ec = (float(np.mean([abs(cmp[k][q]) for k in new])) if new else None for q in ("err_fast", "err_closed"))
+    ef, ec, ecf = (float(np.mean([abs(cmp[k][q]) for k in new])) if new else None
+                   for q in ("err_fast", "err_closed", "err_closed_fix"))
     return {"M1_A": float(np.mean(e["A"])) if e["A"] else None, "M1_BC": float(np.mean(bc)) if bc else None,
             "M1_max": max(((abs(cmp[k]["err_fast"]), k) for k in new), default=None),
             "M2": {k: {q: (bool(v) if isinstance(v, (bool, np.bool_)) else v) for q, v in x.items()} for k, x in m2.items()},
-            "M3": {k: cmp[k]["bottleneck"] for k in a if "bottleneck" in cmp[k]}, "M4": {"fast": ef, "closed": ec}}
+            "M3": {k: cmp[k]["bottleneck"] for k in a if "bottleneck" in cmp[k]}, "M4": {"fast": ef, "closed": ec, "closed_fix": ecf}}
 
 
 def _sweep_job(a):
