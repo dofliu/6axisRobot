@@ -1,6 +1,6 @@
 """F006 圖表與動畫：俯視相機合併判別與分割（舊偵測 vs F006）。
 
-1. `--anim`：兩個迴歸案例，各跑 F006 關（seg_fix=False＝F005 預設）與開，整回合照常模擬（不加地面，與評估相同），
+1. `--anim`：兩個迴歸案例，各跑 F006 關（seg_fix=False, contact_fix=False＝F005 預設）與開，整回合照常模擬（不加地面，與評估相同），
    渲染「手臂視角｜相機影像＋偵測輪廓」：
    * T304 P7 s61（F005 唯一變差回合：藍柱被推到綠柱旁 2.09 mm → 合併 → pretouch_blocked）：6 s 到結束；
    * T305b λ_f = 20 seed 1（F004 迴歸案例：紅#75 被輸送帶帶到藍#68 旁 2.43 mm）：150–240 s。
@@ -104,7 +104,7 @@ def episode(a):
         from sixaxis.taskcell import CellConfig
 
         cfg = CellConfig(policy="bt", seed=61, T_m=15.0, n_tray=3, t_limit=600.0, low_release=True, pretouch=True,
-                         release_fix=True, ban_fix=True, seg_fix=f6)
+                         release_fix=True, ban_fix=True, seg_fix=f6, contact_fix=False)
         cell = OrderCell(ccfg=cfg, gcfg=GuardConfig(guard=True, recount=True, jam_detect=True),
                          inject=(CellFault("move", nth=1),), program="Sort all objects while machining 4 parts",
                          inject_static=True)
@@ -112,7 +112,7 @@ def episode(a):
         from sixaxis.shift import ShiftConfig
         from sixaxis.shiftfault import FaultConfig, ShiftFaultCell
 
-        cell = ShiftFaultCell(scfg=ShiftConfig(seed=1, T_a=15.0, T_shift=spec["win"][1], ban_fix=True, seg_fix=f6, deadlock_fix=False),
+        cell = ShiftFaultCell(scfg=ShiftConfig(seed=1, T_a=15.0, T_shift=spec["win"][1], ban_fix=True, seg_fix=f6, contact_fix=False, deadlock_fix=False),
                               fcfg=FaultConfig(rate_h=20.0))
     s = cell.s
     cam = cell.cam

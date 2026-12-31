@@ -104,12 +104,12 @@ def _cell_job(a) -> str:
     elif kind == "t208a":
         from sixaxis.taskcell import CellConfig, TaskCell
 
-        c = TaskCell(ccfg=CellConfig(policy="bt", seed=seed, T_m=15.0, **kw))
+        c = TaskCell(ccfg=CellConfig(policy="bt", seed=seed, T_m=15.0, contact_fix=False, **kw))
     else:
         from sixaxis.shift import ShiftConfig
         from sixaxis.shiftfault import FaultConfig, ShiftFaultCell
 
-        c = ShiftFaultCell(scfg=ShiftConfig(seed=seed, T_a=15.0, T_shift=600.0, **kw), fcfg=FaultConfig(rate_h=20.0))
+        c = ShiftFaultCell(scfg=ShiftConfig(seed=seed, T_a=15.0, T_shift=600.0, contact_fix=False, **kw), fcfg=FaultConfig(rate_h=20.0))
     m = A.CellSpeedMeter(c.s)
     try:
         r = c.run()

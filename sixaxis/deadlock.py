@@ -56,17 +56,18 @@ def _others(d, scene, extra):
     return [(o.poly, o.top) for o in scene if o is not d] + list(extra)
 
 
-def graspable(d, scene, extra=()) -> bool:
-    """d 在 scene（其餘偵測）＋ extra（靜態俯視多邊形, 頂面）存在時是否有抓取候選。"""
-    return bool(grasp_candidates(d, _others(d, scene, extra)))
+def graspable(d, scene, extra=(), sweep: bool = False) -> bool:
+    """d 在 scene（其餘偵測）＋ extra（靜態俯視多邊形, 頂面）存在時是否有抓取候選。
+    sweep：F013 閉合掃掠檢查（同樣對「移走鄰物」單調：每個障礙各自否決候選）。"""
+    return bool(grasp_candidates(d, _others(d, scene, extra), sweep=sweep))
 
 
-def closure(targets: list, obstacles: list, extra=()) -> tuple[list, list]:
+def closure(targets: list, obstacles: list, extra=(), sweep: bool = False) -> tuple[list, list]:
     """貪婪閉包：回傳 (取走順序, 不動點 R)。targets 依序掃描（結果與順序無關，見模組說明）。"""
     rem = list(targets)
     order = []
     while True:
-        d = next((d for d in rem if graspable(d, rem + list(obstacles), extra)), None)
+        d = next((d for d in rem if graspable(d, rem + list(obstacles), extra, sweep)), None)
         if d is None:
             return order, rem
         rem = [x for x in rem if x is not d]
@@ -83,40 +84,40 @@ class Analysis:
     n_alone: dict = field(default_factory=dict)  # id(det) → 只有靜態體時的候選數
 
 
-def analyse(targets: list, obstacles: list, extra=()) -> Analysis:
+def analyse(targets: list, obstacles: list, extra=(), sweep: bool = False) -> Analysis:
     a = Analysis()
     scene = list(targets) + list(obstacles)
-    order, R = closure(targets, obstacles, extra)
+    order, R = closure(targets, obstacles, extra, sweep)
     a.order, a.R = order, R
     inR = {id(d) for d in R}
     for d in targets:
         if id(d) not in inR:
-            a.status[id(d)] = "ok" if graspable(d, scene, extra) else "temporary"
+            a.status[id(d)] = "ok" if graspable(d, scene, extra, sweep) else "temporary"
     for d in R:
-        a.n_alone[id(d)] = len(grasp_candidates(d, list(extra)))
+        a.n_alone[id(d)] = len(grasp_candidates(d, list(extra), sweep=sweep))
         if a.n_alone[id(d)] == 0:
             a.status[id(d)] = "static"
-        elif any(graspable(d, [x for x in R if x is not o] + list(obstacles), extra)
+        elif any(graspable(d, [x for x in R if x is not o] + list(obstacles), extra, sweep)
                  for o in R if o is not d):
             a.status[id(d)] = "mutual"
         else:
             a.status[id(d)] = "obstacle"
     if R:
-        a.suggest, a.freed = suggest_removal(R, obstacles, extra, a.n_alone)
+        a.suggest, a.freed = suggest_removal(R, obstacles, extra, a.n_alone, sweep)
     return a
 
 
-def suggest_removal(R: list, obstacles: list, extra=(), n_alone: dict | None = None):
+def suggest_removal(R: list, obstacles: list, extra=(), n_alone: dict | None = None, sweep: bool = False):
     """(建議移走的偵測, 釋放數)：見模組說明第 4 點。"""
     n_alone = dict(n_alone or {})
     best, key_best = None, None
     for r in list(R) + list(obstacles):
         rest_R = [x for x in R if x is not r]
         rest_O = [x for x in obstacles if x is not r]
-        _, R2 = closure(rest_R, rest_O, extra)
+        _, R2 = closure(rest_R, rest_O, extra, sweep)
         freed = len(rest_R) - len(R2)
         if id(r) not in n_alone:
-            n_alone[id(r)] = len(grasp_candidates(r, list(extra)))
+            n_alone[id(r)] = len(grasp_candidates(r, list(extra), sweep=sweep))
         key = (freed, -n_alone[id(r)], float(r.xy[0]))
         if key_best is None or key > key_best:
             best, key_best = r, key

@@ -183,7 +183,7 @@ def test_seed51_f004_no_lock():
     """T208d 推移 seed 51（F003 情境）在 F004 預設下：補料指間拒絕後結束 tick、重拍再分類，藍柱進料箱 A、
     無反向舊點清除、無夾爪故障；排除記錄 1 筆。
     固定 f005=False：F005 前的注入器（落點與治具重疊＝F003 情境）；f006=False：F006 前的相機。"""
-    m = run_guard_cell(51, "move", guard=True, t_limit=25.0, f005=False, f006=False)
+    m = run_guard_cell(51, "move", guard=True, t_limit=25.0, f005=False, f006=False, f013=False)
     assert m["gripper_fault"] is None and m["release_purges"] == []
     assert [b["ev"] for b in m["bans"]] == ["add"]
     sk = [(s["action"], s["ok"]) for s in m["skills"]]
@@ -201,7 +201,8 @@ def test_t305b_regression_replay_170s():
     固定 seg_fix=False：F006 前的相機（合併偵測＝F004 情境；F006 的分割見 test_f006）。"""
     from sixaxis.shiftfault import FaultConfig, ShiftFaultCell
 
-    c = ShiftFaultCell(scfg=ShiftConfig(seed=1, T_a=15.0, T_shift=170.0, seg_fix=False, deadlock_fix=False),
+    c = ShiftFaultCell(scfg=ShiftConfig(seed=1, T_a=15.0, T_shift=170.0, seg_fix=False, contact_fix=False,
+                                        deadlock_fix=False),
                        fcfg=FaultConfig(rate_h=20.0))
     try:
         m = c.run()

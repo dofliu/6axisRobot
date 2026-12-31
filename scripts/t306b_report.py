@@ -48,7 +48,7 @@ def calib(T: float = 600.0) -> dict:
     from sixaxis.ssmshift import CobotShiftCell, CrewConfig
 
     w = time.time()
-    c = CobotShiftCell(scfg=ShiftConfig(seed=0, T_a=T_A, T_shift=T), fcfg=FaultConfig(rate_h=0.0),
+    c = CobotShiftCell(scfg=ShiftConfig(seed=0, T_a=T_A, T_shift=T, contact_fix=False), fcfg=FaultConfig(rate_h=0.0),
                        crew=CrewConfig(policy="none"))
     try:
         m = c.run()
@@ -72,7 +72,7 @@ def rerun_events(cond: str, seed: int) -> dict:
     from sixaxis.ssmshift import CrewConfig, run_cobot_shift
 
     w = time.time()
-    m = run_cobot_shift(ShiftConfig(seed=seed, T_a=T_A, T_shift=T_SHIFT), FaultConfig(rate_h=RATE),
+    m = run_cobot_shift(ShiftConfig(seed=seed, T_a=T_A, T_shift=T_SHIFT, contact_fix=False), FaultConfig(rate_h=RATE),
                         CrewConfig(policy=cond, ssm=ssm_cfg()))
     ref = json.loads((CACHE / f"{cond}_s{seed}.json").read_text())
     same = {k: m[k] == ref[k] for k in ("finished", "sorted", "fin_times")} | {
@@ -92,7 +92,7 @@ def job(args):
     from sixaxis.ssmshift import CrewConfig, run_cobot_shift
 
     w = time.time()
-    sc = ShiftConfig(seed=seed, T_a=T_A, T_shift=T_SHIFT)
+    sc = ShiftConfig(seed=seed, T_a=T_A, T_shift=T_SHIFT, contact_fix=False)
     if cond == "legacy":
         m = run_fault_shift(sc, FaultConfig(rate_h=RATE))
     else:

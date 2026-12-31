@@ -99,7 +99,8 @@ def cell_job(a):
     if f.exists():
         return sc.name, seed, None
     CACHE.mkdir(parents=True, exist_ok=True)
-    m = run_physics(sc, seed, rec)
+    # F013 之後的預設行為不同；本報告的班次固定為當時的行為（--verify 用目前的預設）
+    m = run_physics(sc, seed, rec, contact_fix=sc.name.startswith("verify_"))
     r = m.pop("_rec", None)
     if r is not None:
         np.savez_compressed(CACHE / f"{sc.name}_s{seed}_rec.npz", **r)

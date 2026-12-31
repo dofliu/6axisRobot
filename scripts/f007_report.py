@@ -230,7 +230,7 @@ def bench_job(j):
     from sixaxis.shiftfault import belt_cell
 
     w = time.time()
-    c = belt_cell(bench_configs()[name], T_shift=260.0, deadlock_fix=fix)
+    c = belt_cell(bench_configs()[name], T_shift=260.0, deadlock_fix=fix, contact_fix=False)
     try:
         m = c.run()
     finally:
@@ -262,7 +262,7 @@ def shift_job(j):
     from sixaxis.shiftfault import FaultConfig, ShiftFaultCell
 
     w = time.time()
-    c = ShiftFaultCell(scfg=ShiftConfig(seed=seed, T_a=15.0, T_shift=1800.0, deadlock_fix=fix),
+    c = ShiftFaultCell(scfg=ShiftConfig(seed=seed, T_a=15.0, T_shift=1800.0, deadlock_fix=fix, contact_fix=False),
                        fcfg=FaultConfig(rate_h=20.0))
     n_load_skip = [0]
     base_loadable = type(c).__mro__[1].loadable  # ShiftCell.loadable

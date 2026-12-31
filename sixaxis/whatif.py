@@ -110,31 +110,32 @@ def parse_set(text: str) -> dict:
     return out
 
 
-def shift_config(sc: Scenario, seed: int) -> ShiftConfig:
+def shift_config(sc: Scenario, seed: int, **kw) -> ShiftConfig:
     return ShiftConfig(seed=seed, T_shift=sc.T_shift, T_a=sc.T_a, jitter=sc.jitter, mix=sc.mix, T_m=sc.T_m,
                        n_tray=sc.n_tray, bin_cap=sc.bin_cap, T_bin_swap=sc.T_bin_swap,
-                       T_pallet_swap=sc.T_pallet_swap)
+                       T_pallet_swap=sc.T_pallet_swap, **kw)
 
 
 # ====================================================================== 物理模擬
-def physics_cell(sc: Scenario, seed: int):
+def physics_cell(sc: Scenario, seed: int, **kw):
+    """kw：另外覆寫 `ShiftConfig` 的欄位（例：`contact_fix=False` 重現 T607 報告）。"""
     from .shiftfault import FaultConfig, OperatorModel, ShiftFaultCell
 
     fc = FaultConfig(rate_h=sc.rate_h, operator=OperatorModel(t_response=sc.t_response))
     if sc.safety == "timer":
-        return ShiftFaultCell(scfg=shift_config(sc, seed), fcfg=fc)
+        return ShiftFaultCell(scfg=shift_config(sc, seed, **kw), fcfg=fc)
     from .ssm import SSMConfig
     from .ssmshift import CobotShiftCell, CrewConfig
 
-    return CobotShiftCell(scfg=shift_config(sc, seed), fcfg=fc,
+    return CobotShiftCell(scfg=shift_config(sc, seed, **kw), fcfg=fc,
                           crew=CrewConfig(policy=sc.safety, ssm=SSMConfig(v_max=V_MAX),
                                           swap_batch=sc.swap_batch, stand_off=sc.stand_off))
 
 
-def run_physics(sc: Scenario, seed: int, record: bool = False) -> dict:
+def run_physics(sc: Scenario, seed: int, record: bool = False, **kw) -> dict:
     """物理模擬一個班次；record=True 時另以 100 Hz 只讀記錄關節角（元件校正用）。"""
     w = time.time()
-    c = physics_cell(sc, seed)
+    c = physics_cell(sc, seed, **kw)
     q_log: list = []
     try:
         if record:

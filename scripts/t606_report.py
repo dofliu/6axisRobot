@@ -291,7 +291,7 @@ def cell_job(args) -> dict:
 
     pol, wp = CELLS[cond]
     w = time.time()
-    m = run_cobot_shift(ShiftConfig(seed=seed, T_a=T_A, T_shift=T_SHIFT), FaultConfig(rate_h=RATE),
+    m = run_cobot_shift(ShiftConfig(seed=seed, T_a=T_A, T_shift=T_SHIFT, contact_fix=False), FaultConfig(rate_h=RATE),
                         CrewConfig(policy=pol, ssm=SSMConfig(v_max=V_MAX), wait_pose=wp), keep_log=cond != "none")
     m.update(cond=cond, wall=time.time() - w, numpy=np.__version__)
     m.pop("series", None)
@@ -310,7 +310,7 @@ def record_job(seed: int) -> dict:
     from sixaxis.ssm import SSMConfig
     from sixaxis.ssmshift import CobotShiftCell, CrewConfig
 
-    c = CobotShiftCell(scfg=ShiftConfig(seed=seed, T_a=T_A, T_shift=T_SHIFT), fcfg=FaultConfig(rate_h=RATE),
+    c = CobotShiftCell(scfg=ShiftConfig(seed=seed, T_a=T_A, T_shift=T_SHIFT, contact_fix=False), fcfg=FaultConfig(rate_h=RATE),
                        crew=CrewConfig(policy="ssm", ssm=SSMConfig(v_max=V_MAX)))
     L, rec, cur = c.layer, [], {}
     begin, end = L.begin_motion, L.end_motion

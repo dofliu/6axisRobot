@@ -505,11 +505,23 @@ def norm_psi(psi: float) -> float:
     return float((psi + np.pi / 2) % np.pi - np.pi / 2)
 
 
+def jaw_sweep(xy, psi, width: float) -> list[np.ndarray]:
+    """F013：兩指墊由全開閉合到夾持寬度 `width` 時掃過的俯視矩形（含全開位置的指墊）。"""
+    gx = np.array([np.cos(psi), np.sin(psi)])
+    gy = np.array([np.sin(psi), -np.cos(psi)])
+    a, b0, b1 = PAD_W / 2, width / 2, W0 + PAD_T / 2
+    box = ((-a, b0), (a, b0), (a, b1), (-a, b1))
+    return [np.array([np.asarray(xy) + x * gx + s * y * gy for x, y in box]) for s in (1, -1)]
+
+
 def grasp_candidates(det: Detection, others: list, check: bool = True, margin: float = GRIP_MARGIN,
-                     psi_pref: float = 0.0) -> list[Grasp]:
+                     psi_pref: float = 0.0, sweep: bool = False) -> list[Grasp]:
     """others：[(俯視多邊形, 頂面高度)]（另自動加入靜態體 `static_footprints`）。
     回傳可行抓取（clearance 大者優先，其次 ψ 接近 psi_pref）。
-    check=False：不檢查鄰物（消融比較用），只要求寬度可夾。"""
+    check=False：不檢查鄰物（消融比較用），只要求寬度可夾。
+    sweep=True（F013）：另要求指墊閉合掃過的區域不與高於指墊下緣的障礙重疊。只看全開位置時，窄障礙
+    （10 mm 厚的護欄）可以整個落在指墊與物件之間的 15 mm 空隙內：指墊落在護欄外側、離護欄 ≥ margin 而通過，
+    閉合時把護欄一起夾住，抬升即碰撞。"""
     z = S.BENCH_TOP + det.height / 2 + grasp_offset(det.height)
     if det.roundness < ROUND_T:
         cands = [(k * np.pi / 8, max(det.w, det.l)) for k in range(8)]
@@ -528,6 +540,10 @@ def grasp_candidates(det: Detection, others: list, check: bool = True, margin: f
             if top > z + PALM_BOTTOM - margin:
                 clear = min(clear, poly_dist(palm, poly))
         if check and (clear < margin or not self_ok):
+            continue
+        if check and sweep and any(top > z + PAD_BOTTOM - margin and poly_dist(p, poly) == 0.0
+                                   for p in jaw_sweep(det.xy, psi, width)
+                                   for poly, top in list(others) + static_footprints()):
             continue
         out.append(Grasp(norm_psi(psi), float(width), float(z), float(clear)))
     out.sort(key=lambda g: (-min(g.clearance, 0.03), abs(wrap_pi(g.psi - psi_pref))))
@@ -1067,7 +1083,8 @@ def locate(pos) -> str:
 
 __all__ = ["BLOCK_S", "CLASSES", "CYL_S", "Detection", "Grasp", "OverheadCamera", "Part", "PartClass",
            "SortCell", "SortConfig", "S_MAX", "ZONE", "bin_slots", "blockers", "dest_slots", "footprint",
-           "grasp_candidates", "gripper_polys", "home_q", "ik_near", "locate", "match", "min_area_rect",
+           "grasp_candidates", "gripper_polys", "home_q", "ik_near",
+           "jaw_sweep", "locate", "match", "min_area_rect",
            "move_time", "place_yaw", "plan_sequence", "poly_dist", "pose", "scatter", "sort_boxes",
            "static_footprints",
            "tray_slots", "yaw_error"]

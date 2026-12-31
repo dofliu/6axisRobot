@@ -745,7 +745,14 @@ class TendCell:
         off = q0 - q0w
         rec = {"tag": tag, "planned": False, "t_plan": 0.0, "t0": t0}
         path = [q0w, np.asarray(q_goal, float)]
-        if not self.cc.edge_free(q0w, q_goal):
+        free = self.cc.edge_free(q0w, q_goal)
+        if not free and self._unblock_start(q0w):  # F013：起點在障礙餘裕內 → 先退離再規劃
+            q0 = self.s.sim.get_state()[0]
+            q0w = np.asarray(wrap_pi(q0), float)
+            off = q0 - q0w
+            path = [q0w, np.asarray(q_goal, float)]
+            free = self.cc.edge_free(q0w, q_goal)
+        if not free:
             t_plan = 0.0
             res = None
             for k in range(2):
@@ -769,7 +776,16 @@ class TendCell:
         rec.update(ok=rep.ok, error=None if rep.ok else rep.error.code, results=rep.results)
         self.motion_log.append(rec)
         self.seg(tag, t0)
+        if not rep.ok and rep.error.code == "COLLISION":
+            self._on_contact(tag)
         return rep.ok
+
+    def _on_contact(self, tag: str):
+        """F013 hook：運動因接觸靜態體而中止之後呼叫（`GuardCell` 覆寫為退離＋恢復；預設不動作）。"""
+
+    def _unblock_start(self, q0) -> bool:
+        """F013 hook：直線邊不通時呼叫；起點本身在障礙餘裕內而且已退離 → True（預設不動作）。"""
+        return False
 
     def goto_tcp(self, xyz, tag: str) -> bool:
         q_now = np.asarray(wrap_pi(self.s.sim.get_state()[0]), float)
@@ -799,6 +815,8 @@ class TendCell:
             }
         )
         self.seg(tag, t0)
+        if not rep.ok and rep.error.code == "COLLISION":
+            self._on_contact(tag)
         return rep.ok
 
     def tcp(self) -> np.ndarray:

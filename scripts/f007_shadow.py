@@ -33,7 +33,7 @@ def shadow(seed: int) -> dict:
     from sixaxis.taskcell import where
 
     w = time.time()
-    c = ShiftFaultCell(scfg=ShiftConfig(seed=seed, T_a=15.0, T_shift=1800.0, deadlock_fix=False),
+    c = ShiftFaultCell(scfg=ShiftConfig(seed=seed, T_a=15.0, T_shift=1800.0, deadlock_fix=False, contact_fix=False),
                        fcfg=FaultConfig(rate_h=20.0))
     obs0 = c.observe
     st = {"key": None, "a": None, "keep": None}

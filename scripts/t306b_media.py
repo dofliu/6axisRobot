@@ -67,7 +67,7 @@ def clip(policy: str):
     frames, ftimes = [], []
     rec = {"t": [], "q": [], "qd": [], "tau": [], "err": []}
     st = {"last": -1.0, "k": 0, "tau": [0.0] * 6, "phase": ""}
-    cell = CobotShiftCell(scfg=ShiftConfig(seed=DEMO_SEED, T_a=15.0, T_shift=DEMO_T),
+    cell = CobotShiftCell(scfg=ShiftConfig(seed=DEMO_SEED, T_a=15.0, T_shift=DEMO_T, contact_fix=False),
                           fcfg=FaultConfig(rate_h=20.0), crew=CrewConfig(policy=policy, ssm=_ssm_cfg(), visible=True),
                           render=True)
     s, L = cell.s, cell.layer

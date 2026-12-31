@@ -236,6 +236,10 @@ class CellConfig:
     # 頂面大於單一零件／有輪廓外的未解釋區域時，分割成各零件偵測或標為「含未知零件」的障礙（不一致偵測）。
     # 未觸發合併判別的影像偵測結果逐位元相同；False＝F005 以前各報告的偵測
     seg_fix: bool = True
+    # F013：(1) 抓取檢查納入指墊閉合掃過的區域（`grasp_candidates(sweep=)`）；(2) 運動因接觸中止後先放開、
+    # 沿鉛直線退離再恢復（`GuardCell._contact_retreat`）；(3) 相機被手臂擋住時不清點。
+    # 沒有上述事件的回合逐位元相同；False＝F012／T607 以前各報告的行為
+    contact_fix: bool = True
     # F011：驅動系統選項（`sixaxis/drivetrain.py`）——關節轉子反射慣量、單指速度上限 [m/s]。
     # None＝原模型（所有既有報告）
     rotor: object = None
@@ -339,6 +343,7 @@ class TaskCell(TendCell):
         if info["occluded_px"] > OCCL_PX:
             self.goto(home_q(), "observe")
             dets = self.cam.detect(self.s.cid, self.s.sim.id, out=info)
+        self._cam_blocked = info["occluded_px"] > OCCL_PX  # F013：移動後仍被手臂擋住（清點不可信）
         self.cam_ms.append((time.perf_counter() - w) * 1e3)
         self.dets = dets
         self._dirty = False
@@ -429,8 +434,12 @@ class TaskCell(TendCell):
         if self.ccfg.ban_fix:
             g = self._grasp_cands(det, self._item({"assoc": self._assoc_last}, det))
         else:
-            g = grasp_candidates(det, self._grasp_others(det))
+            g = self._geo_cands(det)
         return g[0].psi if g else None
+
+    def _geo_cands(self, det) -> list:
+        """幾何上可行的抓取（T111 2.5D 檢查；F013 另檢查閉合掃過的區域）。"""
+        return grasp_candidates(det, self._grasp_others(det), sweep=self.ccfg.contact_fix)
 
     # ------------------------------------------------------------ F004 排除（ban）
     def _surface_present(self, p) -> bool:
@@ -470,7 +479,7 @@ class TaskCell(TendCell):
 
     def _grasp_cands(self, det, it: BenchItem | None):
         """F004：T111 抓取候選扣除有效排除（選件與取料共用）。"""
-        gr = grasp_candidates(det, self._grasp_others(det))
+        gr = self._geo_cands(det)
         if self.ccfg.pretouch and it is not None and it.bad_psi:
             gr = [g for g in gr if not self._banned(it, det, g.psi)]
         return gr
@@ -482,7 +491,7 @@ class TaskCell(TendCell):
         it = self._item({"assoc": self._assoc_last}, det)
         if it is None or not it.bad_psi:
             return False
-        return bool(grasp_candidates(det, self._grasp_others(det))) and not self._grasp_cands(det, it)
+        return bool(self._geo_cands(det)) and not self._grasp_cands(det, it)
 
     def loadable(self, bb) -> list:
         """可上料的取料區紅色胚料（T208a：全部 `bench_red`；F004：扣除全部候選被排除者）。"""
@@ -570,7 +579,8 @@ class TaskCell(TendCell):
         F002（`pretouch`）：下降段以指尖預觸監控，預測指墊會落在表面上即停止並上升退離，
         回傳失敗且 `_aborted = True`（呼叫端以 `_pick_failed` 改記為中止、不計入 fails）。"""
         self._aborted = False
-        gr = grasp_candidates(det, self._grasp_others(det))
+        self._target = it  # F013：接觸中止時的歸因（只記錄）
+        gr = self._geo_cands(det)
         if self.ccfg.pretouch and it.bad_psi:
             # 重規劃：同一位置（偵測 xy 差 < 5 mm）上次被預觸/指間檢查中止的 ψ（mod π，±10°）不再使用
             # （F004：排除另以預觸命中表面是否仍在判定有效，見 `_ban_valid`）

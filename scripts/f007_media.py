@@ -87,7 +87,7 @@ def episode(fix: bool):
     from sixaxis.shift import ShiftConfig
     from sixaxis.shiftfault import FaultConfig, ShiftFaultCell
 
-    cell = ShiftFaultCell(scfg=ShiftConfig(seed=1, T_a=15.0, T_shift=WIN[1], deadlock_fix=fix),
+    cell = ShiftFaultCell(scfg=ShiftConfig(seed=1, T_a=15.0, T_shift=WIN[1], deadlock_fix=fix, contact_fix=False),
                           fcfg=FaultConfig(rate_h=20.0))
     s, cam = cell.s, cell.cam
     det0 = cam.detect

@@ -241,8 +241,8 @@ class OrderCell(GuardCell):
 
     # ------------------------------------------------------------ 幾何可取性（規劃層 BLOCKED）
     @staticmethod
-    def _graspable(det, remaining) -> bool:
-        return bool(grasp_candidates(det, [(o.poly, o.top) for o in remaining if o is not det]))
+    def _graspable(det, remaining, sweep: bool = False) -> bool:
+        return bool(grasp_candidates(det, [(o.poly, o.top) for o in remaining if o is not det], sweep=sweep))
 
     def check_blocking(self, plan) -> dict:
         """逐階段：本階段要從取料區取走的物件（各類別 n 件＝搬運＋取料區直接上料）能否以某種順序全部夾取。
@@ -262,7 +262,7 @@ class OrderCell(GuardCell):
             while any(got[c] < need[c] for c in need):
                 # F006：未知障礙（未解釋區域）只當障礙，不當取物目標
                 d = next((d for d in rem if got[d.cls] < need[d.cls] and d.source != "unknown"
-                          and self._graspable(d, rem)), None)
+                          and self._graspable(d, rem, self.ccfg.contact_fix)), None)
                 if d is None:
                     break
                 # 以 identity 移除：Detection 是含 numpy 陣列的 dataclass，list.remove 的 ==
@@ -279,7 +279,8 @@ class OrderCell(GuardCell):
                         o.cls
                         for d in stuck
                         for o in rem
-                        if o is not d and self._graspable(d, [x for x in rem if x is not o])
+                        if o is not d and self._graspable(d, [x for x in rem if x is not o],
+                                                               self.ccfg.contact_fix)
                     }
                 )
                 ext = [b for b in blk if b not in short] or blk  # 優先列出非目標的阻擋物
@@ -513,6 +514,7 @@ def run_order(
     f004: bool = True,
     f005: bool = True,
     f006: bool = True,
+    f013: bool = True,
     **kw,
 ) -> dict:
     """f001：F001 修正（置中失敗放回＋取料失敗後清點）；False＝T304 報告當時的行為。
@@ -520,9 +522,11 @@ def run_order(
     f003：F003 鬆爪接觸修正＋未張開原因判別；False＝F002 時的行為。
     f004：F004 預觸排除失效條件與選件一致（`CellConfig.ban_fix`）；False＝F003 時的行為。
     f005：推移注入器落點的靜態體間隙檢查（`GuardCell.inject_static`）；False＝T304～F004 報告的注入器。
-    f006：俯視相機感知分層（`CellConfig.seg_fix`）；False＝F005 以前的偵測。"""
+    f006：俯視相機感知分層（`CellConfig.seg_fix`）；False＝F005 以前的偵測。
+    f013：閉合掃掠檢查與接觸中止後的退離（`CellConfig.contact_fix`）；False＝F012 以前的行為。"""
     cfg = CellConfig(policy="bt", seed=seed, T_m=T_m, n_tray=n_tray, t_limit=t_limit, low_release=f001,
-                     pretouch=f002, release_fix=f003, ban_fix=f004, seg_fix=f006)
+                     pretouch=f002, release_fix=f003, ban_fix=f004, seg_fix=f006,
+                     contact_fix=f013)
     if mix is not None:
         cfg.mix = mix
     w = time.perf_counter()

@@ -11,7 +11,7 @@
    舊/新偵測找到（類別相符、一致、xy 誤差 ≤ 5 mm）或被覆蓋（任一偵測輪廓與零件俯視輪廓相交）的比例；
    觸發合併判別但真值為單一零件的連通區＝誤分割。回合結果與 data/2026-12-10_F005.json 逐回合比對
    （無合併影像的回合應逐位元相同：完工時間浮點全等）。
-3. verify：f006=False 重跑 T304 P7 s61 與 T208d move s76（F005 JSON 的合併回合），須與 F005 JSON 完全相同。
+3. verify：f006=False, f013=False 重跑 T304 P7 s61 與 T208d move s76（F005 JSON 的合併回合），須與 F005 JSON 完全相同。
 
 每回合快取 data/f006_runs/<key>.json（不入庫），彙總寫 data/<TAG>.json。numpy 2.5.3（與 F002–F005 報告相同）。
 
@@ -455,7 +455,7 @@ def cell_job(j):
         from sixaxis.shift import ShiftConfig
         from sixaxis.shiftfault import FaultConfig, ShiftFaultCell
 
-        c = ShiftFaultCell(scfg=ShiftConfig(seed=seed, T_a=15.0, T_shift=1800.0, ban_fix=True, seg_fix=f6, deadlock_fix=False),
+        c = ShiftFaultCell(scfg=ShiftConfig(seed=seed, T_a=15.0, T_shift=1800.0, ban_fix=True, seg_fix=f6, contact_fix=False, deadlock_fix=False),
                            fcfg=FaultConfig(rate_h=20.0))
         instrument_camera(c, log)
         try:
@@ -480,12 +480,12 @@ def cell_job(j):
         gcfg = GuardConfig(guard=True, recount=True, jam_detect=True)
         if kind == "t304":  # = run_order 預設（F001–F006 開）
             cfg = CellConfig(policy="bt", seed=seed, T_m=15.0, n_tray=3, t_limit=600.0, low_release=True,
-                             pretouch=True, release_fix=True, ban_fix=True, seg_fix=f6)
+                             pretouch=True, release_fix=True, ban_fix=True, seg_fix=f6, contact_fix=False)
             c = OrderCell(ccfg=cfg, gcfg=gcfg, inject=(CellFault("move", nth=nth),), program=T304_PROGS[name],
                           inject_static=True)
         else:  # = run_guard_cell 預設
             cfg = CellConfig(policy="bt", seed=seed, T_m=15.0, t_limit=300.0, low_release=True, pretouch=True,
-                             release_fix=True, ban_fix=True, seg_fix=f6)
+                             release_fix=True, ban_fix=True, seg_fix=f6, contact_fix=False)
             c = GuardCell(ccfg=cfg, gcfg=gcfg, inject=tuple(scenarios(seed)["move"]), inject_static=True)
         instrument_camera(c, log)
         try:

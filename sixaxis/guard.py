@@ -444,6 +444,20 @@ class Escalated(Exception):
     """無法自動恢復、已升級（安全停止）。"""
 
 
+class ContactStop(Exception):
+    """F013：技能中的運動因接觸靜態體而中止，手臂已退離（object＝當時是否夾著物件）。"""
+
+    def __init__(self, tag: str, holding: bool):
+        super().__init__(tag)
+        self.tag, self.holding = tag, holding
+
+
+# F013 退離：放開前先沿原鉛直線降回離抓取高度 CONTACT_GAP 內（≤ CONTACT_LOW 才適用，更高則不放、升級），
+# 張爪後以兩段直線上升：第一段 CONTACT_FREE 內容許原本的接觸（此時正在脫離），之後恢復碰撞檢查
+CONTACT_GAP, CONTACT_LOW = 0.003, 0.05
+CONTACT_FREE, CONTACT_V = 0.015, 0.05  # [m]、[m/s]
+
+
 @dataclass
 class GuardConfig:
     guard: bool = True
@@ -491,6 +505,8 @@ class GuardCell(TaskCell):
         self._grip_ctx: dict | None = None
         self._kmon = 0
         self._recount: list = []  # F001：取料失敗待清點的 (物件, 失敗當下 TCP xy)
+        self._retreating = False  # F013：退離動作中（不遞迴處理接觸）
+        self._target = None  # F013：目前的取料目標（TaskCell._pick_bench 設定）
         self._missing_ack: dict = {}  # F001：各類別已升級、但無法指認是哪一件的缺件數
         self.inj = self.injector_cls(self, self.inject, self.ccfg.seed)
         self.inj.static_check = bool(self.inject_static)
@@ -580,7 +596,8 @@ class GuardCell(TaskCell):
                 continue
             self._hold_s = self.stroke()
             tcp = self.tcp()
-            self._grip_ctx = {"xy": (float(tcp[0]), float(tcp[1])), "body": self.s.g.obj, "t": self.t}
+            self._grip_ctx = {"xy": (float(tcp[0]), float(tcp[1])), "z": float(tcp[2]), "body": self.s.g.obj,
+                              "t": self.t}
             if a > 0:
                 self._recov("reclose", attempts=a, t_lost=self.t - t0)
             return res
@@ -655,6 +672,10 @@ class GuardCell(TaskCell):
             ok = self._recover_lost(name, t0)
             self._record(name, t0, False, lost=True)
             return bt.Status.RUNNING if ok else False
+        except ContactStop as e:
+            ok = self._after_contact(name, t0, e)
+            self._record(name, t0, False, contact=e.tag)
+            return bt.Status.RUNNING if ok else False
         except Escalated:
             q = self.s.sim.get_state()[0]
             self.s._hold(q)
@@ -704,6 +725,9 @@ class GuardCell(TaskCell):
           只升級不標記，失敗物件留給行為樹重抓。
         回傳是否改變物件狀態（需重算黑板）。"""
         changed = False
+        if self.ccfg.contact_fix and self._cam_blocked:  # F013：手臂擋住相機 → 延到看得見時再清點
+            self._dirty = True
+            return False
         for it, xy in self._recount:
             if it.done:
                 continue
@@ -724,6 +748,100 @@ class GuardCell(TaskCell):
                                 n_exp=n_exp, n_inconsistent=n_inc, which="failed" if not here else "other")
         self._recount = []
         return changed
+
+    # ------------------------------------------------------------ F013 接觸中止
+    def _on_contact(self, tag: str):
+        """運動因接觸靜態體中止：警報 → 退離 → 技能中以 `ContactStop` 結束該技能（不在技能中則只退離）。"""
+        if not (self.gcfg.guard and self.ccfg.contact_fix) or self._retreating:
+            return
+        holding = self._hold_s is not None or self.ex.holding
+        self._alarm("contact", tag=tag, bodies=self.s.wc.arm_collisions(), tcp=self.tcp().tolist(),
+                    holding=holding)
+        self._contact_retreat(holding)
+        if self._cur_skill is not None:
+            raise ContactStop(tag, holding)
+
+    def _unblock_start(self, q0) -> bool:
+        """規劃起點在障礙餘裕內（手臂停在低處）→ 退離後再規劃；一般回合的起點都有餘裕，不會觸發。"""
+        if not (self.gcfg.guard and self.ccfg.contact_fix) or self._retreating:
+            return False
+        tcp = self.tcp()
+        if tcp[1] < -0.37 or tcp[2] > Z_CLEAR - 0.02 or self.cc.clearance(q0) > 0.0:
+            return False
+        holding = self._hold_s is not None or self.ex.holding
+        self._alarm("start_blocked", tcp=tcp.tolist(), holding=holding)
+        self._contact_retreat(holding)
+        if holding and self._cur_skill is not None:  # 物件已放開：結束本技能，由恢復流程確認物件位置
+            raise ContactStop("start_blocked", True)
+        return True
+
+    def _contact_retreat(self, holding: bool):
+        """停住（零速度）→ 夾著物件時沿原線降回抓取高度附近再張爪 → 鉛直上升到搬運高度
+        （機台內到門洞高度）。第一段上升容許既有接觸；之後仍在接觸或再碰到 → 升級 `contact_stuck`。"""
+        s, ex = self.s, self.ex
+        self._retreating = True
+        chk = ex.collision_check
+        try:
+            self._hold_s = None
+            s._hold(s.sim.get_state()[0])
+            s.wait(0.1)
+            ex.t = self.t
+            tcp = self.tcp()
+            if holding:
+                dz = float(tcp[2]) - (self._grip_ctx or {}).get("z", -1.0)
+                if dz > CONTACT_LOW:
+                    self._contact_stuck("holding_high", dz_mm=dz * 1e3)
+                ex.collision_check = False  # 沿剛才走過、當時無接觸的鉛直線往回
+                if dz > CONTACT_GAP + 1e-4:
+                    self._slow_z(float(tcp[2]) - dz + CONTACT_GAP, "contact_down")
+            ex.collision_check = False
+            ex.run([{"cmd": "release", "id": "contact_release"}])
+            ex.holding = False
+            self.held = None
+            self.cc.detach()
+            z0 = float(self.tcp()[2])
+            z1 = max(z0, Z_ENTRY if tcp[1] < -0.37 else Z_CLEAR)
+            self._slow_z(min(z0 + CONTACT_FREE, z1), "contact_free")
+            hit = s.wc.arm_collisions()
+            ex.collision_check = chk
+            if hit or not self.lin((*map(float, self.tcp()[:2]), z1), "contact_up"):
+                self._contact_stuck("still_touching", bodies=hit)
+            self._dirty = True
+        except Escalated:
+            if self._cur_skill is not None:  # 不在技能中（等待/人員處置後退離）：已呼叫人員，不拋出
+                raise
+        finally:
+            ex.collision_check = chk
+            self._retreating = False
+
+    def _slow_z(self, z: float, tag: str):
+        x, y, z0 = (float(v) for v in self.tcp())
+        self.ex.run([{"cmd": "move_l", "tcp": [x, y, float(z)], "id": tag,
+                      "T": max(1.875 * abs(z - z0) / CONTACT_V, 0.3)}])
+
+    def _contact_stuck(self, why: str, **info):
+        self.gripper_fault = "contact"
+        self._call_operator("contact_stuck", mode=why, **info)
+        raise Escalated("contact_stuck")
+
+    def _after_contact(self, skill: str, t0: float, e: ContactStop) -> bool:
+        """退離後的恢復：夾著物件 → 同失手（`_recover_lost`：依來源重拍/存在感測/虎鉗確認物件位置）；
+        物件仍在原處另計一次取料失敗（同一件反覆接觸 → max_fail 後升級，不會無限重試）。
+        沒夾物件 → 目標計一次失敗、重拍。"""
+        it = self._target
+        if not e.holding:
+            if skill in ("sort", "refill", "load") and it is not None and not it.done:
+                self._fail(it)
+            self._recov("contact_retreat", tag=e.tag)
+            return True
+        ctx = self._grip_ctx or {}
+        it, _ = self._owners(ctx.get("body"))
+        ok = self._recover_lost(skill, t0)
+        if ok:
+            self._recov("contact_retreat", tag=e.tag)
+            if it is not None and not it.done and self._src(ctx["xy"]) == "bench":
+                it.fails += 1
+        return ok
 
     # ------------------------------------------------------------ 失手恢復
     def _src(self, xy) -> str:
@@ -949,7 +1067,7 @@ def scenarios(seed: int | None = None) -> dict[str, list[CellFault]]:
 def run_guard_cell(seed: int, scenario: str = "nominal", guard: bool = True, T_m: float = 15.0,
                    t_limit: float = 300.0, f001: bool = True, f002: bool = True, f003: bool = True,
                    release_fix: bool | None = None, f004: bool = True, f005: bool = True, f006: bool = True,
-                   **kw) -> dict:
+                   f013: bool = True, **kw) -> dict:
     """f001：F001 修正（`CellConfig.low_release` 置中失敗放回＋`GuardConfig.recount` 取料失敗後清點）；
     False＝T208d 報告當時的行為。f002：F002 預觸防護下降（`CellConfig.pretouch`）；False＝F001 時的行為。
     f003：F003 鬆爪接觸修正（`CellConfig.release_fix`）＋未張開原因判別（`GuardConfig.jam_detect`）；
@@ -957,11 +1075,13 @@ def run_guard_cell(seed: int, scenario: str = "nominal", guard: bool = True, T_m
     f004：F004 預觸排除以命中表面為證據失效＋選件一致＋中止後結束 tick（`CellConfig.ban_fix`）；
     False＝F003 時的行為。f005：推移注入器落點的靜態體間隙檢查（`GuardCell.inject_static`，屬測試平台而非
     機器人行為）；False＝T208d～F004 報告的注入器（無重疊落點的回合兩者逐位元相同）。
-    f006：俯視相機感知分層（`CellConfig.seg_fix`）；False＝F005 以前的偵測（無合併影像的回合逐位元相同）。"""
+    f006：俯視相機感知分層（`CellConfig.seg_fix`）；False＝F005 以前的偵測（無合併影像的回合逐位元相同）。
+    f013：閉合掃掠檢查與接觸中止後的退離（`CellConfig.contact_fix`）；False＝F012 以前的行為。"""
     faults = tuple(scenarios(seed)[scenario])
     rf = f003 if release_fix is None else release_fix
     c = GuardCell(ccfg=CellConfig(policy="bt", seed=seed, T_m=T_m, t_limit=t_limit, low_release=f001,
-                                  pretouch=f002, release_fix=rf, ban_fix=f004, seg_fix=f006),
+                                  pretouch=f002, release_fix=rf, ban_fix=f004, seg_fix=f006,
+                                  contact_fix=f013),
                   gcfg=GuardConfig(guard=guard, recount=f001, jam_detect=f003),
                   inject=faults, inject_static=f005, **kw)
     try:
@@ -972,5 +1092,6 @@ def run_guard_cell(seed: int, scenario: str = "nominal", guard: bool = True, T_m
     return m
 
 
-__all__ = ["CELL_KINDS", "CellFault", "CellFaultInjector", "Escalated", "GuardCell", "GuardConfig",
-           "N_EVENTS", "PartLost", "T301_EQUIV", "open_wait", "reclose_needed", "run_guard_cell", "scenarios"]
+__all__ = ["CELL_KINDS", "CellFault", "CellFaultInjector", "ContactStop", "Escalated", "GuardCell",
+           "GuardConfig", "N_EVENTS", "PartLost", "T301_EQUIV", "open_wait", "reclose_needed",
+           "run_guard_cell", "scenarios"]
