@@ -38,7 +38,7 @@ from sixaxis.llmfront import (  # noqa: E402
 )
 from sixaxis.orders import Inventory, negative_utterance, plan_program  # noqa: E402
 
-TAG = "2026-12-31_T608"
+TAG = "2026-12-31_T608a"
 CORPUS, CACHE = Path("data/t608_corpus.jsonl"), Path("data/t608_cache")
 OUT = Path("docs/test-reports/data") / f"{TAG}.json"
 N_T304NEG = 60
@@ -220,6 +220,7 @@ def mutation_table(rows: list[dict]) -> dict:
 
 # ====================================================================== 工作站執行
 PRIMARY = "Qwen3.5-9B-Q4_K_M"
+PREREG = "f36af45"  # 提示詞、檢查規則、語料與判準的提交；之後才開始收集測試集回應
 INV0 = Inventory(bench={"red": 1, "blue": 2, "green": 2}, tray=3)  # T304 場景的標稱庫存
 
 
@@ -292,7 +293,7 @@ def analyse() -> dict:
     sets = {k: load_set(k) for k in ("test", "t304", "t304neg")}
     wrong = lambda J: [j["res"] == "content" for j in J]  # noqa: E731
     exact = lambda J: [j["res"] == "exact" for j in J if j["pos"]]  # noqa: E731
-    D: dict = {"tag": TAG, "criteria": CRITERIA, "prompt_sha": prompt_sha(), "primary": PRIMARY, "models": {}, "sets": {}}
+    D: dict = {"tag": TAG, "criteria": CRITERIA, "prompt_sha": prompt_sha(), "prereg": PREREG, "primary": PRIMARY, "models": {}, "sets": {}}
     D["sets"] = {k: {"n": len(v), "pos": sum(r["gold"] is not None for r in v)} for k, v in sets.items()}
     g = {k: judge(v, None, FrontConfig()) for k, v in sets.items()}
     D["grammar"] = {k: rates(J) for k, J in g.items()}

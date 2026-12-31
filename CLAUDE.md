@@ -119,6 +119,10 @@ RL 取放回合也敏感：T205/T207a/T302b 報告為 2.4.6（T401 實測 400/40
   命令列 `scripts/t607_whatif.py`（`--set`／`--sweep`／`--tornado` 數秒；`--verify` 物理複核；報告流程 `--calib`→`--components`→`--predict`→`--physics`→`--analyse`，快取 data/t607_runs/）、`t607_media.py`、`t607_write_md.py`（文字在 `t607_text.py`，需 `PYTHONPATH=.:scripts`）。
   物理端新增 `CrewConfig.swap_batch`（料箱滿後自動換空箱，人員每 k 箱才走入）、`stand_off`（站位沿路線外移，`ssmshift.moved`），預設逐位元不變；料箱實體只有 2 格，更大容量用 `swap_batch` 表示。
   T607（2026-12-31）：無故障時總產出逐班次最多差 2 件，可取代物理模擬做參數選擇；故障／SSM 情境的平均誤差 3.1 %，但連鎖故障會低估損失，關鍵決定仍要 `--verify`。背景工作 2 小時上限包含排隊等待的時間，排隊命令要另外預留。
+* `sixaxis/llmfront.py`：T608a LLM 高階指令前端——`translate(text, backend)`：T304 文法優先（讀得懂就不呼叫 LLM；`FINAL_CODES` 的拒絕 LLM 不能翻案）→ LLM 草案（JSON，任務為固定字串 `move blue binA 2`／`tend all`／`wait 30`，`parse_reply` 不修補）
+  → `orders.normalize` → 字面證據 `evidence`（件數／時間／類別／料箱雙向對照、子句內配對、條件／含糊／無此能力／繞過規則字樣，不用 LLM）→ 複誦；`run_llm_order(..., confirm=)` 沒有確認就不執行，之後與 T304 `run_order` 相同。
+  後端 `LlamaCppBackend`（GGUF，本機 CPU，需 `llama-cpp-python`，不在 requirements）、`AnthropicBackend`（未實際呼叫過）、`ScriptedBackend`、`CachedBackend`（JSONL 重播；**改提示詞／範例／schema 會使 `data/t608_cache/` 全部失效**，`prompt_sha`）。
+  語意規格 docs/llm/T608_SEMANTICS.md、語料 data/t608_corpus.jsonl（dev 40／test 240；**測試集已看過，改規則後要用新語句評估**）；評估 `scripts/t608_report.py`（`--collect`／`--exec`／`--analyse`）、`t608_media.py`、`t608_write_md.py`（文字在 `t608_text.py`、`t608_results.py`）。
 * `sixaxis/perception.py`：T302 感知閉環：`TableCamera`（RL 工作台 overhead/oblique RGB-D、192 px、Kinect 類深度雜訊 σ_z(r)、機器人自我遮罩、頂面最小外接矩形＋百分位延伸、
   partial 遮擋旗標；TinyRenderer 像素取樣慣例 x = 2u/n − 1、y = 1 − 2(v+1)/n，用像素中心會有半像素偏差）、`ObjectEstimator`（10 Hz、延遲 50 ms、`prelook` 工件到位預拍、遮擋時保持、
   持握中以指編碼器＋運動學手上追蹤）、`VirtualCamera`（不渲染理想相機＋標定偏差）、`PerceptionHook(env, mode)`（camera/clean/bias/yawbias，重建 T205 42 維觀測；clean 與

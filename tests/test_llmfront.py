@@ -15,7 +15,7 @@ from sixaxis import llmfront as F
 from sixaxis.orders import Inventory, OrderError, move, realize, sample_program, tend, wait
 
 ROOT = Path(__file__).resolve().parents[1]
-REPORT = ROOT / "docs/test-reports/data/2026-12-31_T608.json"
+REPORT = ROOT / "docs/test-reports/data/2026-12-31_T608a.json"
 needs_report = pytest.mark.skipif(not REPORT.exists(), reason="報告尚未產生")
 
 

@@ -578,7 +578,7 @@ False EVIDENCE ['count_dropped', 'bind_count:green']
 
 | 後端 | 需要 | 說明 |
 |---|---|---|
-| `LlamaCppBackend(gguf)` | `pip install llama-cpp-python`＋GGUF 模型檔 | 本機 CPU 執行，不需要金鑰；用過的模型與 SHA-256 見 [T608 報告](test-reports/2026-12-31_T608.md) |
+| `LlamaCppBackend(gguf)` | `pip install llama-cpp-python`＋GGUF 模型檔 | 本機 CPU 執行，不需要金鑰；用過的模型與 SHA-256 見 [T608 報告](test-reports/2026-12-31_T608a.md) |
 | `AnthropicBackend(model)` | `pip install anthropic`＋憑證（`ANTHROPIC_API_KEY` 或 `ant auth login`） | 雲端 Claude；依用量計費 |
 
 `python3 scripts/t608_report.py --analyse` 只讀回應快取 `data/t608_cache/`，不需要模型就能重算報告的全部數字。
