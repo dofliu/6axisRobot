@@ -23,6 +23,12 @@
      同時列出舊模型在 base 同步數的比值，用來區分「步數不足」與「模型修正」的影響。
 訓練前看過的資料：6 個驗證種子（7000–7005）的腳本煙霧測試（三種環境皆 6/6 成功），以及舊鏈第一段的學習曲線。
 
+探索性分析（看到 T1–T3 結果後加做，問題與統計方法在執行前寫定）：舊模型直接放進 train 環境就不再超限，成功率也沒有下降，因此加測
+  T602 三條 place 鏈的 1×（158 000 步）、2×（316 000 步）與最新 checkpoint（560 000／560 000／448 000 步）在 base 與 train，
+  以及 112 000 步與最新 checkpoint、T207 s1 在 full（分開「轉子＋手指限速」與「指令限制」的影響）。
+  E1 每個策略 base → train、full → train 的成功率配對差；E2 每個預算點三種子平均的有效產能比（對 train 腳本），
+  區間以情境為單位重抽 10 000 次（只含情境的抽樣誤差，不含訓練種子間的變異）。
+
 PYTHONPATH=. python3 scripts/f011b_report.py --limits             # 加速度上限的依據（< 1 分鐘）
 PYTHONPATH=. python3 scripts/f011b_report.py --train 0 1 2        # 3 行程平行，各約 30–45 分鐘 → models/f011b/
 PYTHONPATH=. python3 scripts/f011b_report.py --eval               # 逐組快取，可續跑
@@ -60,6 +66,9 @@ T207 = C.RL_MODELS["place"]
 GROUPS = ([("train", f"new_last_s{s}") for s in SEEDS] + [("train", f"new_best_s{s}") for s in SEEDS]
           + [(e, f"old_last_s{s}") for e in ("base", "train") for s in SEEDS] + [("train", f"t207_{m}") for m in T207]
           + [(e, "scripted") for e in ENVS])
+T602_K = {"b1": "1×（158 000 步）", "b2": "2×（316 000 步）", "ckpt": "最新（448 000–560 000 步）"}
+EXTRA = ([(e, f"t602_{k}_s{s}") for e in ("base", "train") for k in T602_K for s in SEEDS] + [("full", f"t602_ckpt_s{s}") for s in SEEDS]
+         + [("full", f"old_last_s{s}") for s in SEEDS] + [("full", f"t207_{T207[1]}"), ("base", f"t207_{T207[1]}")])
 
 
 # ---------------------------------------------------------------------- 加速度上限
@@ -112,14 +121,17 @@ def _policy(env, name: str):
         model, _ = B._new_model("place", env, 0, {}, buffer_size=1)
         model.policy.actor.load_state_dict(B.old_actor("place", int(s)))
         assert name[5:] == B.OLD_RL["place"].format(s), torch.__version__
+    elif kind in ("t602_b1", "t602_b2"):
+        model = B.load_actor(B.snapshot_path(B.T602_DIR, f"place_s{s}", int(kind[-1]), "last"), "place", env)
     elif kind == "new_best":
         model = B.load_actor(NEW / f"place_s{s}_best.pt", "place", env)
     else:
         import torch
 
-        p = NEW / f"place_s{s}_ckpt.pt" if kind == "new_last" else CACHE / "old" / f"place_s{s}_112000.pt"
+        p = {"new_last": NEW / f"place_s{s}_ckpt.pt", "old_last": CACHE / "old" / f"place_s{s}_112000.pt",
+             "t602_ckpt": B.T602_DIR / f"place_s{s}_ckpt.pt"}[kind]
         ck = torch.load(p, weights_only=True)
-        assert ck["num_timesteps"] == 112_000, p
+        assert ck["num_timesteps"] == (112_000 if kind != "t602_ckpt" else (560_000, 560_000, 448_000)[int(s)]), p
         model, _ = B._new_model("place", env, 0, {}, buffer_size=1)
         model.policy.actor.load_state_dict(ck["actor"])
     return SB3Policy(model)
@@ -176,10 +188,51 @@ def group_summary(rows: list[dict]) -> dict:
             "rate": cost.effective_throughput(rows), "rate_strict": cost.effective_throughput(st)}
 
 
+def boot_ratio(R: dict, env: str, names: list[str], n: int = 10_000, seed: int = 0) -> dict:
+    """三種子平均的有效產能比（對同環境腳本）與以情境重抽的 95 % 區間；嚴格判定同時計算。"""
+    from sixaxis.cost import episode_time
+
+    rng = np.random.default_rng(seed)
+    I = rng.integers(0, 200, (n, 200))
+    out = {}
+    for k in ("rate", "rate_strict"):
+        x = {m: R[f"{env}/{m}"] if k == "rate" else A.strict(R[f"{env}/{m}"]) for m in [*names, "scripted"]}
+        S = {m: np.array([r["success"] for r in v], float) for m, v in x.items()}
+        T = {m: np.array([episode_time(r) for r in v]) for m, v in x.items()}
+        f = lambda m, i: S[m][i].sum(-1) / T[m][i].sum(-1)  # noqa: B023, E731
+        a = np.arange(200)
+        per = {m: float(f(m, a) / f("scripted", a)) for m in names}
+        b = np.mean([f(m, I) for m in names], axis=0) / f("scripted", I)
+        out[k] = {"ratio": float(np.mean(list(per.values()))), "lo": float(np.percentile(b, 2.5)), "hi": float(np.percentile(b, 97.5)), "per": per}
+    return out
+
+
+def explore(R: dict) -> dict:
+    """探索性分析 E1、E2（檔頭）。"""
+    from sixaxis.stats import cluster_diff_ci, paired_diff_ci
+
+    ok = lambda k: np.array([r["success"] for r in R[k]], float)  # noqa: E731
+    E1 = {}
+    pol = [f"old_last_s{s}" for s in SEEDS] + [f"t602_{k}_s{s}" for k in T602_K for s in SEEDS] + [f"t207_{T207[1]}"]
+    for a, b in (("base", "train"), ("full", "train"), ("base", "full")):
+        for n in pol:
+            if f"{a}/{n}" in R and f"{b}/{n}" in R:
+                x, y = ok(f"{a}/{n}"), ok(f"{b}/{n}")
+                E1[f"{a}>{b}/{n}"] = paired_diff_ci(int((x > y).sum()), int((x < y).sum()), 200) | {"a": float(x.mean()), "b": float(y.mean())}
+        for g in ("old_last", *(f"t602_{k}" for k in T602_K)):
+            if all(f"{e}/{g}_s{s}" in R for e in (a, b) for s in SEEDS):
+                x, y = (np.array([ok(f"{e}/{g}_s{s}") for s in SEEDS]).T for e in (a, b))
+                E1[f"{a}>{b}/{g}_all"] = cluster_diff_ci(x, y) | {"a": float(x.mean()), "b": float(y.mean())}
+    E2 = {f"{e}/{g}": boot_ratio(R, e, [f"{g}_s{s}" for s in SEEDS]) for e in ("base", "train") for g in ("old_last", *(f"t602_{k}" for k in T602_K))}
+    E2 |= {f"train/{g}": boot_ratio(R, "train", [f"{g}_s{s}" for s in SEEDS]) for g in ("new_last", "new_best")}
+    E2 |= {f"{e}/t207_s1": boot_ratio(R, e, [f"t207_{T207[1]}"]) for e in ENVS}
+    return {"E1": E1, "E2": E2}
+
+
 def analyse() -> dict:
     from sixaxis.stats import cluster_diff_ci, paired_diff_ci
 
-    R = {f"{e}/{n}": rows_of(e, n) for e, n in GROUPS}
+    R = {f"{e}/{n}": rows_of(e, n) for e, n in GROUPS + EXTRA}
     G = {k: group_summary(v) for k, v in R.items()}
     cn, co = {s: curve(NEW, s) for s in SEEDS}, {s: curve(B.T602_DIR, s) for s in SEEDS}
     win = lambda c: float(np.mean([x["success_rate"] for x in c if 50_000 <= x["timesteps"] <= 110_000]))  # noqa: E731
@@ -211,7 +264,7 @@ def analyse() -> dict:
     M = json.loads(old_out.read_text()) if old_out.exists() else {}
     import torch
 
-    M |= {"tag": TAG, "numpy": np.__version__, "torch": torch.__version__, "groups": G, "curve_new": cn, "curve_old": co, "T1": T1, "T2": T2, "T3": T3, "rows": slim,
+    M |= {"tag": TAG, "numpy": np.__version__, "torch": torch.__version__, "groups": G, "curve_new": cn, "curve_old": co, "T1": T1, "T2": T2, "T3": T3, "explore": explore(R), "rows": slim,
           "limits": limits(), "train": [{"seed": x["seed"], "wall_s": x["sessions"][0]["wall_s"], "demo": x["sessions"][0]["demo"], "best": x["best"]} for x in log]}
     old_out.write_text(json.dumps(M, ensure_ascii=False, separators=(",", ":"), default=float))
     return M
@@ -222,6 +275,7 @@ def main():
     ap.add_argument("--limits", action="store_true")
     ap.add_argument("--train", type=int, nargs="*")
     ap.add_argument("--eval", action="store_true")
+    ap.add_argument("--extra", action="store_true", help="探索性分析的評估")
     ap.add_argument("--analyse", action="store_true")
     ap.add_argument("--skip-new", action="store_true", help="--eval 只跑不需要新模型的組別（訓練期間可先跑）")
     ap.add_argument("--procs", type=int, default=4)
@@ -235,6 +289,8 @@ def main():
     if a.eval:
         pool(_eval_job, [(e, n, i) for e, n in GROUPS if not (a.skip_new and n.startswith("new_"))
                          for i in range(0, 200, CHUNK)], a.procs)
+    if a.extra:
+        pool(_eval_job, [(e, n, i) for e, n in EXTRA for i in range(0, 200, CHUNK)], a.procs)
     if a.analyse:
         M = analyse()
         for k, g in M["groups"].items():
@@ -242,6 +298,10 @@ def main():
                   f"t {g['t_cycle'] or 0:.2f} rate {g['rate']:.0f}/{g['rate_strict']:.0f}")
         for k in ("T1", "T2", "T3"):
             print(k, json.dumps(M[k]))
+        for k, v in M["explore"]["E1"].items():
+            print(f"{k:40s} {v['a']:.3f} -> {v['b']:.3f}  {v['diff']:+.3f} [{v['lo']:+.3f}, {v['hi']:+.3f}]")
+        for k, v in M["explore"]["E2"].items():
+            print(f"{k:24s} " + "  ".join(f"{v[q]['ratio']:.2f} [{v[q]['lo']:.2f}, {v[q]['hi']:.2f}]" for q in ("rate", "rate_strict")))
 
 
 if __name__ == "__main__":
