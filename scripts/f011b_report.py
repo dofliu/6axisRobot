@@ -207,6 +207,12 @@ def boot_ratio(R: dict, env: str, names: list[str], n: int = 10_000, seed: int =
     return out
 
 
+def fail_modes(rows: list[dict]) -> dict:
+    """失敗回合的最後狀態：物件離目標 < 20 mm（＝成功條件的位置已滿足，只差放開）、逾時。"""
+    f = [r for r in rows if not r["success"]]
+    return {"fail": len(f), "at_goal": sum(r["acc_mm"] is not None and r["acc_mm"] < 20.0 for r in f), "timeout": sum(r["steps"] >= 160 for r in f)}
+
+
 def explore(R: dict) -> dict:
     """探索性分析 E1、E2（檔頭）。"""
     from sixaxis.stats import cluster_diff_ci, paired_diff_ci
@@ -226,7 +232,7 @@ def explore(R: dict) -> dict:
     E2 = {f"{e}/{g}": boot_ratio(R, e, [f"{g}_s{s}" for s in SEEDS]) for e in ("base", "train") for g in ("old_last", *(f"t602_{k}" for k in T602_K))}
     E2 |= {f"train/{g}": boot_ratio(R, "train", [f"{g}_s{s}" for s in SEEDS]) for g in ("new_last", "new_best")}
     E2 |= {f"{e}/t207_s1": boot_ratio(R, e, [f"t207_{T207[1]}"]) for e in ENVS}
-    return {"E1": E1, "E2": E2}
+    return {"E1": E1, "E2": E2, "fail": {k: fail_modes(v) for k, v in R.items()}}
 
 
 def analyse() -> dict:
@@ -243,6 +249,8 @@ def analyse() -> dict:
     T1 = {"window_new": wn, "window_old": wo, "d_window": float(np.mean(wn) - np.mean(wo)), "test_new": float(pn.mean()), "test_old": float(po.mean()),
           "d_test": float(pn.mean() - po.mean()), "ci_test": d_ci,
           "d_seed": [paired_diff_ci(int(np.sum(po[i] > pn[i])), int(np.sum(po[i] < pn[i])), po.shape[1]) for i in range(3)]}
+    ret = lambda c: float(np.mean([x["return_mean"] for x in c if 50_000 <= x["timesteps"] <= 110_000]))  # noqa: E731
+    T1["return_new"], T1["return_old"] = [ret(cn[s]) for s in SEEDS], [ret(co[s]) for s in SEEDS]  # 描述用，不列入判準
     T1["hold"] = bool(T1["d_window"] >= -0.10 and T1["d_test"] >= -0.10)
     ln = [r for s in SEEDS for r in R[f"train/new_last_s{s}"]]
     T2 = {"over": A.rate(sum(r["speed"]["over"] for r in ln), len(ln)), "sat_frac": sum(r["speed"]["sat_steps"] for r in ln) / sum(r["steps"] for r in ln)}
