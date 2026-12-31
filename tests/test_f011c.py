@@ -60,3 +60,46 @@ def test_start_files(tmp_path, monkeypatch):
     assert B.session_bounds(log["cfg"])[k] == (S.T0[2], S.AT[2]["end"])
     assert (tmp_path / "place_s2_ckpt.pt").read_bytes() == (B.T602_DIR / "place_s2_ckpt.pt").read_bytes()
     json.dumps(log)
+
+
+def _report():
+    return json.loads((S.DATA / f"{S.TAG}.json").read_text())
+
+
+def test_report_recomputed():
+    """報告的判準由 JSON 的逐回合資料重算；所有回合都沒有超速。"""
+    M = _report()
+    V = {(k.split("/")[1].rsplit("_s", 1)[0], int(k[-1])): np.array([r["success"] for r in v], float)
+         for k, v in M["rows"].items() if k.startswith("val/") and "scripted" not in k}
+    C = S.compare(V)
+    assert np.isclose(C["late"]["pooled"]["diff"], M["compare"]["late"]["pooled"]["diff"])
+    late = [C["late"]["chain"][s]["diff"] for s in S.SEEDS]
+    assert np.allclose(late, [M["compare"]["late"]["chain"][str(s)]["diff"] for s in S.SEEDS])
+    assert np.mean(late) >= 0.05 and min(late) < -0.05  # D1 成立、D2 不成立
+    assert M["decision"] == {"D1": True, "D2": False, "D3": True, "D4": False, "continue": False}
+    assert not any(r["over"] or r["peak"] > 180.0 for v in M["rows"].values() for r in v)
+
+    def busy(rows):
+        return sum(r["t_cycle"] if r["success"] else 0.05 * r["steps"] for r in rows)
+
+    ref = M["rows"]["test/scripted_s0"]
+    for s in S.SEEDS:  # 失敗另加 X 秒處理時，產能與腳本相同
+        x = M["rows"][f"test/best_s{s}"]
+        k = sum(r["success"] for r in x)
+        X = M["handling"]["best"][str(s)]
+        assert np.isclose(k / (busy(x) + (200 - k) * X), 200 / busy(ref))
+
+
+@pytest.mark.model
+def test_model_reproduces_report():
+    """models/f011c 的段內最佳策略在修正後環境逐回合重現報告（numpy 2.4.6）。"""
+    from sixaxis.rlplace import PlaceEnv, run_place_episode
+
+    env = PlaceEnv(**DT.TRAIN_KW)
+    try:
+        pol = S.policy(env, "best", 1)
+        for r in _report()["rows"]["test/best_s1"][:6]:
+            e = run_place_episode(env, pol, r["seed"])
+            assert (e["success"], e["steps"]) == (r["success"], r["steps"])
+    finally:
+        env.close()

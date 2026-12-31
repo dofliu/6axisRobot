@@ -174,6 +174,16 @@ def decide(cmp_: dict, phys: dict, ratio: dict) -> dict:
     return {"D1": D1, "D2": D2, "D3": D3, "D4": D4, "continue": D1 and D2 and D3}
 
 
+def handling_limit(rl: list[dict], ref: list[dict]) -> float:
+    """每次失敗另加多少處理時間 X [s]，RL 的有效產能就降到與腳本相同（看到結果後加做的換算，不列入判準）。
+    k/(T + n_f X) = R_ref → X = (k/R_ref − T)/n_f；k、T、n_f＝RL 的成功數、總占用時間、失敗數（腳本全部成功）。"""
+    from sixaxis.cost import episode_time
+
+    k, T = sum(r["success"] for r in rl), sum(episode_time(r) for r in rl)
+    R_ref = sum(r["success"] for r in ref) / sum(episode_time(r) for r in ref)
+    return (k / R_ref - T) / (len(rl) - k)
+
+
 def analyse() -> dict:
     from sixaxis.stats import cluster_diff_ci, paired_diff_ci
 
@@ -184,6 +194,9 @@ def analyse() -> dict:
     phys = {"over": A.rate(sum(r["speed"]["over"] for r in ends), len(ends)), "sat_frac": sum(r["speed"]["sat_steps"] for r in ends) / sum(r["steps"] for r in ends)}
     T = {f"train/{run}_s{s}": raw["test", run, s] for run in ("start", "end", "best") for s in SEEDS} | {"train/scripted": raw["test", "scripted", 0]}
     ratio = {run: F.boot_ratio(T, "train", [f"{run}_s{s}" for s in SEEDS]) for run in ("start", "end", "best")}
+    chain = {run: {s: F.boot_ratio(T, "train", [f"{run}_s{s}"])["rate_strict"] for s in SEEDS} for run in ("start", "end", "best")}
+    extra = {run: {s: handling_limit(raw["test", run, s], raw["test", "scripted", 0]) for s in SEEDS}
+             | {"all": handling_limit([r for s in SEEDS for r in raw["test", run, s]], raw["test", "scripted", 0])} for run in ("start", "end", "best")}
     test = {}
     for run in ("end", "best"):
         x, y = (np.array([succ(raw["test", q, s]) for s in SEEDS]).T for q in ("start", run))
@@ -196,7 +209,7 @@ def analyse() -> dict:
     M = json.loads(p.read_text()) if p.exists() else {}
     import torch
 
-    M |= {"tag": TAG, "numpy": np.__version__, "torch": torch.__version__, "gate": GATE, "at": AT, "t0": T0, "groups": G, "compare": cmp_, "phys": phys, "ratio": ratio, "test": test,
+    M |= {"tag": TAG, "numpy": np.__version__, "torch": torch.__version__, "gate": GATE, "at": AT, "t0": T0, "groups": G, "compare": cmp_, "phys": phys, "ratio": ratio, "ratio_chain": chain, "handling": extra, "test": test,
           "base_test": {s: b["groups"][f"base/t602_ckpt_s{s}"]["success"]["rate"] for s in SEEDS}, "start_same_as_f011b": same,
           "decision": decide(cmp_, phys, ratio["end"]),
           "curve": {s: [{k: c[k] for k in ("timesteps", "success_rate", "return_mean")} for c in logs[s]["curve"]] for s in SEEDS},
@@ -223,7 +236,7 @@ def main():
         M = json.loads(json.dumps(analyse(), default=float))
         for k, g in M["groups"].items():
             print(f"{k:18s} succ {g['success']['rate']:.3f} over {g['over']['k']} sat {g['sat_frac']:.4f} t {g['t_cycle'] or 0:.2f} rate {g['rate_strict']:.0f}")
-        for k in ("compare", "phys", "ratio", "test", "decision", "start_same_as_f011b"):
+        for k in ("compare", "phys", "ratio", "ratio_chain", "handling", "test", "decision", "start_same_as_f011b"):
             print(k, json.dumps(M[k]))
 
 

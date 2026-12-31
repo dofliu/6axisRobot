@@ -1,7 +1,7 @@
 """F011c 圖表與動畫（讀 docs/test-reports/data/<TAG>.json）。
 
 圖 1 `_curve.png`：驗證集成功率——直接移植、續訓後各時間點、後段平均，與同一 checkpoint 在舊環境的成功率（F009b）。
-圖 2 `_eval.png`：T207 的 200 測試情境——成功率與有效產能比（直接移植 vs 續訓後）。
+圖 2 `_eval.png`：T207 的 200 測試情境——成功率與有效產能比（直接移植、續訓後段末、段內最佳）。
 動畫：左＝直接移植、右＝續訓後段末（成功率變化絕對值最大的鏈）；情境＝第一個「左敗右成」與第一個「左成右敗」。
 
 PYTHONPATH=.:scripts python3 scripts/f011c_media.py [--plots]
@@ -58,22 +58,22 @@ def curve(M):
 
 def bars(M):
     G, R = M["groups"], M["ratio"]
-    fig, ax = plt.subplots(1, 2, figsize=(12, 4.2), constrained_layout=True)
+    fig, ax = plt.subplots(1, 2, figsize=(13.5, 4.4), constrained_layout=True)
     x = np.arange(4)
-    for d, run, c, lb in ((-0.19, "start", OLD, "直接移植"), (0.19, "end", NEW, "續訓後（段末）")):
+    for d, run, c, lb in ((-0.27, "start", OLD, "直接移植"), (0.0, "end", NEW, "續訓後，段末"), (0.27, "best", "#1b7f5c", "續訓後，段內最佳")):
         g = [G[f"test/{run}_s{s}"]["success"] for s in S.SEEDS]
         y = [e["rate"] for e in g]
-        ax[0].bar(x[:3] + d, y, 0.36, color=c, label=lb)
+        ax[0].bar(x[:3] + d, y, 0.25, color=c, label=lb)
         ax[0].errorbar(x[:3] + d, y, yerr=[[e["rate"] - e["lo"] for e in g], [e["hi"] - e["rate"] for e in g]], fmt="none", ecolor=INK, lw=1)
-        ax[0].bar(3 + d, np.mean(y), 0.36, color=c)
+        ax[0].bar(3 + d, np.mean(y), 0.25, color=c)
         r = R[run]["rate_strict"]
         z = [r["per"][f"{run}_s{s}"] for s in S.SEEDS]
-        ax[1].bar(x + d, [*z, r["ratio"]], 0.36, color=c, label=lb)
+        ax[1].bar(x + d, [*z, r["ratio"]], 0.25, color=c, label=lb)
         ax[1].errorbar([3 + d], [r["ratio"]], yerr=[[r["ratio"] - r["lo"]], [r["hi"] - r["ratio"]]], fmt="none", ecolor=INK, lw=1)
         for i, v in enumerate([*y, np.mean(y)]):
-            ax[0].text(i + d, 0.03, f"{v:.3f}", ha="center", color="white", fontsize=9)
+            ax[0].text(i + d, 0.03, f"{v:.3f}", ha="center", color="white", fontsize=8)
         for i, v in enumerate([*z, r["ratio"]]):
-            ax[1].text(i + d, 0.04, f"{v:.2f}", ha="center", color="white", fontsize=9)
+            ax[1].text(i + d, 0.04, f"{v:.2f}", ha="center", color="white", fontsize=8.5)
     ax[1].axhline(1, color=INK, lw=1, ls="--")
     ax[1].text(-0.45, 1.03, "腳本", fontsize=9)
     ax[0].set_ylabel("成功率（200 測試情境）")
@@ -82,7 +82,7 @@ def bars(M):
         a.set_xticks(x, ["種子 0", "種子 1", "種子 2", "平均"])
         style(a, "y")
     ax[0].set_ylim(0, 1.12)
-    ax[0].legend(frameon=False, ncol=2, loc="upper left", fontsize=9)
+    ax[0].legend(frameon=False, ncol=3, loc="upper left", fontsize=9)
     fig.savefig(MEDIA / f"{S.TAG}_eval.png", dpi=120)
 
 
@@ -124,6 +124,7 @@ if __name__ == "__main__":
     curve(M)
     bars(M)
     M["old_env_val"] = old_env_val()
+    M["old_dip"] = json.loads((S.DATA / "2026-12-28_F009b.json").read_text())["compare"]["dip"]["v1"]["pooled"]["diff"]
     if "--plots" not in sys.argv:
         M["anim"] = anim(M)
         print(json.dumps(M["anim"], ensure_ascii=False))
