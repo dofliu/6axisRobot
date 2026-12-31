@@ -171,3 +171,29 @@ def test_cli_quick_question():
                        text=True, timeout=120)
     assert r.returncode == 0, r.stderr
     assert "基準" in r.stdout and "T_m=20" in r.stdout and "機台" in r.stdout
+
+
+def test_report_json_supports_the_conclusions():
+    """報告資料：預測沿用提交前的檔案；無故障逐班次最多差 2 件；M1、M4 成立，M2 有兩個、M3 有一個不成立；
+    追加驗證不成立；所有 SSM 情境運動中的分離距離 ≥ C 且沒有接觸。"""
+    from sixaxis.ssm import SSMConfig
+
+    d = json.loads(REPORT.read_text(encoding="utf-8"))
+    pred = json.loads(REPORT.with_name("2026-12-31_T607_predictions.json").read_text(encoding="utf-8"))
+    v, cmp = d["verdicts"], d["compare"]
+    assert set(cmp) == set(pred)
+    for k, x in cmp.items():
+        assert x["output"]["fast"] == pred[k]["fast"]["output"]
+        assert x["output"]["closed"] == pred[k]["closed"]["output"]
+    calm = [e[2] for k in cmp if k[0] in "bA" for e in cmp[k]["run_err"]]
+    assert len(calm) == 15 and max(map(abs, calm)) <= 2
+    assert v["M1_A"] <= 0.05 and v["M1_BC"] <= 0.10 and v["M4"]["fast"] < v["M4"]["closed"]
+    assert sorted(k for k, x in v["M2"].items() if not (x["within3"] and x["sign"])) == ["B_tr15", "B_tr180"]
+    assert [k for k, x in v["M3"].items() if x["sim"] != x["fast"]] == ["A_Tm15"]
+    assert d["extra"]["delta"]["ok"] is False
+    rows = [r for k in cmp if k[0] == "C" for r in cmp[k]["rows"]]
+    rows += [r for k in d["six"] for r in d["six"][k]["rows"]]
+    rows += [r for k in ("D0", "D_both") for r in d["extra"][k]["rows"]]
+    assert min(r["min_S_moving"] for r in rows) >= SSMConfig().C
+    assert all(r.get("n_contact_moving", 0) == 0 for r in rows)
+    assert all(len(x["rows"]) == 6 for x in d["six"].values()) and len(d["six"]) == 4

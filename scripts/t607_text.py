@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import numpy as np
+from scipy.stats import t as student
 
 
 def build(M: dict, tests: str, W) -> str:
@@ -20,6 +21,13 @@ def build(M: dict, tests: str, W) -> str:
         x = C[k]["delta"]
         return f"{x['sim']:+.1f} [{x['sim'] - x['half']:+.1f}, {x['sim'] + x['half']:+.1f}]"
 
+    def ci6(k):
+        x = six[k]["d_output"]
+        return f"{x['sim']:+.1f} [{x['sim'] - x['half']:+.1f}, {x['sim'] + x['half']:+.1f}]"
+
+    v6 = np.array(six["C_both"]["d_output"]["vals"], float)
+    bonf = float(v6.mean() - student.ppf(1 - 0.05 / 6, len(v6) - 1) * v6.std(ddof=1) / np.sqrt(len(v6)))
+
     def six_row(k):
         a, b = six[k]["d_output"], six[k]["d_t_lost"]
         return (f"| {k} {W.CASE_LAB[k]} | {a['sim']:+.1f} [{a['sim'] - a['half']:+.1f}, {a['sim'] + a['half']:+.1f}] | "
@@ -28,7 +36,7 @@ def build(M: dict, tests: str, W) -> str:
     six_md = "\n".join(["| 情境 | 物理 Δ總產出 [件]（95 % t 區間） | 各種子 | 快速模型 Δ | 物理 Δ損失時間 [s] | 快速模型 Δ |", "|---|---:|---|---:|---:|---:|"]
                        + [six_row(k) for k in six if k != "C0"])
     lost0 = np.mean(six["C0"]["t_lost"])
-    X = M["extra"]
+    X, dm = M["extra"], M["demo"]
     tm = {(r["T_m"], r["swap_batch"]): r["output"] for r in S["ssm_tm"]}
     return f"""# T607 工作站數位分身 what-if 工具
 
@@ -40,7 +48,7 @@ def build(M: dict, tests: str, W) -> str:
 >   加入故障或人員進場後，6 個新情境的 3 種子平均誤差為 {100 * V['M1_BC']:.1f} %，最大 {100 * V['M1_max'][0]:.1f} %。解析式的平均誤差是 {100 * V['M4']['closed']:.1f} %，快速模型是 {100 * V['M4']['fast']:.1f} %。
 > * **判準**（物理驗證前提交）：M1、M4 成立；**M2 有 {len(V['M2']) - n2}/{len(V['M2'])} 個情境不成立**（人員回應時間的兩個情境，差 3.8 與 4.0 件，門檻 3 件）；**M3 有 {len(V['M3']) - n3}/{len(V['M3'])} 個情境不成立**（加工 15 s 時三個環節幾乎同時滿載，分類規則不穩定）。
 > * **對這個工作站的建議**：目前的瓶頸是加工機。加工時間 30 → 15 s 使總產出 {d('A_Tm15')} 件；
->   減少人員進場或把站位外移，手臂損失時間明顯下降，但手臂不是瓶頸，總產出只增加 2–3 件左右。
+>   減少人員進場並把站位外移 0.25 m，手臂損失時間每班減少約 {-six['C_both']['d_t_lost']['sim']:.0f} s，總產出 {ci6('C_both')} 件（6 種子），收益小得多，因為手臂不是瓶頸。
 > * **一個推論被物理驗證否定**：快速模型預測「加工變快後，減少進場會更有用」（+{X['delta']['fast']:.1f} 件），追加的物理班次只有 {X['delta']['sim']:+.1f} 件且種子間不一致（§5.4）。手臂接近滿載又有故障時，不要直接採用快速模型的結論。
 
 ## 1. 目的
@@ -139,7 +147,9 @@ PYTHONPATH=. python3 scripts/t607_whatif.py --calib                            #
 PYTHONPATH=. python3 scripts/t607_whatif.py --components                       # 元件參數，約 1 分鐘
 PYTHONPATH=. python3 scripts/t607_whatif.py --predict
 PYTHONPATH=. python3 scripts/t607_whatif.py --physics                          # 30 個班次，約 2 小時 50 分鐘
-PYTHONPATH=. python3 scripts/t607_whatif.py --physics --phys-seeds 4 5 6 --cases C_k4 C_d25 C_both
+PYTHONPATH=. python3 scripts/t607_whatif.py --physics --phys-seeds 4 5 6 --cases C_k4 C_d25 C_both   # 約 1 小時
+PYTHONPATH=. python3 scripts/t607_whatif.py --predict-extra                    # 追加驗證的預測
+PYTHONPATH=. python3 scripts/t607_whatif.py --physics --cases D0 D_both        # 約 40 分鐘
 PYTHONPATH=. python3 scripts/t607_whatif.py --analyse
 PYTHONPATH=.:scripts python3 scripts/t607_media.py --anim --plots
 PYTHONPATH=.:scripts python3 scripts/t607_write_md.py                          # 本報告
@@ -212,7 +222,7 @@ T305a 的 12 個無故障班次，快速模型的成品數全部相同，分類�
 
 {W.ssm_cases(M)}
 
-* 兩項措施都有效降低手臂損失時間，但總產出只增加 {min(C[k]['delta']['sim'] for k in ('C_k4', 'C_d25', 'C_both')):.1f}–{max(C[k]['delta']['sim'] for k in ('C_k4', 'C_d25', 'C_both')):.1f} 件。
+* 兩項措施都有效降低手臂損失時間，但 3 個種子的總產出平均只增加 {min(C[k]['delta']['sim'] for k in ('C_k4', 'C_d25', 'C_both')):.1f}–{max(C[k]['delta']['sim'] for k in ('C_k4', 'C_d25', 'C_both')):.1f} 件。
 * 快速模型中，即使人員完全不影響手臂，上限也只有 {S['ssm_none']['output']:.1f} 件，比基準的 {H[1, 0.0]['output']:.1f} 件多 {S['ssm_none']['output'] - H[1, 0.0]['output']:.1f} 件：機台是瓶頸，手臂損失的時間大多被加工等待吸收。
 * 快速模型推論這兩項措施在加工變快後會更有用：加工 30、20、15、10 s 時，兩者一起分別增加 {'、'.join(f"{tm[x, 4] - tm[x, 1]:.1f}" for x in (30.0, 20.0, 15.0, 10.0))} 件（圖 (c)）。**這個推論沒有通過物理驗證**，見下。
 
@@ -222,7 +232,7 @@ T305a 的 12 個無故障班次，快速模型的成品數全部相同，分類�
 
 * 物理的差只有 {X['delta']['sim']:+.1f} 件，種子 2 是 {X['delta']['vals'][1]:+.0f} 件，兩個條件都不符合。損失時間確實大幅減少，但沒有轉成穩定的產出。
 * 主要的差距在 D_both 種子 1：預測 {X['D_both']['fast_seed'][0]:.1f} 件、物理 {X['D_both']['output'][0]:.0f} 件。該班次發生三次抓取死結；模型讓被卡住的零件留在帶上、其他零件照常取走，實際上死結會擋住更多工作。
-  手臂接近滿載時（D0 的利用率 0.74–0.93），這種延誤沒有加工等待可以吸收，所以模型在**手臂瓶頸加上故障**時偏樂觀。
+  手臂接近滿載時（D0 的利用率 {min(r['arm_util'] for r in X['D0']['rows']):.2f}–{max(r['arm_util'] for r in X['D0']['rows']):.2f}），這種延誤沒有加工等待可以吸收，所以模型在**手臂瓶頸加上故障**時偏樂觀。
 
 * 所有情境運動中的最小分離距離都 ≥ C = 0.208 m，沒有運動中接觸。
 
@@ -230,7 +240,9 @@ T305a 的 12 個無故障班次，快速模型的成品數全部相同，分類�
 
 {six_md}
 
-__SIX__
+* 兩項措施一起時，6 個種子的總產出 {ci6('C_both')} 件，區間不含 0；損失時間 {six['C_both']['d_t_lost']['sim']:+.0f} s。單獨外移站位 {ci6('C_d25')} 件，單獨減少進場 {ci6('C_k4')} 件。
+  三個比較沒有做多重比較校正；以 Bonferroni 校正（98.3 % 區間）後，兩項一起的下界是 {bonf:+.1f} 件，只能說是有利的跡象。
+* 快速模型的方向相同，但變化量都低估（兩項一起 {six['C_both']['d_output']['fast']:+.1f} 件）。
 
 ![換箱批量與站位](../media/2026-12-31_T607_ssm.png)
 
@@ -255,7 +267,8 @@ __SIX__
 * 關鍵畫面：[人員換箱](../media/2026-12-31_T607_key_visit.png)、[班段結束](../media/2026-12-31_T607_key_end.png)
 * [改善情境的關節角、速度、力矩、追蹤誤差與 SSM 速度比例](../media/2026-12-31_T607_joints.png)
 
-__DEMO__
+示範段是加工 15 s、無故障、種子 2；由快速模型從 8 個種子中挑出人員進場次數多的一段，所以只用來展示，不是統計證據。物理與預測的產出相同：
+基準 {dm['C0']['finished'] + dm['C0']['sorted']} 件（預測 {dm['C0']['fast_output']:.0f}）、改善 {dm['C_both']['finished'] + dm['C_both']['sorted']} 件（預測 {dm['C_both']['fast_output']:.0f}）；人員進場 {sum(dm['C0']['n_entries'].values())} 與 {sum(dm['C_both']['n_entries'].values())} 次，手臂損失 {dm['C0']['t_lost']:.1f} 與 {dm['C_both']['t_lost']:.1f} s。
 
 ## 7. 問題與限制
 
@@ -265,8 +278,11 @@ __DEMO__
 * **驗證用的物理模擬不是實機**：這裡的誤差是「簡化模型 vs 本專案的物理模擬」，不是對真實工作站的誤差。
 * **統計**：B、C 組每個情境只有 3 個種子，M2 的兩個不成立與多數成立的情境都不能當作模型精確或有偏差的證據；A 組沒有機率事件，逐班次比較的結論較強。
 * **瓶頸分類**：三個環節接近平衡時，分類規則會給出不同答案；應看利用率與積壓，不要只看標籤。
-* **開發中發現的工作站問題（未修，新增 F013）**：C_both 種子 2 在 1,396 s 有一次補料因運動碰撞預檢失敗（`COLLISION`），之後相機沒有看到任何胚料（帳上有 2 件），
-  同時一個沒有被碰到的綠色件連續兩次分類失敗。人員因此被呼叫一次、兩件零件報廢。這是既有恢復流程的缺口，與本項的模型無關。
+* **發現的工作站問題（未修，新增 F013）**：C_both 種子 2 重跑並記錄後確認的順序——
+  1. 1,396 s 補料，夾取離護欄很近的胚料（中心離護欄內面 26 mm），抬升一開始夾爪碰到護欄，`move_l` 以 `COLLISION` 中止。
+  2. 手臂停在 TCP 高度 0.137 m。之後每次規劃都因起點已在接觸中而失敗，手臂約 21 s 沒有離開，直到下料動作才移走。
+  3. 這段時間手臂擋住輸送帶末端相機，畫面中看不到胚料，帳上卻有 2 件 → 誤判零件遺失；一個沒被碰到的綠色件也因規劃失敗被累計兩次取料失敗。
+  4. 結果是一次不必要的人員介入，兩件正常零件報廢。這是既有恢復流程的缺口，與快速模型無關。
 * 物理班次在 4 行程並行、部分時間同時跑測試與渲染下執行，牆鐘時間只供參考。
 
 ## 8. 測試
@@ -277,5 +293,5 @@ __DEMO__
 
 1. 完成 what-if 工具：三層模型、命令列介面、3 組案例與誤差統計。沒有故障時快速模型可以取代物理模擬做參數選擇；有故障或人員進場時，用它看平均趨勢，並以物理模擬複核關鍵決定；手臂接近滿載時尤其需要複核。
 2. 這個工作站要增加產出，先縮短加工時間；加工降到 15 s 左右後，手臂成為下一個限制。
-3. 減少人員進場與外移站位能減少手臂被迫停止的時間，但在機台瓶頸下換不到多少產出。快速模型推論加工變快後收益會變大，但追加的物理驗證不支持，目前沒有依據建議採用。
+3. 減少人員進場並外移站位能大幅減少手臂被迫停止的時間，但在機台瓶頸下只換到約 {six['C_both']['d_output']['sim']:.0f} 件（6 種子，未校正多重比較）。快速模型推論加工變快後收益會變大，但追加的物理驗證不支持，目前沒有依據建議採用。
 """
