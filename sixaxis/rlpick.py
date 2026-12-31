@@ -235,16 +235,20 @@ class PickEnv(gym.Env):
         s = np.max(np.abs(u)) / self.omega_max
         return u / s if s > 1.0 else u
 
-    def _ramp(self, u, q):
+    def _ramp(self, u, q, qd):
         """F011b：關節速度指令由目前的 u_ref 以等加速度走向 u，整個向量等比縮放使 |Δu_j| ≤ acc_max_j Δt_c
-        （不改變 Δu 的方向，TCP 不會因各軸加速不同而偏離指令方向）。設定點位置仍夾在 q ± e_max 與限位內；
+        （不改變 Δu 的方向，TCP 不會因各軸加速不同而偏離指令方向）。步末設定點夾在「目前位置到預測位置
+        q + q̇ Δt_c」的區間外擴 e_max 與限位內：手臂跟得上時不作用，被擋住（q̇ ≈ 0）時設定點最多領先 e_max。
+        （若只相對於 q 夾限，穩態速度會被限制在 e_max/Δt_c，e_max 小時低於指令速度。）
         被夾住的軸在本控制步改用等速（貼住夾限）。回傳 (步末設定點, 步初速度 u0, 加速度 a)：
         q_d(t) = q_ref + u0 t + ½ a t²。"""
         du = u - self.u_ref
         s = max(1.0, float(np.max(np.abs(du) / (self.acc_max * self.dt_c))))
         u1 = self.u_ref + du / s
         q_tar = self.q_ref + 0.5 * (self.u_ref + u1) * self.dt_c
-        q_new = np.clip(np.clip(q_tar, q - self.e_max, q + self.e_max), self.robot.q_min, self.robot.q_max)
+        q_pre = q + qd * self.dt_c
+        q_new = np.clip(q_tar, np.minimum(q, q_pre) - self.e_max, np.maximum(q, q_pre) + self.e_max)
+        q_new = np.clip(q_new, self.robot.q_min, self.robot.q_max)
         hit = np.abs(q_new - q_tar) > 1e-12
         v = (q_new - self.q_ref) / self.dt_c
         u0, u1 = np.where(hit, v, self.u_ref), np.where(hit, v, u1)
@@ -261,14 +265,14 @@ class PickEnv(gym.Env):
             else:
                 self.g.open()
             self.grip_cmd = new_grip
-        q, _ = self.pbr.get_state()
+        q, qd = self.pbr.get_state()
         q_prev = self.q_ref.copy()
         if self.acc_max is None:
             q_new = np.clip(self.q_ref + u * self.dt_c, q - self.e_max, q + self.e_max)
             q_new = np.clip(q_new, self.robot.q_min, self.robot.q_max)
             u_eff = (q_new - q_prev) / self.dt_c
         else:
-            q_new, u_eff, a_ff = self._ramp(u, q)
+            q_new, u_eff, a_ff = self._ramp(u, q, qd)
         tmax = self.robot.tau_max
         tau_ratio = 0.0
         for s in range(self.n_sub):

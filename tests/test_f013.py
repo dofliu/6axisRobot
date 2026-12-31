@@ -118,7 +118,8 @@ def test_rail_pinch_old_vs_retreat_vs_fix():
             c.close()
     assert out["old"][0] == ["COLLISION"] and "part_lost" in out["old"][1]
     err, calls, alarms, z, _, hit = out["retreat"]
-    assert err == ["COLLISION"] and calls == [] and alarms == ["contact", "pick_fail"] and z > 0.25 and not hit
+    assert err == ["COLLISION"] and calls == [] and alarms == ["contact", "pick_fail"]
+    assert z > 0.25 and not hit
     assert out["fix"][0] == [] and out["fix"][1] == [] and out["fix"][2] == []
     assert out["fix"][4] == out["retreat"][4]  # 沒有零件被移除
 
