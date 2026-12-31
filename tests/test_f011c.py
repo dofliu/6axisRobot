@@ -26,7 +26,8 @@ def test_time_points():
 def _V(start, late):
     """合成的驗證集成敗：各時間點固定成功率（同一批情境，依序成功）。"""
     f = lambda r: (np.arange(200) < round(200 * r)).astype(float)  # noqa: E731
-    return {("start", s): f(start[s]) for s in S.SEEDS} | {(p, s): f(late[s]) for p in S.POINTS for s in S.SEEDS}
+    V = {("start", s): f(start[s]) for s in S.SEEDS}
+    return V | {(p, s): f(late[s]) for p in S.POINTS for s in S.SEEDS}
 
 
 def test_decision_rules():
