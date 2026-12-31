@@ -64,13 +64,13 @@ RL 共花 24.5 CPU 核·時仍落後傳統（[T207c](test-reports/2026-12-03_T20
 | 項目 | 數量 |
 |---|---:|
 | Roadmap 階段 | 9 |
-| 已完成葉項目（含 F 修正 16 項） | 73 / 94 |
-| 測試報告 | 87 份（2026-11-01 至 2026-12-31） |
+| 已完成葉項目（含 F 修正 17 項） | 74 / 94 |
+| 測試報告 | 88 份（2026-11-01 至 2026-12-31） |
 | 驗證與整備（QA）報告 | 13 份 |
-| 動畫 MP4／GIF | 84／84 |
-| 圖檔 PNG | 569 |
-| `sixaxis/` 模組／非空白行數 | 69／27994 |
-| 測試檔／最近一次全套通過數 | 71／926 passed |
+| 動畫 MP4／GIF | 85／85 |
+| 圖檔 PNG | 575 |
+| `sixaxis/` 模組／非空白行數 | 69／28212 |
+| 測試檔／最近一次全套通過數 | 73／946 passed |
 <!-- /auto:stats -->
 <!-- /nocheck -->
 
@@ -738,6 +738,10 @@ T108 觸地超越量在同一 Winkler 外力下，PyBullet 與 MuJoCo 最大差 
 目前的瓶頸是加工機，加工時間由 30 s 縮短到 15 s 使總產出 +21.0 [+7.2, +34.8] 件；減少人員進場並把站位外移 0.25 m，總產出 +4.0 [+1.0, +7.0] 件（[T607](test-reports/2026-12-31_T607.md)）。
 快速模型推論加工變快後減少進場會更有用（+6.6 件），追加的物理班次只有 +2.7 件且種子間不一致，因此不作為建議（[T607](test-reports/2026-12-31_T607.md)）。
 
+**F013 接觸中止後的恢復**：T607 有一個班次的兩件正常零件被報廢，追查後發現抓取檢查只看張開的指墊，零件緊靠護欄時會連護欄一起夾住，抬升碰撞後手臂停在低處並擋住相機，系統因此誤報零件遺失（[F013](test-reports/2026-12-31_F013.md)）。
+修正後試驗台 78 次的誤報由 13 次降為 0，原本能完成的 44 次仍都完成；在 19 個動作中途強制接觸，15 個自動恢復，4 個因夾著零件停在高處而請人員處理（[F013](test-reports/2026-12-31_F013.md)）。
+原事件班次不再誤報，其餘 7 個重跑的班次與 T607 逐位元相同，既有結論不受影響（[F013](test-reports/2026-12-31_F013.md)）。
+
 ---
 
 ## 附錄 A：圖表索引
@@ -871,6 +875,7 @@ T108 觸地超越量在同一 Winkler 外力下，PyBullet 與 MuJoCo 最大差 
 | 2026-12-30 | T605 學習式失敗偵測器 | [2026-12-30_T605](test-reports/2026-12-30_T605.md) | [GIF](media/2026-12-30_T605.gif)、[MP4](media/2026-12-30_T605.mp4) | [roc](media/2026-12-30_T605_roc.png)、[diff](media/2026-12-30_T605_diff.png)、[general](media/2026-12-30_T605_general.png)、[importance](media/2026-12-30_T605_importance.png)、[joint_curves](media/2026-12-30_T605_joint_curves.png)、[key](media/2026-12-30_T605_key.png) |
 | 2026-12-30 | T606 SSM 方向性速度上界與等待姿態 | [2026-12-30_T606](test-reports/2026-12-30_T606.md) | [GIF](media/2026-12-30_T606.gif)、[MP4](media/2026-12-30_T606.mp4) | [bench](media/2026-12-30_T606_bench.png)、[falsify](media/2026-12-30_T606_falsify.png)、[geometry](media/2026-12-30_T606_geometry.png)、[joint_curves](media/2026-12-30_T606_joint_curves.png)、[key_counterexample](media/2026-12-30_T606_key_counterexample.png)、[key_near](media/2026-12-30_T606_key_near.png)、[pose](media/2026-12-30_T606_pose.png)、[series](media/2026-12-30_T606_series.png)、[shift](media/2026-12-30_T606_shift.png) |
 | 2026-12-31 | T607 工作站數位分身 what-if 工具 | [2026-12-31_T607](test-reports/2026-12-31_T607.md) | [GIF](media/2026-12-31_T607.gif)、[MP4](media/2026-12-31_T607.mp4) | [delta](media/2026-12-31_T607_delta.png)、[fault](media/2026-12-31_T607_fault.png)、[joints](media/2026-12-31_T607_joints.png)、[key_end](media/2026-12-31_T607_key_end.png)、[key_visit](media/2026-12-31_T607_key_visit.png)、[map](media/2026-12-31_T607_map.png)、[output](media/2026-12-31_T607_output.png)、[ssm](media/2026-12-31_T607_ssm.png) |
+| 2026-12-31 | F013 修正：接觸中止後手臂停在低處，造成誤判遺失與取料失敗 | [2026-12-31_F013](test-reports/2026-12-31_F013.md) | [GIF](media/2026-12-31_F013.gif)、[MP4](media/2026-12-31_F013.mp4) | [bench](media/2026-12-31_F013_bench.png)、[geometry](media/2026-12-31_F013_geometry.png)、[joint_curves](media/2026-12-31_F013_joint_curves.png)、[key_after](media/2026-12-31_F013_key_after.png)、[key_pinch](media/2026-12-31_F013_key_pinch.png)、[shift](media/2026-12-31_F013_shift.png) |
 <!-- /auto:index -->
 <!-- /nocheck -->
 

@@ -1,32 +1,32 @@
 {
  "audit": {
-  "lines": 990,
-  "chars": 92538,
-  "claims": 921,
+  "lines": 995,
+  "chars": 93346,
+  "claims": 929,
   "claims_by_class": {
    "significant": 570,
-   "small": 351
+   "small": 359
   },
-  "blocks_with_numbers": 162,
-  "sources": 82,
+  "blocks_with_numbers": 163,
+  "sources": 83,
   "sources_by_kind": {
    "other": 4,
    "qa": 1,
-   "report": 76,
+   "report": 77,
    "code": 1
   },
   "trace_errors": [],
   "link_errors": [],
   "links": {
-   "relative": 1210,
+   "relative": 1222,
    "external": 0,
    "images": 11
   },
   "coverage_errors": [],
   "coverage": {
-   "done_leaves": 73,
-   "reports_linked": 75,
-   "reports_total": 87
+   "done_leaves": 74,
+   "reports_linked": 76,
+   "reports_total": 88
   },
   "caption_errors": [],
   "figures": 11,
@@ -39,16 +39,16 @@
   "up_to_date": true
  },
  "perturbation": {
-  "total": 921,
-  "caught": 503,
+  "total": 929,
+  "caught": 505,
   "by_class": {
    "significant": {
     "total": 570,
     "caught": 406
    },
    "small": {
-    "total": 351,
-    "caught": 97
+    "total": 359,
+    "caught": 99
    }
   },
   "missed_significant": [
@@ -282,9 +282,9 @@
   },
   {
    "section": "10. 第二期延伸工作",
-   "claims": 268,
+   "claims": 276,
    "significant": 182,
-   "sources": 23
+   "sources": 24
   }
  ],
  "top_sources": [
