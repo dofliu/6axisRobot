@@ -47,6 +47,15 @@ ROTOR_UR5E = 100**2 * (np.array([6.6119, 4.6147, 7.9773, 1.2249, 1.1868, 1.1981]
 V_FINGER = 0.15  # 單指速度上限 [m/s]（robots/ur5_gripper.urdf 的 velocity；2F-85 規格 20–150 mm/s 的上限）
 
 
+# F011b：修正後模型上從頭訓練 RL 的環境設定。加速度上限＝0.5 × min over 工作區 (τ_max − |g|)/(M_jj + D_j)
+# （400 個工具朝下姿態，`scripts/f011b_report.py --limits` 重算並檢查）；位置誤差夾限＝同一加速度對應的
+# ω_n² e（ω_n = 25 rad/s）。所有軸同時達到上限時，力矩（含重力與慣量耦合）仍 ≤ 0.8 × 額定
+ACC_TRAIN = (20.0, 12.0, 24.0, 56.0, 59.0, 59.0)  # [rad/s²]
+E_TRAIN = tuple(round(a / 25.0**2, 4) for a in ACC_TRAIN)  # [rad]
+TRAIN_KW = {"rotor": 1.0, "finger_vmax": V_FINGER, "acc_max": list(ACC_TRAIN), "e_max": list(E_TRAIN),
+            "release_fix": True}
+
+
 def rotor_inertia(rotor) -> np.ndarray | None:
     """選項 → 每軸反射慣量 D [kg·m²]：None＝關閉；純量 s＝s × `ROTOR_UR5`；6 個值＝直接指定。"""
     if rotor is None:

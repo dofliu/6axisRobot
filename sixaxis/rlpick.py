@@ -86,10 +86,16 @@ class PickEnv(gym.Env):
         render_size=(400, 300),
         rotor=None,  # F011：轉子反射慣量（`drivetrain.rotor_inertia`；None＝原模型）
         finger_vmax: float | None = None,  # F011：單指速度上限 [m/s]（None＝不限制，原模型）
+        acc_max=None,  # F011b：關節速度指令的加速度上限 [rad/s²]（純量或 6 個值；None＝每控制步可任意改變）
+        release_fix: bool = False,  # F011b：鬆爪前清除反向舊接觸點（F003 `contactfix.ReleaseFix`）
     ):
         self.dt_c, self.dt = 1.0 / control_hz, 1.0 / sim_hz
         self.n_sub = int(round(sim_hz / control_hz))
-        self.max_steps, self.v_max, self.omega_max, self.e_max = max_steps, v_max, omega_max, e_max
+        self.max_steps, self.v_max, self.omega_max = max_steps, v_max, omega_max
+        self.e_max = e_max if np.ndim(e_max) == 0 else np.asarray(e_max, float)  # 純量或每軸
+        self.acc_max = None if acc_max is None else np.broadcast_to(np.asarray(acc_max, float), (6,)).copy()
+        if self.acc_max is not None and not np.all(self.acc_max > 0):
+            raise ValueError("acc_max 須為正值")
         self.kp, self.kd, self.k_rot = wn**2, 2.0 * wn, k_rot
         self.f_grip, self.h_lift, self.q0_noise = f_grip, h_lift, q0_noise
         self.w_grasp, self.w_lift, self.w_success = w_grasp, w_lift, w_success
@@ -107,6 +113,10 @@ class PickEnv(gym.Env):
         pb.setPhysicsEngineParameter(numSolverIterations=solver_iters, physicsClientId=self.cid)
         self.g = Gripper(self.pbr)
         drivetrain.install(self.pbr, rotor, self.g, finger_vmax)
+        if release_fix:
+            from .contactfix import ReleaseFix
+
+            self.g.release_fix = ReleaseFix(1, -1)  # 未設群組的動態連桿：Bullet 預設群組/遮罩
         he = [TABLE_HALF[0], TABLE_HALF[1], TABLE_TOP / 2]
         col = pb.createCollisionShape(pb.GEOM_BOX, halfExtents=he, physicsClientId=self.cid)
         vis = pb.createVisualShape(pb.GEOM_BOX, halfExtents=he, rgbaColor=[0.55, 0.57, 0.62, 1],
@@ -121,6 +131,7 @@ class PickEnv(gym.Env):
         self.action_space = spaces.Box(-1.0, 1.0, (4,), np.float32)
         self.observation_space = spaces.Box(-10.0, 10.0, (30,), np.float32)
         self.q_ref = self.q_home.copy()
+        self.u_ref = np.zeros(6)  # F011b：設定點目前的關節速度（acc_max 開啟時使用）
         self.grip_cmd = 0.0
         self.k = 0
         self.substep_cb = None
@@ -200,6 +211,7 @@ class PickEnv(gym.Env):
         self.obj = self.g.spawn(self.part, [xy[0], xy[1], self.z_obj0],
                                 pb.getQuaternionFromEuler([0.0, 0.0, yaw]))
         self.q_ref = q0.copy()
+        self.u_ref = np.zeros(6)
         self._cmd_buf = [(q0.copy(), np.zeros(6))] * self.cmd_delay
         self.grip_cmd = 0.0
         self.k = 0
@@ -223,6 +235,22 @@ class PickEnv(gym.Env):
         s = np.max(np.abs(u)) / self.omega_max
         return u / s if s > 1.0 else u
 
+    def _ramp(self, u, q):
+        """F011b：關節速度指令由目前的 u_ref 以等加速度走向 u，整個向量等比縮放使 |Δu_j| ≤ acc_max_j Δt_c
+        （不改變 Δu 的方向，TCP 不會因各軸加速不同而偏離指令方向）。設定點位置仍夾在 q ± e_max 與限位內；
+        被夾住的軸在本控制步改用等速（貼住夾限）。回傳 (步末設定點, 步初速度 u0, 加速度 a)：
+        q_d(t) = q_ref + u0 t + ½ a t²。"""
+        du = u - self.u_ref
+        s = max(1.0, float(np.max(np.abs(du) / (self.acc_max * self.dt_c))))
+        u1 = self.u_ref + du / s
+        q_tar = self.q_ref + 0.5 * (self.u_ref + u1) * self.dt_c
+        q_new = np.clip(np.clip(q_tar, q - self.e_max, q + self.e_max), self.robot.q_min, self.robot.q_max)
+        hit = np.abs(q_new - q_tar) > 1e-12
+        v = (q_new - self.q_ref) / self.dt_c
+        u0, u1 = np.where(hit, v, self.u_ref), np.where(hit, v, u1)
+        self.u_ref = u1
+        return q_new, u0, (u1 - u0) / self.dt_c
+
     def step(self, action):
         a = np.clip(np.asarray(action, float), -1.0, 1.0)
         u = self.joint_cmd(a[:3] * self.v_max)
@@ -235,20 +263,28 @@ class PickEnv(gym.Env):
             self.grip_cmd = new_grip
         q, _ = self.pbr.get_state()
         q_prev = self.q_ref.copy()
-        q_new = np.clip(self.q_ref + u * self.dt_c, q - self.e_max, q + self.e_max)
-        q_new = np.clip(q_new, self.robot.q_min, self.robot.q_max)
-        u_eff = (q_new - q_prev) / self.dt_c
+        if self.acc_max is None:
+            q_new = np.clip(self.q_ref + u * self.dt_c, q - self.e_max, q + self.e_max)
+            q_new = np.clip(q_new, self.robot.q_min, self.robot.q_max)
+            u_eff = (q_new - q_prev) / self.dt_c
+        else:
+            q_new, u_eff, a_ff = self._ramp(u, q)
         tmax = self.robot.tau_max
         tau_ratio = 0.0
         for s in range(self.n_sub):
             q_d = q_prev + u_eff * (s + 1) * self.dt
             qd_d = u_eff
+            if self.acc_max is not None:  # F011b：控制步內等加速度
+                t = (s + 1) * self.dt
+                q_d, qd_d = q_d + 0.5 * a_ff * t * t, u_eff + a_ff * t
             if self.cmd_delay > 0:  # FIFO：取 D 子步前的設定點
-                self._cmd_buf.append((q_d, u_eff))
+                self._cmd_buf.append((q_d, qd_d))
                 q_d, qd_d = self._cmd_buf.pop(0)
             q, qd = self.pbr.get_state()
             js = pb.getJointStates(self.body, FINGER_LINKS, physicsClientId=self.cid)
             acc = self.kp * (q_d - q) + self.kd * (qd_d - qd)
+            if self.acc_max is not None and self.cmd_delay == 0:
+                acc = acc + a_ff
             tau = pb.calculateInverseDynamics(
                 self.id_body, [*q.tolist(), js[0][0], js[1][0]], [*qd.tolist(), js[0][1], js[1][1]],
                 [*acc.tolist(), 0.0, 0.0], physicsClientId=self.id_cid)
