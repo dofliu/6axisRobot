@@ -232,9 +232,17 @@ def false_calls(r: dict) -> list:
             and any(0 <= x["t"] - u <= 60 for u in t)]
 
 
+def incidence() -> dict:
+    """T607 的全部物理班次（修正前行為）中，`COLLISION` 中止的次數。"""
+    R = [json.loads(f.read_text()) for f in sorted(OLD.glob("*_s*.json"))]
+    R = [r for r in R if "errors" in r and "T_shift" in r]
+    return {"shifts": len(R), "hours": sum(r["T_shift"] for r in R) / 3600, "collision": sum(r["errors"].count("COLLISION") for r in R),
+            "deadlock_calls": sum(x["why"] == "grasp_deadlock" for r in R for x in r["operator"])}
+
+
 def analyse() -> dict:
     B, Fo, C = load("bench"), load("forced"), cells_summary()
-    res = {"tag": TAG, "numpy": np.__version__, "gaps": GAPS, "bench": B, "forced": Fo, "cells": C}
+    res = {"tag": TAG, "numpy": np.__version__, "gaps": GAPS, "bench": B, "forced": Fo, "cells": C, "incidence": incidence()}
     if B:
         s = {}
         v1 = json.loads((CACHE / "v1" / "bench.json").read_text())
