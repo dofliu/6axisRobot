@@ -64,13 +64,13 @@ RL 共花 24.5 CPU 核·時仍落後傳統（[T207c](test-reports/2026-12-03_T20
 | 項目 | 數量 |
 |---|---:|
 | Roadmap 階段 | 9 |
-| 已完成葉項目（含 F 修正 17 項） | 74 / 94 |
-| 測試報告 | 88 份（2026-11-01 至 2026-12-31） |
+| 已完成葉項目（含 F 修正 18 項） | 75 / 95 |
+| 測試報告 | 89 份（2026-11-01 至 2026-12-31） |
 | 驗證與整備（QA）報告 | 13 份 |
-| 動畫 MP4／GIF | 85／85 |
-| 圖檔 PNG | 575 |
+| 動畫 MP4／GIF | 86／86 |
+| 圖檔 PNG | 580 |
 | `sixaxis/` 模組／非空白行數 | 69／28212 |
-| 測試檔／最近一次全套通過數 | 73／946 passed |
+| 測試檔／最近一次全套通過數 | 73／948 passed |
 <!-- /auto:stats -->
 <!-- /nocheck -->
 
@@ -501,6 +501,7 @@ RL 共花 24.5 CPU 核·時、740 萬環境步、14 次開發執行，最佳模�
 pick／place／randplace 的產能優勢不成立，reach 不變。主因是手臂與夾爪模型的缺項，修正並重新評估前，取放的產能優勢不應引用（[F010](test-reports/2026-12-28_F010.md)）。
 補上文獻值的轉子慣量後，三項任務的產能比回到 1.54／1.46／1.09 倍；再加上手指速度上限則降為 0.69／0.86／0.86 倍。這些策略沒有重新訓練，
 所以現有模型的取放產能優勢仍不可引用（[F011a](test-reports/2026-12-29_F011a.md)）。
+為 place 再加上指令加速度限制後，舊策略不必重新訓練就不再超限：T207 最佳模型的產能是腳本的 1.04 倍 [0.88, 1.23]，分不出高低；訓練更久的三個策略為 0.49、1.31、1.57 倍，依訓練種子而異（[F011b](test-reports/2026-12-31_F011b.md)）。
 
 ### 6.5 何時用哪一種
 
@@ -515,7 +516,7 @@ pick／place／randplace 的產能優勢不成立，reach 不變。主因是手�
 | 觀測雜訊大 | 傳統＋濾波 | 穩健度主要取決於狀態估測而非控制方法 | [T207b](test-reports/2026-12-03_T207b.md) |
 | 每步運算須有上界 | RL 或腳本 | RL 0.4–0.5 ms、FSM 0.02 ms；T110 規劃單步最壞 12–25 s | [T207c](test-reports/2026-12-03_T207c.md) |
 | 簡單自由空間動作、追求週期 | RL 可用 | reach RL 100 %、週期 0.57 s vs 1.19 s、產能 2.1× | [T207c](test-reports/2026-12-03_T207c.md) |
-| 中等難度取放、追求產能 | RL 主＋腳本退路＋監督器 | 暫態故障 60.6 % → 91.4 %，標稱 87.5 % → 95.0 %，仍低於腳本＋恢復；在補上轉子慣量與手指速度上限的模型上，現有 RL 的產能低於傳統，重新訓練前不宜採用（F011a） | [T208c](test-reports/2026-12-05_T208c.md)、[F011a](test-reports/2026-12-29_F011a.md) |
+| 中等難度取放、追求產能 | RL 主＋腳本退路＋監督器 | 暫態故障 60.6 % → 91.4 %，標稱 87.5 % → 95.0 %，仍低於腳本＋恢復；在補上轉子慣量與手指速度上限的模型上，現有 RL 的產能低於傳統；place 再加指令加速度限制後約與腳本相當（1.04 倍 [0.88, 1.23]），採用前須逐一驗證模型 | [T208c](test-reports/2026-12-05_T208c.md)、[F011a](test-reports/2026-12-29_F011a.md)、[F011b](test-reports/2026-12-31_F011b.md) |
 | 任務順序、異常處理 | 行為樹＋只讀感測偵測＋升級 | 完工時間 −22.7 %；故障回合 0 靜默失敗 | [T208a](test-reports/2026-12-04_T208a.md)、[T208d](test-reports/2026-12-06_T208d.md) |
 | 人員進入工作區 | 連續 SSM | ssm 總產出 −8.0 % vs stop −13 %，三種策略皆 0 接觸 | [T306b](test-reports/2026-12-11_T306b.md) |
 
@@ -742,6 +743,11 @@ T108 觸地超越量在同一 Winkler 外力下，PyBullet 與 MuJoCo 最大差 
 修正後試驗台 78 次的誤報由 13 次降為 0，原本能完成的 44 次仍都完成；在 19 個動作中途強制接觸，15 個自動恢復，4 個因夾著零件停在高處而請人員處理（[F013](test-reports/2026-12-31_F013.md)）。
 原事件班次不再誤報，其餘 7 個重跑的班次與 T607 逐位元相同，既有結論不受影響（[F013](test-reports/2026-12-31_F013.md)）。
 
+**F011b 修正後模型上的重新訓練**：在補上轉子慣量、手指限速與指令加速度限制的環境，以 T602 的協定從頭訓練 place 三個種子各 112 000 步（[F011b](test-reports/2026-12-31_F011b.md)）。
+新模型在 600 個測試回合都沒有超限，但段末成功率只有 0.145，舊環境同步數的模型為 0.487；失敗多半是物件已到目標而夾爪沒有放開，最佳新模型的有效產能是腳本的 0.38 倍，事先判準中可訓練性與產能兩項不成立（[F011b](test-reports/2026-12-31_F011b.md)）。
+看到結果後加做的移植試驗較有用：舊環境訓練的策略直接放進新環境，4,200 回合（含新模型與腳本）沒有任何超限；T602 最新策略的成功率由 0.917 降為 0.782，產能為腳本的 1.12 倍 [1.01, 1.25]，但三個種子差異很大（[F011b](test-reports/2026-12-31_F011b.md)）。
+因此不建議從頭訓練，建議由現有策略在新環境接續訓練（[F011b](test-reports/2026-12-31_F011b.md)）。
+
 ---
 
 ## 附錄 A：圖表索引
@@ -876,6 +882,7 @@ T108 觸地超越量在同一 Winkler 外力下，PyBullet 與 MuJoCo 最大差 
 | 2026-12-30 | T606 SSM 方向性速度上界與等待姿態 | [2026-12-30_T606](test-reports/2026-12-30_T606.md) | [GIF](media/2026-12-30_T606.gif)、[MP4](media/2026-12-30_T606.mp4) | [bench](media/2026-12-30_T606_bench.png)、[falsify](media/2026-12-30_T606_falsify.png)、[geometry](media/2026-12-30_T606_geometry.png)、[joint_curves](media/2026-12-30_T606_joint_curves.png)、[key_counterexample](media/2026-12-30_T606_key_counterexample.png)、[key_near](media/2026-12-30_T606_key_near.png)、[pose](media/2026-12-30_T606_pose.png)、[series](media/2026-12-30_T606_series.png)、[shift](media/2026-12-30_T606_shift.png) |
 | 2026-12-31 | T607 工作站數位分身 what-if 工具 | [2026-12-31_T607](test-reports/2026-12-31_T607.md) | [GIF](media/2026-12-31_T607.gif)、[MP4](media/2026-12-31_T607.mp4) | [delta](media/2026-12-31_T607_delta.png)、[fault](media/2026-12-31_T607_fault.png)、[joints](media/2026-12-31_T607_joints.png)、[key_end](media/2026-12-31_T607_key_end.png)、[key_visit](media/2026-12-31_T607_key_visit.png)、[map](media/2026-12-31_T607_map.png)、[output](media/2026-12-31_T607_output.png)、[ssm](media/2026-12-31_T607_ssm.png) |
 | 2026-12-31 | F013 修正：接觸中止後手臂停在低處，造成誤判遺失與取料失敗 | [2026-12-31_F013](test-reports/2026-12-31_F013.md) | [GIF](media/2026-12-31_F013.gif)、[MP4](media/2026-12-31_F013.mp4) | [bench](media/2026-12-31_F013_bench.png)、[geometry](media/2026-12-31_F013_geometry.png)、[joint_curves](media/2026-12-31_F013_joint_curves.png)、[key_after](media/2026-12-31_F013_key_after.png)、[key_pinch](media/2026-12-31_F013_key_pinch.png)、[shift](media/2026-12-31_F013_shift.png) |
+| 2026-12-31 | F011b 修正後模型的 RL 重新訓練與結論更新 | [2026-12-31_F011b](test-reports/2026-12-31_F011b.md) | [GIF](media/2026-12-31_F011b.gif)、[MP4](media/2026-12-31_F011b.mp4) | [curves](media/2026-12-31_F011b_curves.png)、[eval](media/2026-12-31_F011b_eval.png)、[joint_curves](media/2026-12-31_F011b_joint_curves.png)、[key](media/2026-12-31_F011b_key.png)、[transfer](media/2026-12-31_F011b_transfer.png) |
 <!-- /auto:index -->
 <!-- /nocheck -->
 
