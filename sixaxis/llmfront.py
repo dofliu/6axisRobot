@@ -4,7 +4,7 @@ T304 的受控語言不在文法內就拒絕，不猜測；代價是使用者要
 但 **LLM 的輸出只是一個提案**：它不能直接驅動手臂，也不能跳過任何既有檢查。流程（任一步不過就拒絕，且手臂尚未移動）：
 
 1. **文法優先**：`orders.parse_text` 能解析的句子直接用它的結果，不呼叫 LLM。文法以語意碼拒絕（`FINAL_CODES`：沒有的物件、
-   件數超出範圍等）的句子也直接拒絕，LLM 不能翻案；其餘（SYNTAX 等「讀不懂」）才交給 LLM。
+   不允許的目的地、沒給件數等）的句子也直接拒絕，LLM 不能翻案；只有 SYNTAX（讀不懂）才交給 LLM。
 2. **LLM 提案**：`Backend.complete` 回傳文字。後端：本機開放權重模型（`LlamaCppBackend`，llama.cpp）、雲端 Claude
    （`AnthropicBackend`）、`ScriptedBackend`（測試）；`CachedBackend` 把回應存成 JSONL，離線逐位元組重現評估。
 3. **契約**（`parse_reply`）：恰為一個 JSON 物件，鍵固定；多餘文字、未知鍵、未知任務 → 拒絕，不嘗試修補。
@@ -747,14 +747,18 @@ def evidence(text: str, prog: dict) -> list[str]:
 
 
 # ====================================================================== 流程
-# 文法以這些碼拒絕時視為「讀懂了而且不可行」，不再問 LLM；其餘碼（SYNTAX、INVALID_DEST、MISSING）可能只是說法不在文法內。
-FINAL_CODES = ("UNKNOWN_OBJECT", "RANGE", "AMBIGUOUS")
+# 文法以這些碼拒絕時視為「讀懂了而且不可行」，不再問 LLM；只有 SYNTAX（讀不懂）才交給 LLM。
+# 提交版（FINAL_PREREG）讓 INVALID_DEST、MISSING 也能由 LLM 重新判斷，結果在 T304 產生器負例上誤接受 6/60 句
+# （例：長句中夾著「分類紅色物件」「幫 CNC 加工」），全部屬於這兩碼；改為最終決定後為 0，測試集正例只少 1 句（T608a 報告 §5.4）。
+FINAL_CODES = ("UNKNOWN_OBJECT", "INVALID_DEST", "RANGE", "MISSING", "AMBIGUOUS")
+FINAL_PREREG = ("UNKNOWN_OBJECT", "RANGE", "AMBIGUOUS")
 
 
 @dataclass
 class FrontConfig:
     grammar_first: bool = True
     evidence_gate: bool = True
+    final_codes: tuple = FINAL_CODES
 
 
 @dataclass
@@ -791,7 +795,7 @@ def translate(
         try:
             prog, src = parse_text(text), "grammar"
         except OrderError as e:
-            if e.code in FINAL_CODES or backend is None:
+            if e.code in cfg.final_codes or backend is None:
                 return Result(text, "grammar", code=e.code, message=e.message)
     if prog is None:
         if backend is None:
@@ -861,6 +865,8 @@ __all__ = [
     "Backend",
     "CacheMiss",
     "CachedBackend",
+    "FINAL_CODES",
+    "FINAL_PREREG",
     "FrontConfig",
     "LlamaCppBackend",
     "Reply",

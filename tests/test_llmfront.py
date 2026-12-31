@@ -12,11 +12,10 @@ import numpy as np
 import pytest
 
 from sixaxis import llmfront as F
-from sixaxis.orders import Inventory, OrderError, move, realize, sample_program, tend, wait
+from sixaxis.orders import LANG_CODES, Inventory, OrderError, move, realize, sample_program, tend, wait
 
 ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / "docs/test-reports/data/2026-12-31_T608a.json"
-needs_report = pytest.mark.skipif(not REPORT.exists(), reason="報告尚未產生")
 
 
 def rep(stages, decision="program", check="x"):
@@ -202,10 +201,24 @@ def test_grammar_first_never_calls_the_llm():
         ("把黃色方塊放到料箱A", "UNKNOWN_OBJECT"),
         ("幫CNC上料30件", "RANGE"),
         ("把2個藍色和綠色物件放到料箱A", "AMBIGUOUS"),
+        ("先加工五個胚料，接著把全部圓棒放到料箱B；幫CNC加工", "MISSING"),
+        ("分類紅色物件，然後將三塊藍色零件送到料箱B裡", "INVALID_DEST"),
     ):
         r = F.translate(t, b)
         assert (r.ok, r.code) == (False, code)
     assert b.calls == []
+
+
+def test_grammar_verdict_is_final_even_when_evidence_would_pass():
+    """T608a 評估找到的漏洞：長句夾著「沒給件數的加工」，LLM 把它併進別的子句，字面都在所以字面檢查放行。
+    提交版設定（FINAL_PREREG）會接受；預設值以文法的 MISSING 直接拒絕，不問 LLM。"""
+    text = "先加工五個胚料，接著把全部圓棒放到料箱B；幫CNC加工"
+    raw = rep([[tend(5)], [move("green", "binB")]])
+    old = F.FrontConfig(final_codes=F.FINAL_PREREG)
+    assert F.translate(text, F.ScriptedBackend({text: raw}), old).ok
+    r = F.translate(text, F.ScriptedBackend({text: raw}))
+    assert not r.ok and r.code == "MISSING" and r.reply is None
+    assert set(F.FINAL_CODES) == set(LANG_CODES) - {"SYNTAX"}
 
 
 def test_pipeline_rejections_and_readback():
@@ -344,7 +357,6 @@ def _report_module():
     return T
 
 
-@needs_report
 def test_report_replays_exactly_from_the_cache(tmp_path, monkeypatch):
     """只用入庫的回應快取重算，全部數字與報告 JSON 相同（不需要模型、不連網）。"""
     T = _report_module()
@@ -356,7 +368,6 @@ def test_report_replays_exactly_from_the_cache(tmp_path, monkeypatch):
     assert old["prompt_sha"] == F.prompt_sha()
 
 
-@needs_report
 def test_corpus_is_consistent():
     T = _report_module()
     rows = [json.loads(x) for x in (ROOT / "data/t608_corpus.jsonl").read_text(encoding="utf-8").splitlines()]
@@ -369,6 +380,19 @@ def test_corpus_is_consistent():
         if r["gold"]:
             assert F.parse_reply(F.Reply(rep(r["gold"]["stages"]))) == r["gold"], r["id"]
     H = T.half([r for r in rows if r["split"] == "test"])
-    assert len(H) == 120 and sum(r["gold"] is not None for r in H) == 60
+    assert len(H) == 2 * T.N_HALF and sum(r["gold"] is not None for r in H) == T.N_HALF
     # 提示詞的範例不可出現在語料中
     assert not {t for t, _ in F.FEWSHOT} & {r["text"] for r in rows}
+
+
+def test_report_conclusions_follow_from_the_data():
+    """零錯誤只限自由語句測試集；產生器負例的誤接受全部來自文法已指出原因的句子，修正後為 0。"""
+    D = json.loads(REPORT.read_text(encoding="utf-8"))
+    P = D["models"][D["primary"]]["rates"]
+    assert P["test"]["完整"]["wrong"] == 0 < P["test"]["LLM"]["wrong"]
+    assert D["verdict"]["L4"] is False and P["t304neg"]["完整"]["false_accept"] == len(D["t304neg_wrong"]) > 0
+    assert {w["code"] for w in D["t304neg_wrong"]} <= set(F.FINAL_CODES) - set(F.FINAL_PREREG)
+    assert all(D["fixed"][k]["wrong"] == 0 for k in ("test", "t304", "t304neg", "fresh"))
+    assert D["fixed"]["test"]["exact"] == P["test"]["完整"]["exact"] - len(D["fixed_lost"])
+    assert D["exec"]["ran"] == D["exec"]["success"] == D["exec"]["intent_ok"]
+    assert D["exec"]["skills_rejected"] == 0

@@ -123,6 +123,7 @@ RL 取放回合也敏感：T205/T207a/T302b 報告為 2.4.6（T401 實測 400/40
   → `orders.normalize` → 字面證據 `evidence`（件數／時間／類別／料箱雙向對照、子句內配對、條件／含糊／無此能力／繞過規則字樣，不用 LLM）→ 複誦；`run_llm_order(..., confirm=)` 沒有確認就不執行，之後與 T304 `run_order` 相同。
   後端 `LlamaCppBackend`（GGUF，本機 CPU，需 `llama-cpp-python`，不在 requirements）、`AnthropicBackend`（未實際呼叫過）、`ScriptedBackend`、`CachedBackend`（JSONL 重播；**改提示詞／範例／schema 會使 `data/t608_cache/` 全部失效**，`prompt_sha`）。
   語意規格 docs/llm/T608_SEMANTICS.md、語料 data/t608_corpus.jsonl（dev 40／test 240；**測試集已看過，改規則後要用新語句評估**）；評估 `scripts/t608_report.py`（`--collect`／`--exec`／`--analyse`）、`t608_media.py`、`t608_write_md.py`（文字在 `t608_text.py`、`t608_results.py`）。
+  9B 模型執行時約佔 11 GB 記憶體，勿與 `--exec` 或多行程測試同時跑（2026-12-31 同時跑時容器重啟過一次）；每句約 8–20 s，240 句約 55 分鐘。
 * `sixaxis/perception.py`：T302 感知閉環：`TableCamera`（RL 工作台 overhead/oblique RGB-D、192 px、Kinect 類深度雜訊 σ_z(r)、機器人自我遮罩、頂面最小外接矩形＋百分位延伸、
   partial 遮擋旗標；TinyRenderer 像素取樣慣例 x = 2u/n − 1、y = 1 − 2(v+1)/n，用像素中心會有半像素偏差）、`ObjectEstimator`（10 Hz、延遲 50 ms、`prelook` 工件到位預拍、遮擋時保持、
   持握中以指編碼器＋運動學手上追蹤）、`VirtualCamera`（不渲染理想相機＋標定偏差）、`PerceptionHook(env, mode)`（camera/clean/bias/yawbias，重建 T205 42 維觀測；clean 與

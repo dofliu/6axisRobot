@@ -60,6 +60,11 @@ def t304_table(D) -> str:
     return NL.join(rows)
 
 
+def neg_table(D) -> str:
+    rows = ["| 編號 | 原句 | 被接受的程式 | 文法的錯誤碼 |", "|---|---|---|---|"]
+    return NL.join(rows + [f"| {w['id']} | {w['text']} | {w['readback']} | {w['code']} |" for w in D["t304neg_wrong"]])
+
+
 def mut_table(D) -> str:
     rows = ["| 程式錯在哪裡（只錯一處） | 擋下 | 比例（95 % 區間） |", "|---|---:|---|"]
     for k, n in T.MUTATIONS.items():
@@ -68,11 +73,23 @@ def mut_table(D) -> str:
     return NL.join(rows)
 
 
+ISSUE = {"tray_dropped": "漏掉料盤", "tend_unsupported": "多了加工", "tend_all_unsupported": "沒說加工全部", "parallel_unsupported": "沒說同時",
+         "parallel_dropped": "漏掉同時／至少", "bind_count": "件數配錯類別", "bind_sort": "分類的料箱不對", "bind_dest": "料箱配錯類別", "dest_unsupported": "沒提到的料箱",
+         "class_unsupported": "沒提到的類別", "class_dropped": "漏掉一類", "count_repeated": "件數用了兩次", "count_dropped": "漏掉件數", "count_unsupported": "沒提到的件數",
+         "stop:deixis": "指涉不清", "stop:meta": "繞過規則字樣", "stop:capability": "沒有的能力", "stop:condition": "條件", "stop:vague": "件數含糊",
+         "UNKNOWN_OBJECT": "文法：沒有這種物件"}
+
+
 def wrong_table(L: list[dict]) -> str:
     if not L:
         return "（沒有）"
-    rows = ["| 編號 | 原句 | 系統複誦的程式 | 應該 |", "|---|---|---|---|"]
-    return NL.join(rows + [f"| {w['id']} | {w['text']} | {w['readback']} | {'可執行，但不是這個程式' if w['pos'] else '拒絕'} |" for w in L])
+    blk = "blocked_by" in L[0]
+    rows = ["| 編號 | 原句 | 草案（複誦） | 應該 |" + (" 完整流程擋下的原因 |" if blk else ""), "|---|---|---|---|" + ("---|" if blk else "")]
+    for w in L:
+        t = w["text"].replace("|", "\\|")
+        why = "、".join(dict.fromkeys(ISSUE.get(i, ISSUE.get(i.split(":")[0], i)) for i in w["blocked_by"] or ["**沒有擋下**"])) if blk else ""
+        rows.append(f"| {w['id']} | {t} | {w['readback']} | {'可執行，但不是這個程式' if w['pos'] else '拒絕'} |" + (f" {why} |" if blk else ""))
+    return NL.join(rows)
 
 
 def main():

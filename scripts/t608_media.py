@@ -65,11 +65,13 @@ def steps_panel(text: str, r, n_show: int) -> tuple[Image.Image, ImageDraw.Image
         d.text((10, y), ln, fill=C_TXT, font=F)
         y += 18
     y += 4
-    ev = "、".join(r.issues) if r.issues else "通過"
+    from t608_write_md import ISSUE
+
+    ev = "、".join(dict.fromkeys(ISSUE.get(i, ISSUE.get(i.split(":")[0], i)) for i in r.issues)) if r.issues else "通過：件數、類別、料箱、順序字樣都對得上"
     prog = r.program or r.proposal
-    items = [("1 受控語言文法", "讀不懂 → 交給 LLM", C_DIM),
-             ("2 LLM 提案（只是提案）", stage_lines(prog) if prog else [r.message], C_TXT),
-             ("3 字面證據檢查", ev, C_BAD if r.issues else C_OK),
+    items = [("1 受控語言文法", "讀不懂 → 交給語言模型", C_DIM),
+             ("2 語言模型的草案", stage_lines(prog) if prog else [r.message], C_TXT),
+             ("3 草案與原句對照", ev, C_BAD if r.issues else C_OK),
              ("4 結論", "拒絕：手臂不動，請操作員改說法" if not r.ok else "複誦並由操作員確認 → 執行", C_OK if r.ok else C_BAD)]
     for i, (h, body, col) in enumerate(items[:n_show]):
         d.text((10, y), h, fill=C_HEAD, font=FS)
@@ -123,7 +125,7 @@ def animate(bad_ids, good_id, seed):
         return v0, v1
 
     def put(v, right, txt, n=1):
-        fr = np.hstack([lab(v[0], "T608 自由語句 → 檢查 → 執行", txt), lab(v[1], "取料區／料箱", ""), np.asarray(right)])
+        fr = np.hstack([lab(v[0], "T608a 自由語句 → 檢查 → 執行", txt), lab(v[1], "取料區／料箱", ""), np.asarray(right)])
         frames.extend([fr] * n)
         ft.extend([s.t] * n)
 
@@ -156,7 +158,7 @@ def animate(bad_ids, good_id, seed):
         state, t_rem = cell.machine_state()
         d.text((10, y + 4), f"機台 {state}" + (f"  剩 {t_rem:4.1f} s" if state in ("BUSY", "STARTING") else ""), fill=C_TXT, font=FS)
         d.text((10, y + 20), f"目前技能：{st['cur'] or '—'}", fill=C_OK, font=FS)
-        y0, Tm = 272, st.get("T", 120.0)
+        y0, Tm = 272, st.get("T", 70.0)
 
         def X(tt):
             return 10 + min(tt, Tm) / Tm * (W_P - 20)
@@ -328,7 +330,7 @@ def plot_models(D):
             v = [x[cfg][key] for x in ms]
             a.barh(y + d, v, height=0.34, color=c, label="只用 LLM" if cfg == "LLM" else "完整流程")
             for i, q in enumerate(v):
-                a.text(q + (1.2 if key == "exact_pct" else 0.4), i + d, f"{q:.0f}{unit}", va="center", fontsize=9, color=MUTE)
+                a.text(q + (1.2 if key == "exact_pct" else 0.012 * (1 + max(x["LLM"]["wrong"] for x in ms))), i + d, f"{q:.0f}{unit}", va="center", fontsize=9, color=MUTE)
         a.set_title(title, loc="left", fontsize=11, color=INK)
     ax[1].set_xlim(0, max(x["LLM"]["wrong"] for x in ms) * 1.18 + 1)
     ax[0].set_xlim(0, 108)

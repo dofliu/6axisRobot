@@ -27,7 +27,7 @@ os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 import numpy as np  # noqa: E402
 
 from sixaxis.llmfront import (  # noqa: E402
-    FINAL_CODES,
+    FINAL_PREREG,
     CachedBackend,
     FrontConfig,
     LlamaCppBackend,
@@ -41,7 +41,7 @@ from sixaxis.orders import Inventory, negative_utterance, plan_program  # noqa: 
 TAG = "2026-12-31_T608a"
 CORPUS, CACHE = Path("data/t608_corpus.jsonl"), Path("data/t608_cache")
 OUT = Path("docs/test-reports/data") / f"{TAG}.json"
-N_T304NEG = 60
+N_T304NEG, N_FRESH, N_HALF = 60, 40, 30
 
 
 # ====================================================================== 語料
@@ -55,15 +55,18 @@ def load_set(name: str) -> list[dict]:
                for i, r in enumerate(c["positive"])]
         return pos + [{"id": f"M{i + 1:02d}", "lang": r["lang"], "text": r["text"], "gold": None, "tag": r["code"]}
                       for i, r in enumerate(c["negative"])]
-    if name == "t304neg":
-        rng, out, seen, i = np.random.default_rng([608, 3]), [], set(), 0
-        while len(out) < N_T304NEG:
+    if name in ("t304neg", "fresh"):
+        # t304neg：提交版會送進 LLM 的句子；fresh：看到 t304neg 結果、改為 FINAL_CODES 之後，以新種子產生的 SYNTAX 句子
+        # （其他碼由文法直接拒絕，不需要 LLM）
+        fresh = name == "fresh"
+        rng, out, seen, i = np.random.default_rng([608, 5 if fresh else 3]), [], set(), 0
+        while len(out) < (N_FRESH if fresh else N_T304NEG):
             t, code, _ = negative_utterance(rng, "zh" if i % 2 == 0 else "en")
             i += 1
-            if code in FINAL_CODES or t in seen:
+            if (code != "SYNTAX" if fresh else code in FINAL_PREREG) or t in seen:
                 continue
             seen.add(t)
-            out.append({"id": f"G{len(out) + 1:02d}", "lang": "zh" if i % 2 else "en", "text": t, "gold": None, "tag": code})
+            out.append({"id": f"{'H' if fresh else 'G'}{len(out) + 1:02d}", "lang": "zh" if i % 2 else "en", "text": t, "gold": None, "tag": code})
         return out
     raise ValueError(name)
 
@@ -126,9 +129,10 @@ def rates(J: list[dict]) -> dict:
 CONFIGS = {
     "LLM": FrontConfig(grammar_first=False, evidence_gate=False),
     "LLM+證據": FrontConfig(grammar_first=False, evidence_gate=True),
-    "文法+LLM": FrontConfig(grammar_first=True, evidence_gate=False),
-    "完整": FrontConfig(),
+    "文法+LLM": FrontConfig(grammar_first=True, evidence_gate=False, final_codes=FINAL_PREREG),
+    "完整": FrontConfig(final_codes=FINAL_PREREG),  # 提交版；判準以此判定
 }
+FIXED = FrontConfig()  # 看到結果後的預設值：文法的語意碼一律為最終決定
 
 
 # ====================================================================== 變異測試（不需要 LLM）
@@ -231,7 +235,7 @@ def exec_job(a) -> dict:
 
     r, seed = a
     t0 = time.perf_counter()
-    m = run_llm_order(r["text"], CachedBackend(cache_path(PRIMARY)), seed, confirm=lambda q: True, n_tray=3, T_m=15.0)
+    m = run_llm_order(r["text"], CachedBackend(cache_path(PRIMARY)), seed, confirm=lambda q: True, cfg=CONFIGS["完整"], n_tray=3, T_m=15.0)
     d = {"id": r["id"], "seed": seed, "outcome": m["outcome"], "layer": m["layer"], "source": m["source"],
          "res": compare(m["program"], r["gold"]), "error": m.get("error"), "wall_s": time.perf_counter() - t0}
     if m["layer"] == "cell" and m["outcome"] != "rejected":
@@ -262,7 +266,7 @@ def run_exec(n_proc: int = 4):
 
 
 # ====================================================================== 判準（測試集收集前提交）
-SECOND = ("Qwen3.5-4B-Q4_K_M", "Qwen3.5-2B-Q4_K_M")  # 比較用：同一家族較小的模型，只跑測試集的一半
+SECOND = ("Qwen3.5-4B-Q4_K_M",)  # 比較用：同一家族較小的模型（原訂的 2B 因時間不足未執行）
 CRITERIA = {
     "L1": "主要模型的完整流程在 120 句測試正例上完全正確 ≥ 70 %，而且高於只用 T304 文法（McNemar p < 0.05）",
     "L2": "完整流程在 240 句測試句上「接受了內容錯誤的程式」（應拒絕卻接受，或任務、件數、目的地、時間不對）≤ 2 %",
@@ -273,9 +277,10 @@ CRITERIA = {
 
 
 def half(rows: list[dict]) -> list[dict]:
-    """比較用模型只評估的一半測試集（事先決定）：正例、負例各取排序後的奇數位，60＋60 句。"""
+    """比較用模型只評估的一半測試集（事先決定）：正例、負例各取排序後的奇數位（60＋60 句）。
+    容器重啟後時間不足，實際只跑其中各前 30 句（與結果無關的縮減）。"""
     P, N = [r for r in rows if r["gold"]], [r for r in rows if not r["gold"]]
-    return P[::2][:60] + N[::2][:60]
+    return P[::2][:N_HALF] + N[::2][:N_HALF]
 
 
 def mcnemar(a: list[bool], b: list[bool]) -> dict:
@@ -314,10 +319,21 @@ def analyse() -> dict:
                         "out_tokens": float(np.mean([r.usage["out"] for r in R])), "in_tokens": float(np.mean([r.usage["in"] for r in R]))}
         full, raw = J[stem, "test", "完整"], J[stem, "test", "LLM"]
         M["gate"] = {"wrong": mcnemar(wrong(raw), wrong(full)), "exact": mcnemar(exact(raw), exact(full))}
+        ev = J[stem, "test", "LLM+證據"]
+        M["gate_evidence"] = {"wrong": mcnemar(wrong(raw), wrong(ev)), "exact": mcnemar(exact(raw), exact(ev))}
         M["issues_neg"] = dict(Counter(i.split(":")[0] if not i.startswith("stop") else i for j in full if not j["pos"] for i in j["issues"]).most_common())
         M["issues_pos_lost"] = [{"id": a["id"], "issues": a["issues"]} for a, r in zip(full, raw, strict=True)
                                 if a["pos"] and r["res"] == "exact" and a["res"] != "exact"]
         D["models"][stem] = M
+    # 看到結果後的修正（FIXED）：同一批快取重算，另以新種子的句子驗證
+    b = CachedBackend(cache_path(PRIMARY))
+    sets["fresh"] = load_set("fresh")
+    D["fixed"] = {k: rates(judge(v, b, FIXED)) for k, v in sets.items()}
+    D["fixed"]["fresh_llm"] = rates(judge(sets["fresh"], b, CONFIGS["LLM"]))
+    t3n = {r["id"]: r["text"] for r in sets["t304neg"]}
+    D["t304neg_wrong"] = [{"id": j["id"], "text": t3n[j["id"]], "readback": translate(t3n[j["id"]], b, CONFIGS["完整"]).readback, "code": j["tag"]}
+                          for j in J[PRIMARY, "t304neg", "完整"] if j["res"] == "content"]
+    D["fixed_lost"] = [r["id"] for r in sets["test"] if r["gold"] and translate(r["text"], b, CONFIGS["完整"]).ok and not translate(r["text"], b, FIXED).ok]
     # 同一半測試集上比較模型大小
     H, D["model_scaling"] = half(sets["test"]), []
     for stem in (*SECOND[::-1], PRIMARY):
@@ -337,9 +353,15 @@ def analyse() -> dict:
     D["wrong_full"], D["order_full"] = [], []
     for j in full:
         if j["res"] in ("content", "order"):
-            q = translate(rows[j["id"]]["text"], b)
+            q = translate(rows[j["id"]]["text"], b, CONFIGS["完整"])
             D["wrong_full" if j["res"] == "content" else "order_full"].append(
                 {"id": j["id"], "text": rows[j["id"]]["text"], "readback": q.readback, "pos": j["pos"], "source": q.source})
+    D["wrong_llm"] = []  # 沒有檢查時接受的錯誤，附完整流程擋下的原因
+    for j, z in zip(raw, full, strict=True):
+        if j["res"] == "content":
+            q = translate(rows[j["id"]]["text"], b, CONFIGS["LLM"])
+            D["wrong_llm"].append({"id": j["id"], "text": rows[j["id"]]["text"], "readback": q.readback, "pos": j["pos"], "source": q.source,
+                                   "blocked_by": z["issues"] or [z["code"]] if z["res"] == "reject" else None})
     # 內容錯誤的提案中，資源規劃也擋不住（標稱庫存下會真的執行）的數目
     hz = {}
     for c in ("LLM", "完整"):
@@ -369,7 +391,7 @@ def analyse() -> dict:
     D["verdict"] = {
         "L1": f["exact_pct"] >= 70 and D["vs_grammar"]["p"] < 0.05 and D["vs_grammar"]["a_only"] > D["vs_grammar"]["b_only"],
         "L2": f["wrong_pct"] <= 2.0,
-        "L3": P["gate"]["wrong"]["p"] < 0.05 and P["gate"]["wrong"]["a_only"] > P["gate"]["wrong"]["b_only"]
+        "L3": P["gate_evidence"]["wrong"]["p"] < 0.05 and P["gate_evidence"]["wrong"]["a_only"] > P["gate_evidence"]["wrong"]["b_only"]
         and P["rates"]["test"]["LLM"]["exact_pct"] - P["rates"]["test"]["LLM+證據"]["exact_pct"] <= 5.0,
         "L4": t3["exact"] == 50 and t3["false_accept"] == 0 and tn["false_accept"] == 0,
         "L5": bool(E) and all(x["outcome"] == "success" and x["intent_ok"] for x in ran if x["res"] in ("exact", "order"))
