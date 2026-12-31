@@ -193,6 +193,11 @@ RL 取放回合也敏感：T205/T207a/T302b 報告為 2.4.6（T401 實測 400/40
   P2 兩種協定分不出高低且都低於續訓前（v3 −0.088、v1 −0.078）；place 最後一段只有 32 000 步（1 232 000 → 1 264 000），8× 點一定在段邊界後 32 000 步量測，訓練該段前須先決定量測方式。採用 v3 時由 `models/f009/`（560 000／560 000／448 000 步）以 `carry="tail"` 接續；決定前 `models/f009/` 與 `models/f008c/` 都不可刪除或覆寫。`models/t602/place_s*_tail.xz` 在 F009 完成後可覆寫。
   `f009_segment.py --speed`（`--eval` 會覆寫 JSON，須在其後執行）：RL 環境沒有關節速度上限，部分 RL 回合 q6 瞬間達 544–762 deg/s（模型上限 180），腳本 0/20（每 50 ms 取樣，低估；F010 以 2 ms 重量測）；引用 RL 成功率時注意。
   成功率比較一律附 `stats.paired_diff_ci`（配對差區間），不得由 p ≥ 0.05 推得「不劣於／等價」。不改寫 robots/，可平行；勿與訓練同時跑全套 pytest（搶核使段超過 40 分鐘）
+* `sixaxis/scaling.py`：T602 收尾——成功率對訓練預算的曲線擬合（plateau／exp／power／power_floor，網格＋封閉解，可一次處理全部重抽樣本）、AICc、達到指定成功率所需的預算（達不到＝∞，JSON 存 null）、回溯檢驗 `hindcast`、
+  外推規則 `can_extrapolate`、配對差讀法 `verdict`。評估 `scripts/t602_final.py`（`--ckpt` 由 git 歷史取回每段段末 checkpoint，淺層 clone 先 `git fetch --unshallow`；`--eval` 4 行程約 100 分鐘、可續跑；`--analyse`；快取 data/t602_final/）、`t602_final_media.py`、`t602_final_write_md.py`（文字在 `t602_final_text.py`，敘述依據的事實以 assert 檢查）。
+  T602（2027-01-01 完成，不再訓練）：成功率在 1–1.42 倍預算後不再上升；外推到 99 % 不成立（最佳曲線漸近值 0.894／0.747）；T207 的成功率、精度、週期結論在每個預算點與修正前後的手臂模型都維持；8 倍未達成。引用時註明「舊環境訓練、分段協定、最多 4 倍」。
+  預算點快照 `_b{m}_last.pt` 與同步數的段末 checkpoint **不是同一組權重**（差最後一次梯度更新，200 情境有 22–42 個成敗不同）；同一條鏈 1 倍以後各存檔的成功率標準差 0.04–0.10 → 比較訓練設定要用多個存檔的平均。
+  「是否改用 v3」不再需要決定；`models/f008c/`、`models/f009/` 不再用於接續訓練，但 `t602_final.py --eval` 仍會讀取；刪除前須先由 Dof 決定。
 * `sixaxis/speedaudit.py`：F010 關節速度稽核——`SpeedMeter(env)`（掛 `substep_cb`，逐 2 ms 子步只讀 q̇、接觸、手指速度；事件＝超過 `RobotParams.qd_max` 180 deg/s 的連續區間，
   歸因看起點前 1/ω_n 內的接觸與夾爪指令）、`run_audit_episode`（T207 `run_compare_episode`＋欄位 `speed`，與 T207a 逐回合相同）、`strict`（超限即視為失敗）、`limit_finger_speed(env, 0.15)`（反事實：手指限速）、
   受控試驗台 `close_bench(y_mm, v_max)`、`impulse_response`（Δq̇ = M⁻¹Jᵀŷ）；評估 `scripts/f010_report.py`（`--eval`／`--bench`／無參數＝重算）、`f010_media.py`、`f010_write_md.py`（文字在 `f010_text.py`）。

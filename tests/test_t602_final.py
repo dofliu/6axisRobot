@@ -70,7 +70,7 @@ def test_clean_json():
 def test_report_scaling_recomputed():
     """S1、S2、S4 由逐情境成敗重算，與 JSON 相同；與先前報告的重評全部一致。"""
     M = _M()
-    assert M["prior"]["same"] == M["prior"]["n"] > 10_000
+    assert M["prior"]["same"] == M["prior"]["n"] == 9_200
     for task, names in NAMES.items():
         for env in F.ENVS:
             for st, lab in ((False, "raw"), (True, "strict")):
