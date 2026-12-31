@@ -141,38 +141,48 @@ def test_rail_pinch_old_vs_retreat_vs_fix():
 
 
 @pytest.mark.slow
-def test_forced_contact_while_holding_low_and_high():
-    """強制在抬升時回報接觸：降回抓取高度才張爪、退離、重抓成功。在料箱上方（高處）夾著物件時回報接觸：
-    不放開物件，升級 contact_stuck。"""
-    for tag, high in (("lift", False), ("bin_down", True)):
-        c = belt_cell([("blue", (S.STOP_X - 0.039, 0.45), 0.0)], T_shift=24.0, rrt_time=0.3)
-        real, run_one, st = c.s.wc.arm_collisions, c.ex.run_one, {"id": None, "n": 0, "done": False}
+@pytest.mark.parametrize("tag", ["lift", "bin_down", "bin_up"])
+def test_forced_contact(tag):
+    """強制回報一次接觸。lift（夾著、離抓取高度近）：降回去才張爪、退離、重抓成功。bin_down（夾著、高處）：
+    不放開物件，升級 contact_stuck。bin_up（已放進料箱）：退離視同完成上升，零件照常記帳、不誤報遺失。"""
+    c = belt_cell([("blue", (S.STOP_X - 0.039, 0.45), 0.0)], T_shift=24.0, rrt_time=0.3)
+    real, run_one, st = c.s.wc.arm_collisions, c.ex.run_one, {"id": None, "n": 0, "done": False}
 
-        def one(i, cmd, st=st, run_one=run_one):
-            st["id"], st["n"] = cmd.get("id"), 0
-            return run_one(i, cmd)
+    def one(i, cmd):
+        st["id"], st["n"] = cmd.get("id"), 0
+        return run_one(i, cmd)
 
-        def col(margin=0.0, st=st, real=real, tag=tag, c=c):
-            if not st["done"] and st["id"] == tag and c._cur_skill == "sort":
-                st["n"] += 1
-                if st["n"] == (3 if tag == "lift" else 1):
-                    st["done"] = True
-                    st["z"] = float(c.tcp()[2])
-                    return ["forced"]
-            return real(margin)
+    def col(margin=0.0):
+        if not st["done"] and st["id"] == tag and c._cur_skill == "sort":
+            st["n"] += 1
+            if st["n"] == (3 if tag == "lift" else 1):
+                st["done"] = True
+                st["z"] = float(c.tcp()[2])
+                return ["forced"]
+        return real(margin)
 
-        c.ex.run_one, c.s.wc.arm_collisions = one, col
-        try:
-            m = c.run()
-            assert st["done"]
-            if high:
-                assert [o["why"] for o in c.operator] == ["contact_stuck"]
-                assert c.operator[0]["mode"] == "holding_high"
-            else:
-                assert c.operator == [] and m["sorted"] == 1 and st["z"] > 0.15
-                assert [r["kind"] for r in c.recoveries] == ["relocate", "contact_retreat"]
-        finally:
-            c.close()
+    class Called(Exception):
+        pass
+
+    def call(why, **info):  # 只看升級當下（不模擬 90 s 的人員處置）
+        raise Called(why, info["mode"], bool(c.ex.holding), c.s.g.obj == c.items[0].body)
+
+    c.ex.run_one, c.s.wc.arm_collisions = one, col
+    try:
+        if tag == "bin_down":
+            c._call_operator = call
+            with pytest.raises(Called) as e:
+                c.run()
+            assert e.value.args == ("contact_stuck", "holding_high", True, True)
+            return
+        m = c.run()
+        assert st["done"]
+        assert c.operator == [] and m["sorted"] == 1 and st["z"] > 0.15 and m["scrapped"] == 0
+        assert [a["kind"] for a in c.alarms] == ["contact"]
+        kinds = ["relocate", "contact_retreat"] if tag == "lift" else ["contact_retreat"]
+        assert [r["kind"] for r in c.recoveries] == kinds
+    finally:
+        c.close()
 
 
 def test_recount_waits_while_the_camera_is_blocked():

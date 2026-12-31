@@ -456,6 +456,9 @@ class ContactStop(Exception):
 # 張爪後以兩段直線上升：第一段 CONTACT_FREE 內容許原本的接觸（此時正在脫離），之後恢復碰撞檢查
 CONTACT_GAP, CONTACT_LOW = 0.003, 0.05
 CONTACT_FREE, CONTACT_V = 0.015, 0.05  # [m]、[m/s]
+# 放置完成（已張爪）之後的鉛直上升：退離本身就到達搬運高度，等於完成這段運動，技能照常收尾記帳
+# （若當成失敗，物件已不在取料區而下一次清點會誤報遺失——強制接觸試驗發現）
+PLACED_UP = ("bin_up", "refill_up", "pallet_up", "belt_up", "vise_up", "vise_clear")
 
 
 @dataclass
@@ -751,15 +754,20 @@ class GuardCell(TaskCell):
 
     # ------------------------------------------------------------ F013 接觸中止
     def _on_contact(self, tag: str):
-        """運動因接觸靜態體中止：警報 → 退離 → 技能中以 `ContactStop` 結束該技能（不在技能中則只退離）。"""
+        """運動因接觸靜態體中止：警報 → 退離 → 技能中以 `ContactStop` 結束該技能（不在技能中則只退離）。
+        放置後的上升（`PLACED_UP`）退離後回傳 True，技能繼續。"""
         if not (self.gcfg.guard and self.ccfg.contact_fix) or self._retreating:
-            return
+            return None
         holding = self._hold_s is not None or self.ex.holding
         self._alarm("contact", tag=tag, bodies=self.s.wc.arm_collisions(), tcp=self.tcp().tolist(),
                     holding=holding)
         self._contact_retreat(holding)
+        if tag in PLACED_UP and not holding:
+            self._recov("contact_retreat", tag=tag)
+            return True
         if self._cur_skill is not None:
             raise ContactStop(tag, holding)
+        return None
 
     def _unblock_start(self, q0) -> bool:
         """規劃起點在障礙餘裕內（手臂停在低處）→ 退離後再規劃；一般回合的起點都有餘裕，不會觸發。"""

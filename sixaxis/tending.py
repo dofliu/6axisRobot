@@ -781,7 +781,8 @@ class TendCell:
         return rep.ok
 
     def _on_contact(self, tag: str):
-        """F013 hook：運動因接觸靜態體而中止之後呼叫（`GuardCell` 覆寫為退離＋恢復；預設不動作）。"""
+        """F013 hook：運動因接觸靜態體而中止之後呼叫（`GuardCell` 覆寫為退離＋恢復；預設不動作）。
+        回傳 True＝退離已達成這段運動的目的（放置後的上升），呼叫端視為完成。"""
 
     def _unblock_start(self, q0) -> bool:
         """F013 hook：直線邊不通時呼叫；起點本身在障礙餘裕內而且已退離 → True（預設不動作）。"""
@@ -815,8 +816,8 @@ class TendCell:
             }
         )
         self.seg(tag, t0)
-        if not rep.ok and rep.error.code == "COLLISION":
-            self._on_contact(tag)
+        if not rep.ok and rep.error.code == "COLLISION" and self._on_contact(tag):
+            return True  # F013：已退離到這段上升的目的高度
         return rep.ok
 
     def tcp(self) -> np.ndarray:

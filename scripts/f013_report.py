@@ -21,6 +21,8 @@
 （指墊下緣高出護欄約 3 mm，本來就抓得到）的 14 個試驗由「完成」變成「不能抓、請人員移開」。改為 `SWEEP_DZ` 2 mm 後，
 fix 的試驗台、全部強制接觸與全部班次重跑；第一版的結果留在 JSON 的 `v1`。另加一個事後項目 J4：
 fix 的完成件數在每個（零件、護欄、距離）組合都不少於 old。
+第二版的強制接觸 J2 不成立：零件已放進料箱／料盤、手臂上升離開時接觸，技能被當成失敗，下一次清點誤報遺失（2/17）。
+改為退離後視同完成這段上升（`guard.PLACED_UP`），強制接觸全部重跑並加入 vise_up、pallet_up；第二版的結果留在 `forced_v2`。
 """
 
 from __future__ import annotations
@@ -116,7 +118,7 @@ def bench_job(a):
 FORCED = [("sort", "approach0"), ("sort", "descend"), ("sort", "lift"), ("sort", "bin_down"), ("sort", "bin_up"),
           ("refill", "descend"), ("refill", "lift"), ("refill", "refill_down"), ("refill", "refill_up"),
           ("unload", "unload_down"), ("unload", "unload_up"), ("unload", "pallet_down"), ("load", "tray_down"), ("load", "tray_up"),
-          ("load", "vise_down")]
+          ("load", "vise_down"), ("load", "vise_up"), ("unload", "pallet_up")]  # 最後兩個為看到第二版結果後加入
 
 
 def forced_job(a):
@@ -242,7 +244,9 @@ def incidence() -> dict:
 
 def analyse() -> dict:
     B, Fo, C = load("bench"), load("forced"), cells_summary()
-    res = {"tag": TAG, "numpy": np.__version__, "gaps": GAPS, "bench": B, "forced": Fo, "cells": C, "incidence": incidence()}
+    res = {"tag": TAG, "numpy": np.__version__, "gaps": GAPS, "bench": B, "forced": Fo, "cells": C, "incidence": incidence(),
+           "forced_v2": [{k: r[k] for k in ("skill", "tag", "k", "calls", "scrapped")} for r in json.loads((CACHE / "v2" / "forced.json").read_text())
+                         if r["mode"] == "fix"]}
     if B:
         s = {}
         v1 = json.loads((CACHE / "v1" / "bench.json").read_text())
