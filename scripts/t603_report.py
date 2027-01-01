@@ -241,8 +241,14 @@ def info_analysis() -> dict:
     ci = lambda v: [float(q) for q in np.percentile(v, [2.5, 97.5])]  # noqa: E731
     ep = {(c, q) for c, q in zip(chain, seed, strict=True)}
     bad = {(c, q) for c, q, w in zip(chain, seed, y, strict=True) if w}
-    fresh = age <= 0.1001
-    return {"n_steps": len(y), "n_pos": int(y.sum()), "n_ep": len(ep), "n_ep_pos": len(bad), "frac_stale": float(np.mean(~fresh)),
+    fresh, touch = age <= 0.1001, (X[:, 20] > 0.5) | (X[:, 21] > 0.5)  # obs[20:22]＝兩指墊接觸
+    hit = {nm: float(np.mean(p[y] > np.quantile(p[~y], 0.95))) for nm, p in P.items()}  # 誤報 5 % 的步時，命中的比例
+    first = {}
+    for c, q, t, w in zip(chain, seed, k, y, strict=True):
+        if w:
+            first.setdefault((c, q), t)
+    return {"hit_at_5pct": hit, "touch": {"stale": float(touch[y].mean()), "ok": float(touch[~y].mean())}, "t_first": float(0.05 * np.median(list(first.values()))),
+            "n_steps": len(y), "n_pos": int(y.sum()), "n_ep": len(ep), "n_ep_pos": len(bad), "frac_stale": float(np.mean(~fresh)),
             "age_vs_step": float(spearmanr(age, k).statistic), "age_is_clock": float(np.mean(np.isclose(age, 0.05 * k))),
             "err_pos_median": float(np.median(err[y])) if y.any() else None, "pos_when_fresh": int((y & fresh).sum()),
             "auc": {nm: {"auc": auc[nm], "ci": ci(B_[nm])} for nm in P},

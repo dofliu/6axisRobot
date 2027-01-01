@@ -42,10 +42,10 @@ def loss_table(M: dict) -> str:
 def info_table(M: dict) -> str:
     Q = M["info"]
     lab = {"step": "只看經過的時間（不是觀測，當對照）", "age": "只看估測時效", "base": "原觀測 42 維", "base+age": "原觀測＋時效", "base+act": "原觀測＋過去 4 步動作", "all": "全部 63 維"}
-    rows = ["| 使用的資料 | AUC [95 % 區間] | 比原觀測多 [95 % 區間] |", "|---|---:|---:|"]
+    rows = ["| 使用的資料 | AUC [95 % 區間] | 比原觀測多 [95 % 區間] | 誤報 5 % 時命中 |", "|---|---:|---:|---:|"]
     for k, nm in lab.items():
         a, g = Q["auc"][k], Q["gain"].get(k)
-        rows.append(f"| {nm} | {a['auc']:.3f} [{a['ci'][0]:.3f}, {a['ci'][1]:.3f}] | " + (f"{g['d']:+.3f} [{g['ci'][0]:+.3f}, {g['ci'][1]:+.3f}]" if g else "—") + " |")
+        rows.append(f"| {nm} | {a['auc']:.3f} [{a['ci'][0]:.3f}, {a['ci'][1]:.3f}] | " + (f"{g['d']:+.3f} [{g['ci'][0]:+.3f}, {g['ci'][1]:+.3f}]" if g else "—") + f" | {100 * Q['hit_at_5pct'][k]:.0f} % |")
     return NL.join(rows)
 
 
