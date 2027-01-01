@@ -52,6 +52,8 @@ TASKS = {
     # ledger：T207 最終模型訓練步數平均（PLAN §7.1、docs/test-reports/data/2026-12-19_T504.json）
     "place": dict(short="place", B1=158_000, R=112_000, ledger=157_670),
     "randplace": dict(short="rand", B1=276_000, R=138_000, ledger=276_615),
+    # T603（不屬於 T602 的預算鏈）：感知取放＋估測時效與動作歷史，只訓練一段
+    "histplace": dict(short="hist", B1=96_000, R=96_000, ledger=None),
 }
 DEFAULT_CFG = dict(mults=list(MULTS), eval_freq=10_000, eval_seeds=list(EVAL_SEEDS), demo_episodes=100,
                    demo_noise=0.15, hparams={}, env_kwargs={})
@@ -111,6 +113,10 @@ def make_env(task: str, env_kwargs: dict | None = None):
         from .rlrand import RandPlaceEnv
 
         return RandPlaceEnv(**kw)
+    if task == "histplace":
+        from .rlhist import HistPerceptPlaceEnv
+
+        return HistPerceptPlaceEnv(**kw)
     raise ValueError(task)
 
 
@@ -476,14 +482,14 @@ def restore_tail(rb, tail: dict) -> int:
 
 def run_session(task: str, seed: int, models_dir: Path = T602_DIR, torch_threads: int = 1,
                 verbose: bool = True, carry: str | None = None, save_tail: int = 0, refill: int = TAIL_N,
-                snap_dir: Path | None = None, **over) -> dict:
+                snap_dir: Path | None = None, init: dict | None = None, **over) -> dict:
     """訓練鏈 (task, seed) 的下一段（固定步數），存 checkpoint／best／預算點快照並回傳本段紀錄。
 
     carry：跨段回放緩衝（None＝協定 v1，清空；"tail"＝接回上一段存的線上轉移；"refill"＝以 checkpoint 策略重新
     收集 refill 筆）；第 0 段沒有上一段，carry 無作用。save_tail > 0：段末另存最近 save_tail 筆線上轉移
     （只讀緩衝、在訓練之後，不影響本段結果）。snap_dir：段內每次評估與段末的 actor 另存為
     `snap_path`（F008c 的段內驗證集評估用，不入庫）；只複製權重，不耗用亂數、不改變紀錄格式，
-    訓練結果逐位元不變。"""
+    訓練結果逐位元不變。init：第 0 段的起始權重（checkpoint 格式；T603 由既有策略接續），None＝隨機初始化。"""
     import torch
     from stable_baselines3.common.callbacks import BaseCallback
     from stable_baselines3.common.monitor import Monitor
@@ -516,6 +522,8 @@ def run_session(task: str, seed: int, models_dir: Path = T602_DIR, torch_threads
     model, hp = _new_model(task, env, sigma, cfg["hparams"])
     if k > 0:
         load_weights(model, torch.load(paths["ckpt"], weights_only=True))
+    elif init is not None:
+        load_weights(model, init)
     model.num_timesteps = t0
     demo = _prefill(model, lambda: make_env(task, cfg["env_kwargs"]), cfg["demo_episodes"], cfg["demo_noise"],
                     seed)

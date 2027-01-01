@@ -399,6 +399,7 @@ class ObjectEstimator:
         self.queue: list = []
         self.hold = None
         self.last_det = None  # (k, p) of last applied clean detection
+        self.k_seen = None  # 最後一張被採用的完整可見影像的拍攝步（T603 估測時效；只記錄，不影響估測）
         self.st = {"frames": 0, "clean": 0, "partial": 0, "none": 0, "used": 0, "skipped_hand": 0,
                    "prior": False, "first_clean_k": None, "hand_steps": 0}
 
@@ -456,6 +457,7 @@ class ObjectEstimator:
                 if not self.clean:
                     self.st["first_clean_k"] = kc
                 self.clean = True
+                self.k_seen = kc
             self._apply(det, kc, dt)
             self.st["used"] += 1
         if self.p is None:  # 尚無任何偵測：取樣區中心先驗
