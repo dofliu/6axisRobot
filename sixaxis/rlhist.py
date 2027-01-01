@@ -28,7 +28,7 @@ import gymnasium as gym
 import numpy as np
 from gymnasium import spaces
 
-from .perception import PerceptionHook, PerceptRandPlaceEnv
+from .perception import ModelCamera, ObjectEstimator, PerceptionHook, PerceptRandPlaceEnv
 
 N_BASE = 42  # T205／T302 的觀測維度
 N_ACT = 5
@@ -43,19 +43,27 @@ def n_obs(use_age: bool = True, k_act: int = K_ACT) -> int:
 class HistPerceptPlaceEnv(PerceptRandPlaceEnv):
     """`PerceptRandPlaceEnv`＋估測時效與動作歷史。use_age=False、k_act=0 時與父類別逐位元相同。
 
-    extra_log：每次產生觀測時記錄的 age [s]（含 reset 那一次），供分析用，不影響回合。"""
+    `ages`：每次產生觀測時記錄的 age [s]（含 reset 那一次），供分析用，不影響回合。
+    shadow_age=True（觀測取自真值時用）：另放一個只讀的誤差模型相機與估測器，只取它的時效；物件位置仍是真值。
+    這樣「位置沒有誤差」與「時效的數值範圍」可以分開（T603a：時效恆為 0 是訓練時沒有的輸入）。"""
 
-    def __init__(self, use_age: bool = True, k_act: int = K_ACT, **kw):
-        self.use_age, self.k_act = bool(use_age), int(k_act)
+    def __init__(self, use_age: bool = True, k_act: int = K_ACT, shadow_age: bool = False, **kw):
+        self.use_age, self.k_act, self.shadow = bool(use_age), int(k_act), None
         self.a_hist: deque = deque(maxlen=max(self.k_act, 1))
         self.ages: list[float] = []
         super().__init__(**kw)
         if self.privileged:
             raise ValueError("HistPerceptPlaceEnv 不支援 privileged 觀測")
+        if shadow_age:
+            if self.hook is not None and self.hook.est is not None:
+                raise ValueError("shadow_age 只用於觀測取自真值的條件")
+            self.shadow = ObjectEstimator(ModelCamera(self, noise=False), prelook=True)
         base = self._obs  # 感知鉤子的 obs（實例屬性）或 RandPlaceEnv._obs
 
         def obs(m):
             o = base(m)
+            if self.shadow is not None:
+                self.shadow.update(self, m, first=not self.ages)
             self.ages.append(self.age())
             return np.concatenate([o, self.extra()]) if self.use_age or self.k_act else o
 
@@ -64,7 +72,7 @@ class HistPerceptPlaceEnv(PerceptRandPlaceEnv):
 
     def age(self) -> float:
         """最後一張完整可見影像拍攝至今的時間 [s]；觀測不經相機時為 0、從未完整看見時為 ∞。"""
-        est = self.hook.est if self.hook is not None else None
+        est = self.shadow or (self.hook.est if self.hook is not None else None)
         if est is None:
             return 0.0
         return float("inf") if est.k_seen is None else (self.k - est.k_seen) * self.dt_c
@@ -79,6 +87,8 @@ class HistPerceptPlaceEnv(PerceptRandPlaceEnv):
         # 感知鉤子的 reset 最後會呼叫這裡（鉤子存的是本方法），所以清空一定在第一個觀測之前
         self.a_hist.clear()
         self.ages = []
+        if self.shadow is not None:
+            self.shadow.reset()
         return super().reset(seed=seed, options=options)
 
     def step(self, action):
@@ -116,23 +126,29 @@ def expand_weights(ckpt: dict, n_new: int, n_old: int = N_BASE) -> dict:
 class HistPolicy:
     """把策略接到 `HistPerceptPlaceEnv` 的觀測：只取前 n 維；blank 指定評估時要換掉的新增觀測。
 
-    blank："age"＝時效固定為 0.05 s（假裝影像總是剛更新）、"act"＝動作歷史全為 0、"both"＝兩者。"""
+    blank："age"＝時效固定為 0.05 s（假裝影像總是剛更新）、"act"＝動作歷史全為 0、"both"＝兩者、
+    "clock"＝時效換成回合開始至今的時間（檢查策略是否只把時效當時鐘用）。"""
 
     def __init__(self, policy, n: int, use_age: bool = True, blank: str | None = None):
-        if blank not in (None, "age", "act", "both"):
+        if blank not in (None, "age", "act", "both", "clock"):
             raise ValueError(blank)
         self.policy, self.n, self.use_age, self.blank = policy, int(n), use_age, blank
+        self.k = 0
 
     def reset(self):
+        self.k = 0
         self.policy.reset()
 
     def __call__(self, obs):
         o = np.asarray(obs)[: self.n]
+        t, self.k = 0.05 * self.k, self.k + 1  # 控制週期 50 ms
         if self.blank:
             o = o.copy()
             i = N_BASE + int(self.use_age)
             if self.blank in ("age", "both") and self.use_age:
                 o[N_BASE] = 0.05 / AGE_MAX
+            if self.blank == "clock" and self.use_age:
+                o[N_BASE] = min(t, AGE_MAX) / AGE_MAX
             if self.blank in ("act", "both"):
                 o[i:] = 0.0
         return self.policy(o)
@@ -142,6 +158,7 @@ class HistPolicy:
 CONDS = {
     "gt": {"percept": None},
     "clean": {"percept": "clean", "level": 0.0},
+    "clean_age": {"percept": "clean", "level": 0.0, "shadow_age": True},  # T603a 事後加入：位置為真值、時效同相機
     "cam": {"percept": "camera", "level": 0.0},
     "model0": {"percept": "model", "level": 0.0},
     "noocc": {"percept": "model", "level": 0.0, "hook_kw": {"occlusion": False}},

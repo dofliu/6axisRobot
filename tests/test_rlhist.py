@@ -69,6 +69,28 @@ def test_age_definition():
         env.close()
 
 
+def test_shadow_age():
+    """clean_age：前 42 維與 clean 逐位元相同，時效與誤差模型相機（model0）相同；影子估測器不影響回合。"""
+    out = {}
+    for c in ("clean", "clean_age", "model0"):
+        env = H.make_cond(c, DT.TRAIN_KW)
+        try:
+            o, r = [env.reset(seed=1003)[0]], []
+            for _ in range(30):  # 移到物件上方 6 cm，手臂會擋住相機
+                v = 10 * (env.last["po"] + [0, 0, 0.06] - env.last["p"])
+                x = env.step([*np.clip(v, -1, 1), 0, -1])
+                o.append(x[0])
+                r.append(x[1])
+            out[c] = (np.array(o), np.array(r), list(env.ages))
+        finally:
+            env.close()
+    a, b, m = out["clean"], out["clean_age"], out["model0"]
+    assert np.array_equal(a[0][:, :42], b[0][:, :42]) and np.array_equal(a[1], b[1])
+    assert b[2] == m[2] and max(b[2]) > 0.3 and not any(a[2])
+    with pytest.raises(ValueError):
+        H.HistPerceptPlaceEnv(shadow_age=True)
+
+
 def _ckpt(n=42):
     env = B.make_env("histplace", {"use_age": n > 42, "k_act": 4 if n > 42 else 0})
     model, _ = B._new_model("histplace", env, 0, {}, buffer_size=1)
@@ -121,6 +143,11 @@ def test_hist_policy_blank():
     assert np.array_equal(act[:43], obs[:43]) and not act[43:].any()
     assert np.isclose(both[42], 0.05 / H.AGE_MAX) and not both[43:].any()
     assert obs[42] == 43  # 不改動輸入
+    clock = H.HistPolicy(P(), 63, blank="clock")
+    for _ in range(2):  # 重新開始後由 0 起算
+        clock.reset()
+        t = [clock(obs)[42] * H.AGE_MAX for _ in range(45)]
+        assert np.allclose(t, np.minimum(0.05 * np.arange(45), H.AGE_MAX))
 
 
 @pytest.mark.slow

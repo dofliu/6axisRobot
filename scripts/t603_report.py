@@ -73,6 +73,7 @@ R, EVERY = B.TASKS["histplace"]["R"], 12_000
 LATE, EARLY = (60_000, 72_000, 84_000, 96_000), (24_000, 48_000)
 GATE = {"A1": 0.03, "chain": -0.05}
 SETS = {"val": list(range(7000, 7200)), "test": F.C.SEEDS, "info": list(range(8000, 8200))}
+CONDS = ("gt", "clean", "cam", "model0", "noocc", "model10")  # 起點策略的基準條件
 FROZEN_MM = 5.0  # 同 T302b：閉合前估測誤差超過 5 mm 只會來自「看不到時被移動」
 
 
@@ -170,6 +171,11 @@ def rows_of(st, cond, run, s, blank=None) -> list[dict]:
 
 BASE = [("val", c, "start", s, None) for c in ("cam", "clean", "model0", "noocc", "gt", "model10") for s in range(3)] + \
     [("val", "cam", "scripted", 0, None)]
+
+
+def posthoc_groups(seeds=NOW) -> list[tuple]:
+    """看到 T603a 結果後加做：clean 條件的時效恆為 0，是訓練時沒有的輸入 → 真值位置＋相機時效；時效換成單純的時鐘。"""
+    return [("val", c, f"aug_t{t}", s, b) for s in seeds for t in LATE for c, b in (("clean_age", None), ("model0", "clock"))]
 
 
 def trained_groups(seeds=NOW) -> list[tuple]:
@@ -318,9 +324,9 @@ def analyse_base(R: dict) -> dict:
     """起點策略直接移植到修正後環境：各觀測條件的成功率、遮擋造成的損失（＝看得見遮擋時能補回的上限）。"""
     from sixaxis.stats import seed_summary
 
-    S = {(c, s): succ(R[f"val/{c}/start_s{s}"]) for c in H.CONDS for s in range(3)}
+    S = {(c, s): succ(R[f"val/{c}/start_s{s}"]) for c in CONDS for s in range(3)}
     st = lambda c: np.array([S[c, s] for s in range(3)]).T  # noqa: E731
-    return {"rate": {c: seed_summary([S[c, s].mean() for s in range(3)]) for c in H.CONDS},
+    return {"rate": {c: seed_summary([S[c, s].mean() for s in range(3)]) for c in CONDS},
             "loss": {f"{a}-{b}": contrast(st(b), st(a)) for a, b in (("noocc", "model0"), ("clean", "cam"), ("gt", "cam"), ("model0", "model10"), ("cam", "model0"))},
             "retention": {c: [retention(S["clean", s], S[c, s]) for s in range(3)] for c in ("cam", "model0", "noocc")},
             "failure": {c: failure([r for s in range(3) for r in R[f"val/{c}/start_s{s}"]]) for c in ("cam", "model0", "noocc")},
@@ -346,8 +352,20 @@ def analyse_trained(R: dict, seeds) -> dict:
                           for arm in ARMS}}
 
 
+def analyse_posthoc(R: dict, seeds) -> dict:
+    """事後分析（不在判準內）：T603a 看到 aug 策略在 clean 反而比 cam 差之後加做。"""
+    T = lambda c, arm, b=None: np.array(  # noqa: E731
+        [[succ(R[f"val/{c}/{arm}_t{t}_s{s}" + (f"/{b}" if b else "")]) for s in seeds] for t in LATE]).transpose(2, 1, 0)
+    ca, cam, cln, m0 = T("clean_age", "aug"), {a: T("cam", a) for a in ARMS}, {a: T("clean", a) for a in ARMS}, T("model0", "aug")
+    return {"rate_clean_age": {s: [float(x) for x in ca[:, j].mean(axis=0)] for j, s in enumerate(seeds)},
+            "clean_age-clean": contrast(cln["aug"], ca), "clean_age-base": contrast(cln["base"], ca),
+            "did_age": contrast(ca - cln["base"], cam["aug"] - cam["base"]), "clock-model0": contrast(m0, T("model0", "aug", "clock")),
+            "model0": {s: float(m0[:, j].mean()) for j, s in enumerate(seeds)},
+            "retention": {s: retention(ca[:, j], cam["aug"][:, j]) for j, s in enumerate(seeds)}}
+
+
 def groups_ready() -> list[tuple]:
-    return [g for g in BASE + trained_groups() if all(_file(*g, i).exists() for i in range(0, 200, CHUNK))]
+    return [g for g in BASE + trained_groups() + posthoc_groups() if all(_file(*g, i).exists() for i in range(0, 200, CHUNK))]
 
 
 def analyse() -> dict:
@@ -364,6 +382,8 @@ def analyse() -> dict:
         M["info"] = info_analysis()
     if all(key(g) in R_ for g in trained_groups()):
         M["trained"] = analyse_trained(R_, list(NOW))
+    if all(key(g) in R_ for g in posthoc_groups()):
+        M["posthoc"] = analyse_posthoc(R_, list(NOW))
     logs = {f"{arm}/s{s}": B.read_log(DIR / arm, f"hist_s{s}") for arm in ARMS for s in PAIRS}
     M["train"] = {k: {q: v["sessions"][0][q] for q in ("t1", "wall_s", "step_ms", "evals", "eval_s", "demo", "ent_coef", "started_utc", "cpu")}
                   | {"best": {q: v["best"][q] for q in ("timesteps", "success_rate", "return_mean")}, "init_from": v["init_from"],
@@ -376,7 +396,7 @@ def analyse() -> dict:
 
 def main():
     ap = argparse.ArgumentParser()
-    for k in ("base", "info", "train", "eval", "analyse"):
+    for k in ("base", "info", "train", "eval", "posthoc", "analyse"):
         ap.add_argument(f"--{k}", action="store_true")
     ap.add_argument("--procs", type=int, default=4)
     a = ap.parse_args()
@@ -391,9 +411,11 @@ def main():
             print(r)
     if a.eval:
         F.pool(eval_job, [(*g, i) for g in trained_groups() for i in parts], a.procs)
+    if a.posthoc:
+        F.pool(eval_job, [(*g, i) for g in posthoc_groups() for i in parts], a.procs)
     if a.analyse:
         M = analyse()
-        for k in ("base", "info", "trained", "scripted_cam"):
+        for k in ("base", "info", "trained", "posthoc", "scripted_cam"):
             print(k, json.dumps(M.get(k), ensure_ascii=False))
 
 

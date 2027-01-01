@@ -91,7 +91,7 @@ def test_report_recomputed():
     """報告 JSON 的成功率、配對差與判準由逐情境成敗重算。"""
     M = _report()
     s = lambda k: np.array([int(c) for c in M["rows"][k]["success"]], float)  # noqa: E731
-    for c in H.CONDS:
+    for c in S.CONDS:
         v = [s(f"val/{c}/start_s{i}").mean() for i in range(3)]
         assert np.allclose(v, M["base"]["rate"][c]["values"])
     d = np.mean([s(f"val/noocc/start_s{i}") - s(f"val/model0/start_s{i}") for i in range(3)])
