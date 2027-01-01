@@ -598,6 +598,7 @@ False EVIDENCE ['count_dropped', 'bind_count:green']
 | `SixAxisRandPlace-v0` | `sixaxis.rlrand` | 42 | 5（＋繞 z 轉速） | 160 | 隨機 yaw、長方塊、domain randomization（T205） |
 | `SixAxisObstPlace-v0` | `sixaxis.rlobst` | 64 | 4 | 200 | 走廊上 1–3 個立柱/矮牆，碰撞終止（T206） |
 | `SixAxisPerceptPlace-v0` | `sixaxis.perception` | 42 | 5 | 160 | 物件狀態來自相機估測器誤差模型（T302b） |
+| `SixAxisHistPlace-v0` | `sixaxis.rlhist` | 63 | 5 | 160 | 同上，另加估測時效與過去 4 步動作（T603） |
 
 每個環境都有傳統基準：`rlenv.PlannerPolicy`（IK＋五次多項式）、`rlenv.ResolvedRatePolicy`、`rlpick.ScriptedPickPolicy`、
 `rlplace.ScriptedPlacePolicy`、`rlrand.ScriptedRandPlacePolicy`、`rlobst.PlannedPlacePolicy`（T110 規劃）等。

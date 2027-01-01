@@ -200,10 +200,10 @@ def test_pip_and_pytest_commands():
 def test_gym_ids_registered():
     import gymnasium as gym
 
-    for mod in ("rlenv", "rlpick", "rlplace", "rlrand", "rlobst", "perception"):
+    for mod in ("rlenv", "rlpick", "rlplace", "rlrand", "rlobst", "perception", "rlhist"):
         importlib.import_module(f"sixaxis.{mod}")
     ids = set(re.findall(r"SixAxis\w+-v0", TEXT))
-    assert len(ids) == 6
+    assert len(ids) == 7
     assert ids <= set(gym.registry), ids - set(gym.registry)
 
 
