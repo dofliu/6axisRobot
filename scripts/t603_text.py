@@ -8,17 +8,37 @@ import t603_write_md as W
 
 def body(M: dict) -> str:
     B, I, T, tag = M["base"], M["info"], M["trained"], S.TAG
-    ci, pair, L = W.ci, W.pair, M["base"]["loss"]
-    cam, cln, did, bl = T["diff"]["cam"], T["diff"]["clean"], T["did"], T["blank"]
+    ci, L, PH = W.ci, M["base"]["loss"], M["posthoc"]
+    cam, did, bl = T["diff"]["cam"], T["did"], T["blank"]
     wall = [t["wall_s"] / 60 for t in M["train"].values()]
     r = lambda c: "／".join(f"{v:.3f}" for v in B["rate"][c]["values"])  # noqa: E731
     fb = B["failure"]["cam"]
-    an = M["anim"]
+    an, st, fa, fc = M["anim"], T["start"], T["failure"]["aug"], T["failure"]["base"]
+    late = {(c, a): [sum(T["rate"][c][a][k]) / 4 for k in ("0", "1")] for c in ("cam", "clean") for a in ("aug", "base")}
+    e = an["episodes"]
+    assert [x["success"] for x in e] == [True, False, False, True] and all(x["age_max"] == 8.0 for x in e)
+    assert abs(PH["clock-model0"]["pooled"]["diff"]) < 0.02 and PH["did_age"]["pooled"]["lo"] < 0 < did["pooled"]["lo"]
+    two = lambda v: "／".join(f"{x:.3f}" for x in v)  # noqa: E731
+    d0, d1 = cam["pair"]
+    # 敘述依據的事實
+    assert d0["hi"] < 0 < d1["lo"] and d0["diff"] < S.GATE["chain"] and not T["decision"]["final"] and not T["decision"]["A1"]
+    assert all(st["cam"][a]["pair"][j]["hi"] < 0 for a in ("aug", "base") for j in (0, 1)) and M["scripted_cam"] == 1.0
+    assert fa["frozen"] > fc["frozen"] > fb["frozen"] and fa["fail_frozen"] > fc["fail_frozen"] and I["pos_when_fresh"] == 0
+    assert I["gain"]["base+age"]["ci"][0] < 0 and L["noocc-model0"]["pooled"]["lo"] > 0 and bl["age"]["pooled"]["hi"] < 0 and bl["act"]["pooled"]["hi"] < 0
+    def st_(m):
+        return "／".join(f"{m['base']['rate']['cam']['values'][m['pairs'][str(x)]]:.3f}" for x in m["now"])
+
     return f"""# T603a 估測時效與動作歷史（第一部分）：基準、資訊量與前兩對訓練
 
 日期：2027-01-02｜相依：[T302b](2026-12-07_T302b.md)、[F011b](2026-12-31_F011b.md)、[F011c](2026-12-31_F011c.md)、[T602](2027-01-01_T602.md)｜資料：[data/{tag}.json](data/{tag}.json)
 
-@@SUMMARY@@
+> **四對訓練只完成兩對，正式判定要等 T603b；目前沒有證據支持「加入估測時效與動作歷史」能改善相機條件。**
+>
+> * **兩對的方向相反**：相機條件的後段平均成功率，加新觀測減對照，種子 0 是 {ci(d0)}，種子 1 是 {ci(d1)}。種子 0 已低於判準 A1 的下限（每一對 ≥ −0.05），所以不論 T603b 的結果如何，A1 都不會成立。
+> * **續訓本身有害**：兩組在 60 000 步以後仍遠低於起點。起點策略直接移植是 {st_(M)}，續訓後「加新觀測」{two(late['cam', 'aug'])}、「對照」{two(late['cam', 'base'])}。F011c 在固定方塊取放看到的「約 60 000 步後恢復」，在這裡沒有出現。
+> * **可補回的空間本來就小**：起點策略因遮擋損失 {ci(L['noocc-model0']['pooled'])}；相機條件的失敗大多是估測正常、策略自己失敗。
+> * **時效大致只是時鐘**：手臂伸出後相機幾乎一直被擋住，所以時效和經過時間高度相關；原觀測已含有不少估測失準的線索（AUC {I['auc']['base']['auc']:.3f}），加上時效只多 {I['gain']['base+age']['d']:+.3f}，區間包含 0。
+> * 目前的建議不變：腳本＋預拍（相機條件 {M['scripted_cam']:.3f}）；要用 RL 時，直接移植起點策略，不要在感知環境續訓。
 
 ## 1. 目的
 
@@ -69,7 +89,7 @@ def body(M: dict) -> str:
 | A3 策略使用了新觀測 | 評估時把時效或動作歷史換成固定值，至少一種使成功率下降（區間上界 < 0） |
 | A4 採用 | 最佳存檔在 200 個測試情境的 cam 條件，aug − base 區間下界 > 0，而且高於起點 |
 
-A1 的門檻 +0.03 約是遮擋損失（{L['noocc-model0']['pooled']['diff']:.3f}）的一半；這個損失就是「知道估測過時」最多能補回的量。
+A1 的門檻 +0.03 約是遮擋損失（{L['noocc-model0']['pooled']['diff']:.3f}）的一半；起點策略的估測就算永遠是新的，也只能補回這麼多，所以「知道估測過時」能補回的大致不會更多。
 
 ### 2.5 可重現指令
 
@@ -77,8 +97,9 @@ A1 的門檻 +0.03 約是遮擋損失（{L['noocc-model0']['pooled']['diff']:.3f
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 PYTHONPATH=. python3 scripts/t603_report.py --base       # 起點基準，4 行程約 17 分鐘
 PYTHONPATH=. python3 scripts/t603_report.py --info       # 資訊量分析的資料，約 0.5 分鐘
-PYTHONPATH=. python3 scripts/t603_report.py --train      # 4 段訓練
-PYTHONPATH=. python3 scripts/t603_report.py --eval       # 訓練後的評估，逐組快取
+PYTHONPATH=. python3 scripts/t603_report.py --train      # 4 段訓練，約 53 分鐘
+PYTHONPATH=. python3 scripts/t603_report.py --eval       # 訓練後的評估，4 行程約 90 分鐘，可續跑
+PYTHONPATH=. python3 scripts/t603_report.py --posthoc    # 事後對照（4.4 節），4 行程約 17 分鐘
 PYTHONPATH=. python3 scripts/t603_report.py --analyse
 PYTHONPATH=.:scripts python3 scripts/t603_media.py
 PYTHONPATH=.:scripts python3 scripts/t603_write_md.py
@@ -94,7 +115,9 @@ PYTHONPATH=.:scripts python3 scripts/t603_write_md.py
 
 左：加時效與動作歷史；右：對照（種子 {an['seed_model']} 的段末策略）。上排是場景，下排是相機影像：黃框＝估測、青框＝真實位置，標題列出時效與估測誤差。情境依規則挑「第一個左成右敗」與「第一個左敗右成」，不代表比例。完整版：[MP4](../media/{tag}.mp4)、[結束畫面](../media/{tag}_key.png)。
 
-@@ANIM@@
+* 情境 {e[0]['scenario']}：兩組閉合前的估測都正確（{e[0]['eclose_xy']:.1f} mm）。加新觀測的策略放在目標 {e[0]['acc_mm']:.0f} mm 處（成功）；對照放在 {e[1]['acc_mm']:.0f} mm 處（失敗，容許 20 mm）。
+* 情境 {e[2]['scenario']}：加新觀測放在 {e[2]['acc_mm']:.1f} mm 處，剛好超過容許值；對照放在 {e[3]['acc_mm']:.0f} mm 處。
+* 兩個情境的時效都由 0 直線升到 8 s：第一張影像之後，手臂擋住相機直到回合結束。下圖最後一列就是這條直線。
 
 ![關節與估測曲線](../media/{tag}_joint_curves.png)
 
@@ -107,7 +130,7 @@ PYTHONPATH=.:scripts python3 scripts/t603_write_md.py
 {W.loss_table(M)}
 
 * 相機條件（{r('cam')}）比無誤差條件（{r('clean')}）平均低 {L['clean-cam']['pooled']['diff']:.3f}。
-* **遮擋只占其中一部分**：{ci(L['noocc-model0']['pooled'])}。估測永遠是新影像時也只能補回這麼多。
+* **遮擋約占其中三分之二**：{ci(L['noocc-model0']['pooled'])}。對起點策略來說，就算估測永遠是新影像，也只能補回這麼多。
 * 相機條件的 {fb['n']} 回合中，閉合時估測已失準（> {S.FROZEN_MM:.0f} mm）的有 {fb['k_frozen']} 回合，失準時成功率 {100 * fb['succ_frozen']:.0f} %，沒失準時 {100 * fb['succ_ok_est']:.0f} %。**{100 * fb['fail_other']:.0f} % 的回合是估測正常、策略自己失敗**，這部分不是時效能解決的。
 * gt 比 clean 高：這些策略是看著獨立雜訊的觀測訓練的，換成無雜訊的觀測反而稍差。
 
@@ -119,7 +142,7 @@ PYTHONPATH=.:scripts python3 scripts/t603_write_md.py
 
 {W.info_table(M)}
 
-* **原觀測已經看得出大部分的失準**（AUC {I['auc']['base']['auc']:.3f}）：觀測裡有指墊接觸、末端位置與估測位置的差。T302b 說「策略無法分辨」並不正確；沒有學會使用，和沒有這項資訊是兩回事。
+* **原觀測已經含有不少線索**（AUC {I['auc']['base']['auc']:.3f}；每 20 個正常步誤報 1 個時，能認出 {100 * I['hit_at_5pct']['base']:.0f} % 的失準步）。例如失準的步有 {100 * I['touch']['stale']:.0f} % 出現指墊接觸，其他步只有 {100 * I['touch']['ok']:.0f} %。T302b 推測「策略無法分辨」，這個說法太絕對：資訊並非沒有，但不足以可靠地判斷。
 * **時效大致就是時鐘**：手臂伸出後相機幾乎都被擋住，{100 * I['age_is_clock']:.0f} % 的步時效等於回合經過的時間，兩者的等級相關 {I['age_vs_step']:.2f}。只看時效的 AUC {I['auc']['age']['auc']:.3f}，只看經過時間 {I['auc']['step']['auc']:.3f}。
 * 加上時效多 {I['gain']['base+age']['d']:+.3f}（區間包含 0）；加上動作歷史多 {I['gain']['base+act']['d']:+.3f}，區間下界剛好在 0 附近。
 * 誤差超過 5 mm 的步，時效全部大於 0.10 s（{I['pos_when_fresh']} 例外）：影像是新的時候估測不會失準，符合「看不到時被推走」的解釋。
@@ -132,11 +155,30 @@ PYTHONPATH=.:scripts python3 scripts/t603_write_md.py
 
 {W.train_table(M)}
 
-@@TRAINED@@
+* **兩對方向相反**，兩個區間都不含 0：差的方向隨訓練種子（與起點鏈）改變，新觀測的效果就算有，也小於這個起伏。兩對平均 {ci(cam['pooled'])} 的區間只含情境抽樣的誤差，不能解讀成「新觀測有效」。
+* **兩組都遠低於起點**：相機條件比直接移植低 {ci(st['cam']['aug']['pooled'])}（加新觀測）與 {ci(st['cam']['base']['pooled'])}（對照）。訓練中的固定評估在 12 000 步就降到 0.20–0.34，到 96 000 步沒有回到起點。
+  [T302b 第一輪](2026-12-06_T302b.md)的微調試驗也看過同樣的現象（感知環境續訓 1 萬步，成功率 70 → 42 %，原環境則穩定）。這次換了起點、手臂模型，並把訓練拉長到 96 000 步，仍然沒有恢復。原因沒有用實驗分開：感知誤差、清空回放緩衝、換手臂模型同時存在。
+* 每段訓練 {min(wall):.0f}–{max(wall):.0f} 分鐘，超過專案訂的約 40 分鐘上限（每步約 26 ms，射線遮擋與 4 行程同時執行的成本高於事先估計）。
 
 ### 4.4 策略有沒有使用新觀測
 
-@@BLANK@@
+判準 A3 的做法是評估時把新觀測換成固定值（誤差模型條件 model0，後段四點平均）：
+
+| 改動 | 成功率變化 [95 % 區間] | 種子 0 | 種子 1 |
+|---|---:|---:|---:|
+| 時效固定為 0.05 s | {ci(bl['age']['pooled'])} | {bl['age']['pair'][0]['diff']:+.3f} | {bl['age']['pair'][1]['diff']:+.3f} |
+| 動作歷史固定為 0 | {ci(bl['act']['pooled'])} | {bl['act']['pair'][0]['diff']:+.3f} | {bl['act']['pair'][1]['diff']:+.3f} |
+
+兩種都使成功率下降，所以策略確實用到新觀測。但「用到」不等於「有幫助」。看到結果後加做兩個對照（不在判準內）：
+
+| 事後對照 | 成功率變化 [95 % 區間] | 種子 0 | 種子 1 |
+|---|---:|---:|---:|
+| 時效換成「回合經過的時間」（model0） | {ci(PH['clock-model0']['pooled'])} | {PH['clock-model0']['pair'][0]['diff']:+.3f} | {PH['clock-model0']['pair'][1]['diff']:+.3f} |
+| 無感知誤差條件：時效由恆為 0 改成相機的時效 | {ci(PH['clean_age-clean']['pooled'])} | {PH['clean_age-clean']['pair'][0]['diff']:+.3f} | {PH['clean_age-clean']['pair'][1]['diff']:+.3f} |
+
+* **時效的作用和時鐘沒有差別**：換成經過時間後成功率幾乎不變，所以時效比時鐘多出來的部分（重新看到物件時歸零）沒有帶來好處。時效固定為 0.05 s 會變差，較合理的解釋是策略習慣了會走的時鐘，不是因為失去「估測過時」的資訊。
+* **判準 A2 的設計有漏洞**：clean 條件的時效恆為 0，是訓練時沒有的輸入，所以加新觀測的策略在 clean 的成功率偏低（種子 0 為 {late['clean', 'aug'][0]:.3f}）。依原判準算出的差 {ci(did['pooled'])} 因此偏高，不代表感知造成的落差變小。
+  把 clean 的時效改成相機的時效後，同一個差是 {ci(PH['did_age']['pooled'])}。T603b 仍照原判準計算 A2，但必須同時列出修正後的數值，以修正後的為準。
 
 ### 4.5 失敗型態與保留率
 
@@ -144,13 +186,25 @@ PYTHONPATH=.:scripts python3 scripts/t603_write_md.py
 
 {W.keep_table(M)}
 
-@@FAIL@@
+* **估測失準沒有減少**：閉合時估測已失準的比例，起點 {100 * fb['frozen']:.1f} %、對照 {100 * fc['frozen']:.1f} %、加新觀測 {100 * fa['frozen']:.1f} %；失準時的成功率也沒有比較高。預期的機制（知道估測過時 → 退開重看或小心接近）沒有出現。
+* 加新觀測的比值 cam/clean 大於 1，是因為 clean 條件的時效恆為 0，策略沒見過而表現變差（4.4 節），不是相機條件變好。這一組的比值、落差與保留率都不能拿來和 T302b 比較。
 
 ## 5. 問題與限制
 
-@@LIMITS@@
+* **只有兩對，而且方向相反**。情境抽樣的區間很窄，但訓練種子造成的差異（逐對相差 {d1['diff'] - d0['diff']:.2f}）大得多；只看單一種子會得到任一種結論。
+* **兩組都比起點差**，所以這個比較回答的是「在感知環境續訓時，新觀測有沒有幫助」，不是「加了新觀測能不能超過現有策略」。
+* 資訊量分析用的是起點策略走過的狀態；別的策略下，時效的價值可能不同。辨識得出失準，也不代表策略有足夠的訓練學會處理。
+* 判準 A2 的漏洞是看到結果後才發現的。修正版的定義已在 T603b 開始前寫進程式（`posthoc_groups`、`analyse_posthoc`，提交 `33276cf`）。
+* 本項只用驗證集；200 個測試情境留給 T603b 的最終評估。
+* 與 T302b 的數字不能直接相比：手臂模型、起點與訓練步數都不同。
+
+測試：{M.get('pytest', '（待填）')}
 
 ## 6. 結論
 
-@@CONCL@@
+1. **目前沒有證據支持加入估測時效與動作歷史**。相機條件的差在兩個種子分別是 {d0['diff']:+.3f} 與 {d1['diff']:+.3f}；A1 已確定不會成立，A2–A4 等 T603b。
+2. **時效不是好的訊號**。俯視相機在手臂伸出後幾乎都被擋住，時效大致等於經過時間，換成時鐘對策略沒有差別。要讓策略知道物件被推動，較可能有用的是直接相關的訊號（指墊接觸、追蹤誤差），或是讓相機不被擋住；這兩項本次沒有測試。
+3. **不要用目前的協定在感知環境接續訓練 T205 系列的策略**。96 000 步後相機條件仍比直接移植低 {-st['cam']['aug']['pooled']['diff']:.2f}–{-st['cam']['base']['pooled']['diff']:.2f}。F011c 的接續做法只在沒有感知誤差的固定方塊取放驗證過。
+4. **實務建議不變**：腳本＋預拍在相機條件為 {M['scripted_cam']:.3f}；RL 主策略則直接移植，並保留 T208c 的腳本退路。
+5. **T603b**：訓練種子 2 與 11 兩對、四對合併的估計、200 個測試情境的最終評估，並依修正後的 A2 說明。A1 不成立已確定，所以 T603b 的價值在於把種子間差異估計得更準，以及完成 T603 要求的至少 3 個種子。
 """

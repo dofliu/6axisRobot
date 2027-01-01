@@ -88,6 +88,9 @@ def fig_curve(M):
             for arm, col, mk in (("aug", AUG, "o"), ("base", BASE, "s")):
                 y = T[c][arm][k]
                 a.plot(np.array(M["late"]) / 1e3, y, color=col, lw=2, marker=mk, ms=8, mec="white", mew=1.2, label=NAME[arm])
+            if c == "clean" and "posthoc" in M:
+                a.plot(np.array(M["late"]) / 1e3, M["posthoc"]["rate_clean_age"][k], color=AUG, lw=2, ls=":", marker="o", ms=8, mfc="white", mew=1.8,
+                       label="加時效與動作歷史，時效改取自相機")
             a.set_title(f"{ttl}，種子 {s}：後段平均 {np.mean(T[c]['aug'][k]):.3f} 對 {np.mean(T[c]['base'][k]):.3f}", fontsize=10.5)
             style(a)
             a.set_xticks(np.array(M["late"]) / 1e3)
@@ -96,7 +99,9 @@ def fig_curve(M):
     for a in ax[:, 0]:
         a.set_ylabel("成功率（驗證集 200 情境）")
     ax[0, 0].set_ylim(0, 1)
-    ax[0, 0].legend(frameon=False, loc="lower left", fontsize=9)
+    ax[0, 0].legend(frameon=False, loc="upper left", ncol=3, fontsize=9)
+    h, lb = ax[1, 0].get_legend_handles_labels()
+    ax[1, 0].legend([x for x, t in zip(h, lb, strict=True) if "改取自" in t], [t for t in lb if "改取自" in t], frameon=False, loc="upper left", fontsize=9)
     fig.savefig(MEDIA / f"{S.TAG}_curve.png", dpi=120)
     plt.close(fig)
 

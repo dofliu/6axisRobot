@@ -130,6 +130,10 @@ RL 取放回合也敏感：T205/T207a/T302b 報告為 2.4.6（T401 實測 400/40
   `realtwin`：虛擬實機 `Twin`（PyBullet，私有 URDF，可平行）、`Truth`、`rehearse`（物理演練）、`quick_session`（不跑物理，測試用）、`draw_*`（蒙地卡羅）。預期值 `docs/realrobot/data/expected.json` 由 `t609_report.py --expected` 產生；外部規格與法規的逐字引文在 `sources.json`。
   現場工具 `scripts/t609_session.py new／check／gate／force／analyse`；協定的自動段落 `scripts/t609_protocol.py`（`--check`）；評估 `scripts/t609_report.py`（`--expected`／`--design`／`--mc`／`--gate`／`--rehearse`／`--analyse`，快取 data/t609_runs/，合計約 9 分鐘）、`t609_media.py`、`t609_write_md.py`（需 `PYTHONPATH=.:scripts`）。
   T609（2027-01-01）：夾高的工件時，TCP 上方 45 mm 就是掌體底面，以中心夾 100 mm 高的工件會穿透掌體而被誤讀成滑移；偏移過大時 PyBullet 會把工件壓翻再夾起來，所以取放類試驗要檢查「下降途中不得壓到工件」。實際執行為 T610（等 Dof）。
+* `sixaxis/rlhist.py`：T603 感知取放＋估測時效與動作歷史——`HistPerceptPlaceEnv`（`gym.make("SixAxisHistPlace-v0")`，63 維＝42＋時效 1＋過去 4 步動作 20；`use_age=False, k_act=0` 與 `PerceptRandPlaceEnv` 逐位元相同；`shadow_age=True`：位置取真值、時效取自影子估測器）、
+  `expand_weights`（checkpoint 的第一層在新輸入處補 0，起始策略不變）、`HistPolicy(blank="age"|"act"|"both"|"clock")`（評估時換掉新觀測）、評估條件 `CONDS`／`make_cond`／`run_hist_episode`；`budget.run_session("histplace", ..., init=<權重>)` 由既有權重開始一段。
+  評估 `scripts/t603_report.py`（設計與判準 A1–A4 在檔頭；`--base`／`--info`／`--train`／`--eval`／`--posthoc`／`--analyse`，快取 data/t603_runs/）、`t603_media.py`、`t603_write_md.py`（文字在 `t603_text.py`，需 `PYTHONPATH=.:scripts`）；模型 `models/t603/{aug,base}/`。
+  T603a（2027-01-02，四對中的前兩對）：兩對方向相反；**在感知環境接續訓練 T205 系列策略 96 000 步後仍比直接移植低 0.23–0.29，不要沿用 F011c 的接續做法**；俯視相機下時效大致就是時鐘；clean 條件的時效恆為 0 是訓練時沒有的輸入，比較「有無感知誤差」要用 `clean_age`。新觀測加入策略前，先檢查每個評估條件給的數值在訓練時出現過。4 行程一段約 53 分鐘（每步 26 ms）。
 * `sixaxis/perception.py`：T302 感知閉環：`TableCamera`（RL 工作台 overhead/oblique RGB-D、192 px、Kinect 類深度雜訊 σ_z(r)、機器人自我遮罩、頂面最小外接矩形＋百分位延伸、
   partial 遮擋旗標；TinyRenderer 像素取樣慣例 x = 2u/n − 1、y = 1 − 2(v+1)/n，用像素中心會有半像素偏差）、`ObjectEstimator`（10 Hz、延遲 50 ms、`prelook` 工件到位預拍、遮擋時保持、
   持握中以指編碼器＋運動學手上追蹤）、`VirtualCamera`（不渲染理想相機＋標定偏差）、`PerceptionHook(env, mode)`（camera/clean/bias/yawbias，重建 T205 42 維觀測；clean 與

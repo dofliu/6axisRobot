@@ -158,7 +158,8 @@ class HistPolicy:
 CONDS = {
     "gt": {"percept": None},
     "clean": {"percept": "clean", "level": 0.0},
-    "clean_age": {"percept": "clean", "level": 0.0, "shadow_age": True},  # T603a 事後加入：位置為真值、時效同相機
+    # T603a 看到結果後加入：位置為真值、時效同相機
+    "clean_age": {"percept": "clean", "level": 0.0, "shadow_age": True},
     "cam": {"percept": "camera", "level": 0.0},
     "model0": {"percept": "model", "level": 0.0},
     "noocc": {"percept": "model", "level": 0.0, "hook_kw": {"occlusion": False}},
