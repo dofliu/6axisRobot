@@ -27,9 +27,9 @@ def test_decision_rules():
     assert d == {"A1": True, "A2": True, "A3": True, "n_pairs": 4, "final": True}
     d = S.decide(good, zero, {"age": zero, "act": zero})  # 相機與無誤差條件一樣變好 → 不能歸因於感知
     assert d["A1"] and not d["A2"] and not d["A3"]
-    # 一對變差超過 0.05 → A1 不成立；平均未達 0.05 → 不成立；只有兩對 → 不是最終判定
+    # 一對變差超過 0.05 → A1 不成立；平均未達 0.03 → 不成立；只有兩對 → 不是最終判定
     assert not S.decide(S.contrast(_bits([0.5] * 4), _bits([0.9, 0.9, 0.9, 0.4])), good, used)["A1"]
-    assert not S.decide(S.contrast(_bits([0.5] * 4), _bits([0.54] * 4)), good, used)["A1"]
+    assert not S.decide(S.contrast(_bits([0.5] * 4), _bits([0.52] * 4)), good, used)["A1"]
     assert not S.decide(S.contrast(_bits([0.5] * 2), _bits([0.7] * 2)), good, used)["final"]
 
 
