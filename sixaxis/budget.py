@@ -52,9 +52,9 @@ TASKS = {
     # ledger：T207 最終模型訓練步數平均（PLAN §7.1、docs/test-reports/data/2026-12-19_T504.json）
     "place": dict(short="place", B1=158_000, R=112_000, ledger=157_670),
     "randplace": dict(short="rand", B1=276_000, R=138_000, ledger=276_615),
-    # T603（不屬於 T602 的預算鏈）：感知取放＋估測時效與動作歷史，只訓練一段
-    "histplace": dict(short="hist", B1=96_000, R=96_000, ledger=None),
 }
+# 不屬於 T602 預算縮放、只借用同一套分段訓練的任務。T603：感知取放＋估測時效與動作歷史，只訓練一段
+ALL_TASKS = {**TASKS, "histplace": dict(short="hist", B1=96_000, R=96_000)}
 DEFAULT_CFG = dict(mults=list(MULTS), eval_freq=10_000, eval_seeds=list(EVAL_SEEDS), demo_episodes=100,
                    demo_noise=0.15, hparams={}, env_kwargs={})
 
@@ -66,12 +66,12 @@ class Chain:
 
     @property
     def name(self) -> str:
-        return f"{TASKS[self.task]['short']}_s{self.seed}"
+        return f"{ALL_TASKS[self.task]['short']}_s{self.seed}"
 
     @staticmethod
     def parse(name: str) -> Chain:
         short, s = name.rsplit("_s", 1)
-        task = {v["short"]: k for k, v in TASKS.items()}[short]
+        task = {v["short"]: k for k, v in ALL_TASKS.items()}[short]
         return Chain(task, int(s))
 
 
@@ -80,7 +80,7 @@ CHAINS = [Chain("randplace", s) for s in range(3)] + [Chain("place", s) for s in
 
 def config(task: str, **over) -> dict:
     """鏈的完整組態（存入紀錄；續訓時必須相同）。"""
-    t = TASKS[task]
+    t = ALL_TASKS[task]
     cfg = {"task": task, "B1": t["B1"], "R": t["R"], **DEFAULT_CFG}
     cfg.update(over)
     cfg["mults"] = [int(m) for m in cfg["mults"]]
