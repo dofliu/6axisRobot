@@ -2225,7 +2225,8 @@
   3. 計畫的命令速度超過（`movej`）或等於（`movel`）協定的 250 mm/s 上限 → 降速並加自動檢查。
   4. 100 mm 高的工件以中心夾持會穿入夾爪掌體 5 mm，看起來像滑移；看動畫才發現 → 夾在中心上方 20 mm，以測試檢查掌體接觸力為 0。
   3、4 是提交判準之後才修，每次都全部重跑。
-- 測試：TESTLINE
-- Repo（提交前）：REPOLINE；新增二進位約 2.3 MB（≤ 15 MB）。
+- 測試：**1086 passed**（T602 的 1057＋`tests/test_realrobot.py` 29 項）。69 個檔案 912 項以 4 份工作樹副本平行執行（715 s），其餘 174 項在正式工作樹執行；numpy 2.4.6。`ruff check .` 通過。物理演練以最終程式重跑，兩個 session 的全部指標逐位元相同。
+  - `test_budget.py` 有 2 項會用 `git show` 讀舊 commit，在淺層 clone 失敗；`git fetch --unshallow origin main` 後通過。之後的執行請在測試前先取回完整歷史。
+- Repo（提交前）：637M .git（完整歷史）、models 157M、docs/media 352M；新增二進位約 2.3 MB（≤ 15 MB）。
 - 報告：docs/test-reports/2027-01-01_T609.md；資料：docs/test-reports/data/2027-01-01_T609.json；動畫：docs/media/2027-01-01_T609.gif/.mp4。
 - 下一步：**T603 感知閉環的估測時效與動作歷史**（相依已完成；做法依 F011b、F011c、T602 的結論：在 `TRAIN_KW` 環境由現有策略接續、段長約 96 000 步、比較多個時間點的平均），之後 T604。

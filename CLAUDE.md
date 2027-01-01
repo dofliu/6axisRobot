@@ -234,7 +234,7 @@ RL 取放回合也敏感：T205/T207a/T302b 報告為 2.4.6（T401 實測 400/40
 * `tests/`、`scripts/`（報告/動畫產生）、`docs/`（ROADMAP、PROGRESS、test-reports、media、site）
 * T401 測試分層（`tests/conftest.py`、README）：`-m fast`（≈ 3.6 分）／`-m slow`（≈ 20 分）／`-m model`（≈ 3.4 分）互斥；未標記者自動 fast；
   新測試在參考執行中 ≥ 3 s 標 `@pytest.mark.slow`，讀 `models/*.zip` 必須標 `@pytest.mark.model`（稽核 hook 會讓非 model 層讀模型檔在 teardown 報錯）；
-  `scripts/t401_tiers.py --propose <junit.xml>` 檢查分層、`--regress` 記錄新 numpy 版本的 model 層快照。推送前仍須 `python3 -m pytest` 全過
+  `scripts/t401_tiers.py --propose <junit.xml>` 檢查分層、`--regress` 記錄新 numpy 版本的 model 層快照。推送前仍須 `python3 -m pytest` 全過。`tests/test_budget.py` 等會用 `git show` 讀舊 commit，淺層 clone 要先 `git fetch --unshallow origin main`
 
 ## 每次執行流程
 0. **取得 repo 寫入權（務必最先做）**：用 ToolSearch 載入 `select:mcp__claude-code-remote__add_repo`，
