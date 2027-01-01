@@ -124,6 +124,12 @@ RL 取放回合也敏感：T205/T207a/T302b 報告為 2.4.6（T401 實測 400/40
   後端 `LlamaCppBackend`（GGUF，本機 CPU，需 `llama-cpp-python`，不在 requirements）、`AnthropicBackend`（未實際呼叫過）、`ScriptedBackend`、`CachedBackend`（JSONL 重播；**改提示詞／範例／schema 會使 `data/t608_cache/` 全部失效**，`prompt_sha`）。
   語意規格 docs/llm/T608_SEMANTICS.md、語料 data/t608_corpus.jsonl（dev 40／test 240；**測試集已看過，改規則後要用新語句評估**）；評估 `scripts/t608_report.py`（`--collect`／`--exec`／`--analyse`）、`t608_media.py`、`t608_write_md.py`（文字在 `t608_text.py`、`t608_results.py`）。
   9B 模型執行時約佔 11 GB 記憶體，勿與 `--exec` 或多行程測試同時跑（2026-12-31 同時跑時容器重啟過一次）；每句約 8–20 s，240 句約 55 分鐘。
+* `sixaxis/realrobot.py`＋`sixaxis/realtwin.py`＋`docs/realrobot/`：T609 實機驗證（**沒有實機資料；任何 `synthetic: true` 的結果都不可當成實機結果引用**）。
+  `realrobot`：`Setup`（機型 ur5／ur5e、開口、工件、速度）、`make_plan`（區塊隨機、雜湊鎖定；改了計畫產生方式須升 `PROTOCOL` 版本）、`load_session`（資料檢查，有錯就拒絕分析；`only=` 只看部分組別）、`analyse`、三態 `verdict`（95 % 區間對事先訂的容許帶；不可用「沒有顯著差異」當一致）；
+  估計式：ISO 9283 `repeatability`、剛體配準 `abs_accuracy`、多正弦 `servo_from_log`、Firth `logistic50`、`grip_ratio`、`time_law`；安全檢查 `check_paths`（T110 無碰撞證明）與 `tcp_speeds`（≤ `speed_tcp`）。
+  `realtwin`：虛擬實機 `Twin`（PyBullet，私有 URDF，可平行）、`Truth`、`rehearse`（物理演練）、`quick_session`（不跑物理，測試用）、`draw_*`（蒙地卡羅）。預期值 `docs/realrobot/data/expected.json` 由 `t609_report.py --expected` 產生；外部規格與法規的逐字引文在 `sources.json`。
+  現場工具 `scripts/t609_session.py new／check／gate／force／analyse`；協定的自動段落 `scripts/t609_protocol.py`（`--check`）；評估 `scripts/t609_report.py`（`--expected`／`--design`／`--mc`／`--gate`／`--rehearse`／`--analyse`，快取 data/t609_runs/，合計約 9 分鐘）、`t609_media.py`、`t609_write_md.py`（需 `PYTHONPATH=.:scripts`）。
+  T609（2027-01-01）：夾高的工件時，TCP 上方 45 mm 就是掌體底面，以中心夾 100 mm 高的工件會穿透掌體而被誤讀成滑移；偏移過大時 PyBullet 會把工件壓翻再夾起來，所以取放類試驗要檢查「下降途中不得壓到工件」。實際執行為 T610（等 Dof）。
 * `sixaxis/perception.py`：T302 感知閉環：`TableCamera`（RL 工作台 overhead/oblique RGB-D、192 px、Kinect 類深度雜訊 σ_z(r)、機器人自我遮罩、頂面最小外接矩形＋百分位延伸、
   partial 遮擋旗標；TinyRenderer 像素取樣慣例 x = 2u/n − 1、y = 1 − 2(v+1)/n，用像素中心會有半像素偏差）、`ObjectEstimator`（10 Hz、延遲 50 ms、`prelook` 工件到位預拍、遮擋時保持、
   持握中以指編碼器＋運動學手上追蹤）、`VirtualCamera`（不渲染理想相機＋標定偏差）、`PerceptionHook(env, mode)`（camera/clean/bias/yawbias，重建 T205 42 維觀測；clean 與

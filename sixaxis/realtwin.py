@@ -29,7 +29,7 @@ from scipy.interpolate import CubicHermiteSpline
 from scipy.spatial.transform import Rotation
 
 from . import realrobot as R
-from .gripper import Gripper, ObjectSpec, make_arm_with_gripper
+from .gripper import BASE_LINK, Gripper, ObjectSpec, make_arm_with_gripper
 from .robot import G, RobotParams, SixAxisRobot
 from .trajectory import LinePath, Trapezoid, joint_ptp, sample_cartesian
 
@@ -98,6 +98,7 @@ class Twin:
         self, st: R.Setup, tr: Truth, spec: ObjectSpec, mu: float = 0.8, obj_xy=(0.40, 0.0), dt=1e-3
     ):
         self.st, self.tr, self.dt, self.t = st, tr, dt, 0.0
+        self.tau = np.zeros(6)  # 最近一步的馬達力矩
         self.r = st.spec.model()
         self._td = tempfile.TemporaryDirectory()
         self.sim = make_arm_with_gripper(self.r, urdf_path=Path(self._td.name) / "arm.urdf")
@@ -144,7 +145,8 @@ class Twin:
             [*map(float, a), 0.0, 0.0],
             physicsClientId=self.cid,
         )
-        self.sim.apply_torques(np.asarray(tau[:6]))
+        self.tau = np.asarray(tau[:6])
+        self.sim.apply_torques(self.tau)
         pb.stepSimulation(physicsClientId=self.cid)
         self.t += self.dt
         if self.frame_cb:
@@ -154,6 +156,11 @@ class Twin:
         """指墊／掌體由上方壓在工件上的力 [N]（接觸法向的鉛直分量 > 0.5 者）。"""
         c = pb.getContactPoints(self.sim.id, self.obj, physicsClientId=self.cid)
         return sum(x[9] for x in c if abs(x[7][2]) > 0.5)
+
+    def palm_force(self) -> float:
+        """掌體與工件的接觸力 [N]；正常夾持應為 0。"""
+        c = pb.getContactPoints(self.sim.id, self.obj, BASE_LINK, -1, physicsClientId=self.cid)
+        return sum(x[9] for x in c)
 
     def wait(self, T: float):
         for _ in range(int(round(T / self.dt))):
@@ -205,24 +212,27 @@ def _noise(rng, s, n=3):
 
 
 SLIP_MM = 10.0  # E3F 判準：保持後相對 TCP 的總滑移
+#: E3F 夾持點在工件中心上方 [m]。掌體底面在 TCP 上方 45 mm，以中心夾 100 mm 高的工件時頂面會穿入掌體 5 mm，
+#: 抬升時被推開，看起來像滑移（開發中由動畫發現；`Twin.palm_force` 供測試檢查）
+GRIP_UP = 0.02
 
 
 def run_grip(st: R.Setup, tr: Truth, F_cmd: float, rng, hold: float = 1.0, scene_cb=None) -> dict:
-    """E3F：以命令力閉合 → 五次多項式慢速抬升 50 mm（1.5 s，峰值 0.13 m/s²）→ 保持 → 滑移 < 10 mm 為成功。
+    """E3F：以命令力閉合 → 五次多項式慢速抬升 50 mm（1.5 s，峰值 0.13 m/s²）→ 保持 → 滑移 < SLIP_MM 為成功。
     工件為 50×50×100 mm、`grip_mass`（鋼塊 7.85 g/cm³ 時 1.96 kg）。摩擦每次 ±3 %（1σ）。
-    判準用 10 mm：F/F_min 在 1.05–1.35 時 PyBullet 於離台瞬間滑 3–5 mm 後停住（保持 1 s 與 3 s 相同），
-    實機橡膠指墊也有數 mm 以內的剪切變形；要判的是「夾不夾得住」，不是有沒有微滑移。"""
+    判準用 10 mm：F/F_min 在 1.02–1.08 時離台瞬間滑 2–8 mm 後停住（保持 1 s 與 3 s 相同），≥ 1.1 時約 1 mm；
+    要判的是「夾不夾得住」，不是有沒有微滑移。"""
     spec = ObjectSpec("steel", "box", (0.05, st.width_mm * 1e-3, 0.10), st.grip_mass)
     mu = tr.mu * tr.mu_ratio * (1 + rng.normal(0, 0.03))
     s = Twin(st, tr, spec, mu=mu)
     try:
         if scene_cb:
             scene_cb(s)
-        s.movel([0.40, 0.0, s.z0], 0.25, 0.8)
+        s.movel([0.40, 0.0, s.z0 + GRIP_UP], st.speed_line, st.tcp_acc)
         s.g.close(F_cmd * tr.gain * (1 + rng.normal(0, 0.01)))
         s.wait(0.5)
         z = s.obj_xyz()[2] - s.g.tcp_pos()[2]
-        s.movel([0.40, 0.0, s.z0 + 0.05], 0, 0, quintic_T=1.5)
+        s.movel([0.40, 0.0, s.z0 + GRIP_UP + 0.05], 0, 0, quintic_T=1.5)
         s.wait(hold)
         slip = float(z - (s.obj_xyz()[2] - s.g.tcp_pos()[2])) * 1e3
         return {"slip_mm": slip, "success": int(slip < SLIP_MM)}
@@ -260,7 +270,7 @@ def run_place(st: R.Setup, tr: Truth, pick, place, rng, scene_cb=None) -> dict:
                 if np.allclose(p[:2], place):
                     p[:2] += bias
                 if seg["cmd"] == "movel":
-                    s.movel(p, st.speed_tcp, st.tcp_acc)
+                    s.movel(p, st.speed_line, st.tcp_acc)
                 else:
                     s.movej(R._ik_near(s.r, R.flange_of(p, R._tool(0, 0)), s.q), st.joint_speed, st.joint_acc)
         cyc = s.t - t0
@@ -312,6 +322,16 @@ def run_offset(st: R.Setup, tr: Truth, off_mm: float, rng, scene_cb=None) -> dic
         s.close()
 
 
+def effective_servo(wn: float, dt: float = 2e-3) -> tuple[float, float]:
+    """`run_servo` 的等效連續時間 (ω_n, ζ)：設定為臨界阻尼 ω_n 的控制律以步長 dt 離散執行
+    （q̇⁺ = q̇ − dt(2ω_n q̇ + ω_n² q)，q⁺ = q + dt q̇⁺），離散極點 z 換回 s = ln z/dt。
+    ω_n dt 不小時與設定值有差：60 rad/s、2 ms → 64.2 rad/s、ζ 1.069；6 rad/s → 6.037。"""
+    a, b = 1 - 2 * wn * dt, -wn * wn * dt
+    s = np.log(np.linalg.eigvals([[a, b], [dt * a, 1 + dt * b]]).astype(complex)) / dt
+    w = float(np.sqrt(np.prod(s)).real)
+    return w, float(-s.sum().real / (2 * w))
+
+
 def run_servo(st: R.Setup, tr: Truth, joint: int, q0, periods: int, rate: float, rng, path) -> None:
     """E2：單軸多正弦命令 → 純延遲 → 計算力矩臨界阻尼內環（PyBullet 剛體動力學，2 ms）→ RTDE 紀錄。"""
     dt = 2e-3
@@ -323,10 +343,8 @@ def run_servo(st: R.Setup, tr: Truth, joint: int, q0, periods: int, rate: float,
         D, every = int(round(tr.td / dt)), int(round(1 / rate / dt))
         n = int(round((periods + 1) / R.E2_F0 / dt))
         tt = np.arange(n + 1) * dt
-        x, xd = R.multisine(tt)
-        x0 = x[0]
-        ramp = np.clip(tt / 1.0, 0, 1)  # 前 1 s 漸增，避免起步速度階躍
-        u, ud = (x - x0) * ramp, np.gradient((x - x0) * ramp, dt)
+        u = R.e2_command(tt)
+        ud = np.gradient(u, dt)
         buf = []
         for k in range(n):
             j = max(k - D, 0)
@@ -792,6 +810,7 @@ __all__ = [
     "TRUTH_B",
     "Truth",
     "Twin",
+    "effective_servo",
     "quick_session",
     "rehearse",
     "run_delay",

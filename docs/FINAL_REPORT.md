@@ -64,13 +64,13 @@ RL 共花 24.5 CPU 核·時仍落後傳統（[T207c](test-reports/2026-12-03_T20
 | 項目 | 數量 |
 |---|---:|
 | Roadmap 階段 | 9 |
-| 已完成葉項目（含 F 修正 19 項） | 78 / 96 |
-| 測試報告 | 92 份（2026-11-01 至 2027-01-01） |
+| 已完成葉項目（含 F 修正 19 項） | 79 / 97 |
+| 測試報告 | 93 份（2026-11-01 至 2027-01-01） |
 | 驗證與整備（QA）報告 | 13 份 |
-| 動畫 MP4／GIF | 89／89 |
-| 圖檔 PNG | 598 |
-| `sixaxis/` 模組／非空白行數 | 71／29161 |
-| 測試檔／最近一次全套通過數 | 77／1057 passed |
+| 動畫 MP4／GIF | 90／90 |
+| 圖檔 PNG | 606 |
+| `sixaxis/` 模組／非空白行數 | 73／31079 |
+| 測試檔／最近一次全套通過數 | 78／1057 passed |
 <!-- /auto:stats -->
 <!-- /nocheck -->
 
@@ -765,6 +765,12 @@ T108 觸地超越量在同一 Winkler 外力下，PyBullet 與 MuJoCo 最大差 
 五項判準中兩項不成立：上述誤接受，以及字面檢查多拒絕 8 句正確的草案，超過事先訂的 5 個百分點（[T608a](test-reports/2026-12-31_T608a.md)）。
 40 句可行的語句送進工作站模擬後都完成，最後擺放與原意相同；語句由 AI 撰寫與標註，模型是在本機 CPU 執行的 9B 開放權重模型，雲端模型與真人語句尚未測試（[T608a](test-reports/2026-12-31_T608a.md)）。
 
+**T609 實機驗證協定與資料管線**：為了知道哪些模擬結論能搬到真實手臂，先寫好實驗協定、現場工具與分析程式；到目前為止沒有任何實機資料（[T609](test-reports/2027-01-01_T609.md)）。
+協定共 553 次試驗、12 個指標，每個指標事先訂好模擬預期值與容許帶，結果分為一致、不同、無法判定三種（[T609](test-reports/2027-01-01_T609.md)）。
+以合成資料檢驗這套分析：95 % 區間的涵蓋率最低 0.931；真值剛好在容許帶邊緣時，誤判的比例最高 0.041；34 種注入的資料錯誤全部被擋下（[T609](test-reports/2027-01-01_T609.md)）。
+在 PyBullet 虛擬實機上演練兩次，注入的 9 個偏差全部判為不同，沒有注入的維持一致；但真值落在 95 % 區間內的只有 13/18，這一項判準不成立，原因是離散控制的等效頻寬、儀器雜訊與很小的系統誤差，所以實機判定要看容許帶，不能看區間有沒有包含預期值（[T609](test-reports/2027-01-01_T609.md)）。
+成功或失敗填反、座標對調這類看起來合理的填寫錯誤，程式擋不住，要由第二個人核對（[T609](test-reports/2027-01-01_T609.md)）。
+
 ---
 
 ## 附錄 A：圖表索引
@@ -903,6 +909,7 @@ T108 觸地超越量在同一 Winkler 外力下，PyBullet 與 MuJoCo 最大差 
 | 2026-12-31 | T608a 前端、語料與本機模型評估 | [2026-12-31_T608a](test-reports/2026-12-31_T608a.md) | [GIF](media/2026-12-31_T608a.gif)、[MP4](media/2026-12-31_T608a.mp4) | [joint_curves](media/2026-12-31_T608a_joint_curves.png)、[key_accept](media/2026-12-31_T608a_key_accept.png)、[key_end](media/2026-12-31_T608a_key_end.png)、[key_reject](media/2026-12-31_T608a_key_reject.png)、[key_run](media/2026-12-31_T608a_key_run.png)、[models](media/2026-12-31_T608a_models.png)、[mutation](media/2026-12-31_T608a_mutation.png)、[outcome](media/2026-12-31_T608a_outcome.png)、[pipeline](media/2026-12-31_T608a_pipeline.png) |
 | 2026-12-31 | F011c 由 T602 的 place checkpoint 在修正後環境接續訓練一段 | [2026-12-31_F011c](test-reports/2026-12-31_F011c.md) | [GIF](media/2026-12-31_F011c.gif)、[MP4](media/2026-12-31_F011c.mp4) | [curve](media/2026-12-31_F011c_curve.png)、[eval](media/2026-12-31_F011c_eval.png)、[joint_curves](media/2026-12-31_F011c_joint_curves.png)、[key](media/2026-12-31_F011c_key.png) |
 | 2027-01-01 | T602 RL 運算預算縮放 | [2027-01-01_T602](test-reports/2027-01-01_T602.md) | [GIF](media/2027-01-01_T602.gif)、[MP4](media/2027-01-01_T602.mp4) | [cost](media/2027-01-01_T602_cost.png)、[fit](media/2027-01-01_T602_fit.png)、[joint_curves](media/2027-01-01_T602_joint_curves.png)、[key](media/2027-01-01_T602_key.png)、[scaling](media/2027-01-01_T602_scaling.png) |
+| 2027-01-01 | T609 實機驗證協定與資料管線 | [2027-01-01_T609](test-reports/2027-01-01_T609.md) | [GIF](media/2027-01-01_T609.gif)、[MP4](media/2027-01-01_T609.mp4) | [design](media/2027-01-01_T609_design.png)、[fits](media/2027-01-01_T609_fits.png)、[joint_curves](media/2027-01-01_T609_joint_curves.png)、[key_e1](media/2027-01-01_T609_key_e1.png)、[key_e3f](media/2027-01-01_T609_key_e3f.png)、[key_e6y](media/2027-01-01_T609_key_e6y.png)、[power](media/2027-01-01_T609_power.png)、[verdicts](media/2027-01-01_T609_verdicts.png) |
 <!-- /auto:index -->
 <!-- /nocheck -->
 

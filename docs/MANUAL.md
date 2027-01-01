@@ -792,6 +792,15 @@ JSON 的 `per_episode` 有逐回合結果，可以找出失敗的種子再單獨
 
 ---
 
+### 9.6 與實機比對（T609）
+協定、設備與安全要求見 [realrobot/PROTOCOL.md](realrobot/PROTOCOL.md)。目前沒有實機資料；分析程式只用合成資料驗證過（[T609](test-reports/2027-01-01_T609.md)）。
+
+```bash
+PYTHONPATH=. python3 scripts/t609_session.py new sessions/my_run --robot ur5e --opening 85   # 產生並鎖定計畫
+PYTHONPATH=. python3 scripts/t609_session.py check sessions/my_run --only E2                 # 每做完一組就檢查
+PYTHONPATH=. python3 scripts/t609_session.py analyse sessions/my_run                         # 全部完成後判定
+```
+
 ## 10. 測試
 
 測試分三層（互斥，[T401 報告](test-reports/2026-12-11_T401.md)）：

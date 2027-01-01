@@ -1,0 +1,203 @@
+{
+ "_說明": "PROTOCOL.md 引用的外部事實；quote 為原文逐字（忽略空白）。",
+ "sources": [
+  {
+   "id": "ur5-spec",
+   "url": "https://www.universal-robots.com/media/1801303/eng_199901_ur5_tech_spec_web_a4.pdf",
+   "title": "UR5 技術規格（原廠 PDF）",
+   "quote": "±0.1 mm / ±0.0039 in (4 mils)",
+   "use": "UR5 重複精度規格",
+   "checked": "2027-01-01",
+   "method": "下載原始檔，引文逐字比對（忽略空白）"
+  },
+  {
+   "id": "ur5e-spec",
+   "url": "https://a.storyblok.com/f/169662/x/b160692353/ur5e_techsheet_en.pdf",
+   "title": "UR5e 技術規格（原廠 PDF）",
+   "quote": "Pose repeatability per ISO 9283   ± 0.03 mm",
+   "use": "UR5e 重複精度規格",
+   "checked": "2027-01-01",
+   "method": "下載原始檔，引文逐字比對（忽略空白）"
+  },
+  {
+   "id": "ur-dh",
+   "url": "https://www.universal-robots.com/articles/ur/application-installation/dh-parameters-for-calculations-of-kinematics-and-dynamics/",
+   "title": "UR DH 參數（原廠文章）",
+   "quote": "UR5e/UR7e  Kinematics  a [m] d [m] alpha [rad] Dynamics  Mass [kg] Center of Mass [m] Inertia Matrix Joint 1 0 0.1625 π/2",
+   "use": "UR5e 的 DH 參數與質量",
+   "checked": "2027-01-01",
+   "method": "下載原始檔，引文逐字比對（忽略空白）"
+  },
+  {
+   "id": "rtde-rate",
+   "url": "https://docs.universal-robots.com/tutorials/communication-protocol-tutorials/rtde-guide.html",
+   "title": "RTDE Guide（原廠文件）",
+   "quote": "The RTDE can generate output messages at a frequency as high as the real-time control loop frequency (500 Hz on e-Series and ur-Series robots).",
+   "use": "紀錄頻率",
+   "checked": "2027-01-01",
+   "method": "下載原始檔，引文逐字比對（忽略空白）"
+  },
+  {
+   "id": "rtde-skip",
+   "url": "https://docs.universal-robots.com/tutorials/communication-protocol-tutorials/rtde-guide.html",
+   "title": "RTDE Guide（原廠文件）",
+   "quote": "if the controller lacks computational resources, it will skip some output packages",
+   "use": "掉包是正常現象，分析必須能處理",
+   "checked": "2027-01-01",
+   "method": "下載原始檔，引文逐字比對（忽略空白）"
+  },
+  {
+   "id": "rtde-pose",
+   "url": "https://docs.universal-robots.com/tutorials/communication-protocol-tutorials/rtde-guide.html",
+   "title": "RTDE Guide（原廠文件）",
+   "quote": "Actual Cartesian coordinates of the tool: (x,y,z,rx,ry,rz) where rx, ry and rz is a rotation vector representation of the tool orientation",
+   "use": "actual_TCP_pose 的定義",
+   "checked": "2027-01-01",
+   "method": "下載原始檔，引文逐字比對（忽略空白）"
+  },
+  {
+   "id": "rtde-reg",
+   "url": "https://docs.universal-robots.com/tutorials/communication-protocol-tutorials/rtde-guide.html",
+   "title": "RTDE Guide（原廠文件）",
+   "quote": "48 general purpose integer registers (X: [0-23] reserved for Fieldbus/PLC, [24-47] for external RTDE clients)",
+   "use": "標記與命令角使用 24 號以後的暫存器",
+   "checked": "2027-01-01",
+   "method": "下載原始檔，引文逐字比對（忽略空白）"
+  },
+  {
+   "id": "rtde-csv",
+   "url": "https://raw.githubusercontent.com/UniversalRobots/RTDE_Python_Client_Library/main/rtde/csv_writer.py",
+   "title": "RTDE_Python_Client_Library csv_writer.py",
+   "quote": "def __init__(self, csvfile, names, types, delimiter=\" \"):",
+   "use": "紀錄檔格式：空白分隔、向量展開成 name_0…",
+   "checked": "2027-01-01",
+   "method": "下載原始檔，引文逐字比對（忽略空白）"
+  },
+  {
+   "id": "movej",
+   "url": "https://www.universal-robots.com/manuals/EN/PDF/SW5_26/scriptmanualG5/script_directory_Poly5.pdf",
+   "title": "Script Directory e-Series（SW 5.26）",
+   "quote": "The speed and acceleration parameters control the trapezoid speed profile of the move.",
+   "use": "週期模型用梯形速度",
+   "checked": "2027-01-01",
+   "method": "下載原始檔，引文逐字比對（忽略空白）"
+  },
+  {
+   "id": "movej-axis",
+   "url": "https://www.universal-robots.com/manuals/EN/PDF/SW5_26/scriptmanualG5/script_directory_Poly5.pdf",
+   "title": "Script Directory e-Series（SW 5.26）",
+   "quote": "v: joint speed of leading axis [rad/s]",
+   "use": "movej 的速度指導引軸",
+   "checked": "2027-01-01",
+   "method": "下載原始檔，引文逐字比對（忽略空白）"
+  },
+  {
+   "id": "servoj",
+   "url": "https://www.universal-robots.com/manuals/EN/PDF/SW5_26/scriptmanualG5/script_directory_Poly5.pdf",
+   "title": "Script Directory e-Series（SW 5.26）",
+   "quote": "A high gain or a short lookahead time may cause instability and vibrations.",
+   "use": "E2 記錄 gain 與 lookahead_time，並由保守值開始",
+   "checked": "2027-01-01",
+   "method": "下載原始檔，引文逐字比對（忽略空白）"
+  },
+  {
+   "id": "robotiq-force",
+   "url": "https://blog.robotiq.com/hubfs/Product-sheets/Adaptive%20Grippers/Product-sheet-Adaptive-Grippers-EN.pdf",
+   "title": "Robotiq Adaptive Grippers 產品資料",
+   "quote": "Grip force (adjustable)                       20 to 235 N",
+   "use": "2F-85 夾持力範圍",
+   "checked": "2027-01-01",
+   "method": "下載原始檔，引文逐字比對（忽略空白）"
+  },
+  {
+   "id": "robotiq-lock",
+   "url": "https://blog.robotiq.com/hubfs/support-files/2F-85_2F-140_General_PDF_20210623.pdf",
+   "title": "Robotiq 2F-85/2F-140 手冊",
+   "quote": "The Gripper is self-locking.",
+   "use": "夾住後降低力設定不會減少夾持力，E3F 改為直接以目標力閉合",
+   "checked": "2027-01-01",
+   "method": "下載原始檔，引文逐字比對（忽略空白）"
+  },
+  {
+   "id": "robotiq-mu",
+   "url": "https://blog.robotiq.com/hubfs/support-files/2F-85_2F-140_General_PDF_20210623.pdf",
+   "title": "Robotiq 2F-85/2F-140 手冊",
+   "quote": "The biggest factor in such calculations will always be the friction coefficient, we recommend testing the coefficient.",
+   "use": "摩擦係數要實測（E3M）",
+   "checked": "2027-01-01",
+   "method": "下載原始檔，引文逐字比對（忽略空白）"
+  },
+  {
+   "id": "iso9283-uncertainty",
+   "url": "https://cdn.standards.iteh.ai/samples/16937/a90ecd3949ee4de7b15f9624bc09cc42/ISO-9283-1990.pdf",
+   "title": "ISO 9283:1990 公開試閱頁（另有較新的 1998 版，實驗前請以正式文件核對）",
+   "quote": "uncertainty of measurement sha not exceed 25 %",
+   "use": "量測總不確定度 ≤ 受測特性的 25 %（6.5 節；試閱頁掃描文字把 shall 辨識成 sha）",
+   "checked": "2027-01-01",
+   "method": "下載原始檔，引文逐字比對（忽略空白）"
+  },
+  {
+   "id": "iso9283-poses",
+   "url": "https://cdn.standards.iteh.ai/samples/16937/a90ecd3949ee4de7b15f9624bc09cc42/ISO-9283-1990.pdf",
+   "title": "ISO 9283:1990 公開試閱頁",
+   "quote": "All joints shall be exercised",
+   "use": "位姿間所有關節都要運動（6.8.5 節）",
+   "checked": "2027-01-01",
+   "method": "下載原始檔，引文逐字比對（忽略空白）"
+  },
+  {
+   "id": "iso9283-cycles",
+   "url": "https://kavs.uniza.sk/images/PDF/Measurement_of_industrial_robot_pose_repeatability_1.pdf",
+   "title": "MATEC Web of Conferences 244, 01015 (2018)",
+   "quote": "The measurement process itself consists of at least thirty cycles during which",
+   "use": "至少 30 次循環",
+   "checked": "2027-01-01",
+   "method": "下載原始檔，引文逐字比對（忽略空白）"
+  },
+  {
+   "id": "iso9283-rp",
+   "url": "https://arxiv.org/pdf/2502.16908",
+   "title": "arXiv:2502.16908（ISO 9283 應用例）",
+   "quote": "average (µ) and the standard deviation (σ) of the distances",
+   "use": "RP＝距離平均＋3 倍標準差",
+   "checked": "2027-01-01",
+   "method": "下載原始檔，引文逐字比對（忽略空白）"
+  },
+  {
+   "id": "law-estop",
+   "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=N0060025",
+   "title": "工業用機器人危害預防標準（全國法規資料庫）",
+   "quote": "雇主設置之機器人，應具有發生異常時可立即停止動作並維持安全之緊急停止裝置。",
+   "use": "緊急停止",
+   "checked": "2027-01-01",
+   "method": "下載原始檔，引文逐字比對（忽略空白）"
+  },
+  {
+   "id": "law-fence",
+   "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=N0060025",
+   "title": "工業用機器人危害預防標準（全國法規資料庫）",
+   "quote": "雇主使用協同作業之機器人時，應符合國家標準 CNS14490 系列、國際標準ISO10218系列或與其同等標準之規定，並就下列事項實施評估，製作安全評估報告留存後，得不受前項規定之限制：",
+   "use": "圍柵或協同作業安全評估報告（第 21 條）",
+   "checked": "2027-01-01",
+   "method": "下載原始檔，引文逐字比對（忽略空白）"
+  },
+  {
+   "id": "law-observer",
+   "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=N0060025",
+   "title": "工業用機器人危害預防標準（全國法規資料庫）",
+   "quote": "雇主對運轉中之機器人，應於可動範圍外可泛視機器人動作之位置設置監視人員，並禁止工作者任意進入機器人可動範圍內。",
+   "use": "監視人員（第 23 條）",
+   "checked": "2027-01-01",
+   "method": "下載原始檔，引文逐字比對（忽略空白）"
+  },
+  {
+   "id": "law-teach",
+   "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=N0060025",
+   "title": "工業用機器人危害預防標準（全國法規資料庫）",
+   "quote": "實施教導相關作業時，該作業中操作機之速度。",
+   "use": "教導速度要寫進作業標準（第 24 條）",
+   "checked": "2027-01-01",
+   "method": "下載原始檔，引文逐字比對（忽略空白）"
+  }
+ ]
+}

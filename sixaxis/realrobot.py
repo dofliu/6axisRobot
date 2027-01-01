@@ -91,9 +91,10 @@ class Setup:
     width_mm: float = 50.0  # 工件在閉合方向的寬度（實測）
     grip_mass: float = 2.0  # 夾持力試驗的總質量 [kg]（實測）
     grip_mu: float = 0.3  # 預估摩擦係數（只用來決定測試的力範圍；分析用斜面實測值）
-    speed_tcp: float = 0.25  # movel 速度上限 [m/s]
-    joint_speed: float = 0.6  # movej 導引軸速度上限 [rad/s]
-    joint_acc: float = 1.2  # movej 導引軸加速度 [rad/s²]
+    speed_tcp: float = 0.25  # TCP 速度上限（控制器安全設定）[m/s]
+    speed_line: float = 0.20  # movel 速度 [m/s]；要低於 speed_tcp
+    joint_speed: float = 0.3  # movej 導引軸速度上限 [rad/s]；TCP 仍須 ≤ speed_tcp（`tcp_speeds` 檢查）
+    joint_acc: float = 0.8  # movej 導引軸加速度 [rad/s²]
     tcp_acc: float = 0.8  # movel 加速度 [m/s²]
     table_z: float = 0.10  # 工作台頂面高度（基座座標）
     centre: tuple = (0.45, 0.0, 0.32)  # E1 量測立方體中心（TCP）
@@ -279,6 +280,12 @@ def multisine(t, lines=E2_LINES, f0=E2_F0, vel=E2_VEL):
     return (vel / w * np.sin(arg)).sum(-1), (vel * np.cos(arg)).sum(-1)
 
 
+def e2_command(t) -> np.ndarray:
+    """E2 送給受測關節的位移 [rad]：多正弦減去起點值，前 1 s 線性漸增，所以由 0 開始且沒有速度階躍。"""
+    t = np.asarray(t, float)
+    return (multisine(t)[0] - multisine(0.0)[0]) * np.clip(t, 0, 1)
+
+
 def f_min_pred(mass: float, mu: float) -> float:
     """兩指 Coulomb 夾持的靜態下限 F = m g/(2μ)（T005）。"""
     return mass * G / (2 * mu)
@@ -329,7 +336,7 @@ def e4_segments(st: Setup, pick, place) -> list[dict]:
             tcp = np.asarray(tcp, float)
             qn = _ik_near(r, flange_of(tcp, _tool(0, 0)), q)
             if cmd == "movel":
-                seg["T"] = float(trap_time(np.linalg.norm(tcp - cur), st.speed_tcp, st.tcp_acc))
+                seg["T"] = float(trap_time(np.linalg.norm(tcp - cur), st.speed_line, st.tcp_acc))
             else:
                 seg["T"] = float(trap_time(np.max(np.abs(qn - q)), st.joint_speed, st.joint_acc))
             seg["q"] = qn
@@ -377,9 +384,20 @@ def make_plan(st: Setup, seed: int = 609, n: dict | None = None) -> list[dict]:
     ps = e1_poses(st)
     for k in range(n["E1R_cycles"]):
         for p in ps:
-            add("E1R", p["name"], k + 1, {"q": p["q"], "tcp": p["tcp"]})
+            add(
+                "E1R",
+                p["name"],
+                k + 1,
+                {"q": p["q"], "tcp": p["tcp"], "v": st.joint_speed, "a": st.joint_acc},
+            )
     ap = {p["name"]: p for p in accuracy_poses(st, n["E1A_poses"], rng)}
-    blocks("E1A", list(ap), n["E1A_visits"], lambda lv: {"q": ap[lv]["q"], "tcp": ap[lv]["tcp"]}, log=1)
+    blocks(
+        "E1A",
+        list(ap),
+        n["E1A_visits"],
+        lambda lv: {"q": ap[lv]["q"], "tcp": ap[lv]["tcp"], "v": st.joint_speed, "a": st.joint_acc},
+        log=1,
+    )
     mv = {m["name"]: m for m in ptp_moves(st, n["E5_moves"], rng)}
     cells = [f"{m}@{s:g}" for m in mv for s in E5_SPEEDS]
 
@@ -613,8 +631,9 @@ _RANGE = {  # 合理範圍（抓單位錯誤與筆誤；超出即錯誤，不自
 }
 
 
-def load_session(path) -> Session:
-    """讀取並檢查一個 session。所有問題都列在 errors／warnings；有 errors 時 `analyse` 拒絕分析。"""
+def load_session(path, only: tuple | None = None) -> Session:
+    """讀取並檢查一個 session。所有問題都列在 errors／warnings；有 errors 時 `analyse` 拒絕分析。
+    only：只看這些組別（現場做完一組就檢查；最終分析必須讀全部）。"""
     d = Path(path)
     err, warn = [], []
     try:
@@ -651,9 +670,15 @@ def load_session(path) -> Session:
     for p in plan:
         p["needs_log"] = int(p["needs_log"])
     ids = {p["trial_id"]: p for p in plan}
+    known = set(ids)
+    if only:
+        plan = [p for p in plan if p["exp"] in only]
+        ids = {p["trial_id"]: p for p in plan}
     trials: dict = {}
     for i, r in enumerate(csv.DictReader(io.StringIO(ttext)), start=2):
         tid = (r.get("trial_id") or "").strip()
+        if tid in known and tid not in ids:
+            continue
         if tid not in ids:
             err.append(f"trials.csv 第 {i} 列：計畫中沒有 {tid!r}")
             continue
@@ -776,6 +801,69 @@ def _trial(r: dict, p: dict, d: Path, err: list, rate: float) -> dict:
                     err.append(f"{tid}：紀錄期間安全狀態不是 NORMAL，應剔除並寫原因")
             except LogError as e:
                 err.append(f"{tid}：{e}")
+    return out
+
+
+def check_paths(st: Setup, plan: list[dict]) -> list[str]:
+    """E1／E2／E5 的關節空間移動（依計畫順序）是否全部無碰撞：手臂＋夾爪對工作台與自身，
+    逐段以 T110 的保證式邊檢查證明（`CollisionChecker.edge_free`）。回傳有問題的試驗編號。"""
+    from .planning import Box, CollisionChecker
+
+    table = Box((st.centre[0], 0.0, st.table_z / 2), (0.25, 0.35, st.table_z / 2), "table")
+    cc = CollisionChecker([table], robot=st.spec.model())
+    try:
+        bad, q = [], _ik_near(st.spec.model(), flange_of(st.centre, _tool(0, 0)), Q_REF)
+        seen: dict = {}
+        x = e2_command(np.arange(0, 25, 2e-3))
+        e2 = (x.min(), x.max(), 0.0)  # 單軸激勵的位移範圍，做完回到 q0
+        for p in plan:
+            d = parse_detail(p["detail"])
+            way = [d[k] for k in ("q", "qa", "qb") if k in d and p["exp"] in ("E1R", "E1A", "E5")]
+            if p["exp"] == "E2":
+                way = [np.array(d["q0"]) + np.eye(6)[int(d["joint"]) - 1] * x for x in e2]
+            for w in way:
+                key = (tuple(q), tuple(w))
+                if key not in seen:
+                    seen[key] = cc.edge_free(np.asarray(q), np.asarray(w))
+                if not seen[key]:
+                    bad.append(p["trial_id"])
+                q = w
+        return bad
+    finally:
+        cc.close()
+
+
+def tcp_speeds(st: Setup, plan: list[dict]) -> dict:
+    """計畫中每一次移動（E1R、E1A、E5、E4）的最大 TCP 速度 [m/s]，{組別: 最大值}；E4 含 movel。
+    沿關節直線取 41 點，|v| = |J_v Δq| · (導引軸速度/導引軸位移)；TCP 含夾爪長度。"""
+    r, out = st.spec.model(), {}
+
+    def peak(qa, qb, v):
+        qa, qb = np.asarray(qa, float), np.asarray(qb, float)
+        d = float(np.max(np.abs(qb - qa)))
+        if d < 1e-9:
+            return 0.0
+        p = (fk_batch(r, qa + np.linspace(0, 1, 41)[:, None] * (qb - qa)) @ T_TCP)[:, :3, 3]
+        return float(np.linalg.norm(np.diff(p, axis=0), axis=1).max() * 40 * v / d)
+
+    q = _ik_near(r, flange_of(st.centre, _tool(0, 0)), Q_REF)
+    for p in plan:
+        d, e = parse_detail(p["detail"]), p["exp"]
+        moves = []
+        if e in ("E1R", "E1A"):
+            moves, q = [(q, d["q"], d["v"])], d["q"]
+        elif e == "E5":
+            moves, q = [(q, d["qa"], d["v"]), (d["qa"], d["qb"], d["v"])], d["qb"]
+        elif e == "E4":
+            out[e] = max(out.get(e, 0.0), st.speed_line)  # movel
+            sg = [s for s in e4_segments(st, d["pick"], d["place"]) if "q" in s]
+            moves = [
+                (a["q"], b["q"], st.joint_speed)
+                for a, b in zip(sg, sg[1:], strict=False)
+                if b["cmd"] == "movej"
+            ]
+        for a, b, v in moves:
+            out[e] = max(out.get(e, 0.0), peak(a, b, v))
     return out
 
 
@@ -1291,6 +1379,9 @@ __all__ = [
     "Setup",
     "abs_accuracy",
     "analyse",
+    "check_paths",
+    "e2_command",
+    "tcp_speeds",
     "gate_delay",
     "load_expected",
     "load_session",
