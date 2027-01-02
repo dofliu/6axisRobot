@@ -2270,7 +2270,7 @@
   - **結論：不採用。**
 - 重現檢查：種子 0、1 的段末存檔在新容器重評 4 × 25 個情境，成敗與 T603a 的 JSON 全部相同。
 - 訓練每段 36–38 分鐘（每步 18–20 ms），在 40 分鐘上限內；T603a 是 50–53 分鐘，處理器型號相同，原因沒有查。
-- 測試：PYTEST_LINE
+- 測試：**1102 passed**（T603a 的 1097＋`tests/test_t603.py` 新增 5 項）。74 個檔案 1002 項以 4 份工作樹平行執行（640 s），其餘 6 個檔案 100 項在正式工作樹執行；numpy 2.4.6。`ruff check .` 通過。
 - Repo（提交前）：652M .git（完整歷史）、models 167M、docs/media 357M；新增二進位約 8.2 MB（≤ 15 MB，其中模型 5.3 MB）。
 - 報告：docs/test-reports/2027-01-02_T603b.md；資料：docs/test-reports/data/2027-01-02_T603b.json；動畫：docs/media/2027-01-02_T603b.gif/.mp4。
 - 下一步：**T604 延遲與伺服頻寬的 domain randomization**，第一步先做不訓練的掃描。
