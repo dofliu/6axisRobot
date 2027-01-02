@@ -64,11 +64,11 @@ RL 共花 24.5 CPU 核·時仍落後傳統（[T207c](test-reports/2026-12-03_T20
 | 項目 | 數量 |
 |---|---:|
 | Roadmap 階段 | 9 |
-| 已完成葉項目（含 F 修正 19 項） | 80 / 98 |
-| 測試報告 | 94 份（2026-11-01 至 2027-01-02） |
+| 已完成葉項目（含 F 修正 19 項） | 81 / 98 |
+| 測試報告 | 95 份（2026-11-01 至 2027-01-02） |
 | 驗證與整備（QA）報告 | 13 份 |
-| 動畫 MP4／GIF | 91／91 |
-| 圖檔 PNG | 611 |
+| 動畫 MP4／GIF | 92／92 |
+| 圖檔 PNG | 616 |
 | `sixaxis/` 模組／非空白行數 | 74／31242 |
 | 測試檔／最近一次全套通過數 | 80／1097 passed |
 <!-- /auto:stats -->
@@ -777,6 +777,11 @@ T108 觸地超越量在同一 Winkler 外力下，PyBullet 與 MuJoCo 最大差 
 時效不是好的訊號，因為俯視相機在手臂伸出後幾乎都被擋住，時效大致等於經過的時間；評估時把它換成時鐘，成功率只差 +0.007（[T603a](test-reports/2027-01-02_T603a.md)）。
 另外發現判準的一個漏洞：「沒有感知誤差」的對照條件把時效固定為 0，是策略訓練時沒見過的輸入，使該條件的成功率偏低；報告同時列出修正後的數值（[T603a](test-reports/2027-01-02_T603a.md)）。
 
+**T603b 估測時效與動作歷史（第二部分）**：補上後兩對訓練後，四對的相機條件差是 -0.066／+0.171／+0.061／-0.018，計入種子間差異的 95 % 區間是 [-0.128, +0.202]，所以沒有可重複的效果，不採用（[T603b](test-reports/2027-01-02_T603b.md)）。
+在 200 個測試情境上，加新觀測減對照是 -0.035 [-0.082, +0.012]，方向與驗證集相反；續訓後兩組是 0.407 與 0.373，都低於直接移植的 0.562，腳本是 1.000（[T603b](test-reports/2027-01-02_T603b.md)）。
+原本希望減少的失敗（估測已失準還照舊位置去夾）沒有變少，多出來的失敗主要是估測正常而策略自己沒做好（[T603b](test-reports/2027-01-02_T603b.md)）。
+逐對差的標準差是 0.104，照這個幅度，3 對訓練只能分辨約 0.26 以上的差；只用情境抽樣的區間 [+0.014, +0.061] 下結論，會把訓練的隨機起伏寫成效果（[T603b](test-reports/2027-01-02_T603b.md)）。
+
 ---
 
 ## 附錄 A：圖表索引
@@ -917,6 +922,7 @@ T108 觸地超越量在同一 Winkler 外力下，PyBullet 與 MuJoCo 最大差 
 | 2027-01-01 | T602 RL 運算預算縮放 | [2027-01-01_T602](test-reports/2027-01-01_T602.md) | [GIF](media/2027-01-01_T602.gif)、[MP4](media/2027-01-01_T602.mp4) | [cost](media/2027-01-01_T602_cost.png)、[fit](media/2027-01-01_T602_fit.png)、[joint_curves](media/2027-01-01_T602_joint_curves.png)、[key](media/2027-01-01_T602_key.png)、[scaling](media/2027-01-01_T602_scaling.png) |
 | 2027-01-01 | T609 實機驗證協定與資料管線 | [2027-01-01_T609](test-reports/2027-01-01_T609.md) | [GIF](media/2027-01-01_T609.gif)、[MP4](media/2027-01-01_T609.mp4) | [design](media/2027-01-01_T609_design.png)、[fits](media/2027-01-01_T609_fits.png)、[joint_curves](media/2027-01-01_T609_joint_curves.png)、[key_e1](media/2027-01-01_T609_key_e1.png)、[key_e3f](media/2027-01-01_T609_key_e3f.png)、[key_e6y](media/2027-01-01_T609_key_e6y.png)、[power](media/2027-01-01_T609_power.png)、[verdicts](media/2027-01-01_T609_verdicts.png) |
 | 2027-01-02 | T603a 觀測擴充、起點基準、資訊量分析與前兩對訓練 | [2027-01-02_T603a](test-reports/2027-01-02_T603a.md) | [GIF](media/2027-01-02_T603a.gif)、[MP4](media/2027-01-02_T603a.mp4) | [base](media/2027-01-02_T603a_base.png)、[curve](media/2027-01-02_T603a_curve.png)、[info](media/2027-01-02_T603a_info.png)、[joint_curves](media/2027-01-02_T603a_joint_curves.png)、[key](media/2027-01-02_T603a_key.png) |
+| 2027-01-02 | T603b 後兩對訓練與最終判定 | [2027-01-02_T603b](test-reports/2027-01-02_T603b.md) | [GIF](media/2027-01-02_T603b.gif)、[MP4](media/2027-01-02_T603b.mp4) | [fail](media/2027-01-02_T603b_fail.png)、[joint_curves](media/2027-01-02_T603b_joint_curves.png)、[key](media/2027-01-02_T603b_key.png)、[pairs](media/2027-01-02_T603b_pairs.png)、[rates](media/2027-01-02_T603b_rates.png) |
 <!-- /auto:index -->
 <!-- /nocheck -->
 
