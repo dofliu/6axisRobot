@@ -33,6 +33,22 @@ T603b：後兩對訓練、四對齊全後依下列判準判定、200 個測試�
 訓練前看過的資料：起點策略的基準評估（驗證集；cam 0.670／0.500／0.490、clean 0.820／0.580／0.560、
   model0 0.715／0.520／0.490、noocc 0.795／0.585／0.545）。據此訂 A1 的門檻與第四對的起點。
 
+T603b 的補充規定（2027-01-02，後兩對訓練前提交；判準 A1–A4 不變）
+------------------------------------------------------------------
+已知 T603a 的結果：種子 0、1 的 aug − base（cam 後段平均）為 −0.066、+0.171，A1 因逐對下限已確定不成立。所以 T603b 不是再檢驗一次 A1，
+而是估計效果的大小與種子間差異。事先寫明：
+* 種子 0、1 的逐情境成敗直接取自 T603a 的 JSON（段內快照不入庫）；以入庫的段末存檔（＝96 000 步快照）在 cam 條件重評種子 0、1
+  兩組共 4 × 25 個情境，逐情境成敗必須與 JSON 相同才可併入（`--check`）。
+* 種子間差異：四對 aug − base 的標準差與其 95 % 區間（卡方），以對為單位的 t 區間，以及「要使 t 區間半寬 ≤ 0.05 需要幾對」。
+  以對為單位的 t 區間含 0 時，報告只能寫「沒有可重複的效果」，不得由情境群集區間下結論。
+  種子 1 與 11 的起點鏈相同：兩者的差只含訓練種子，用來說明差異不只來自起點。
+* A2：原定義（clean，時效恆為 0）與修正版（`clean_age`：位置真值、時效同相機）並列，以修正版為準（T603a 已寫明）。
+* A3：另列時效換成時鐘的結果；若換成時鐘的差的區間含 0 且 |差| < 0.03，寫「時效的作用和時鐘分不出差別」。
+* A4：四對的固定評估集最佳存檔在 200 個測試情境（T207 的 1000–1199）的 cam 條件；「高於起點」以 aug − 起點（同鏈）的情境群集區間
+  下界 > 0 判定（檔頭原文未寫明點估計或區間，這裡取較嚴格的）。另列 clean 條件（aug 用 clean_age）供比值與保留率，不影響判定。
+* 失敗型態：cam 的 200 情境測試與驗證後段，分類同 T603a（閉合時估測已失準／從未閉合／估測正常而失敗）。
+
+PYTHONPATH=. python3 scripts/t603_report.py --part b --check --train --eval --posthoc --test --analyse   # T603b（各步驟可分開執行）
 PYTHONPATH=. python3 scripts/t603_report.py --base       # 起點策略 6 條件＋腳本，4 行程約 17 分鐘
 PYTHONPATH=. python3 scripts/t603_report.py --info       # 資訊量分析的資料，約 2 分鐘
 PYTHONPATH=. python3 scripts/t603_report.py --train      # 4 行程約 40 分鐘；期間不並行其他工作
@@ -68,7 +84,8 @@ ARMS = {"aug": {"use_age": True, "k_act": H.K_ACT}, "base": {"use_age": False, "
 LEVEL = 0.01  # 訓練環境每回合標定偏差 0–10 mm（同 T302b）
 START_SHA = {0: "1d208a7aa469ecf8", 1: "3753fd9c570664df", 2: "29520ab7799e2777"}
 PAIRS = {0: 0, 1: 1, 2: 2, 11: 1}  # 訓練種子 → 起點鏈（第四對的起點＝相機條件基準成功率居中的鏈）
-NOW = (0, 1)  # 本次（T603a）訓練的配對
+NOW = (0, 1)  # T603a 訓練的配對
+TAG_B, NOW_B = "2027-01-02_T603b", (2, 11)  # T603b 訓練的配對；判定用四對
 R, EVERY = B.ALL_TASKS["histplace"]["R"], 12_000
 LATE, EARLY = (60_000, 72_000, 84_000, 96_000), (24_000, 48_000)
 GATE = {"A1": 0.03, "chain": -0.05}
@@ -183,6 +200,28 @@ def trained_groups(seeds=NOW) -> list[tuple]:
     g = [("val", c, f"{arm}_t{t}", s, None) for c in ("cam", "clean") for s in seeds for t in LATE for arm in ARMS]
     g += [("val", "model0", f"aug_t{t}", s, b) for s in seeds for t in LATE for b in (None, "age", "act")]
     return g + [("val", "model0", f"{arm}_t{t}", s, None) for s in seeds for t in EARLY for arm in ARMS]
+
+
+def test_groups() -> list[tuple]:
+    """T603b：200 個測試情境。先 cam（A4），再 clean（比值與保留率；aug 的時效取自影子估測器，見 `clean_age`）。"""
+    runs = [("start", s) for s in range(3)] + [(f"{arm}_best", s) for s in PAIRS for arm in ARMS]
+    g = [("test", "cam", r, s, None) for r, s in runs] + [("test", "cam", "scripted", 0, None)]
+    return g + [("test", "clean_age" if r == "aug_best" else "clean", r, s, None) for r, s in runs]
+
+
+CHECK = [("val", "cam", f"{arm}_end", s, None) for s in NOW for arm in ARMS]  # 重現檢查：入庫的段末存檔＝T603a 的 96 000 步快照
+
+
+def check_repro(chunks=(0,)) -> dict:
+    """種子 0、1 的段末存檔重評（cam、每組 25 情境）與 T603a JSON 的逐情境成敗比對。"""
+    rows = json.loads((DATA / f"{TAG}.json").read_text())["rows"]
+    out = {}
+    for st, c, run, s, b in CHECK:
+        arm = run.split("_")[0]
+        new = [x["success"] for i in chunks for x in json.loads(_file(st, c, run, s, b, i).read_text())]
+        old = rows[f"{st}/{c}/{arm}_t{LATE[-1]}_s{s}"]["success"]
+        out[f"{arm}/s{s}"] = {"n": len(new), "same": sum(int(a) == int(b_) for a, b_ in zip(new, old, strict=False))}
+    return out
 
 
 # ---------------------------------------------------------------------- 資訊量：觀測能不能看出估測已失準
@@ -364,6 +403,73 @@ def analyse_posthoc(R: dict, seeds) -> dict:
             "retention": {s: retention(ca[:, j], cam["aug"][:, j]) for j, s in enumerate(seeds)}}
 
 
+def spread(d, half: float = 0.05) -> dict:
+    """種子間差異：逐對差的標準差與 95 % 卡方區間；t 區間半寬 ≤ half 所需的對數（以目前標準差與其區間兩端估計）。"""
+    from scipy import stats
+
+    d = np.asarray(d, float)
+    n, s = len(d), float(d.std(ddof=1))
+    lo, hi = (float(s * np.sqrt((n - 1) / stats.chi2.ppf(q, n - 1))) for q in (0.975, 0.025))
+
+    def need(sd):
+        m = np.arange(2, 20_000)
+        return int(m[np.argmax(stats.t.ppf(0.975, m - 1) * sd / np.sqrt(m) <= half)])
+
+    return {"sd": s, "sd_ci": [lo, hi], "half": half, "n_need": need(s), "n_need_ci": [need(lo), need(hi)]}
+
+
+def analyse_test(R: dict) -> dict:
+    """A4：固定評估集最佳存檔在 200 個測試情境。aug − base 與 aug − 起點（同鏈）的情境群集區間。"""
+    ps = list(PAIRS)
+    S_ = lambda c, run, ss: np.array([succ(R[f"test/{c}/{run}_s{s}"]) for s in ss]).T[:, :, None]  # noqa: E731
+    ch = [PAIRS[s] for s in ps]
+    a, b, st = S_("cam", "aug_best", ps), S_("cam", "base_best", ps), S_("cam", "start", ch)
+    ab, as_, bs = contrast(b, a), contrast(st, a), contrast(st, b)
+    fail = lambda run, ss: failure([r for s in ss for r in R[f"test/cam/{run}_s{s}"]])  # noqa: E731
+    ret = lambda c, run, ss: {s: retention(succ(R[f"test/{c}/{run}_s{s}"]), succ(R[f"test/cam/{run}_s{s}"])) for s in ss}  # noqa: E731
+    return {"rate": {"start": {s: float(succ(R[f"test/cam/start_s{s}"]).mean()) for s in range(3)}, "scripted": float(succ(R["test/cam/scripted_s0"]).mean())}
+            | {arm: {s: float(succ(R[f"test/cam/{arm}_best_s{s}"]).mean()) for s in ps} for arm in ARMS},
+            "aug-base": ab, "aug-start": as_, "base-start": bs, "A4": bool(ab["pooled"]["lo"] > 0 and as_["pooled"]["lo"] > 0),
+            "failure": {"start": fail("start", range(3)), "aug": fail("aug_best", ps), "base": fail("base_best", ps)},
+            "retention": {"start": ret("clean", "start", range(3)), "aug": ret("clean_age", "aug_best", ps), "base": ret("clean", "base_best", ps)}}
+
+
+def analyse_b() -> dict:
+    """T603b：T603a 的逐情境成敗（種子 0、1）＋本次（種子 2、11）→ 四對的判定、種子間差異與測試集。"""
+    import torch
+
+    old = json.loads((DATA / f"{TAG}.json").read_text())
+    gs = [g for g in trained_groups(NOW_B) + posthoc_groups(NOW_B) + test_groups() if all(_file(*g, i).exists() for i in range(0, 200, CHUNK))]
+    new = {key(g): rows_of(*g) for g in gs}
+    R_ = {k: expand(v) for k, v in old["rows"].items()} | new
+    ps, p = list(PAIRS), DATA / f"{TAG_B}.json"
+    M = json.loads(p.read_text()) if p.exists() else {}
+    M |= {"tag": TAG_B, "numpy": np.__version__, "torch": torch.__version__, "gate": GATE, "pairs": PAIRS, "now": ps, "new": list(NOW_B), "late": LATE, "early": EARLY,
+          "start_sha": START_SHA, "val": old["val"], "test": [SETS["test"][0], SETS["test"][-1]], "base": old["base"], "info": old["info"], "scripted_cam": old["scripted_cam"],
+          "rows": {k: compact(v) for k, v in new.items()}}
+    if all(_file(*g, 0).exists() for g in CHECK):
+        M["check"] = check_repro()
+    if all(key(g) in R_ for g in trained_groups(ps)):
+        M["trained"] = T = analyse_trained(R_, ps)
+        M["spread"] = {c: spread([q["diff"] for q in T["diff"][c]["pair"]]) for c in ("cam", "clean")}
+    if all(key(g) in R_ for g in posthoc_groups(ps)):
+        M["posthoc"] = analyse_posthoc(R_, ps)
+    if all(key(g) in R_ for g in test_groups()):
+        M["test_set"] = analyse_test(R_)
+    M["train"] = old["train"] | train_info()
+    M = json.loads(json.dumps(M, default=float))
+    p.write_text(json.dumps(M, ensure_ascii=False, separators=(",", ":")))
+    return M
+
+
+def train_info() -> dict:
+    logs = {f"{arm}/s{s}": B.read_log(DIR / arm, f"hist_s{s}") for arm in ARMS for s in PAIRS}
+    return {k: {q: v["sessions"][0][q] for q in ("t1", "wall_s", "step_ms", "evals", "eval_s", "demo", "ent_coef", "started_utc", "cpu")}
+            | {"best": {q: v["best"][q] for q in ("timesteps", "success_rate", "return_mean")}, "init_from": v["init_from"],
+               "curve": [[c["timesteps"], c["success_rate"], c["return_mean"]] for c in v["curve"]]}
+            for k, v in logs.items() if v and v["sessions"]}
+
+
 def groups_ready() -> list[tuple]:
     return [g for g in BASE + trained_groups() + posthoc_groups() if all(_file(*g, i).exists() for i in range(0, 200, CHUNK))]
 
@@ -384,11 +490,7 @@ def analyse() -> dict:
         M["trained"] = analyse_trained(R_, list(NOW))
     if all(key(g) in R_ for g in posthoc_groups()):
         M["posthoc"] = analyse_posthoc(R_, list(NOW))
-    logs = {f"{arm}/s{s}": B.read_log(DIR / arm, f"hist_s{s}") for arm in ARMS for s in PAIRS}
-    M["train"] = {k: {q: v["sessions"][0][q] for q in ("t1", "wall_s", "step_ms", "evals", "eval_s", "demo", "ent_coef", "started_utc", "cpu")}
-                  | {"best": {q: v["best"][q] for q in ("timesteps", "success_rate", "return_mean")}, "init_from": v["init_from"],
-                     "curve": [[c["timesteps"], c["success_rate"], c["return_mean"]] for c in v["curve"]]}
-                  for k, v in logs.items() if v and v["sessions"]}
+    M["train"] = {k: v for k, v in train_info().items() if int(k.split("/s")[1]) in NOW}
     M = json.loads(json.dumps(M, default=float))
     p.write_text(json.dumps(M, ensure_ascii=False, separators=(",", ":")))
     return M
@@ -396,26 +498,32 @@ def analyse() -> dict:
 
 def main():
     ap = argparse.ArgumentParser()
-    for k in ("base", "info", "train", "eval", "posthoc", "analyse"):
+    for k in ("base", "info", "check", "train", "eval", "posthoc", "test", "analyse"):
         ap.add_argument(f"--{k}", action="store_true")
+    ap.add_argument("--part", choices=("a", "b"), default="a", help="a＝T603a（種子 0、1）；b＝T603b（種子 2、11，四對判定）")
     ap.add_argument("--procs", type=int, default=4)
     a = ap.parse_args()
     CACHE.mkdir(parents=True, exist_ok=True)
-    parts = range(0, 200, CHUNK)
+    parts, now = range(0, 200, CHUNK), NOW if a.part == "a" else NOW_B
+    if a.check:
+        F.pool(eval_job, [(*g, 0) for g in CHECK], a.procs)
+        print(check_repro())
     if a.base:
         F.pool(eval_job, [(*g, i) for g in BASE for i in parts], a.procs)
     if a.info:
         F.pool(info_job, [(s, i) for s in range(3) for i in parts], a.procs)
     if a.train:
-        for r in F.pool(train_job, [(arm, s) for s in NOW for arm in ARMS], 4):
+        for r in F.pool(train_job, [(arm, s) for s in now for arm in ARMS], 4):
             print(r)
     if a.eval:
-        F.pool(eval_job, [(*g, i) for g in trained_groups() for i in parts], a.procs)
+        F.pool(eval_job, [(*g, i) for g in trained_groups(now) for i in parts], a.procs)
     if a.posthoc:
-        F.pool(eval_job, [(*g, i) for g in posthoc_groups() for i in parts], a.procs)
+        F.pool(eval_job, [(*g, i) for g in posthoc_groups(now) for i in parts], a.procs)
+    if a.test:
+        F.pool(eval_job, [(*g, i) for g in test_groups() for i in parts], a.procs)
     if a.analyse:
-        M = analyse()
-        for k in ("base", "info", "trained", "posthoc", "scripted_cam"):
+        M = analyse() if a.part == "a" else analyse_b()
+        for k in ("base", "info", "trained", "posthoc", "scripted_cam") if a.part == "a" else ("check", "trained", "spread", "posthoc", "test_set"):
             print(k, json.dumps(M.get(k), ensure_ascii=False))
 
 
