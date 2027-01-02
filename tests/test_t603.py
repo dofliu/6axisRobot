@@ -104,3 +104,99 @@ def test_report_recomputed():
     did = [(late[c, "aug"] - late[c, "base"]).mean() for c in ("cam", "clean")]
     assert np.isclose(did[0] - did[1], M["trained"]["did"]["pooled"]["diff"])
     assert M["trained"]["decision"]["n_pairs"] == 2 and not M["trained"]["decision"]["final"]
+
+
+# ---------------------------------------------------------------------- T603b
+def test_part_b_plan():
+    """後兩對與前兩對不重複、合起來是四對；測試集是 T207 的 200 情境；aug 的 clean 用影子時效。"""
+    assert set(S.NOW) | set(S.NOW_B) == set(S.PAIRS) and not set(S.NOW) & set(S.NOW_B)
+    assert S.SETS["test"] == list(range(1000, 1200)) and not set(S.SETS["test"]) & set(S.SETS["val"])
+    g = S.test_groups()
+    assert len({S.key(x) for x in g}) == len(g) == 23
+    assert {x[1] for x in g if x[2] == "aug_best"} == {"cam", "clean_age"}
+    assert all(x[1] != "clean_age" for x in g if x[2] != "aug_best")
+
+
+def test_spread():
+    """種子間標準差的卡方區間與所需對數：n = 4 時區間因子為 √(3/χ²)；所需對數確實是使半寬 ≤ 0.05 的最小值。"""
+    from scipy import stats
+
+    d = [-0.1, 0.0, 0.1, 0.2]
+    r = S.spread(d)
+    sd = np.std(d, ddof=1)
+    assert np.isclose(r["sd"], sd)
+    assert np.allclose(r["sd_ci"], [sd * np.sqrt(3 / 9.348404), sd * np.sqrt(3 / 0.215795)], rtol=1e-5)
+    h = lambda n: stats.t.ppf(0.975, n - 1) * sd / np.sqrt(n)  # noqa: E731
+    assert h(r["n_need"]) <= 0.05 < h(r["n_need"] - 1)
+    assert r["n_need_ci"][0] < r["n_need"] < r["n_need_ci"][1]
+
+
+def test_merge_from_json():
+    """T603a 的逐情境成敗由 JSON（精簡、四捨五入）還原後，分析結果與當時由原始紀錄算的相同。"""
+    M = _report()
+    R = {k: S.expand(v) for k, v in M["rows"].items()}
+    T = json.loads(json.dumps(S.analyse_trained(R, M["now"]), default=float))
+    for k in ("rate", "diff", "did", "blank", "retention", "failure", "decision"):
+        assert T[k] == M["trained"][k], k
+
+
+def test_report_b_recomputed():
+    """T603b 的四對判定、種子間區間與測試集結論由兩份 JSON 的逐情境成敗重算。"""
+    from scipy import stats
+
+    A, M = _report(), json.loads((S.DATA / f"{S.TAG_B}.json").read_text())
+    rows, now = {**A["rows"], **M["rows"]}, M["now"]
+    assert not set(A["rows"]) & set(M["rows"]) and now == [0, 1, 2, 11]
+    assert all(v == {"n": 25, "same": 25} for v in M["check"].values())
+
+    def ok(k):
+        return np.array([int(c) for c in rows[k]["success"]], float)
+
+    def late(c, arm):
+        return np.stack([[ok(f"val/{c}/{arm}_t{t}_s{q}") for t in M["late"]] for q in now]).mean(axis=1)
+
+    def ci(x):
+        w = stats.t.ppf(0.975, 199) * x.std(ddof=1) / np.sqrt(200)
+        return [x.mean(), x.mean() - w, x.mean() + w]
+
+    def val(e):
+        return [e["pooled"][q] for q in ("diff", "lo", "hi")]
+
+    cam = late("cam", "aug") - late("cam", "base")  # 配對 × 情境
+    cln = late("clean", "aug") - late("clean", "base")
+    cla = late("clean_age", "aug") - late("clean", "base")
+    pair, got = cam.mean(axis=1), M["trained"]["diff"]["cam"]
+    assert np.allclose(pair, [p["diff"] for p in got["pair"]]) and np.allclose(ci(cam.mean(axis=0)), val(got))
+    h = stats.t.ppf(0.975, 3) * pair.std(ddof=1) / 2
+    assert np.allclose(got["between"]["ci"], [pair.mean() - h, pair.mean() + h])
+    assert np.isclose(M["spread"]["cam"]["sd"], pair.std(ddof=1))
+    assert np.allclose(ci((cam - cln).mean(axis=0)), val(M["trained"]["did"]))
+    assert np.allclose(ci((cam - cla).mean(axis=0)), val(M["posthoc"]["did_age"]))
+    D = M["trained"]["decision"]
+    assert D["final"] and D["n_pairs"] == 4
+    assert D["A1"] == bool(pair.mean() >= 0.03 and val(got)[1] > 0 and pair.min() >= -0.05)
+    best = {arm: np.stack([ok(f"test/cam/{arm}_best_s{q}") for q in now]) for arm in S.ARMS}
+    best["start"] = np.stack([ok(f"test/cam/start_s{S.PAIRS[q]}") for q in now])
+    E = M["test_set"]
+    for a, b in (("aug", "base"), ("aug", "start"), ("base", "start")):
+        assert np.allclose(ci((best[a] - best[b]).mean(axis=0)), val(E[f"{a}-{b}"]))
+    assert E["A4"] == bool(val(E["aug-base"])[1] > 0 and val(E["aug-start"])[1] > 0)
+
+
+@pytest.mark.model
+def test_best_checkpoints_load():
+    """四對的最佳存檔都能載入並在對應維度的觀測上輸出；重播測試情境 1000 的前 20 步不出錯。"""
+    from sixaxis import drivetrain as DT
+
+    env = H.make_cond("model0", DT.TRAIN_KW)
+    try:
+        for arm in S.ARMS:
+            for s in S.PAIRS:
+                pol = S.load_policy(env, f"{arm}_best", s)
+                o, _ = env.reset(seed=1000)
+                for _ in range(20):
+                    a = pol(o)
+                    assert np.shape(a) == (5,) and np.all(np.abs(a) <= 1)
+                    o = env.step(a)[0]
+    finally:
+        env.close()

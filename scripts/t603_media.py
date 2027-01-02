@@ -106,13 +106,13 @@ def fig_curve(M):
     plt.close(fig)
 
 
-def episode(arm: str, s: int, seed: int) -> tuple[dict, list, dict]:
-    """段末策略在相機條件重播一個情境：(指標, 畫面, 逐步紀錄)。"""
+def episode(arm: str, s: int, seed: int, run: str | None = None) -> tuple[dict, list, dict]:
+    """策略（預設段末）在相機條件重播一個情境：(指標, 畫面, 逐步紀錄)。"""
     import t302_media as M2
     from PIL import Image
 
     env = S.H.make_cond("cam", S.DT.TRAIN_KW)
-    pol = S.load_policy(env, f"{arm}_t{S.LATE[-1]}", s)
+    pol = S.load_policy(env, run or f"{arm}_t{S.LATE[-1]}", s)
     fr, log = [], {k: [] for k in ("t", "q", "qd", "tau", "exy", "age")}
 
     def grab(tag=""):
